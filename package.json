@@ -1,0 +1,22 @@
+{
+  "name": "webcrawl",
+  "version": "1.0.0",
+  "private": true,
+  "description": "High-speed open-source Firecrawl & Jina Reader replacement powered by Vercel Fluid Compute + Vercel Sandbox",
+  "type": "module",
+  "scripts": {
+    "dev": "vercel dev",
+    "deploy": "vercel --prod --yes",
+    "benchmark": "tsx src/benchmark.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@vercel/sandbox": "^1.0.0",
+    "impit": "^0.14.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0"
+  }
+}

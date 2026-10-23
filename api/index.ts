@@ -1,0 +1,430 @@
+import type { IncomingMessage, ServerResponse } from "node:http";
+import crypto from "node:crypto";
+import {
+  checkUrlsStatusBatch,
+  extractWebsiteData,
+  fastHtmlToMarkdown,
+  fetchWithTlsImpersonation,
+  getBrowserHeaders,
+  getCachedPage,
+  isAntiBotChallenge,
+  mapWebsiteUrls,
+  needsBrowserEscalation,
+  setCachedPage,
+  sha256,
+} from "../src/engine.js";
+import { escalateToSandboxOrBrowser } from "../src/sandbox.js";
+import { searchWeb, fetchGoogleNewsSearchRss } from "../src/search.js";
+
+// In-memory store for async extract jobs (`/v1/extract/:jobId` compatibility)
+const extractJobs = new Map<
+  string,
+  { id: string; status: "completed" | "processing" | "failed"; data?: unknown; url: string; createdAt: number }
+>();
+
+function sendJson(res: ServerResponse, status: number, payload: unknown): void {
+  const body = JSON.stringify(payload);
+  res.writeHead(status, {
+    "Content-Type": "application/json; charset=utf-8",
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Retain-Images, X-No-Cache",
+    "X-Powered-By": "webcrawl/1.0",
+  });
+  res.end(body);
+}
+
+async function readJsonBody(req: IncomingMessage): Promise<Record<string, unknown>> {
+  const preParsed = (req as IncomingMessage & { body?: unknown }).body;
+  if (preParsed && typeof preParsed === "object") {
+    return preParsed as Record<string, unknown>;
+  }
+  if (typeof preParsed === "string" && preParsed.length > 0) {
+    return JSON.parse(preParsed) as Record<string, unknown>;
+  }
+  const chunks: Buffer[] = [];
+  for await (const chunk of req) {
+    chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+  }
+  const raw = Buffer.concat(chunks).toString("utf8").trim();
+  if (!raw) return {};
+  return JSON.parse(raw) as Record<string, unknown>;
+}
+
+function isCacheDisabled(req: IncomingMessage, body: Record<string, unknown>): boolean {
+  if (body.bypassCache === true || body.cache === false) return true;
+  const noCacheHeader = String(req.headers["x-no-cache"] || "").toLowerCase();
+  if (noCacheHeader === "true" || noCacheHeader === "1") return true;
+  const cacheControl = String(req.headers["cache-control"] || "").toLowerCase();
+  if (cacheControl.includes("no-cache") || cacheControl.includes("no-store")) return true;
+  return false;
+}
+
+function checkAuth(req: IncomingMessage): boolean {
+  const expectedKey = process.env.WEBCRAWL_API_KEY;
+  if (!expectedKey) return true; // Open in dev/benchmark if not set
+  const authHeader = req.headers.authorization || "";
+  const token = authHeader.replace(/^Bearer\s+/i, "").trim();
+  if (!token || token.length !== expectedKey.length) return false;
+  return crypto.timingSafeEqual(Buffer.from(token), Buffer.from(expectedKey));
+}
+
+export default async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  if (req.method === "OPTIONS") {
+    sendJson(res, 200, { ok: true });
+    return;
+  }
+
+  const reqUrl = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
+  const pathname = reqUrl.pathname.replace(/\/$/, "") || "/";
+
+  if (pathname === "/" || pathname === "/health") {
+    sendJson(res, 200, {
+      name: "webcrawl",
+      version: "1.0.0",
+      status: "ok",
+      runtime: "vercel-fluid-sandbox",
+      endpoints: [
+        "POST /v1/scrape",
+        "POST /v1/map",
+        "POST /v1/search",
+        "POST /v1/extract",
+        "GET /v1/extract/:jobId",
+        "POST /v1/status-batch",
+      ],
+    });
+    return;
+  }
+
+  if (!checkAuth(req)) {
+    sendJson(res, 401, { success: false, error: "Unauthorized" });
+    return;
+  }
+
+  try {
+    // 1. GET /v1/extract/:jobId
+    if (req.method === "GET" && pathname.startsWith("/v1/extract/")) {
+      const jobId = pathname.split("/").pop() || "";
+      const job = extractJobs.get(jobId);
+      if (!job) {
+        sendJson(res, 404, { success: false, status: "failed", error: "Extract job not found" });
+        return;
+      }
+      sendJson(res, 200, {
+        success: true,
+        id: job.id,
+        status: job.status,
+        data: job.data,
+      });
+      return;
+    }
+
+    if (req.method !== "POST") {
+      sendJson(res, 405, { success: false, error: `Method ${req.method} not allowed` });
+      return;
+    }
+
+    const body = await readJsonBody(req);
+
+    // 2. POST /v1/scrape (Firecrawl `/v1/scrape` + Jina Reader `r.jina.ai` compatible)
+    if (pathname === "/v1/scrape" || pathname === "/v2/scrape") {
+      const start = performance.now();
+      const targetUrl = String(body.url || "");
+      if (!targetUrl) {
+        sendJson(res, 400, { success: false, error: "Missing `url` parameter" });
+        return;
+      }
+
+      const retainImages =
+        body.retainImages === "none" || req.headers["x-retain-images"] === "none" ? "none" : "all";
+      const bypassCache = isCacheDisabled(req, body);
+      const timeoutMs = Number(body.timeout || 15000);
+
+      if (!bypassCache) {
+        const cached = getCachedPage(targetUrl, retainImages);
+        if (cached) {
+          const latencyMs = Math.round(performance.now() - start);
+          sendJson(res, 200, {
+            success: true,
+            url: targetUrl,
+            title: cached.title,
+            markdown: cached.markdown,
+            links: cached.links,
+            cached: true,
+            metadata: {
+              title: cached.title,
+              statusCode: cached.statusCode,
+              sourceURL: targetUrl,
+              contentHash: cached.contentHash,
+              tier: "cache",
+              cachedAt: new Date(cached.cachedAt).toISOString(),
+              expiresAt: new Date(cached.expiresAt).toISOString(),
+              latencyMs,
+            },
+            data: {
+              title: cached.title,
+              content: cached.markdown,
+              markdown: cached.markdown,
+              links: cached.links,
+              metadata: { statusCode: cached.statusCode },
+            },
+          });
+          return;
+        }
+      }
+
+      let statusCode = 200;
+      let html = "";
+      let tier: "static" | "sandbox" | "cloudflare" = "static";
+
+      // Special fast-path for Google Search / Google News Search URLs (?q=...) to bypass SG_REL JS gate
+      let parsedGoogleSearch: { title: string; markdown: string; links: string[] } | null = null;
+      try {
+        const parsedTarget = new URL(targetUrl);
+        const searchQuery = parsedTarget.searchParams.get("q");
+        const isGoogleWebSearch =
+          parsedTarget.hostname.includes("google.") &&
+          parsedTarget.pathname.startsWith("/search") &&
+          Boolean(searchQuery);
+        const isGoogleNewsSearch =
+          parsedTarget.hostname === "news.google.com" && Boolean(searchQuery);
+
+        if ((isGoogleWebSearch || isGoogleNewsSearch) && searchQuery) {
+          const [webSearch, newsItems] = await Promise.all([
+            searchWeb({ query: searchQuery, limit: 10 }),
+            fetchGoogleNewsSearchRss(searchQuery, 10),
+          ]);
+          const mdLines: string[] = [`# Google Search Results: ${searchQuery}\n`];
+          const discoveredLinks: string[] = [];
+
+          if (webSearch.data.length > 0 && !isGoogleNewsSearch) {
+            mdLines.push(`## Organic Web Results\n`);
+            for (const item of webSearch.data) {
+              mdLines.push(`### [${item.title}](${item.url})`);
+              if (item.description) {
+                mdLines.push(`${item.description}\n`);
+              }
+              discoveredLinks.push(item.url);
+            }
+          }
+
+          if (newsItems.length > 0) {
+            mdLines.push(`## Google News Results\n`);
+            for (const n of newsItems) {
+              mdLines.push(`### [${n.title}](${n.url})`);
+              if (n.description) {
+                mdLines.push(`${n.description}\n`);
+              }
+              if (!discoveredLinks.includes(n.url)) {
+                discoveredLinks.push(n.url);
+              }
+            }
+          }
+
+          if (discoveredLinks.length > 0) {
+            parsedGoogleSearch = {
+              title: `${searchQuery} - Google Search`,
+              markdown: mdLines.join("\n").trim(),
+              links: discoveredLinks,
+            };
+          }
+        }
+      } catch {
+        // Not a valid Google search URL; proceed normally
+      }
+
+      if (!parsedGoogleSearch) {
+        try {
+          const upstreamRes = await fetchWithTlsImpersonation(targetUrl, timeoutMs);
+          statusCode = upstreamRes.status;
+          html = upstreamRes.html;
+        } catch (fetchErr) {
+          statusCode = 503;
+          html = "";
+        }
+      }
+
+      let parsed = parsedGoogleSearch
+        ? parsedGoogleSearch
+        : html
+        ? fastHtmlToMarkdown(html, targetUrl, { retainImages })
+        : { title: targetUrl, markdown: "", links: [] as string[] };
+
+      // Check if we need Tier 2/3 escalation (JS SPA shell or WAF 403/503 challenge)
+      if (Boolean(body.render) || needsBrowserEscalation(statusCode, html, parsed.markdown)) {
+        const escalated = await escalateToSandboxOrBrowser(targetUrl, {
+          retainImages,
+          timeoutMs,
+        });
+        if (escalated && escalated.markdown.length > parsed.markdown.length) {
+          parsed = {
+            title: escalated.title,
+            markdown: escalated.markdown,
+            links: escalated.links,
+          };
+          statusCode = escalated.statusCode;
+          tier = escalated.tier;
+        }
+      }
+
+      const contentHash = sha256(parsed.markdown);
+      if (statusCode >= 200 && statusCode < 400 && parsed.markdown.length > 0) {
+        setCachedPage(targetUrl, retainImages, {
+          title: parsed.title,
+          markdown: parsed.markdown,
+          links: parsed.links,
+          statusCode,
+          contentHash,
+        });
+      }
+
+      const latencyMs = Math.round(performance.now() - start);
+      sendJson(res, 200, {
+        success: statusCode < 500,
+        url: targetUrl,
+        title: parsed.title,
+        markdown: parsed.markdown,
+        links: parsed.links,
+        metadata: {
+          title: parsed.title,
+          statusCode,
+          sourceURL: targetUrl,
+          contentHash,
+          tier,
+          latencyMs,
+        },
+        // Jina + Firecrawl v2 unified `data` envelope
+        data: {
+          title: parsed.title,
+          content: parsed.markdown,
+          markdown: parsed.markdown,
+          links: parsed.links,
+          metadata: {
+            title: parsed.title,
+            statusCode,
+            sourceURL: targetUrl,
+          },
+        },
+      });
+      return;
+    }
+
+    // 3. POST /v1/map (Replaces `fireCrawlApp.mapUrl` — full BFS crawl when sitemap missing + 24h cache)
+    if (pathname === "/v1/map" || pathname === "/v2/map") {
+      const targetUrl = String(body.url || "");
+      if (!targetUrl) {
+        sendJson(res, 400, { success: false, error: "Missing `url` parameter" });
+        return;
+      }
+      const bypassCache = isCacheDisabled(req, body);
+      const rawDomains = Array.isArray(body.selectedDomains)
+        ? body.selectedDomains
+        : Array.isArray(body.allowedDomains)
+        ? body.allowedDomains
+        : undefined;
+      const result = await mapWebsiteUrls(targetUrl, {
+        onlyRootDomain:
+          typeof body.onlyRootDomain === "boolean" ? body.onlyRootDomain : undefined,
+        includeSubdomains: Boolean(body.includeSubdomains),
+        selectedDomains: rawDomains ? rawDomains.map(String) : undefined,
+        limit: body.limit ? Number(body.limit) : undefined,
+        maxCrawlPages:
+          body.maxCrawlPages !== undefined
+            ? Number(body.maxCrawlPages)
+            : body.maxCrawl !== undefined
+            ? Number(body.maxCrawl)
+            : undefined,
+        timeoutMs: body.timeout ? Number(body.timeout) : undefined,
+        maxDepth: body.maxDepth ? Number(body.maxDepth) : undefined,
+        bypassCache,
+      });
+      sendJson(res, 200, result);
+      return;
+    }
+
+    // 4. POST /v1/status-batch (Replaces `websiteDeletedPages.ts` `scrapeUrl` status checks)
+    if (pathname === "/v1/status-batch") {
+      const urls = Array.isArray(body.urls) ? body.urls.map(String) : [];
+      if (urls.length === 0) {
+        sendJson(res, 400, { success: false, error: "Missing `urls` array" });
+        return;
+      }
+      const start = performance.now();
+      const results = await checkUrlsStatusBatch(urls, Number(body.timeout || 8000));
+      sendJson(res, 200, {
+        success: true,
+        results,
+        latencyMs: Math.round(performance.now() - start),
+      });
+      return;
+    }
+
+    // 5. POST /v1/extract (Replaces `website-extract.ts` `firecrawl.asyncExtract`)
+    if (pathname === "/v1/extract" || pathname === "/v2/extract") {
+      const urls = Array.isArray(body.urls)
+        ? body.urls.map(String)
+        : body.url
+          ? [String(body.url)]
+          : [];
+      const targetUrl = urls[0];
+      if (!targetUrl) {
+        sendJson(res, 400, { success: false, error: "Missing `url` or `urls`" });
+        return;
+      }
+      const start = performance.now();
+      const data = await extractWebsiteData(targetUrl, {
+        prompt: body.prompt ? String(body.prompt) : undefined,
+        schema: (body.schema as Record<string, unknown>) || undefined,
+      });
+      const jobId = crypto.randomUUID();
+      extractJobs.set(jobId, {
+        id: jobId,
+        status: "completed",
+        data,
+        url: targetUrl,
+        createdAt: Date.now(),
+      });
+      sendJson(res, 200, {
+        success: true,
+        id: jobId,
+        status: "completed",
+        data,
+        latencyMs: Math.round(performance.now() - start),
+      });
+      return;
+    }
+
+    // 6. POST /v1/search & /v2/search (Web Search + Parallel Scrape)
+    if (pathname === "/v1/search" || pathname === "/v2/search") {
+      const query = String(body.query || "");
+      if (!query) {
+        sendJson(res, 400, { success: false, error: "Missing `query` parameter" });
+        return;
+      }
+      const result = await searchWeb({
+        query,
+        limit: body.limit ? Number(body.limit) : 5,
+        tbs: body.tbs ? String(body.tbs) : undefined,
+        lang: body.lang ? String(body.lang) : undefined,
+        country: body.country ? String(body.country) : undefined,
+        includeDomains: Array.isArray(body.includeDomains)
+          ? body.includeDomains.map(String)
+          : undefined,
+        excludeDomains: Array.isArray(body.excludeDomains)
+          ? body.excludeDomains.map(String)
+          : undefined,
+        scrapeOptions: body.scrapeOptions as {
+          formats?: Array<"markdown" | "links" | "html">;
+          retainImages?: "all" | "none";
+        },
+      });
+      sendJson(res, 200, result);
+      return;
+    }
+
+    sendJson(res, 404, { success: false, error: `Route ${pathname} not found` });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    sendJson(res, 500, { success: false, error: message });
+  }
+}
