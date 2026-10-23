@@ -76,21 +76,31 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   }
 
   const reqUrl = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
-  const pathname = reqUrl.pathname.replace(/\/$/, "") || "/";
+  const rawPathname = reqUrl.pathname.replace(/\/$/, "") || "/";
+  // Normalize `/api/...` prefix so `/api/v1/scrape`, `/api/scrape`, and `/v1/scrape` all work identically
+  let pathname = rawPathname;
+  if (pathname === "/api") {
+    pathname = "/health";
+  } else if (pathname.startsWith("/api/v1/") || pathname.startsWith("/api/v2/")) {
+    pathname = pathname.slice(4); // `/api/v1/scrape` -> `/v1/scrape`
+  } else if (pathname.startsWith("/api/")) {
+    const sub = pathname.slice(5); // `/api/scrape` -> `/v1/scrape`, `/api/health` -> `/health`
+    pathname = sub === "health" ? "/health" : `/v1/${sub}`;
+  }
 
-  if (pathname === "/" || pathname === "/health") {
+  if (pathname === "/health" || pathname === "/v1/health" || pathname === "/v1") {
     sendJson(res, 200, {
       name: "webcrawl",
       version: "1.0.0",
       status: "ok",
       runtime: "vercel-fluid-sandbox",
       endpoints: [
-        "POST /v1/scrape",
-        "POST /v1/map",
-        "POST /v1/search",
-        "POST /v1/extract",
-        "GET /v1/extract/:jobId",
-        "POST /v1/status-batch",
+        "POST /v1/scrape (or /api/v1/scrape)",
+        "POST /v1/map (or /api/v1/map)",
+        "POST /v1/search (or /api/v1/search)",
+        "POST /v1/extract (or /api/v1/extract)",
+        "GET /v1/extract/:jobId (or /api/v1/extract/:jobId)",
+        "POST /v1/status-batch (or /api/v1/status-batch)",
       ],
     });
     return;

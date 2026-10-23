@@ -4,14 +4,17 @@ Ultra-fast, open-source Firecrawl & Jina Reader drop-in replacement built on **V
 
 ## Endpoints
 
-| Endpoint | Replaces | Description |
-|---|---|---|
-| `POST /v1/scrape` | `r.jina.ai` & `fireCrawlApp.scrapeUrl` | Converts any URL into clean `{ title, markdown, links, metadata }` with SHA-256 caching and Vercel Sandbox anti-bot fallback |
-| `POST /v1/map` | `fireCrawlApp.mapUrl` | Discovers internal site URLs via parallel `robots.txt` + recursive `sitemap.xml` + HTML link extraction |
-| `POST /v1/search` | `fireCrawlApp.search` (`/v2/search`) | Multi-provider Web Search (Serper / Brave / DuckDuckGo Edge) + parallel Markdown content scraping |
-| `POST /v1/extract` | `firecrawl.asyncExtract` | Extracts structured JSON (`{ app_name, product_features }` or custom schema) from a URL |
-| `GET /v1/extract/:jobId` | `firecrawl.getExtractStatus` | Retrieves completed extraction job status |
-| `POST /v1/status-batch` | `websiteDeletedPages.ts` `scrapeUrl` | Verifies HTTP status codes (200 vs 404/410) for batches of URLs in ~100ms without paying scrape credits |
+Root `/` on `https://webcrawl.app` is reserved for the website. All API endpoints are available under both `/v1/*` and `/api/v1/*` (or `/api/*`):
+
+| Endpoint | Alias | Replaces | Description |
+|---|---|---|---|
+| `POST /v1/scrape` | `POST /api/v1/scrape` | `r.jina.ai` & `fireCrawlApp.scrapeUrl` | Converts any URL into clean `{ title, markdown, links, metadata }` with SHA-256 caching and Vercel Sandbox anti-bot fallback |
+| `POST /v1/map` | `POST /api/v1/map` | `fireCrawlApp.mapUrl` | Discovers internal site URLs via parallel `robots.txt` + recursive `sitemap.xml` + HTML link extraction |
+| `POST /v1/search` | `POST /api/v1/search` | `fireCrawlApp.search` (`/v2/search`) | Multi-provider Web Search (Serper / Brave / DuckDuckGo Edge) + parallel Markdown content scraping |
+| `POST /v1/extract` | `POST /api/v1/extract` | `firecrawl.asyncExtract` | Extracts structured JSON (`{ app_name, product_features }` or custom schema) from a URL |
+| `GET /v1/extract/:jobId` | `GET /api/v1/extract/:jobId` | `firecrawl.getExtractStatus` | Retrieves completed extraction job status |
+| `POST /v1/status-batch` | `POST /api/v1/status-batch` | `websiteDeletedPages.ts` `scrapeUrl` | Verifies HTTP status codes (200 vs 404/410) for batches of URLs in ~100ms without paying scrape credits |
+| `GET /api/health` | `GET /v1/health` | Health check | Returns service health and active runtime info |
 
 ## Deploy to Vercel
 
