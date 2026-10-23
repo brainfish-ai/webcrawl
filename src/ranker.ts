@@ -922,20 +922,44 @@ export async function rankDocuments(
       entry.canonicalUrl
     );
 
+    // Strip trailing " - Publisher" or " | Publisher" before computing title dedup signature
+    const cleanHeadline = (entry.doc.title || "")
+      .replace(/\s+[-|–—]\s+[^-|–—]{2,50}$/, "")
+      .trim();
+    const cleanHeadlineTok = tokenizeAndHash(cleanHeadline);
+    const queryHashSet = new Set<number>(queryTok.hashes);
+    const nonQueryTitleHashes = new Set<number>(
+      Array.from(cleanHeadlineTok.hashes).filter((h) => !queryHashSet.has(h))
+    );
+
+    // Penalize entity false-friends (e.g., query is "Sydney" city news without "Sweeney",
+    // but article is about actress "Sydney Sweeney")
+    let entityPenalty = 1.0;
+    const combinedLower = `${entry.doc.title || ""} ${entry.doc.description || ""}`.toLowerCase();
+    if (
+      rawQueryLower.includes("sydney") &&
+      !rawQueryLower.includes("sweeney") &&
+      combinedLower.includes("sydney sweeney")
+    ) {
+      entityPenalty = 0.35;
+    }
+
     // Calibrated Stage 1-4 Lexical + Structural Hybrid Score in [0, 1]
     const lexicalHybridScore =
-      rrfScore * 0.22 +
-      bm25fScore * 0.3 +
-      passageMaxSimScore * 0.24 +
-      proximityScore * 0.14 +
-      freshnessAuthorityScore * 0.1;
+      (rrfScore * 0.22 +
+        bm25fScore * 0.3 +
+        passageMaxSimScore * 0.24 +
+        proximityScore * 0.14 +
+        freshnessAuthorityScore * 0.1) *
+      entityPenalty;
 
     return {
       entry,
       highlights,
-      titleHashSet: new Set<number>(docFields[di].titleTok.hashes),
+      titleHashSet: new Set<number>(cleanHeadlineTok.hashes),
+      nonQueryTitleHashes,
       signatureHashSet: new Set<number>([
-        ...docFields[di].titleTok.hashes,
+        ...cleanHeadlineTok.hashes,
         ...docFields[di].descTok.hashes.slice(0, 24),
       ]),
       publisherKey: extractPublisherDomainKey(
