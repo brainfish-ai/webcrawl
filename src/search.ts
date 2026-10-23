@@ -6,6 +6,13 @@ import {
   setCachedPage,
   sha256,
 } from "./engine.js";
+import {
+  rankDocuments,
+  type DecisionModelId,
+  type DocumentScoreBreakdown,
+  type RawCandidateDocument,
+  type SearchEngineSource,
+} from "./ranker.js";
 
 export interface SearchRequest {
   query: string;
@@ -13,39 +20,74 @@ export interface SearchRequest {
   tbs?: string;
   lang?: string;
   country?: string;
+  categories?: Array<"general" | "news" | "academic" | "tech">;
   includeDomains?: string[];
   excludeDomains?: string[];
+  bypassCache?: boolean;
+  rankOptions?: {
+    useDecisionModel?: boolean;
+    decisionModel?: DecisionModelId;
+    decisionTimeoutMs?: number;
+    quorumTimeoutMs?: number;
+  };
   scrapeOptions?: {
     formats?: Array<"markdown" | "links" | "html">;
     retainImages?: "all" | "none";
+    scrapeTimeoutMs?: number;
   };
 }
 
 export interface SearchResultItem {
   title: string;
   url: string;
+  canonicalUrl?: string;
   description: string;
   markdown?: string;
   links?: string[];
+  publishedDate?: string;
+  score?: number;
+  rank?: number;
+  sources?: SearchEngineSource[];
+  highlights?: string[];
+  scoreBreakdown?: DocumentScoreBreakdown;
 }
 
 export interface SearchResponse {
   success: boolean;
   data: SearchResultItem[];
-  provider: "brave" | "serper" | "ddg-edge";
+  provider: "native-federated" | "brave" | "serper" | "ddg-edge";
+  cached?: boolean;
   latencyMs: number;
+  rankingMetrics?: {
+    totalCandidates: number;
+    uniqueCandidates: number;
+    lexicalLatencyMs: number;
+    decisionLatencyMs: number;
+    totalRankingLatencyMs: number;
+    decisionModelUsed: string | null;
+    enginesContributing: SearchEngineSource[];
+  };
 }
 
-const searchCache = new Map<string, { data: SearchResultItem[]; provider: "brave" | "serper" | "ddg-edge"; expiresAt: number }>();
-const SEARCH_CACHE_TTL_MS = 3 * 60 * 1000;
+const searchCache = new Map<
+  string,
+  {
+    data: SearchResultItem[];
+    provider: SearchResponse["provider"];
+    rankingMetrics?: SearchResponse["rankingMetrics"];
+    expiresAt: number;
+  }
+>();
+const SEARCH_CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours warm edge cache
 
 /**
- * High-speed Web Search + Parallel Content Scraper (`/v1/search` & `/v2/search`).
- * Beats Firecrawl `/v2/search` latency by running edge SERP discovery + speculative parallel HTML-to-Markdown streaming.
+ * High-speed Native Multi-Engine Web Search + 5-Stage Document & Decision Model Reranker (`/v1/search` & `/api/v1/search`).
+ * Uses Hedged Quorum Racing + Weighted Reciprocal Rank Fusion (W-RRF) + Fielded BM25F+ + ColBERT Subword MaxSim +
+ * Vercel AI Gateway Decision Models (`baseten/mammoth-1` & `convaiinnovations/laya`).
  */
 export async function searchWeb(req: SearchRequest): Promise<SearchResponse> {
   const start = performance.now();
-  const limit = Math.min(Math.max(req.limit ?? 5, 1), 20);
+  const limit = Math.min(Math.max(req.limit ?? 5, 1), 25);
 
   // Build effective query with domain filters
   let effectiveQuery = req.query.trim();
@@ -58,119 +100,76 @@ export async function searchWeb(req: SearchRequest): Promise<SearchResponse> {
     effectiveQuery = `${effectiveQuery} ${excludeClause}`;
   }
 
+  const useDecisionModel = req.rankOptions?.useDecisionModel !== false;
+  const decisionModel: DecisionModelId = req.rankOptions?.decisionModel ?? "auto";
+
   const cacheKey = JSON.stringify({
     q: effectiveQuery,
     limit,
     tbs: req.tbs,
+    categories: req.categories,
+    useDecisionModel,
+    decisionModel,
     scrape: Boolean(req.scrapeOptions?.formats?.length),
   });
 
-  const cached = searchCache.get(cacheKey);
-  if (cached && Date.now() < cached.expiresAt) {
-    return {
-      success: true,
-      data: cached.data,
-      provider: cached.provider,
-      latencyMs: Math.round(performance.now() - start),
-    };
-  }
-
-  let results: SearchResultItem[] = [];
-  let provider: "brave" | "serper" | "ddg-edge" = "ddg-edge";
-
-  // 1. Serper.dev (Google SERP in ~150ms) if SERPER_API_KEY is configured
-  if (process.env.SERPER_API_KEY) {
-    try {
-      const res = await fetch("https://google.serper.dev/search", {
-        method: "POST",
-        headers: {
-          "X-API-KEY": process.env.SERPER_API_KEY,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          q: effectiveQuery,
-          num: limit,
-          ...(req.country ? { gl: req.country } : {}),
-          ...(req.lang ? { hl: req.lang } : {}),
-          ...(req.tbs ? { tbs: req.tbs } : {}),
-        }),
-        signal: AbortSignal.timeout(4000),
-      });
-      if (res.ok) {
-        const json = (await res.json()) as {
-          organic?: Array<{ title?: string; link?: string; snippet?: string }>;
-        };
-        if (json.organic?.length) {
-          provider = "serper";
-          results = json.organic.slice(0, limit).map((item) => ({
-            title: item.title || "",
-            url: item.link || "",
-            description: item.snippet || "",
-          }));
-        }
-      }
-    } catch {
-      // fall through
+  if (!req.bypassCache) {
+    const cached = searchCache.get(cacheKey);
+    if (cached && Date.now() < cached.expiresAt) {
+      return {
+        success: true,
+        data: cached.data,
+        provider: cached.provider,
+        cached: true,
+        latencyMs: Math.round(performance.now() - start),
+        rankingMetrics: cached.rankingMetrics,
+      };
     }
   }
 
-  // 2. Brave Search API (~180ms) if BRAVE_SEARCH_API_KEY is configured
-  if (results.length === 0 && process.env.BRAVE_SEARCH_API_KEY) {
-    try {
-      const u = new URL("https://api.search.brave.com/res/v1/web/search");
-      u.searchParams.set("q", effectiveQuery);
-      u.searchParams.set("count", String(limit));
-      const res = await fetch(u.toString(), {
-        headers: {
-          Accept: "application/json",
-          "X-Subscription-Token": process.env.BRAVE_SEARCH_API_KEY,
-        },
-        signal: AbortSignal.timeout(4000),
-      });
-      if (res.ok) {
-        const json = (await res.json()) as {
-          web?: { results?: Array<{ title?: string; url?: string; description?: string }> };
-        };
-        if (json.web?.results?.length) {
-          provider = "brave";
-          results = json.web.results.slice(0, limit).map((item) => ({
-            title: item.title || "",
-            url: item.url || "",
-            description: item.description || "",
-          }));
-        }
-      }
-    } catch {
-      // fall through
-    }
-  }
+  const perEngineLimit = Math.min(Math.max(limit + 4, 8), 15);
+  const quorumTimeoutMs = req.rankOptions?.quorumTimeoutMs ?? 2400;
 
-  // 3. Zero-key fast DuckDuckGo Lite / HTML SERP parser (works out-of-the-box with $0 API keys)
-  if (results.length === 0) {
-    provider = "ddg-edge";
-    results = await fetchDuckDuckGoSerp(effectiveQuery, limit);
-  }
+  // Stage 1: Hedged Multi-Engine Native Federation
+  const rawCandidates = await fetchHedgedNativeFederation(
+    effectiveQuery,
+    perEngineLimit,
+    req,
+    quorumTimeoutMs
+  );
 
-  // 4. Optional parallel content scraping (when `scrapeOptions.formats` includes "markdown" or "links")
+  // Stage 2: Pre-rank with W-RRF + Lexical BM25F+ so if content scraping is requested,
+  // we only scrape the highest-value top candidate URLs.
   const wantsMarkdown = req.scrapeOptions?.formats?.includes("markdown");
   const wantsLinks = req.scrapeOptions?.formats?.includes("links");
 
-  if ((wantsMarkdown || wantsLinks) && results.length > 0) {
-    const retainImages = req.scrapeOptions?.retainImages ?? "all";
+  // Enrich any candidates that are ALREADY in our warm 24-hour pageCache for 0ms cost!
+  const retainImages = req.scrapeOptions?.retainImages ?? "all";
+  for (const cand of rawCandidates) {
+    if (!cand.url) {continue;}
+    const warm = getCachedPage(cand.url, retainImages);
+    if (warm) {
+      cand.markdown = warm.markdown;
+      cand.links = warm.links;
+    }
+  }
+
+  // Stage 3: Optional parallel content scraping (when `scrapeOptions.formats` includes "markdown" or "links")
+  if ((wantsMarkdown || wantsLinks) && rawCandidates.length > 0) {
+    const preRanked = await rankDocuments(effectiveQuery, rawCandidates, {
+      topK: limit + 2,
+      useDecisionModel: false,
+    });
+    const urlsToScrape = new Set(preRanked.results.slice(0, limit).map((r) => r.url));
+    const scrapeTimeoutMs = req.scrapeOptions?.scrapeTimeoutMs ?? 2500;
+
     await Promise.all(
-      results.map(async (item) => {
-        if (!item.url) return;
-        const cachedPage = getCachedPage(item.url, retainImages);
-        if (cachedPage) {
-          if (wantsMarkdown) item.markdown = cachedPage.markdown;
-          if (wantsLinks) item.links = cachedPage.links;
-          return;
-        }
+      rawCandidates.map(async (item) => {
+        if (!item.url || !urlsToScrape.has(item.url) || item.markdown) {return;}
         try {
-          const res = await fetchWithTlsImpersonation(item.url, 5500);
-          if (res.status < 200 || res.status >= 400 || !res.html) return;
-          const html = res.html;
-          const parsed = fastHtmlToMarkdown(html, item.url, { retainImages });
+          const res = await fetchWithTlsImpersonation(item.url, scrapeTimeoutMs);
+          if (res.status < 200 || res.status >= 400 || !res.html) {return;}
+          const parsed = fastHtmlToMarkdown(res.html, item.url, { retainImages });
           setCachedPage(item.url, retainImages, {
             title: parsed.title || item.title,
             markdown: parsed.markdown,
@@ -178,8 +177,8 @@ export async function searchWeb(req: SearchRequest): Promise<SearchResponse> {
             statusCode: res.status,
             contentHash: sha256(parsed.markdown),
           });
-          if (wantsMarkdown) item.markdown = parsed.markdown;
-          if (wantsLinks) item.links = parsed.links;
+          if (wantsMarkdown) {item.markdown = parsed.markdown;}
+          if (wantsLinks) {item.links = parsed.links;}
         } catch {
           // Keep SERP snippet if individual page times out
         }
@@ -187,33 +186,366 @@ export async function searchWeb(req: SearchRequest): Promise<SearchResponse> {
     );
   }
 
-  searchCache.set(cacheKey, {
-    data: results,
-    provider,
-    expiresAt: Date.now() + SEARCH_CACHE_TTL_MS,
+  // Stage 4 & 5: Full 5-Stage Document & Passage Ranking + Vercel AI Gateway Decision Model (`baseten/mammoth-1` / `convaiinnovations/laya`)
+  const ranked = await rankDocuments(effectiveQuery, rawCandidates, {
+    topK: limit,
+    useDecisionModel,
+    decisionModel,
+    decisionTimeoutMs: req.rankOptions?.decisionTimeoutMs ?? 1200,
+    decisionTopN: Math.min(limit + 3, 12),
   });
+
+  const finalItems: SearchResultItem[] = ranked.results.map((doc) => ({
+    title: doc.title,
+    url: doc.url,
+    canonicalUrl: doc.canonicalUrl,
+    description: doc.description,
+    ...(wantsMarkdown && doc.markdown ? { markdown: doc.markdown } : {}),
+    ...(wantsLinks && doc.links ? { links: doc.links } : {}),
+    ...(doc.publishedDate ? { publishedDate: doc.publishedDate } : {}),
+    score: doc.score,
+    rank: doc.rank,
+    sources: doc.sources,
+    highlights: doc.highlights,
+    scoreBreakdown: doc.scoreBreakdown,
+  }));
+
+  const provider: SearchResponse["provider"] =
+    ranked.rankingMetrics.enginesContributing.length > 1
+      ? "native-federated"
+      : ranked.rankingMetrics.enginesContributing.includes("serper")
+      ? "serper"
+      : ranked.rankingMetrics.enginesContributing.includes("brave-api") ||
+        ranked.rankingMetrics.enginesContributing.includes("brave-native")
+      ? "brave"
+      : "ddg-edge";
+
+  if (finalItems.length > 0) {
+    searchCache.set(cacheKey, {
+      data: finalItems,
+      provider,
+      rankingMetrics: ranked.rankingMetrics,
+      expiresAt: Date.now() + SEARCH_CACHE_TTL_MS,
+    });
+  }
 
   return {
     success: true,
-    data: results,
+    data: finalItems,
     provider,
+    cached: false,
     latencyMs: Math.round(performance.now() - start),
+    rankingMetrics: ranked.rankingMetrics,
   };
 }
 
+/**
+ * Stage 1: Hedged Multi-Engine Native Federation with Early-Exit Quorum.
+ * Fires all native zero-key search engines concurrently and exits as soon as a fast
+ * quorum (at least 2 engines + >= limit results + 80ms grace window) finishes,
+ * preventing any single slow engine from inflating tail latency.
+ */
+async function fetchHedgedNativeFederation(
+  query: string,
+  perEngineLimit: number,
+  req: SearchRequest,
+  quorumTimeoutMs: number
+): Promise<RawCandidateDocument[]> {
+  const collected: RawCandidateDocument[] = [];
+  let completedPrimaryEngines = 0;
+  let totalCompletedEngines = 0;
+
+  const isAcademicQuery =
+    req.categories?.includes("academic") ||
+    /\b(arxiv|paper|research|theorem|algorithm|neural|benchmark|retrieval|bm25|rrf|llm|transformer)\b/i.test(
+      query
+    );
+  const isTechQuery =
+    req.categories?.includes("tech") ||
+    /\b(github|typescript|javascript|python|rust|vercel|nextjs|react|api|docker|kubernetes|database|ai|sdk|crawler)\b/i.test(
+      query
+    );
+
+  const tasks: Array<{ name: SearchEngineSource; primary: boolean; promise: Promise<RawCandidateDocument[]> }> = [
+    {
+      name: "brave-native",
+      primary: true,
+      promise: fetchBraveNativeSerp(query, perEngineLimit),
+    },
+    {
+      name: "ddg-lite",
+      primary: true,
+      promise: fetchDuckDuckGoLiteOnly(query, perEngineLimit),
+    },
+    {
+      name: "google-news-rss",
+      primary: false,
+      promise: fetchGoogleNewsSearchRss(query, Math.min(perEngineLimit, 8)),
+    },
+    {
+      name: "wikipedia",
+      primary: false,
+      promise: fetchWikipediaOpenSearch(query, 4),
+    },
+  ];
+
+  if (isTechQuery) {
+    tasks.push({
+      name: "hn-algolia",
+      primary: false,
+      promise: fetchHackerNewsAlgolia(query, 5),
+    });
+  }
+
+  if (isAcademicQuery) {
+    tasks.push({
+      name: "arxiv",
+      primary: false,
+      promise: fetchArxivApi(query, 5),
+    });
+  }
+
+  if (process.env.SERPER_API_KEY) {
+    tasks.push({
+      name: "serper",
+      primary: true,
+      promise: fetchSerperApi(query, perEngineLimit, req),
+    });
+  }
+
+  if (process.env.BRAVE_SEARCH_API_KEY) {
+    tasks.push({
+      name: "brave-api",
+      primary: true,
+      promise: fetchBraveSearchApi(query, perEngineLimit),
+    });
+  }
+
+  await new Promise<void>((resolve) => {
+    let settled = false;
+    let graceTimer: ReturnType<typeof setTimeout> | null = null;
+    const hardTimer = setTimeout(() => {
+      if (!settled) {
+        settled = true;
+        resolve();
+      }
+    }, quorumTimeoutMs);
+
+    const checkQuorum = () => {
+      if (settled) {return;}
+      if (totalCompletedEngines >= tasks.length) {
+        settled = true;
+        clearTimeout(hardTimer);
+        if (graceTimer) {clearTimeout(graceTimer);}
+        resolve();
+        return;
+      }
+      // Early-exit quorum: at least 1 primary web engine + 2 total engines + enough candidates
+      if (
+        completedPrimaryEngines >= 1 &&
+        totalCompletedEngines >= 2 &&
+        collected.length >= perEngineLimit &&
+        !graceTimer
+      ) {
+        graceTimer = setTimeout(() => {
+          if (!settled) {
+            settled = true;
+            clearTimeout(hardTimer);
+            resolve();
+          }
+        }, 90);
+      }
+    };
+
+    for (const task of tasks) {
+      task.promise
+        .then((items) => {
+          if (items.length > 0) {
+            collected.push(...items);
+            if (task.primary) {completedPrimaryEngines++;}
+          }
+        })
+        .catch(() => {
+          // ignore engine error
+        })
+        .finally(() => {
+          totalCompletedEngines++;
+          checkQuorum();
+        });
+    }
+  });
+
+  return collected;
+}
+
+/**
+ * 1. Brave Search Native HTML parser via Impit Chrome TLS impersonation (`search.brave.com/search`).
+ * Independent web index with zero API keys required.
+ */
+export async function fetchBraveNativeSerp(
+  query: string,
+  limit: number
+): Promise<RawCandidateDocument[]> {
+  try {
+    const url = `https://search.brave.com/search?q=${encodeURIComponent(query)}&source=web`;
+    const res = await fetchWithTlsImpersonation(url, 2200);
+    if (res.status !== 200 || !res.html) {return [];}
+
+    const html = res.html;
+    const items: RawCandidateDocument[] = [];
+    const seen = new Set<string>();
+
+    // Brave organic web results use `data-type="web"` blocks or `<a href="https://..." class="... l1 ...">`
+    const snippetBlocks = html.split(/data-type=["']web["']/i).slice(1);
+
+    for (const block of snippetBlocks) {
+      if (items.length >= limit) {break;}
+      const linkMatch = block.match(
+        /<a[^>]+href=["'](https?:\/\/(?!(?:search|cdn\.search|imgs\.search)\.brave\.com)[^"']+)["'][^>]*>([\s\S]*?)<\/a>/i
+      );
+      if (!linkMatch) {continue;}
+      const rawUrl = linkMatch[1].trim();
+      if (seen.has(rawUrl)) {continue;}
+
+      const titleMatch =
+        block.match(/class=["'][^"']*title[^"']*["'][^>]*>([\s\S]*?)<\/div>/i) ||
+        block.match(/<div[^>]+class=["'][^"']*heading[^"']*["'][^>]*>([\s\S]*?)<\/div>/i);
+      const rawTitle = titleMatch ? titleMatch[1] : linkMatch[2];
+      const title = decodeHtmlEntities(
+        rawTitle.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()
+      );
+
+      const descMatch =
+        block.match(/class=["'][^"']*snippet-description[^"']*["'][^>]*>([\s\S]*?)<\/div>/i) ||
+        block.match(/class=["'][^"']*generic-snippet[^"']*["'][^>]*>([\s\S]*?)<\/div>/i);
+      const description = decodeHtmlEntities(
+        (descMatch ? descMatch[1] : "")
+          .replace(/<[^>]+>/g, " ")
+          .replace(/\s+/g, " ")
+          .trim()
+      );
+
+      if (title && rawUrl.startsWith("http")) {
+        seen.add(rawUrl);
+        items.push({
+          title,
+          url: rawUrl,
+          description: description || title,
+          engine: "brave-native",
+          engineRank: items.length + 1,
+        });
+      }
+    }
+
+    // Fallback generic anchor + description extraction if Brave's DOM class varied
+    if (items.length === 0) {
+      const anchorRegex =
+        /<a[^>]+href=["'](https?:\/\/(?!(?:search|cdn\.search|imgs\.search)\.brave\.com)[^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
+      let m: RegExpExecArray | null;
+      while ((m = anchorRegex.exec(html)) !== null && items.length < limit) {
+        const linkUrl = m[1].trim();
+        if (seen.has(linkUrl)) {continue;}
+        const text = decodeHtmlEntities(
+          m[2].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()
+        );
+        if (text.length < 12 || /^(Ask|All|Images|News|Videos|Maps|Goggles)$/i.test(text)) {
+          continue;
+        }
+        seen.add(linkUrl);
+        items.push({
+          title: text,
+          url: linkUrl,
+          description: text,
+          engine: "brave-native",
+          engineRank: items.length + 1,
+        });
+      }
+    }
+
+    return items;
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * 2. DuckDuckGo Lite / HTML SERP via Impit Chrome TLS impersonation.
+ */
+async function fetchDuckDuckGoLiteOnly(
+  query: string,
+  limit: number
+): Promise<RawCandidateDocument[]> {
+  const seenUrls = new Set<string>();
+  const items: RawCandidateDocument[] = [];
+
+  const addResult = (title: string, url: string, description: string) => {
+    const cleanUrl = unwrapRedirectUrl(url);
+    if (
+      !cleanUrl.startsWith("http") ||
+      cleanUrl.includes("duckduckgo.com/y.js") ||
+      seenUrls.has(cleanUrl)
+    ) {
+      return;
+    }
+    seenUrls.add(cleanUrl);
+    items.push({
+      title: decodeHtmlEntities(title.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim()),
+      url: cleanUrl,
+      description: decodeHtmlEntities(
+        description.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim()
+      ),
+      engine: "ddg-lite",
+      engineRank: items.length + 1,
+    });
+  };
+
+  try {
+    const liteRes = await fetchWithTlsImpersonation(
+      `https://lite.duckduckgo.com/lite/?q=${encodeURIComponent(query)}`,
+      2200
+    );
+    if (liteRes && liteRes.html) {
+      const html = liteRes.html;
+      const linkMatches = Array.from(
+        html.matchAll(
+          /<a\s+[^>]*href=["']([^"']+)["'][^>]*class=["']result-link["'][^>]*>([\s\S]*?)<\/a>|<a\s+[^>]*class=["']result-link["'][^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi
+        )
+      );
+      const snippetMatches = Array.from(
+        html.matchAll(/<td\s+[^>]*class=["']result-snippet["'][^>]*>([\s\S]*?)<\/td>/gi)
+      );
+
+      for (let i = 0; i < linkMatches.length && items.length < limit; i++) {
+        const m = linkMatches[i];
+        const rawUrl = m[1] || m[3] || "";
+        const rawTitle = m[2] || m[4] || "";
+        const rawSnippet = snippetMatches[i]?.[1] || "";
+        addResult(rawTitle, rawUrl, rawSnippet);
+      }
+    }
+  } catch {
+    // ignore
+  }
+
+  return items;
+}
+
+/**
+ * 3. Google News Search RSS (`news.google.com/rss/search`).
+ */
 export async function fetchGoogleNewsSearchRss(
   query: string,
   limit: number
-): Promise<SearchResultItem[]> {
+): Promise<RawCandidateDocument[]> {
   try {
     const rssUrl = `https://news.google.com/rss/search?q=${encodeURIComponent(
       query
     )}&hl=en-US&gl=US&ceid=US:en`;
-    const res = await fetchWithTlsImpersonation(rssUrl, 4000);
+    const res = await fetchWithTlsImpersonation(rssUrl, 2000);
     if (res.status !== 200 || !res.html.includes("<item>")) {
       return [];
     }
-    const items: SearchResultItem[] = [];
+    const items: RawCandidateDocument[] = [];
     const itemRegex = /<item>([\s\S]*?)<\/item>/gi;
     let match: RegExpExecArray | null;
     while ((match = itemRegex.exec(res.html)) !== null && items.length < limit) {
@@ -242,10 +574,242 @@ export async function fetchGoogleNewsSearchRss(
           description: [source ? `[${source}]` : "", pubDate, rawDesc]
             .filter(Boolean)
             .join(" — "),
+          publishedDate: pubDate || undefined,
+          engine: "google-news-rss",
+          engineRank: items.length + 1,
         });
       }
     }
     return items;
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * 4. Wikipedia OpenSearch API (`en.wikipedia.org/w/api.php`) for high-authority entity grounding.
+ */
+async function fetchWikipediaOpenSearch(
+  query: string,
+  limit: number
+): Promise<RawCandidateDocument[]> {
+  try {
+    const cleanQuery = query.replace(/\([^)]*\)|-?site:\S+/g, "").trim();
+    if (!cleanQuery) {return [];}
+    const url = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(
+      cleanQuery
+    )}&srlimit=${limit}&format=json`;
+    const res = await fetch(url, {
+      headers: {
+        "User-Agent": "WebCrawl/1.0 (https://webcrawl.app; search@webcrawl.app)",
+        Accept: "application/json",
+      },
+      signal: AbortSignal.timeout(1400),
+    });
+    if (!res.ok) {return [];}
+    const json = (await res.json()) as {
+      query?: {
+        search?: Array<{ title?: string; snippet?: string; timestamp?: string }>;
+      };
+    };
+    const hits = json.query?.search || [];
+    return hits.slice(0, limit).map((hit, idx) => {
+      const title = (hit.title || "").trim();
+      const slug = encodeURIComponent(title.replace(/\s+/g, "_"));
+      const snippet = decodeHtmlEntities(
+        (hit.snippet || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()
+      );
+      return {
+        title: `${title} - Wikipedia`,
+        url: `https://en.wikipedia.org/wiki/${slug}`,
+        description: snippet,
+        publishedDate: hit.timestamp,
+        engine: "wikipedia" as const,
+        engineRank: idx + 1,
+      };
+    });
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * 5. HackerNews Algolia API (`hn.algolia.com/api/v1/search`) for ultra-fast tech & developer search.
+ */
+async function fetchHackerNewsAlgolia(
+  query: string,
+  limit: number
+): Promise<RawCandidateDocument[]> {
+  try {
+    const cleanQuery = query.replace(/\([^)]*\)|-?site:\S+/g, "").trim();
+    const url = `https://hn.algolia.com/api/v1/search?query=${encodeURIComponent(
+      cleanQuery
+    )}&tags=story&hitsPerPage=${limit}`;
+    const res = await fetch(url, {
+      headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(1400),
+    });
+    if (!res.ok) {return [];}
+    const json = (await res.json()) as {
+      hits?: Array<{
+        title?: string;
+        url?: string;
+        objectID?: string;
+        points?: number;
+        num_comments?: number;
+        created_at?: string;
+      }>;
+    };
+    const items: RawCandidateDocument[] = [];
+    for (const hit of json.hits || []) {
+      if (items.length >= limit) {break;}
+      const targetUrl =
+        hit.url ||
+        (hit.objectID ? `https://news.ycombinator.com/item?id=${hit.objectID}` : "");
+      if (!targetUrl || !hit.title) {continue;}
+      items.push({
+        title: hit.title,
+        url: targetUrl,
+        description: `${hit.title} (Hacker News: ${hit.points ?? 0} points, ${
+          hit.num_comments ?? 0
+        } comments)`,
+        publishedDate: hit.created_at,
+        engine: "hn-algolia",
+        engineRank: items.length + 1,
+      });
+    }
+    return items;
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * 6. ArXiv API (`export.arxiv.org/api/query`) for scientific and ML/IR paper search.
+ */
+async function fetchArxivApi(
+  query: string,
+  limit: number
+): Promise<RawCandidateDocument[]> {
+  try {
+    const cleanQuery = query.replace(/\([^)]*\)|-?site:\S+/g, "").trim();
+    const url = `https://export.arxiv.org/api/query?search_query=all:${encodeURIComponent(
+      cleanQuery
+    )}&start=0&max_results=${limit}`;
+    const res = await fetch(url, {
+      signal: AbortSignal.timeout(1800),
+    });
+    if (!res.ok) {return [];}
+    const xml = await res.text();
+    const entries = xml.match(/<entry>([\s\S]*?)<\/entry>/gi) || [];
+    const items: RawCandidateDocument[] = [];
+
+    for (const entry of entries) {
+      if (items.length >= limit) {break;}
+      const title = decodeHtmlEntities(
+        (entry.match(/<title>([\s\S]*?)<\/title>/i)?.[1] || "")
+          .replace(/\s+/g, " ")
+          .trim()
+      );
+      const idUrl = (entry.match(/<id>([\s\S]*?)<\/id>/i)?.[1] || "").trim();
+      const summary = decodeHtmlEntities(
+        (entry.match(/<summary>([\s\S]*?)<\/summary>/i)?.[1] || "")
+          .replace(/\s+/g, " ")
+          .trim()
+      );
+      const published = (
+        entry.match(/<published>([\s\S]*?)<\/published>/i)?.[1] || ""
+      ).trim();
+
+      if (title && idUrl) {
+        items.push({
+          title: `[arXiv] ${title}`,
+          url: idUrl,
+          description: summary.slice(0, 420),
+          publishedDate: published || undefined,
+          engine: "arxiv",
+          engineRank: items.length + 1,
+        });
+      }
+    }
+    return items;
+  } catch {
+    return [];
+  }
+}
+
+async function fetchSerperApi(
+  effectiveQuery: string,
+  limit: number,
+  req: SearchRequest
+): Promise<RawCandidateDocument[]> {
+  try {
+    const res = await fetch("https://google.serper.dev/search", {
+      method: "POST",
+      headers: {
+        "X-API-KEY": process.env.SERPER_API_KEY || "",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        q: effectiveQuery,
+        num: limit,
+        ...(req.country ? { gl: req.country } : {}),
+        ...(req.lang ? { hl: req.lang } : {}),
+        ...(req.tbs ? { tbs: req.tbs } : {}),
+      }),
+      signal: AbortSignal.timeout(2000),
+    });
+    if (!res.ok) {return [];}
+    const json = (await res.json()) as {
+      organic?: Array<{ title?: string; link?: string; snippet?: string; date?: string }>;
+    };
+    return (json.organic || []).slice(0, limit).map((item, idx) => ({
+      title: item.title || "",
+      url: item.link || "",
+      description: item.snippet || "",
+      publishedDate: item.date,
+      engine: "serper" as const,
+      engineRank: idx + 1,
+    }));
+  } catch {
+    return [];
+  }
+}
+
+async function fetchBraveSearchApi(
+  effectiveQuery: string,
+  limit: number
+): Promise<RawCandidateDocument[]> {
+  try {
+    const u = new URL("https://api.search.brave.com/res/v1/web/search");
+    u.searchParams.set("q", effectiveQuery);
+    u.searchParams.set("count", String(limit));
+    const res = await fetch(u.toString(), {
+      headers: {
+        Accept: "application/json",
+        "X-Subscription-Token": process.env.BRAVE_SEARCH_API_KEY || "",
+      },
+      signal: AbortSignal.timeout(2000),
+    });
+    if (!res.ok) {return [];}
+    const json = (await res.json()) as {
+      web?: {
+        results?: Array<{
+          title?: string;
+          url?: string;
+          description?: string;
+          page_age?: string;
+        }>;
+      };
+    };
+    return (json.web?.results || []).slice(0, limit).map((item, idx) => ({
+      title: item.title || "",
+      url: item.url || "",
+      description: item.description || "",
+      publishedDate: item.page_age,
+      engine: "brave-api" as const,
+      engineRank: idx + 1,
+    }));
   } catch {
     return [];
   }
@@ -260,152 +824,10 @@ function unwrapRedirectUrl(rawUrl: string): string {
     try {
       const parsed = new URL(cleaned, "https://duckduckgo.com");
       const uddg = parsed.searchParams.get("uddg");
-      if (uddg) return decodeURIComponent(uddg);
+      if (uddg) {return decodeURIComponent(uddg);}
     } catch {
       // ignore
     }
   }
   return cleaned;
-}
-
-async function fetchDuckDuckGoSerp(query: string, limit: number): Promise<SearchResultItem[]> {
-  const seenUrls = new Set<string>();
-  const items: SearchResultItem[] = [];
-
-  const addResult = (title: string, url: string, description: string) => {
-    const cleanUrl = unwrapRedirectUrl(url);
-    if (
-      !cleanUrl.startsWith("http") ||
-      cleanUrl.includes("duckduckgo.com/y.js") ||
-      seenUrls.has(cleanUrl)
-    ) {
-      return;
-    }
-    seenUrls.add(cleanUrl);
-    items.push({
-      title: decodeHtmlEntities(title.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim()),
-      url: cleanUrl,
-      description: decodeHtmlEntities(
-        description.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim()
-      ),
-    });
-  };
-
-  // Run DuckDuckGo Lite (via Impit Chrome TLS impersonation) + Google News Search RSS in parallel
-  const [liteRes, gnewsItems] = await Promise.all([
-    fetchWithTlsImpersonation(
-      `https://lite.duckduckgo.com/lite/?q=${encodeURIComponent(query)}`,
-      4500
-    ).catch(() => null),
-    fetchGoogleNewsSearchRss(query, limit),
-  ]);
-
-  if (liteRes && liteRes.html) {
-    const html: string = liteRes.html;
-    // Match DDG Lite `<a ... class='result-link'>` (single or double quotes, any attribute order)
-    const linkMatches: RegExpMatchArray[] = Array.from(
-      html.matchAll(
-        /<a\s+[^>]*href=["']([^"']+)["'][^>]*class=["']result-link["'][^>]*>([\s\S]*?)<\/a>|<a\s+[^>]*class=["']result-link["'][^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi
-      )
-    );
-    const snippetMatches: RegExpMatchArray[] = Array.from(
-      html.matchAll(/<td\s+[^>]*class=["']result-snippet["'][^>]*>([\s\S]*?)<\/td>/gi)
-    );
-
-    for (let i = 0; i < linkMatches.length && items.length < limit; i++) {
-      const m = linkMatches[i];
-      const rawUrl = m[1] || m[3] || "";
-      const rawTitle = m[2] || m[4] || "";
-      const rawSnippet = snippetMatches[i]?.[1] || "";
-      addResult(rawTitle, rawUrl, rawSnippet);
-    }
-  }
-
-  // Fallback to DuckDuckGo HTML endpoint with Impit if Lite returned fewer than limit
-  if (items.length === 0) {
-    try {
-      const params = new URLSearchParams({ q: query });
-      const res = await fetchWithTlsImpersonation(
-        `https://html.duckduckgo.com/html/?${params.toString()}`,
-        4500
-      );
-      const html: string = res.html;
-      const linkMatches: RegExpMatchArray[] = Array.from(
-        html.matchAll(
-          /<a[^>]+class=["'][^"']*result__a[^"']*["'][^>]+href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi
-        )
-      );
-      const snippetMatches: RegExpMatchArray[] = Array.from(
-        html.matchAll(
-          /<a[^>]+class=["'][^"']*result__snippet[^"']*["'][^>]*>([\s\S]*?)<\/a>/gi
-        )
-      );
-      for (let i = 0; i < linkMatches.length && items.length < limit; i++) {
-        addResult(linkMatches[i][2], linkMatches[i][1], snippetMatches[i]?.[1] || "");
-      }
-    } catch {
-      // ignore
-    }
-  }
-
-  // Enrich with Google News RSS search results if slots remain
-  for (const newsItem of gnewsItems) {
-    if (items.length >= limit) break;
-    if (!seenUrls.has(newsItem.url)) {
-      seenUrls.add(newsItem.url);
-      items.push(newsItem);
-    }
-  }
-
-  if (items.length > 0) {
-    return items.slice(0, limit);
-  }
-
-  // Fallback for datacenter IPs rate-limited on HTML SERP: parallel HN Algolia + Wikipedia OpenSearch
-  try {
-    const [hnRes, wikiRes] = await Promise.all([
-      fetch(
-        `https://hn.algolia.com/api/v1/search?query=${encodeURIComponent(query)}&tags=story&hitsPerPage=${limit}`,
-        { signal: AbortSignal.timeout(3000) }
-      ).catch(() => null),
-      fetch(
-        `https://en.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(query)}&limit=${limit}&format=json`,
-        { signal: AbortSignal.timeout(3000) }
-      ).catch(() => null),
-    ]);
-
-    const combined: SearchResultItem[] = [];
-    if (hnRes?.ok) {
-      const hnJson = (await hnRes.json()) as {
-        hits?: Array<{ title?: string; url?: string; story_text?: string }>;
-      };
-      for (const h of hnJson.hits || []) {
-        if (h.url && h.title && combined.length < limit) {
-          combined.push({
-            title: h.title,
-            url: h.url,
-            description: h.story_text ? h.story_text.slice(0, 200) : h.title,
-          });
-        }
-      }
-    }
-    if (wikiRes?.ok && combined.length < limit) {
-      const wikiJson = (await wikiRes.json()) as [string, string[], string[], string[]];
-      const titles = wikiJson[1] || [];
-      const descs = wikiJson[2] || [];
-      const urls = wikiJson[3] || [];
-      for (let i = 0; i < urls.length && combined.length < limit; i++) {
-        if (urls[i]) {
-          combined.push({
-            title: titles[i] || urls[i],
-            url: urls[i],
-            description: descs[i] || titles[i] || "",
-          });
-        }
-      }
-    }
-    return combined;
-  } catch {
-    return [];
-  }
 }

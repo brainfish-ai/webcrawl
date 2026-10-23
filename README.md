@@ -10,7 +10,8 @@ Root `/` on `https://webcrawl.app` is reserved for the website. All API endpoint
 |---|---|---|---|
 | `POST /v1/scrape` | `POST /api/v1/scrape` | `r.jina.ai` & `fireCrawlApp.scrapeUrl` | Converts any URL into clean `{ title, markdown, links, metadata }` with SHA-256 caching and Vercel Sandbox anti-bot fallback |
 | `POST /v1/map` | `POST /api/v1/map` | `fireCrawlApp.mapUrl` | Discovers internal site URLs via parallel `robots.txt` + recursive `sitemap.xml` + HTML link extraction |
-| `POST /v1/search` | `POST /api/v1/search` | `fireCrawlApp.search` (`/v2/search`) | Multi-provider Web Search (Serper / Brave / DuckDuckGo Edge) + parallel Markdown content scraping |
+| `POST /v1/search` | `POST /api/v1/search` | `fireCrawlApp.search` (`/v2/search`) | Hedged Native Multi-Engine Web Search (Brave HTML, DDG Lite, Google News RSS, Wikipedia, HN Algolia, ArXiv) + 5-Stage Document & Decision Model Ranking |
+| `POST /v1/rerank` | `POST /api/v1/rerank` | Cohere / Jina Rerank | 5-Stage Document & Passage Reranker (W-RRF + Fielded BM25F+ + ColBERT Subword MaxSim + Vercel AI Gateway Decision Models `baseten/mammoth-1` & `convaiinnovations/laya`) |
 | `POST /v1/extract` | `POST /api/v1/extract` | `firecrawl.asyncExtract` | Extracts structured JSON (`{ app_name, product_features }` or custom schema) from a URL |
 | `GET /v1/extract/:jobId` | `GET /api/v1/extract/:jobId` | `firecrawl.getExtractStatus` | Retrieves completed extraction job status |
 | `POST /v1/status-batch` | `POST /api/v1/status-batch` | `websiteDeletedPages.ts` `scrapeUrl` | Verifies HTTP status codes (200 vs 404/410) for batches of URLs in ~100ms without paying scrape credits |

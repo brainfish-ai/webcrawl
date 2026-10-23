@@ -15,6 +15,11 @@ import {
 } from "../src/engine.js";
 import { escalateToSandboxOrBrowser } from "../src/sandbox.js";
 import { searchWeb, fetchGoogleNewsSearchRss } from "../src/search.js";
+import {
+  rankDocuments,
+  type DecisionModelId,
+  type RawCandidateDocument,
+} from "../src/ranker.js";
 
 // In-memory store for async extract jobs (`/v1/extract/:jobId` compatibility)
 const extractJobs = new Map<
@@ -98,6 +103,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
         "POST /v1/scrape (or /api/v1/scrape)",
         "POST /v1/map (or /api/v1/map)",
         "POST /v1/search (or /api/v1/search)",
+        "POST /v1/rerank (or /api/v1/rerank)",
         "POST /v1/extract (or /api/v1/extract)",
         "GET /v1/extract/:jobId (or /api/v1/extract/:jobId)",
         "POST /v1/status-batch (or /api/v1/status-batch)",
@@ -404,31 +410,123 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       return;
     }
 
-    // 6. POST /v1/search & /v2/search (Web Search + Parallel Scrape)
+    // 6. POST /v1/search & /v2/search (Native Multi-Engine Web Search + 5-Stage Document & Decision Model Ranking)
     if (pathname === "/v1/search" || pathname === "/v2/search") {
       const query = String(body.query || "");
       if (!query) {
         sendJson(res, 400, { success: false, error: "Missing `query` parameter" });
         return;
       }
+      const bypassCache = isCacheDisabled(req, body);
+      const rawCategories = Array.isArray(body.categories)
+        ? (body.categories.map(String) as Array<"general" | "news" | "academic" | "tech">)
+        : undefined;
       const result = await searchWeb({
         query,
         limit: body.limit ? Number(body.limit) : 5,
         tbs: body.tbs ? String(body.tbs) : undefined,
         lang: body.lang ? String(body.lang) : undefined,
         country: body.country ? String(body.country) : undefined,
+        categories: rawCategories,
         includeDomains: Array.isArray(body.includeDomains)
           ? body.includeDomains.map(String)
           : undefined,
         excludeDomains: Array.isArray(body.excludeDomains)
           ? body.excludeDomains.map(String)
           : undefined,
+        bypassCache,
+        rankOptions: {
+          useDecisionModel:
+            typeof (body.rankOptions as Record<string, unknown> | undefined)
+              ?.useDecisionModel === "boolean"
+              ? Boolean(
+                  (body.rankOptions as Record<string, unknown>).useDecisionModel
+                )
+              : typeof body.useDecisionModel === "boolean"
+              ? body.useDecisionModel
+              : true,
+          decisionModel: (
+            (body.rankOptions as Record<string, unknown> | undefined)?.decisionModel ||
+            body.decisionModel ||
+            "auto"
+          ) as DecisionModelId,
+          decisionTimeoutMs: Number(
+            (body.rankOptions as Record<string, unknown> | undefined)
+              ?.decisionTimeoutMs ||
+              body.decisionTimeoutMs ||
+              1200
+          ),
+        },
         scrapeOptions: body.scrapeOptions as {
           formats?: Array<"markdown" | "links" | "html">;
           retainImages?: "all" | "none";
+          scrapeTimeoutMs?: number;
         },
       });
       sendJson(res, 200, result);
+      return;
+    }
+
+    // 7. POST /v1/rerank & /v2/rerank (Standalone 5-Stage Document & Decision Model Reranker)
+    if (pathname === "/v1/rerank" || pathname === "/v2/rerank") {
+      const query = String(body.query || "");
+      const rawDocs = Array.isArray(body.documents) ? body.documents : [];
+      if (!query || rawDocs.length === 0) {
+        sendJson(res, 400, {
+          success: false,
+          error: "Missing `query` or `documents` array",
+        });
+        return;
+      }
+
+      const candidates: RawCandidateDocument[] = rawDocs.map((d, idx) => {
+        if (typeof d === "string") {
+          return {
+            title: d.slice(0, 120),
+            url: `https://document.local/${idx + 1}`,
+            description: d,
+            markdown: d,
+            engineRank: idx + 1,
+          };
+        }
+        const obj = d as Record<string, unknown>;
+        return {
+          title: String(obj.title || ""),
+          url: String(obj.url || `https://document.local/${idx + 1}`),
+          description: String(obj.description || obj.snippet || obj.text || ""),
+          markdown: obj.markdown ? String(obj.markdown) : undefined,
+          publishedDate: obj.publishedDate ? String(obj.publishedDate) : undefined,
+          engineRank: typeof obj.rank === "number" ? obj.rank : idx + 1,
+        };
+      });
+
+      const modelParam = String(
+        body.decisionModel || body.model || "auto"
+      ) as DecisionModelId;
+      const topK = body.topK
+        ? Number(body.topK)
+        : body.limit
+        ? Number(body.limit)
+        : candidates.length;
+
+      const ranked = await rankDocuments(query, candidates, {
+        topK,
+        useDecisionModel:
+          typeof body.useDecisionModel === "boolean"
+            ? body.useDecisionModel
+            : modelParam !== "none",
+        decisionModel: modelParam,
+        decisionTimeoutMs: body.decisionTimeoutMs
+          ? Number(body.decisionTimeoutMs)
+          : 1500,
+      });
+
+      sendJson(res, 200, {
+        success: true,
+        query,
+        data: ranked.results,
+        rankingMetrics: ranked.rankingMetrics,
+      });
       return;
     }
 
