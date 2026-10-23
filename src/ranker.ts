@@ -69,6 +69,10 @@ export interface RerankOptions {
   decisionTopN?: number;
   extractHighlights?: boolean;
   maxHighlights?: number;
+  /** Maximum results per publisher/domain in topK when diverse candidates exist (default: 1 for topK <= 10, 2 for topK > 10) */
+  maxPerDomain?: number;
+  /** Maximal Marginal Relevance lambda in [0, 1] balancing relevance vs diversity (default: 0.82) */
+  mmrLambda?: number;
 }
 
 export interface RerankResult {
@@ -509,6 +513,59 @@ function computeProximityAndExactScore(
 }
 
 /**
+ * Extract effective publisher/domain key for domain diversity.
+ * For Google News RSS redirect URLs (`news.google.com/rss/articles/...`), extracts the
+ * actual publisher (`[Publisher]` or `- Publisher` suffix) so distinct news outlets
+ * aren't collapsed under `news.google.com`, while true same-publisher pages share a key.
+ */
+function extractPublisherDomainKey(
+  canonicalUrl: string,
+  title: string,
+  description: string
+): string {
+  try {
+    const u = new URL(canonicalUrl);
+    const host = u.hostname.toLowerCase().replace(/^www\./, "");
+    if (host === "news.google.com" && u.pathname.includes("/rss/articles/")) {
+      const bracketMatch = description.match(/^\[([^\]]+)\]/);
+      if (bracketMatch?.[1]) {
+        return `publisher:${bracketMatch[1].trim().toLowerCase()}`;
+      }
+      const dashMatch = title.match(/\s[-|]\s([^-|]+)$/);
+      if (dashMatch?.[1]) {
+        return `publisher:${dashMatch[1].trim().toLowerCase()}`;
+      }
+    }
+    return host;
+  } catch {
+    return canonicalUrl;
+  }
+}
+
+/**
+ * Compute token-set Jaccard + containment similarity in [0, 1] between two candidates
+ * to detect near-duplicate headlines or syndicated wire stories.
+ */
+function computeTokenSimilarity(setA: Set<number>, setB: Set<number>): number {
+  if (setA.size === 0 || setB.size === 0) {
+    return 0;
+  }
+  let intersection = 0;
+  for (const h of setA) {
+    if (setB.has(h)) {
+      intersection++;
+    }
+  }
+  if (intersection === 0) {
+    return 0;
+  }
+  const union = setA.size + setB.size - intersection;
+  const jaccard = intersection / union;
+  const minContainment = intersection / Math.min(setA.size, setB.size);
+  return jaccard * 0.6 + minContainment * 0.4;
+}
+
+/**
  * Stage 4c: Freshness & Domain Authority score.
  */
 function computeFreshnessAndAuthorityScore(
@@ -876,6 +933,16 @@ export async function rankDocuments(
     return {
       entry,
       highlights,
+      titleHashSet: new Set<number>(docFields[di].titleTok.hashes),
+      signatureHashSet: new Set<number>([
+        ...docFields[di].titleTok.hashes,
+        ...docFields[di].descTok.hashes.slice(0, 24),
+      ]),
+      publisherKey: extractPublisherDomainKey(
+        entry.canonicalUrl,
+        entry.doc.title || "",
+        entry.doc.description || ""
+      ),
       breakdown: {
         rrfScore: Number(rrfScore.toFixed(4)),
         bm25fScore: Number(bm25fScore.toFixed(4)),
@@ -889,7 +956,17 @@ export async function rankDocuments(
     };
   });
 
-  // Sort by Stage 1-4 score before feeding top-N into Stage 5 Decision Model
+  // Sort by Stage 1-4 score, then apply a light domain diversity pre-pass before Stage 5
+  // so our Decision Model top-N budget isn't wasted scoring 3 pages from the same domain.
+  stage4Candidates.sort((lhs, rhs) => rhs.finalScore - lhs.finalScore);
+  const preDomainCounts = new Map<string, number>();
+  for (const cand of stage4Candidates) {
+    const prevCount = preDomainCounts.get(cand.publisherKey) ?? 0;
+    if (prevCount > 0) {
+      cand.finalScore *= Math.pow(0.84, prevCount);
+    }
+    preDomainCounts.set(cand.publisherKey, prevCount + 1);
+  }
   stage4Candidates.sort((lhs, rhs) => rhs.finalScore - lhs.finalScore);
   const lexicalLatencyMs = Number((performance.now() - startTotal).toFixed(2));
 
@@ -932,9 +1009,96 @@ export async function rankDocuments(
     }
   }
 
-  const results: RankedDocument[] = stage4Candidates
-    .slice(0, topK)
-    .map((item, idx) => ({
+  // Stage 6: Maximal Marginal Relevance (MMR) Near-Duplicate Suppression & Per-Domain Diversity Cap
+  const maxPerDomain = options.maxPerDomain ?? (topK <= 10 ? 1 : 2);
+  const mmrLambda = options.mmrLambda ?? 0.82;
+  const selected: typeof stage4Candidates = [];
+  const deferredOverflow: typeof stage4Candidates = [];
+  const domainCounts = new Map<string, number>();
+  const remaining = [...stage4Candidates];
+
+  while (selected.length < topK && remaining.length > 0) {
+    let bestIdx = -1;
+    let bestMmrScore = -Infinity;
+
+    for (let i = 0; i < remaining.length; i++) {
+      const cand = remaining[i];
+
+      // Check near-duplicate title or title+snippet similarity against already-selected results
+      let maxSim = 0;
+      let isHardNearDuplicate = false;
+      for (const sel of selected) {
+        const titleSim = computeTokenSimilarity(cand.titleHashSet, sel.titleHashSet);
+        const sigSim = computeTokenSimilarity(
+          cand.signatureHashSet,
+          sel.signatureHashSet
+        );
+        const combinedSim = Math.max(titleSim * 0.95, sigSim);
+        if (combinedSim > maxSim) {
+          maxSim = combinedSim;
+        }
+        // Suppress syndicated / identical stories with >= 0.72 title/snippet overlap
+        if (titleSim >= 0.75 || sigSim >= 0.72) {
+          isHardNearDuplicate = true;
+          break;
+        }
+      }
+
+      if (isHardNearDuplicate) {
+        remaining.splice(i, 1);
+        i--;
+        continue;
+      }
+
+      const currentDomainCount = domainCounts.get(cand.publisherKey) ?? 0;
+      if (currentDomainCount >= maxPerDomain) {
+        deferredOverflow.push(cand);
+        remaining.splice(i, 1);
+        i--;
+        continue;
+      }
+
+      const domainDecay = Math.pow(0.8, currentDomainCount);
+      const mmrScore =
+        mmrLambda * (cand.finalScore * domainDecay) - (1 - mmrLambda) * maxSim;
+
+      if (mmrScore > bestMmrScore) {
+        bestMmrScore = mmrScore;
+        bestIdx = i;
+      }
+    }
+
+    if (bestIdx === -1) {
+      break;
+    }
+
+    const chosen = remaining.splice(bestIdx, 1)[0];
+    const prevDomainCount = domainCounts.get(chosen.publisherKey) ?? 0;
+    if (prevDomainCount > 0) {
+      chosen.finalScore = Number(
+        (chosen.finalScore * Math.pow(0.85, prevDomainCount)).toFixed(4)
+      );
+    }
+    domainCounts.set(chosen.publisherKey, prevDomainCount + 1);
+    selected.push(chosen);
+  }
+
+  // If strict domain cap left fewer than topK results and we have overflow candidates, backfill
+  for (const overflow of deferredOverflow) {
+    if (selected.length >= topK) {
+      break;
+    }
+    const prevDomainCount = domainCounts.get(overflow.publisherKey) ?? 1;
+    overflow.finalScore = Number(
+      (overflow.finalScore * Math.pow(0.82, prevDomainCount)).toFixed(4)
+    );
+    domainCounts.set(overflow.publisherKey, prevDomainCount + 1);
+    selected.push(overflow);
+  }
+
+  selected.sort((lhs, rhs) => rhs.finalScore - lhs.finalScore);
+
+  const results: RankedDocument[] = selected.slice(0, topK).map((item, idx) => ({
       title: item.entry.doc.title,
       url: item.entry.doc.url,
       canonicalUrl: item.entry.canonicalUrl,
