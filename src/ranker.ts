@@ -579,67 +579,199 @@ function computeTokenSimilarity(setA: Set<number>, setB: Set<number>): number {
 
 const COUNTRY_GEO_META: Record<
   string,
-  { tlds: string[]; terms: string[] }
+  { tlds: string[]; terms: string[]; retailers: string[]; currencies: string[] }
 > = {
   AU: {
     tlds: [".au"],
     terms: ["australia", "australian", "sydney", "melbourne", "brisbane", "perth", "adelaide", "nsw", "qld", "vic"],
+    retailers: [
+      "jbhifi.com.au",
+      "harveynorman.com.au",
+      "thegoodguys.com.au",
+      "officeworks.com.au",
+      "bunnings.com.au",
+      "kogan.com",
+      "davidjones.com",
+      "myer.com.au",
+      "kmart.com.au",
+      "bigw.com.au",
+      "target.com.au",
+      "woolworths.com.au",
+      "coles.com.au",
+      "amazon.com.au",
+      "ozbargain.com.au",
+      "choice.com.au",
+      "getprice.com.au",
+      "staticice.com.au",
+      "buywisely.com.au",
+      "catch.com.au",
+      "theiconic.com.au",
+      "chemistwarehouse.com.au",
+      "appliancesonline.com.au",
+    ],
+    currencies: ["aud", "a$"],
   },
   US: {
     tlds: [".us", ".gov", ".mil"],
     terms: ["united states", "u.s.", "american", "usa"],
+    retailers: [
+      "amazon.com",
+      "walmart.com",
+      "bestbuy.com",
+      "target.com",
+      "bhphotovideo.com",
+      "costco.com",
+      "newegg.com",
+      "homedepot.com",
+      "lowes.com",
+      "slickdeals.net",
+    ],
+    currencies: ["usd", "us$"],
   },
   GB: {
     tlds: [".uk", ".co.uk", ".org.uk", ".gov.uk"],
     terms: ["uk", "united kingdom", "britain", "british", "london", "england", "scotland"],
+    retailers: [
+      "amazon.co.uk",
+      "currys.co.uk",
+      "argos.co.uk",
+      "johnlewis.com",
+      "ao.com",
+      "very.co.uk",
+      "tesco.com",
+      "sainsburys.co.uk",
+      "asda.com",
+      "hotukdeals.com",
+      "richersounds.com",
+    ],
+    currencies: ["gbp", "£"],
   },
   UK: {
     tlds: [".uk", ".co.uk", ".org.uk", ".gov.uk"],
     terms: ["uk", "united kingdom", "britain", "british", "london", "england", "scotland"],
+    retailers: [
+      "amazon.co.uk",
+      "currys.co.uk",
+      "argos.co.uk",
+      "johnlewis.com",
+      "ao.com",
+      "very.co.uk",
+      "tesco.com",
+      "sainsburys.co.uk",
+      "asda.com",
+      "hotukdeals.com",
+      "richersounds.com",
+    ],
+    currencies: ["gbp", "£"],
   },
   CA: {
     tlds: [".ca"],
     terms: ["canada", "canadian", "toronto", "vancouver", "montreal", "ottawa", "ontario"],
+    retailers: [
+      "amazon.ca",
+      "bestbuy.ca",
+      "canadiantire.ca",
+      "walmart.ca",
+      "costco.ca",
+      "thebay.com",
+      "redflagdeals.com",
+      "memoryexpress.com",
+      "canadacomputers.com",
+    ],
+    currencies: ["cad", "c$"],
   },
   NZ: {
     tlds: [".nz", ".co.nz"],
     terms: ["new zealand", "kiwi", "auckland", "wellington", "christchurch"],
+    retailers: [
+      "pbtech.co.nz",
+      "noelleeming.co.nz",
+      "jbhifi.co.nz",
+      "harveynorman.co.nz",
+      "mightyape.co.nz",
+      "pricespy.co.nz",
+      "trademe.co.nz",
+      "thewarehouse.co.nz",
+    ],
+    currencies: ["nzd", "nz$"],
   },
   IN: {
     tlds: [".in", ".co.in"],
     terms: ["india", "indian", "mumbai", "delhi", "bengaluru", "bangalore", "chennai", "hyderabad"],
+    retailers: [
+      "amazon.in",
+      "flipkart.com",
+      "croma.com",
+      "reliancedigital.in",
+      "tatacliq.com",
+      "vijaysales.com",
+    ],
+    currencies: ["inr", "₹", "rs."],
   },
   SG: {
     tlds: [".sg", ".com.sg"],
     terms: ["singapore", "singaporean"],
+    retailers: [
+      "shopee.sg",
+      "lazada.sg",
+      "amazon.sg",
+      "courts.com.sg",
+      "harveynorman.com.sg",
+      "challenger.sg",
+    ],
+    currencies: ["sgd", "s$"],
   },
   IE: {
     tlds: [".ie"],
     terms: ["ireland", "irish", "dublin"],
+    retailers: ["currys.ie", "harveynorman.ie", "did.ie", "smyths.ie", "amazon.ie"],
+    currencies: ["eur", "€"],
   },
   DE: {
     tlds: [".de"],
     terms: ["germany", "german", "berlin", "munich", "deutschland"],
+    retailers: ["amazon.de", "mediamarkt.de", "saturn.de", "otto.de", "idealo.de", "mydealz.de"],
+    currencies: ["eur", "€"],
   },
   FR: {
     tlds: [".fr"],
     terms: ["france", "french", "paris"],
+    retailers: ["amazon.fr", "fnac.com", "darty.com", "cdiscount.com", "boulanger.com", "dealabs.com"],
+    currencies: ["eur", "€"],
   },
   JP: {
     tlds: [".jp", ".co.jp"],
     terms: ["japan", "japanese", "tokyo", "osaka"],
+    retailers: ["amazon.co.jp", "rakuten.co.jp", "kakaku.com", "yodobashi.com", "biccamera.com"],
+    currencies: ["jpy", "¥"],
   },
 };
 
+const ALL_COUNTRY_TLDS = [
+  ".au",
+  ".uk",
+  ".ca",
+  ".nz",
+  ".in",
+  ".sg",
+  ".ie",
+  ".de",
+  ".fr",
+  ".jp",
+  ".za",
+];
+
 /**
- * Stage 4d: Geolocation Affinity score in [0, 1].
- * Boosts local ccTLD domains (e.g. `.com.au`, `.net.au`, `.abc.net.au` for AU)
- * and documents mentioning the user's city, region, or country.
+ * Stage 4d: Geolocation & Regional Commerce Affinity score in [0, 1].
+ * Boosts local ccTLD domains (e.g. `.com.au`, `.net.au` for AU), known regional retailers
+ * (e.g. `kogan.com`, `jbhifi.com.au`, `harveynorman.com.au`, `ozbargain.com.au`),
+ * local currencies, and documents mentioning the user's city, region, or country.
  */
 function computeGeoAffinityScore(
   doc: RawCandidateDocument,
   canonicalUrl: string,
-  userLocation?: UserLocationContext
+  userLocation?: UserLocationContext,
+  isShoppingIntent = false
 ): number {
   if (!userLocation || (!userLocation.country && !userLocation.city && !userLocation.region)) {
     return 0.5;
@@ -651,16 +783,35 @@ function computeGeoAffinityScore(
   const regionLower = (userLocation.region || "").trim().toLowerCase();
   const combinedText = `${doc.title || ""} ${doc.description || ""} ${canonicalUrl}`.toLowerCase();
 
-  // 1. Check ccTLD match on hostname (e.g. `.com.au` / `.net.au` for AU)
+  // 1. Check ccTLD match & regional retailer match on hostname
   const geoMeta = countryCode ? COUNTRY_GEO_META[countryCode] : undefined;
   try {
-    const host = new URL(canonicalUrl).hostname.toLowerCase();
-    if (geoMeta) {
-      if (geoMeta.tlds.some((tld) => host.endsWith(tld))) {
-        score += 0.38;
+    const host = new URL(canonicalUrl).hostname.toLowerCase().replace(/^www\./, "");
+    const matchesLocalTld = geoMeta
+      ? geoMeta.tlds.some((tld) => host.endsWith(tld))
+      : countryCode.length === 2 && host.endsWith(`.${countryCode.toLowerCase()}`);
+
+    const matchesLocalRetailer = Boolean(
+      geoMeta?.retailers.some((r) => host === r || host.endsWith(`.${r}`))
+    );
+
+    if (matchesLocalTld) {
+      score += 0.4;
+    }
+    if (matchesLocalRetailer) {
+      score += isShoppingIntent ? 0.35 : 0.22;
+    }
+
+    // Penalize foreign-country ccTLDs on shopping/local queries (e.g., `.co.uk` or `.ca` when user is in `AU`)
+    if (!matchesLocalTld && !matchesLocalRetailer && countryCode) {
+      const hasForeignCcTld = ALL_COUNTRY_TLDS.some(
+        (tld) =>
+          host.endsWith(tld) &&
+          !(geoMeta?.tlds.includes(tld) || tld === `.${countryCode.toLowerCase()}`)
+      );
+      if (hasForeignCcTld) {
+        score -= isShoppingIntent ? 0.3 : 0.18;
       }
-    } else if (countryCode.length === 2 && host.endsWith(`.${countryCode.toLowerCase()}`)) {
-      score += 0.38;
     }
   } catch {
     // ignore
@@ -668,7 +819,7 @@ function computeGeoAffinityScore(
 
   // 2. Check explicit city match in title/snippet/url
   if (cityLower && cityLower.length >= 2 && combinedText.includes(cityLower)) {
-    score += 0.35;
+    score += 0.32;
   }
 
   // 3. Check explicit region/state match
@@ -676,9 +827,15 @@ function computeGeoAffinityScore(
     score += 0.15;
   }
 
-  // 4. Check country/demonym terms
+  // 4. Check country/demonym terms & local currency symbols
   if (geoMeta && geoMeta.terms.some((term) => combinedText.includes(term))) {
-    score += 0.2;
+    score += 0.22;
+  }
+  if (
+    isShoppingIntent &&
+    geoMeta?.currencies.some((curr) => combinedText.includes(curr))
+  ) {
+    score += 0.15;
   }
 
   return Math.max(0, Math.min(1, score));
@@ -1046,14 +1203,20 @@ export async function rankDocuments(
         options.userLocation?.city ||
         options.userLocation?.region
     );
+    const isShoppingIntent =
+      /\b(buy|price|prices|deals|deal|sale|sales|discount|cheap|cheapest|shop|shopping|store|stockist|retailer|coupon|voucher|promo|for sale|where to buy|cost|rrp|aud|gbp|cad|nzd|specials)\b/i.test(
+        rawQueryLower
+      );
     const isLocalOrNewsIntent =
+      isShoppingIntent ||
       /\b(news|headlines|breaking|weather|local|today|near me|events|traffic|train|mayor|police|council|election|sport)\b/i.test(
         rawQueryLower
       );
     const geoAffinityScore = computeGeoAffinityScore(
       entry.doc,
       entry.canonicalUrl,
-      options.userLocation
+      options.userLocation,
+      isShoppingIntent
     );
 
     // Strip trailing " - Publisher" or " | Publisher" before computing title dedup signature
@@ -1081,6 +1244,21 @@ export async function rankDocuments(
       entityPenalty = 0.35;
     }
 
+    // On transactional shopping queries with a known user country, demote generic news syndication
+    // (`news.google.com`) and encyclopedia pages (`wikipedia.org`) so actual local retailers/deal hubs rank higher
+    if (isShoppingIntent && hasUserLocation) {
+      try {
+        const host = new URL(entry.canonicalUrl).hostname.toLowerCase();
+        if (host === "news.google.com" && geoAffinityScore < 0.6) {
+          entityPenalty *= 0.68;
+        } else if (host.endsWith("wikipedia.org")) {
+          entityPenalty *= 0.55;
+        }
+      } catch {
+        // ignore
+      }
+    }
+
     // Calibrated Stage 1-4 Lexical + Structural + Geo Hybrid Score in [0, 1]
     const baseLexical =
       rrfScore * 0.22 +
@@ -1089,7 +1267,13 @@ export async function rankDocuments(
       proximityScore * 0.14 +
       freshnessAuthorityScore * 0.1;
 
-    const geoWeight = hasUserLocation ? (isLocalOrNewsIntent ? 0.18 : 0.08) : 0;
+    const geoWeight = hasUserLocation
+      ? isShoppingIntent
+        ? 0.24
+        : isLocalOrNewsIntent
+        ? 0.18
+        : 0.08
+      : 0;
     const lexicalHybridScore =
       (baseLexical * (1 - geoWeight) + geoAffinityScore * geoWeight) *
       entityPenalty;

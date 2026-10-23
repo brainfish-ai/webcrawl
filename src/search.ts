@@ -25,7 +25,7 @@ export interface SearchRequest {
   city?: string;
   timezone?: string;
   location?: string | UserLocationContext;
-  categories?: Array<"general" | "news" | "academic" | "tech">;
+  categories?: Array<"general" | "news" | "academic" | "tech" | "shopping">;
   includeDomains?: string[];
   excludeDomains?: string[];
   bypassCache?: boolean;
@@ -229,10 +229,15 @@ export async function searchWeb(req: SearchRequest): Promise<SearchResponse> {
   const userLocation = resolveUserLocation(req);
   const hasGeo = Boolean(userLocation.country || userLocation.city || userLocation.region);
 
-  // Detect local-intent queries (e.g. "top news", "breaking news today", "weather", "local events")
-  // where the user did not type their city/country in the query text itself, and enrich the query
-  // so upstream search engines return local results close to the user's location.
+  // Detect local-intent or shopping-intent queries where the user did not type their city/country
+  // in the query text itself, and enrich the query so upstream search engines return local results.
+  const isShoppingIntentQuery =
+    req.categories?.includes("shopping" as "general") ||
+    /\b(buy|price|prices|deals|deal|sale|sales|discount|cheap|cheapest|shop|shopping|store|stockist|retailer|coupon|voucher|promo|for sale|where to buy|cost|rrp|aud|gbp|cad|nzd|specials)\b/i.test(
+      effectiveQuery
+    );
   const isLocalIntentQuery =
+    isShoppingIntentQuery ||
     req.categories?.includes("news") ||
     /\b(news|headlines|breaking|weather|forecast|local|near me|events|traffic|trains|transport|restaurants|cinema|jobs)\b/i.test(
       effectiveQuery
@@ -252,14 +257,22 @@ export async function searchWeb(req: SearchRequest): Promise<SearchResponse> {
           )
     );
 
+  // For shopping queries, country-level localization (e.g. "Australia") yields national + local retailers
+  // (`jbhifi.com.au`, `harveynorman.com.au`, `ozbargain.com.au`, `kogan.com`), whereas for news/weather/events,
+  // city-level localization (e.g. "Sydney") yields hyper-local coverage.
+  const geoSuffix = isShoppingIntentQuery
+    ? COUNTRY_CODE_TO_NAME[userLocation.country || ""] ||
+      userLocation.country ||
+      userLocation.city ||
+      ""
+    : userLocation.city ||
+      COUNTRY_CODE_TO_NAME[userLocation.country || ""] ||
+      userLocation.country ||
+      "";
+
   const localizedSearchQuery =
     isLocalIntentQuery && !queryAlreadyHasPlace && hasGeo
-      ? `${effectiveQuery} ${
-          userLocation.city ||
-          COUNTRY_CODE_TO_NAME[userLocation.country || ""] ||
-          userLocation.country ||
-          ""
-        }`.trim()
+      ? `${effectiveQuery} ${geoSuffix}`.trim()
       : effectiveQuery;
 
   const useDecisionModel = req.rankOptions?.useDecisionModel !== false;
@@ -437,6 +450,12 @@ async function fetchHedgedNativeFederation(
       query
     );
 
+  const isShoppingQuery =
+    req.categories?.includes("shopping") ||
+    /\b(buy|price|prices|deals|deal|sale|sales|discount|cheap|cheapest|shop|shopping|store|stockist|retailer|coupon|voucher|promo|for sale|where to buy|cost|rrp|aud|gbp|cad|nzd|specials)\b/i.test(
+      query
+    );
+
   const tasks: Array<{ name: SearchEngineSource; primary: boolean; promise: Promise<RawCandidateDocument[]> }> = [
     {
       name: "brave-native",
@@ -448,22 +467,40 @@ async function fetchHedgedNativeFederation(
       primary: true,
       promise: fetchDuckDuckGoLiteOnly(query, perEngineLimit, userLocation),
     },
-    {
+  ];
+
+  if (!isShoppingQuery) {
+    tasks.push(
+      {
+        name: "google-news-rss",
+        primary: false,
+        promise: fetchGoogleNewsSearchRss(
+          query,
+          Math.min(perEngineLimit, 8),
+          userLocation,
+          req.lang
+        ),
+      },
+      {
+        name: "wikipedia",
+        primary: false,
+        promise: fetchWikipediaOpenSearch(query, 4),
+      }
+    );
+  } else {
+    // For shopping queries, also run an un-suffixed or deal-focused DDG/Brave federation pass
+    // so both exact product pages and regional price-comparison hubs are captured
+    tasks.push({
       name: "google-news-rss",
       primary: false,
       promise: fetchGoogleNewsSearchRss(
         query,
-        Math.min(perEngineLimit, 8),
+        Math.min(perEngineLimit, 4),
         userLocation,
         req.lang
       ),
-    },
-    {
-      name: "wikipedia",
-      primary: false,
-      promise: fetchWikipediaOpenSearch(query, 4),
-    },
-  ];
+    });
+  }
 
   if (isTechQuery) {
     tasks.push({
