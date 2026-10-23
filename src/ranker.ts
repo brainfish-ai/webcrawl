@@ -31,12 +31,22 @@ export interface RawCandidateDocument {
   engineRanks?: Partial<Record<SearchEngineSource, number>>;
 }
 
+export interface UserLocationContext {
+  country?: string;
+  region?: string;
+  city?: string;
+  timezone?: string;
+  latitude?: number;
+  longitude?: number;
+}
+
 export interface DocumentScoreBreakdown {
   rrfScore: number;
   bm25fScore: number;
   passageMaxSimScore: number;
   proximityScore: number;
   freshnessAuthorityScore: number;
+  geoAffinityScore?: number;
   lexicalHybridScore: number;
   decisionScore?: number;
   decisionRawScore?: number;
@@ -73,6 +83,8 @@ export interface RerankOptions {
   maxPerDomain?: number;
   /** Maximal Marginal Relevance lambda in [0, 1] balancing relevance vs diversity (default: 0.82) */
   mmrLambda?: number;
+  /** Optional user geolocation context for boosting local/regional sources and ccTLDs */
+  userLocation?: UserLocationContext;
 }
 
 export interface RerankResult {
@@ -565,6 +577,113 @@ function computeTokenSimilarity(setA: Set<number>, setB: Set<number>): number {
   return jaccard * 0.6 + minContainment * 0.4;
 }
 
+const COUNTRY_GEO_META: Record<
+  string,
+  { tlds: string[]; terms: string[] }
+> = {
+  AU: {
+    tlds: [".au"],
+    terms: ["australia", "australian", "sydney", "melbourne", "brisbane", "perth", "adelaide", "nsw", "qld", "vic"],
+  },
+  US: {
+    tlds: [".us", ".gov", ".mil"],
+    terms: ["united states", "u.s.", "american", "usa"],
+  },
+  GB: {
+    tlds: [".uk", ".co.uk", ".org.uk", ".gov.uk"],
+    terms: ["uk", "united kingdom", "britain", "british", "london", "england", "scotland"],
+  },
+  UK: {
+    tlds: [".uk", ".co.uk", ".org.uk", ".gov.uk"],
+    terms: ["uk", "united kingdom", "britain", "british", "london", "england", "scotland"],
+  },
+  CA: {
+    tlds: [".ca"],
+    terms: ["canada", "canadian", "toronto", "vancouver", "montreal", "ottawa", "ontario"],
+  },
+  NZ: {
+    tlds: [".nz", ".co.nz"],
+    terms: ["new zealand", "kiwi", "auckland", "wellington", "christchurch"],
+  },
+  IN: {
+    tlds: [".in", ".co.in"],
+    terms: ["india", "indian", "mumbai", "delhi", "bengaluru", "bangalore", "chennai", "hyderabad"],
+  },
+  SG: {
+    tlds: [".sg", ".com.sg"],
+    terms: ["singapore", "singaporean"],
+  },
+  IE: {
+    tlds: [".ie"],
+    terms: ["ireland", "irish", "dublin"],
+  },
+  DE: {
+    tlds: [".de"],
+    terms: ["germany", "german", "berlin", "munich", "deutschland"],
+  },
+  FR: {
+    tlds: [".fr"],
+    terms: ["france", "french", "paris"],
+  },
+  JP: {
+    tlds: [".jp", ".co.jp"],
+    terms: ["japan", "japanese", "tokyo", "osaka"],
+  },
+};
+
+/**
+ * Stage 4d: Geolocation Affinity score in [0, 1].
+ * Boosts local ccTLD domains (e.g. `.com.au`, `.net.au`, `.abc.net.au` for AU)
+ * and documents mentioning the user's city, region, or country.
+ */
+function computeGeoAffinityScore(
+  doc: RawCandidateDocument,
+  canonicalUrl: string,
+  userLocation?: UserLocationContext
+): number {
+  if (!userLocation || (!userLocation.country && !userLocation.city && !userLocation.region)) {
+    return 0.5;
+  }
+
+  let score = 0.35;
+  const countryCode = (userLocation.country || "").trim().toUpperCase();
+  const cityLower = (userLocation.city || "").trim().toLowerCase();
+  const regionLower = (userLocation.region || "").trim().toLowerCase();
+  const combinedText = `${doc.title || ""} ${doc.description || ""} ${canonicalUrl}`.toLowerCase();
+
+  // 1. Check ccTLD match on hostname (e.g. `.com.au` / `.net.au` for AU)
+  const geoMeta = countryCode ? COUNTRY_GEO_META[countryCode] : undefined;
+  try {
+    const host = new URL(canonicalUrl).hostname.toLowerCase();
+    if (geoMeta) {
+      if (geoMeta.tlds.some((tld) => host.endsWith(tld))) {
+        score += 0.38;
+      }
+    } else if (countryCode.length === 2 && host.endsWith(`.${countryCode.toLowerCase()}`)) {
+      score += 0.38;
+    }
+  } catch {
+    // ignore
+  }
+
+  // 2. Check explicit city match in title/snippet/url
+  if (cityLower && cityLower.length >= 2 && combinedText.includes(cityLower)) {
+    score += 0.35;
+  }
+
+  // 3. Check explicit region/state match
+  if (regionLower && regionLower.length >= 2 && combinedText.includes(regionLower)) {
+    score += 0.15;
+  }
+
+  // 4. Check country/demonym terms
+  if (geoMeta && geoMeta.terms.some((term) => combinedText.includes(term))) {
+    score += 0.2;
+  }
+
+  return Math.max(0, Math.min(1, score));
+}
+
 /**
  * Stage 4c: Freshness & Domain Authority score.
  */
@@ -922,6 +1041,21 @@ export async function rankDocuments(
       entry.canonicalUrl
     );
 
+    const hasUserLocation = Boolean(
+      options.userLocation?.country ||
+        options.userLocation?.city ||
+        options.userLocation?.region
+    );
+    const isLocalOrNewsIntent =
+      /\b(news|headlines|breaking|weather|local|today|near me|events|traffic|train|mayor|police|council|election|sport)\b/i.test(
+        rawQueryLower
+      );
+    const geoAffinityScore = computeGeoAffinityScore(
+      entry.doc,
+      entry.canonicalUrl,
+      options.userLocation
+    );
+
     // Strip trailing " - Publisher" or " | Publisher" before computing title dedup signature
     const cleanHeadline = (entry.doc.title || "")
       .replace(/\s+[-|–—]\s+[^-|–—]{2,50}$/, "")
@@ -936,21 +1070,28 @@ export async function rankDocuments(
     // but article is about actress "Sydney Sweeney")
     let entityPenalty = 1.0;
     const combinedLower = `${entry.doc.title || ""} ${entry.doc.description || ""}`.toLowerCase();
+    const sydneyContext =
+      rawQueryLower.includes("sydney") ||
+      (options.userLocation?.city || "").toLowerCase() === "sydney";
     if (
-      rawQueryLower.includes("sydney") &&
+      sydneyContext &&
       !rawQueryLower.includes("sweeney") &&
       combinedLower.includes("sydney sweeney")
     ) {
       entityPenalty = 0.35;
     }
 
-    // Calibrated Stage 1-4 Lexical + Structural Hybrid Score in [0, 1]
+    // Calibrated Stage 1-4 Lexical + Structural + Geo Hybrid Score in [0, 1]
+    const baseLexical =
+      rrfScore * 0.22 +
+      bm25fScore * 0.3 +
+      passageMaxSimScore * 0.24 +
+      proximityScore * 0.14 +
+      freshnessAuthorityScore * 0.1;
+
+    const geoWeight = hasUserLocation ? (isLocalOrNewsIntent ? 0.18 : 0.08) : 0;
     const lexicalHybridScore =
-      (rrfScore * 0.22 +
-        bm25fScore * 0.3 +
-        passageMaxSimScore * 0.24 +
-        proximityScore * 0.14 +
-        freshnessAuthorityScore * 0.1) *
+      (baseLexical * (1 - geoWeight) + geoAffinityScore * geoWeight) *
       entityPenalty;
 
     return {
@@ -973,6 +1114,9 @@ export async function rankDocuments(
         passageMaxSimScore: Number(passageMaxSimScore.toFixed(4)),
         proximityScore: Number(proximityScore.toFixed(4)),
         freshnessAuthorityScore: Number(freshnessAuthorityScore.toFixed(4)),
+        ...(hasUserLocation
+          ? { geoAffinityScore: Number(geoAffinityScore.toFixed(4)) }
+          : {}),
         lexicalHybridScore: Number(lexicalHybridScore.toFixed(4)),
         multiEngineConsensusCount: entry.sources.length,
       } as DocumentScoreBreakdown,

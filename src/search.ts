@@ -12,6 +12,7 @@ import {
   type DocumentScoreBreakdown,
   type RawCandidateDocument,
   type SearchEngineSource,
+  type UserLocationContext,
 } from "./ranker.js";
 
 export interface SearchRequest {
@@ -20,6 +21,10 @@ export interface SearchRequest {
   tbs?: string;
   lang?: string;
   country?: string;
+  region?: string;
+  city?: string;
+  timezone?: string;
+  location?: string | UserLocationContext;
   categories?: Array<"general" | "news" | "academic" | "tech">;
   includeDomains?: string[];
   excludeDomains?: string[];
@@ -29,6 +34,7 @@ export interface SearchRequest {
     decisionModel?: DecisionModelId;
     decisionTimeoutMs?: number;
     quorumTimeoutMs?: number;
+    maxPerDomain?: number;
   };
   scrapeOptions?: {
     formats?: Array<"markdown" | "links" | "html">;
@@ -58,6 +64,7 @@ export interface SearchResponse {
   provider: "native-federated" | "brave" | "serper" | "ddg-edge";
   cached?: boolean;
   latencyMs: number;
+  userLocation?: UserLocationContext;
   rankingMetrics?: {
     totalCandidates: number;
     uniqueCandidates: number;
@@ -67,6 +74,125 @@ export interface SearchResponse {
     decisionModelUsed: string | null;
     enginesContributing: SearchEngineSource[];
   };
+}
+
+const KNOWN_CITY_TO_GEO: Array<{
+  pattern: RegExp;
+  city: string;
+  region?: string;
+  country: string;
+}> = [
+  { pattern: /\bsydney\b/i, city: "Sydney", region: "NSW", country: "AU" },
+  { pattern: /\bmelbourne\b/i, city: "Melbourne", region: "VIC", country: "AU" },
+  { pattern: /\bbrisbane\b/i, city: "Brisbane", region: "QLD", country: "AU" },
+  { pattern: /\bperth\b/i, city: "Perth", region: "WA", country: "AU" },
+  { pattern: /\badelaide\b/i, city: "Adelaide", region: "SA", country: "AU" },
+  { pattern: /\bcanberra\b/i, city: "Canberra", region: "ACT", country: "AU" },
+  { pattern: /\baustralia\b/i, city: "", country: "AU" },
+  { pattern: /\blondon\b/i, city: "London", country: "GB" },
+  { pattern: /\btoronto\b/i, city: "Toronto", region: "ON", country: "CA" },
+  { pattern: /\bvancouver\b/i, city: "Vancouver", region: "BC", country: "CA" },
+  { pattern: /\bauckland\b/i, city: "Auckland", country: "NZ" },
+  { pattern: /\bsingapore\b/i, city: "Singapore", country: "SG" },
+  { pattern: /\bmumbai\b/i, city: "Mumbai", region: "MH", country: "IN" },
+  { pattern: /\bbengaluru|bangalore\b/i, city: "Bengaluru", region: "KA", country: "IN" },
+];
+
+const COUNTRY_CODE_TO_NAME: Record<string, string> = {
+  AU: "Australia",
+  US: "United States",
+  GB: "UK",
+  UK: "UK",
+  CA: "Canada",
+  NZ: "New Zealand",
+  IN: "India",
+  SG: "Singapore",
+  IE: "Ireland",
+  DE: "Germany",
+  FR: "France",
+  JP: "Japan",
+};
+
+const COUNTRY_TO_DDG_KL: Record<string, string> = {
+  AU: "au-en",
+  US: "us-en",
+  GB: "uk-en",
+  UK: "uk-en",
+  CA: "ca-en",
+  NZ: "nz-en",
+  IN: "in-en",
+  SG: "sg-en",
+  IE: "ie-en",
+  ZA: "za-en",
+  DE: "de-de",
+  FR: "fr-fr",
+  JP: "jp-jp",
+};
+
+export function resolveUserLocation(req: SearchRequest): UserLocationContext {
+  const loc: UserLocationContext = {};
+
+  if (typeof req.location === "string" && req.location.trim()) {
+    const parts = req.location
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (parts.length === 1) {
+      if (parts[0].length === 2) {
+        loc.country = parts[0].toUpperCase();
+      } else {
+        loc.city = parts[0];
+      }
+    } else if (parts.length === 2) {
+      loc.city = parts[0];
+      loc.country = parts[1].length === 2 ? parts[1].toUpperCase() : parts[1];
+    } else if (parts.length >= 3) {
+      loc.city = parts[0];
+      loc.region = parts[1];
+      loc.country =
+        parts[parts.length - 1].length === 2
+          ? parts[parts.length - 1].toUpperCase()
+          : parts[parts.length - 1];
+    }
+  } else if (req.location && typeof req.location === "object") {
+    Object.assign(loc, req.location);
+  }
+
+  if (req.country) {loc.country = req.country.trim().toUpperCase();}
+  if (req.region) {loc.region = req.region.trim();}
+  if (req.city) {loc.city = req.city.trim();}
+  if (req.timezone) {loc.timezone = req.timezone.trim();}
+
+  // Also infer location when the query explicitly names a known city/country (e.g. "top news in Sydney")
+  for (const entry of KNOWN_CITY_TO_GEO) {
+    if (entry.pattern.test(req.query)) {
+      if (!loc.country) {loc.country = entry.country;}
+      if (!loc.city && entry.city) {loc.city = entry.city;}
+      if (!loc.region && entry.region) {loc.region = entry.region;}
+      break;
+    }
+  }
+
+  // Infer country from IANA timezone if country is still unset (e.g. "Australia/Sydney" -> AU, Sydney)
+  if (loc.timezone && !loc.country) {
+    if (loc.timezone.startsWith("Australia/")) {
+      loc.country = "AU";
+      if (!loc.city) {
+        loc.city = loc.timezone.split("/")[1]?.replace(/_/g, " ");
+      }
+    } else if (loc.timezone === "Pacific/Auckland") {
+      loc.country = "NZ";
+      if (!loc.city) {loc.city = "Auckland";}
+    } else if (loc.timezone === "Europe/London") {
+      loc.country = "GB";
+      if (!loc.city) {loc.city = "London";}
+    } else if (loc.timezone === "Asia/Singapore") {
+      loc.country = "SG";
+      if (!loc.city) {loc.city = "Singapore";}
+    }
+  }
+
+  return loc;
 }
 
 const searchCache = new Map<
@@ -100,11 +226,49 @@ export async function searchWeb(req: SearchRequest): Promise<SearchResponse> {
     effectiveQuery = `${effectiveQuery} ${excludeClause}`;
   }
 
+  const userLocation = resolveUserLocation(req);
+  const hasGeo = Boolean(userLocation.country || userLocation.city || userLocation.region);
+
+  // Detect local-intent queries (e.g. "top news", "breaking news today", "weather", "local events")
+  // where the user did not type their city/country in the query text itself, and enrich the query
+  // so upstream search engines return local results close to the user's location.
+  const isLocalIntentQuery =
+    req.categories?.includes("news") ||
+    /\b(news|headlines|breaking|weather|forecast|local|near me|events|traffic|trains|transport|restaurants|cinema|jobs)\b/i.test(
+      effectiveQuery
+    );
+  const queryAlreadyHasPlace =
+    KNOWN_CITY_TO_GEO.some((g) => g.pattern.test(effectiveQuery)) ||
+    Boolean(
+      userLocation.city &&
+        effectiveQuery.toLowerCase().includes(userLocation.city.toLowerCase())
+    ) ||
+    Boolean(
+      userLocation.country &&
+        effectiveQuery
+          .toLowerCase()
+          .includes(
+            (COUNTRY_CODE_TO_NAME[userLocation.country] || userLocation.country).toLowerCase()
+          )
+    );
+
+  const localizedSearchQuery =
+    isLocalIntentQuery && !queryAlreadyHasPlace && hasGeo
+      ? `${effectiveQuery} ${
+          userLocation.city ||
+          COUNTRY_CODE_TO_NAME[userLocation.country || ""] ||
+          userLocation.country ||
+          ""
+        }`.trim()
+      : effectiveQuery;
+
   const useDecisionModel = req.rankOptions?.useDecisionModel !== false;
   const decisionModel: DecisionModelId = req.rankOptions?.decisionModel ?? "auto";
 
   const cacheKey = JSON.stringify({
-    q: effectiveQuery,
+    q: localizedSearchQuery,
+    country: userLocation.country,
+    city: userLocation.city,
     limit,
     tbs: req.tbs,
     categories: req.categories,
@@ -122,6 +286,7 @@ export async function searchWeb(req: SearchRequest): Promise<SearchResponse> {
         provider: cached.provider,
         cached: true,
         latencyMs: Math.round(performance.now() - start),
+        ...(hasGeo ? { userLocation } : {}),
         rankingMetrics: cached.rankingMetrics,
       };
     }
@@ -132,9 +297,10 @@ export async function searchWeb(req: SearchRequest): Promise<SearchResponse> {
 
   // Stage 1: Hedged Multi-Engine Native Federation
   const rawCandidates = await fetchHedgedNativeFederation(
-    effectiveQuery,
+    localizedSearchQuery,
     perEngineLimit,
     req,
+    userLocation,
     quorumTimeoutMs
   );
 
@@ -156,9 +322,10 @@ export async function searchWeb(req: SearchRequest): Promise<SearchResponse> {
 
   // Stage 3: Optional parallel content scraping (when `scrapeOptions.formats` includes "markdown" or "links")
   if ((wantsMarkdown || wantsLinks) && rawCandidates.length > 0) {
-    const preRanked = await rankDocuments(effectiveQuery, rawCandidates, {
+    const preRanked = await rankDocuments(localizedSearchQuery, rawCandidates, {
       topK: limit + 2,
       useDecisionModel: false,
+      userLocation,
     });
     const urlsToScrape = new Set(preRanked.results.slice(0, limit).map((r) => r.url));
     const scrapeTimeoutMs = req.scrapeOptions?.scrapeTimeoutMs ?? 2500;
@@ -187,12 +354,14 @@ export async function searchWeb(req: SearchRequest): Promise<SearchResponse> {
   }
 
   // Stage 4 & 5: Full 5-Stage Document & Passage Ranking + Vercel AI Gateway Decision Model (`baseten/mammoth-1` / `convaiinnovations/laya`)
-  const ranked = await rankDocuments(effectiveQuery, rawCandidates, {
+  const ranked = await rankDocuments(localizedSearchQuery, rawCandidates, {
     topK: limit,
     useDecisionModel,
     decisionModel,
     decisionTimeoutMs: req.rankOptions?.decisionTimeoutMs ?? 1200,
     decisionTopN: Math.min(limit + 3, 12),
+    maxPerDomain: req.rankOptions?.maxPerDomain,
+    userLocation,
   });
 
   const finalItems: SearchResultItem[] = ranked.results.map((doc) => ({
@@ -235,6 +404,7 @@ export async function searchWeb(req: SearchRequest): Promise<SearchResponse> {
     provider,
     cached: false,
     latencyMs: Math.round(performance.now() - start),
+    ...(hasGeo ? { userLocation } : {}),
     rankingMetrics: ranked.rankingMetrics,
   };
 }
@@ -249,6 +419,7 @@ async function fetchHedgedNativeFederation(
   query: string,
   perEngineLimit: number,
   req: SearchRequest,
+  userLocation: UserLocationContext,
   quorumTimeoutMs: number
 ): Promise<RawCandidateDocument[]> {
   const collected: RawCandidateDocument[] = [];
@@ -270,17 +441,22 @@ async function fetchHedgedNativeFederation(
     {
       name: "brave-native",
       primary: true,
-      promise: fetchBraveNativeSerp(query, perEngineLimit),
+      promise: fetchBraveNativeSerp(query, perEngineLimit, userLocation),
     },
     {
       name: "ddg-lite",
       primary: true,
-      promise: fetchDuckDuckGoLiteOnly(query, perEngineLimit),
+      promise: fetchDuckDuckGoLiteOnly(query, perEngineLimit, userLocation),
     },
     {
       name: "google-news-rss",
       primary: false,
-      promise: fetchGoogleNewsSearchRss(query, Math.min(perEngineLimit, 8)),
+      promise: fetchGoogleNewsSearchRss(
+        query,
+        Math.min(perEngineLimit, 8),
+        userLocation,
+        req.lang
+      ),
     },
     {
       name: "wikipedia",
@@ -384,10 +560,16 @@ async function fetchHedgedNativeFederation(
  */
 export async function fetchBraveNativeSerp(
   query: string,
-  limit: number
+  limit: number,
+  userLocation?: UserLocationContext
 ): Promise<RawCandidateDocument[]> {
   try {
-    const url = `https://search.brave.com/search?q=${encodeURIComponent(query)}&source=web`;
+    const countryParam = userLocation?.country
+      ? `&country=${encodeURIComponent(userLocation.country.toLowerCase())}`
+      : "";
+    const url = `https://search.brave.com/search?q=${encodeURIComponent(
+      query
+    )}&source=web${countryParam}`;
     const res = await fetchWithTlsImpersonation(url, 2200);
     if (res.status !== 200 || !res.html) {return [];}
 
@@ -473,7 +655,8 @@ export async function fetchBraveNativeSerp(
  */
 async function fetchDuckDuckGoLiteOnly(
   query: string,
-  limit: number
+  limit: number,
+  userLocation?: UserLocationContext
 ): Promise<RawCandidateDocument[]> {
   const seenUrls = new Set<string>();
   const items: RawCandidateDocument[] = [];
@@ -500,8 +683,11 @@ async function fetchDuckDuckGoLiteOnly(
   };
 
   try {
+    const countryCode = (userLocation?.country || "").toUpperCase();
+    const kl = countryCode ? COUNTRY_TO_DDG_KL[countryCode] : undefined;
+    const klParam = kl ? `&kl=${encodeURIComponent(kl)}` : "";
     const liteRes = await fetchWithTlsImpersonation(
-      `https://lite.duckduckgo.com/lite/?q=${encodeURIComponent(query)}`,
+      `https://lite.duckduckgo.com/lite/?q=${encodeURIComponent(query)}${klParam}`,
       2200
     );
     if (liteRes && liteRes.html) {
@@ -531,16 +717,24 @@ async function fetchDuckDuckGoLiteOnly(
 }
 
 /**
- * 3. Google News Search RSS (`news.google.com/rss/search`).
+ * 3. Google News Search RSS (`news.google.com/rss/search`) with dynamic edition localization (`gl`, `hl`, `ceid`).
  */
 export async function fetchGoogleNewsSearchRss(
   query: string,
-  limit: number
+  limit: number,
+  userLocation?: UserLocationContext,
+  lang = "en"
 ): Promise<RawCandidateDocument[]> {
   try {
+    const gl = (userLocation?.country || "US").toUpperCase();
+    const cleanLang = (lang || "en").toLowerCase().split("-")[0];
+    const hl = `${cleanLang}-${gl}`;
+    const ceid = `${gl}:${cleanLang}`;
     const rssUrl = `https://news.google.com/rss/search?q=${encodeURIComponent(
       query
-    )}&hl=en-US&gl=US&ceid=US:en`;
+    )}&hl=${encodeURIComponent(hl)}&gl=${encodeURIComponent(gl)}&ceid=${encodeURIComponent(
+      ceid
+    )}`;
     const res = await fetchWithTlsImpersonation(rssUrl, 2000);
     if (res.status !== 200 || !res.html.includes("<item>")) {
       return [];

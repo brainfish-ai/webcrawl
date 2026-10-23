@@ -1,25 +1,24 @@
-import type { IncomingMessage, ServerResponse } from "node:http";
 import crypto from "node:crypto";
+import type { IncomingMessage, ServerResponse } from "node:http";
 import {
   checkUrlsStatusBatch,
   extractWebsiteData,
   fastHtmlToMarkdown,
   fetchWithTlsImpersonation,
-  getBrowserHeaders,
   getCachedPage,
-  isAntiBotChallenge,
   mapWebsiteUrls,
   needsBrowserEscalation,
   setCachedPage,
   sha256,
 } from "../src/engine.js";
-import { escalateToSandboxOrBrowser } from "../src/sandbox.js";
-import { searchWeb, fetchGoogleNewsSearchRss } from "../src/search.js";
 import {
   rankDocuments,
   type DecisionModelId,
   type RawCandidateDocument,
+  type UserLocationContext,
 } from "../src/ranker.js";
+import { escalateToSandboxOrBrowser } from "../src/sandbox.js";
+import { searchWeb, fetchGoogleNewsSearchRss } from "../src/search.js";
 
 // In-memory store for async extract jobs (`/v1/extract/:jobId` compatibility)
 const extractJobs = new Map<
@@ -52,25 +51,25 @@ async function readJsonBody(req: IncomingMessage): Promise<Record<string, unknow
     chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
   }
   const raw = Buffer.concat(chunks).toString("utf8").trim();
-  if (!raw) return {};
+  if (!raw) {return {};}
   return JSON.parse(raw) as Record<string, unknown>;
 }
 
 function isCacheDisabled(req: IncomingMessage, body: Record<string, unknown>): boolean {
-  if (body.bypassCache === true || body.cache === false) return true;
+  if (body.bypassCache === true || body.cache === false) {return true;}
   const noCacheHeader = String(req.headers["x-no-cache"] || "").toLowerCase();
-  if (noCacheHeader === "true" || noCacheHeader === "1") return true;
+  if (noCacheHeader === "true" || noCacheHeader === "1") {return true;}
   const cacheControl = String(req.headers["cache-control"] || "").toLowerCase();
-  if (cacheControl.includes("no-cache") || cacheControl.includes("no-store")) return true;
+  if (cacheControl.includes("no-cache") || cacheControl.includes("no-store")) {return true;}
   return false;
 }
 
 function checkAuth(req: IncomingMessage): boolean {
   const expectedKey = process.env.WEBCRAWL_API_KEY;
-  if (!expectedKey) return true; // Open in dev/benchmark if not set
+  if (!expectedKey) {return true;} // Open in dev/benchmark if not set
   const authHeader = req.headers.authorization || "";
   const token = authHeader.replace(/^Bearer\s+/i, "").trim();
-  if (!token || token.length !== expectedKey.length) return false;
+  if (!token || token.length !== expectedKey.length) {return false;}
   return crypto.timingSafeEqual(Buffer.from(token), Buffer.from(expectedKey));
 }
 
@@ -410,6 +409,84 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       return;
     }
 
+    const extractUserLocationFromRequest = (
+      reqMsg: IncomingMessage,
+      reqBody: Record<string, unknown>
+    ): UserLocationContext => {
+      const getHeader = (name: string): string | undefined => {
+        const val = reqMsg.headers[name.toLowerCase()];
+        if (typeof val === "string" && val.trim()) {
+          try {
+            return decodeURIComponent(val.trim());
+          } catch {
+            return val.trim();
+          }
+        }
+        return undefined;
+      };
+
+      const loc: UserLocationContext = {};
+
+      // 1. Vercel / Cloudflare Edge Geo IP headers (baseline fallback)
+      const edgeCountry = getHeader("x-vercel-ip-country") || getHeader("cf-ipcountry");
+      const edgeRegion = getHeader("x-vercel-ip-country-region") || getHeader("cf-region");
+      const edgeCity = getHeader("x-vercel-ip-city") || getHeader("cf-ipcity");
+      const edgeTimezone = getHeader("x-vercel-ip-timezone") || getHeader("cf-timezone");
+
+      if (edgeCountry && edgeCountry !== "XX") {loc.country = edgeCountry.toUpperCase();}
+      if (edgeRegion) {loc.region = edgeRegion;}
+      if (edgeCity) {loc.city = edgeCity;}
+      if (edgeTimezone) {loc.timezone = edgeTimezone;}
+
+      // 2. Explicit custom headers (`X-User-Location`, `X-User-Country`, `X-User-City`, `X-User-Region`)
+      const customLocation = getHeader("x-user-location");
+      if (customLocation) {
+        const parts = customLocation.split(",").map((s) => s.trim()).filter(Boolean);
+        if (parts.length === 1) {
+          if (parts[0].length === 2) {loc.country = parts[0].toUpperCase();}
+          else {loc.city = parts[0];}
+        } else if (parts.length >= 2) {
+          loc.city = parts[0];
+          loc.country = parts[parts.length - 1].toUpperCase();
+          if (parts.length >= 3) {loc.region = parts[1];}
+        }
+      }
+      const customCountry = getHeader("x-user-country");
+      const customRegion = getHeader("x-user-region");
+      const customCity = getHeader("x-user-city");
+      const customTimezone = getHeader("x-user-timezone");
+      if (customCountry) {loc.country = customCountry.toUpperCase();}
+      if (customRegion) {loc.region = customRegion;}
+      if (customCity) {loc.city = customCity;}
+      if (customTimezone) {loc.timezone = customTimezone;}
+
+      // 3. Explicit request body fields (`location`, `country`, `region`, `city`, `timezone`)
+      if (typeof reqBody.location === "string" && reqBody.location.trim()) {
+        const parts = reqBody.location.split(",").map((s) => s.trim()).filter(Boolean);
+        if (parts.length === 1) {
+          if (parts[0].length === 2) {loc.country = parts[0].toUpperCase();}
+          else {loc.city = parts[0];}
+        } else if (parts.length >= 2) {
+          loc.city = parts[0];
+          loc.country = parts[parts.length - 1].toUpperCase();
+          if (parts.length >= 3) {loc.region = parts[1];}
+        }
+      } else if (reqBody.location && typeof reqBody.location === "object") {
+        const locObj = reqBody.location as Record<string, unknown>;
+        if (locObj.country) {loc.country = String(locObj.country).toUpperCase();}
+        if (locObj.region) {loc.region = String(locObj.region);}
+        if (locObj.city) {loc.city = String(locObj.city);}
+        if (locObj.timezone) {loc.timezone = String(locObj.timezone);}
+      }
+
+      if (reqBody.country) {loc.country = String(reqBody.country).toUpperCase();}
+      if (reqBody.region) {loc.region = String(reqBody.region);}
+      if (reqBody.city) {loc.city = String(reqBody.city);}
+      if (reqBody.timezone) {loc.timezone = String(reqBody.timezone);}
+
+      return loc;
+    };
+
     // 6. POST /v1/search & /v2/search (Native Multi-Engine Web Search + 5-Stage Document & Decision Model Ranking)
     if (pathname === "/v1/search" || pathname === "/v2/search") {
       const query = String(body.query || "");
@@ -418,6 +495,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
         return;
       }
       const bypassCache = isCacheDisabled(req, body);
+      const userLocation = extractUserLocationFromRequest(req, body);
       const rawCategories = Array.isArray(body.categories)
         ? (body.categories.map(String) as Array<"general" | "news" | "academic" | "tech">)
         : undefined;
@@ -426,7 +504,11 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
         limit: body.limit ? Number(body.limit) : 5,
         tbs: body.tbs ? String(body.tbs) : undefined,
         lang: body.lang ? String(body.lang) : undefined,
-        country: body.country ? String(body.country) : undefined,
+        country: userLocation.country,
+        region: userLocation.region,
+        city: userLocation.city,
+        timezone: userLocation.timezone,
+        location: userLocation,
         categories: rawCategories,
         includeDomains: Array.isArray(body.includeDomains)
           ? body.includeDomains.map(String)
@@ -509,6 +591,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
         ? Number(body.limit)
         : candidates.length;
 
+      const userLocation = extractUserLocationFromRequest(req, body);
       const ranked = await rankDocuments(query, candidates, {
         topK,
         useDecisionModel:
@@ -519,6 +602,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
         decisionTimeoutMs: body.decisionTimeoutMs
           ? Number(body.decisionTimeoutMs)
           : 1500,
+        userLocation,
       });
 
       sendJson(res, 200, {
