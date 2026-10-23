@@ -21,8 +21,12 @@ npm install
 npx vercel --prod --yes
 ```
 
+## Live Production URL
+
+- **`https://webcrawl.app`**
+
 ## Run Benchmarks
 
 ```bash
-WEBCRAWL_URL=https://your-deployment.vercel.app npm run benchmark
+WEBCRAWL_URL=https://webcrawl.app npm run benchmark
 ```

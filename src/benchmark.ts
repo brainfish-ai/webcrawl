@@ -3,7 +3,7 @@
  * Compares deployed Vercel `webcrawl` endpoint vs. Jina Reader (`r.jina.ai`) vs. Firecrawl (`api.firecrawl.dev`).
  *
  * Usage:
- *   WEBCRAWL_URL=https://webcrawl-xxx.vercel.app npx tsx src/benchmark.ts
+ *   WEBCRAWL_URL=https://webcrawl.app npx tsx src/benchmark.ts
  */
 
 interface BenchMetric {
@@ -17,7 +17,7 @@ interface BenchMetric {
   notes: string;
 }
 
-const WEBCRAWL_URL = (process.env.WEBCRAWL_URL || "http://localhost:3000").replace(/\/$/, "");
+const WEBCRAWL_URL = (process.env.WEBCRAWL_URL || "https://webcrawl.app").replace(/\/$/, "");
 const FIRECRAWL_API_KEY = process.env.FIRECRAWL_API_KEY;
 const JINA_API_KEY = process.env.JINA_API_KEY;
 
