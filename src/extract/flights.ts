@@ -3,6 +3,7 @@ import {
   parsePriceString,
   resolveCurrencyCode,
 } from "./currency.js";
+import { canonicalResultUrl } from "./dedupe-key.js";
 import { resolveAbsoluteUrl } from "./real-estate.js";
 
 export interface FlightOffer {
@@ -528,7 +529,7 @@ export function dedupeFlightOffers(
   const seen = new Set<string>();
   const out: FlightOffer[] = [];
   for (const offer of offers) {
-    const key = `${(offer.airline || "").toLowerCase()}|${(offer.origin || "").toLowerCase()}|${(offer.destination || "").toLowerCase()}|${offer.price || offer.priceText}|${offer.provider}`;
+    const key = `${(offer.airline || "").toLowerCase()}|${(offer.origin || "").toLowerCase()}|${(offer.destination || "").toLowerCase()}|${offer.price || offer.priceText}|${offer.provider}|${canonicalResultUrl(offer.url)}`;
     if (seen.has(key)) {
       continue;
     }

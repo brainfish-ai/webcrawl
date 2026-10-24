@@ -155,9 +155,11 @@ export const SEARCH_CATEGORY_CATALOG: Record<string, CategoryDefinition> = {
   },
   news: {
     description:
-      "Recent news and current events, localized to the user's city.",
-    engines: ["brave-native", "ddg-lite", "google-news-rss"],
-    localizeBy: "city",
+      "Recent news and current events, localized to the user's news edition (country).",
+    engines: ["google-news-rss", "brave-native", "ddg-lite"],
+    // Never append the city: "paris" + "Sydney" turns a news query into flights.
+    // Google News localizes through its edition (gl/hl/ceid) instead.
+    localizeBy: "none",
     preferLocalDomains: true,
     subcategories: {
       local: { description: "Local news" },

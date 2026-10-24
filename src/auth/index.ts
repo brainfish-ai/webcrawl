@@ -233,7 +233,8 @@ export interface RequestAuthContext {
 /**
  * Resolves authentication from:
  * 1. `Authorization: Bearer wc_live_...` or `X-API-Key: wc_live_...`
- * 2. `Authorization: Bearer wc_sess_...` or `wc_session` cookie
+ * 2. `Authorization: Bearer wc_mcp_...` (OAuth access token from the hosted MCP flow)
+ * 3. `Authorization: Bearer wc_sess_...` or `wc_session` cookie
  * 3. Master `WEBCRAWL_API_KEY` env var (for internal `brainfish-platform` service calls)
  */
 export async function resolveRequestAuth(
@@ -286,6 +287,28 @@ export async function resolveRequestAuth(
       isAnonymousAllowed: false,
       user: found.user,
       apiKey: found.apiKey,
+    };
+  }
+
+  // 2b. OAuth access token issued to an MCP client (`wc_mcp_...`).
+  // Looked up live on every request so revocation is immediate, and the
+  // user must still exist.
+  if (token.startsWith("wc_mcp_")) {
+    const grant = await db.getOauthGrantByAccessHash(hashSecret(token));
+    const user = grant ? await db.getUserById(grant.userId) : null;
+    if (!grant || !user) {
+      return {
+        authenticated: false,
+        isSystemKey: false,
+        isAnonymousAllowed: false,
+        error: "Invalid, expired or revoked access token",
+      };
+    }
+    return {
+      authenticated: true,
+      isSystemKey: false,
+      isAnonymousAllowed: false,
+      user,
     };
   }
 

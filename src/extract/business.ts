@@ -1,4 +1,5 @@
 import { extractDomainHost } from "./currency.js";
+import { normalizeIdentity, resultDedupeKey } from "./dedupe-key.js";
 import { resolveAbsoluteUrl } from "./real-estate.js";
 
 export interface BusinessListing {
@@ -482,14 +483,13 @@ export function dedupeBusinessListings(
   const seen = new Set<string>();
   const out: BusinessListing[] = [];
   for (const b of businesses) {
-    const normName = b.name
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, " ")
-      .trim();
-    if (!normName || normName.length < 2 || seen.has(normName)) {
+    const normName = normalizeIdentity(b.name);
+    // Same name on different directory pages / URLs is kept; only exact repeats dropped.
+    const key = resultDedupeKey(b.url || b.website, normName);
+    if (!normName || normName.length < 2 || seen.has(key)) {
       continue;
     }
-    seen.add(normName);
+    seen.add(key);
     out.push(b);
     if (out.length >= maxItems) {
       break;

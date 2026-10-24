@@ -39,7 +39,27 @@ import {
   type DecisionModelId,
   type SearchFilterContext,
 } from "../ranker/index.js";
-import { escalateToSandboxOrBrowser } from "../sandbox.js";
+import {
+  browserEscalationAvailable,
+  escalateToSandboxOrBrowser,
+} from "../sandbox.js";
+
+const HOTEL_OTA_HOSTS = [
+  "booking.com",
+  "agoda.com",
+  "hotels.com",
+  "expedia.com",
+  "expedia.com.au",
+  "tripadvisor.com",
+  "tripadvisor.com.au",
+  "trivago.com",
+  "kayak.com",
+  "trip.com",
+];
+
+function isHotelOta(url: string): boolean {
+  return hostMatchesAny(url, HOTEL_OTA_HOSTS);
+}
 import {
   hostMatchesAny,
   normalizeHostList,
@@ -204,16 +224,41 @@ export async function searchWeb(req: SearchRequest): Promise<SearchResponse> {
     }
   };
 
-  const rawCandidatesUnfiltered = await fetchHedgedNativeFederation(
-    effectiveQuery,
-    localizedSearchQuery,
-    perEngineLimit,
-    req,
-    userLocation,
-    quorumTimeoutMs,
-    targetSites,
-    recordOffer
-  );
+  // Hotels: a parallel OTA-biased pass so booking sites (photos, nightly rates,
+  // review scores) are in the candidate pool, not only travel articles.
+  const otaPass =
+    category === "hotels" && targetSites.length === 0
+      ? fetchHedgedNativeFederation(
+          `${effectiveQuery} booking.com agoda`,
+          `${localizedSearchQuery} booking.com agoda`,
+          perEngineLimit,
+          req,
+          userLocation,
+          quorumTimeoutMs,
+          [],
+          recordOffer
+        ).catch(() => [] as Awaited<ReturnType<typeof fetchHedgedNativeFederation>>)
+      : Promise.resolve([]);
+  const [mainCandidates, otaCandidates] = await Promise.all([
+    fetchHedgedNativeFederation(
+      effectiveQuery,
+      localizedSearchQuery,
+      perEngineLimit,
+      req,
+      userLocation,
+      quorumTimeoutMs,
+      targetSites,
+      recordOffer
+    ),
+    otaPass,
+  ]);
+  const mainUrls = new Set(mainCandidates.map((c) => c.url));
+  const rawCandidatesUnfiltered = [
+    ...mainCandidates,
+    ...otaCandidates.filter(
+      (c) => c.url && isHotelOta(c.url) && !mainUrls.has(c.url)
+    ),
+  ];
 
   // Post-fetch host filtering for `sites`, `includeDomains`, and `excludeDomains` (never uses `-site:` which breaks Brave)
   const rawCandidates = rawCandidatesUnfiltered.filter((cand) => {
@@ -316,6 +361,17 @@ export async function searchWeb(req: SearchRequest): Promise<SearchResponse> {
         !exclude.some((t) => hay.includes(t))
       );
     });
+  }
+
+  // News: evergreen pages (Wikipedia, travel guides) out-score articles on entity
+  // queries like "paris". Rank only dated articles when there are enough of them.
+  if (category === "news") {
+    const dated = rankCandidates.filter(
+      (c) => c.publishedDate || c.engine === "google-news-rss"
+    );
+    if (dated.length >= Math.min(3, limit)) {
+      rankCandidates = dated;
+    }
   }
 
   const ranked = await rankDocuments(localizedSearchQuery, rankCandidates, {
@@ -525,7 +581,28 @@ export async function searchWeb(req: SearchRequest): Promise<SearchResponse> {
       title: string;
       description: string;
     }> = [];
+    // Hotels: booking sites carry photos, prices and ratings for many stays on one
+    // page, so pull them into the probe set even when they rank below articles.
+    if (isHotels) {
+      const otaFirst = [...ranked.results, ...rankCandidates].filter(
+        (c) => c.url && isHotelOta(c.url)
+      );
+      for (const cand of otaFirst) {
+        if (verticalCandidates.length >= 4) {
+          break;
+        }
+        const dom = extractDomainHost(cand.url);
+        if (!seenUrls.has(cand.url) && dom && !seenDomains.has(dom)) {
+          seenUrls.add(cand.url);
+          seenDomains.add(dom);
+          verticalCandidates.push(cand);
+        }
+      }
+    }
     for (const doc of ranked.results.slice(0, Math.min(limit, 8))) {
+      if (seenUrls.has(doc.url)) {
+        continue;
+      }
       seenUrls.add(doc.url);
       const dom = extractDomainHost(doc.url);
       if (dom) {
@@ -550,6 +627,26 @@ export async function searchWeb(req: SearchRequest): Promise<SearchResponse> {
       verticalCandidates.map(async (doc) => {
         try {
           const fetched = await fetchWithTlsImpersonation(doc.url, 2400);
+          // Blocked (403/429/202 challenge) or JS-only shell on a booking site:
+          // retry once through the browser tier inside a fixed budget.
+          if (
+            isHotels &&
+            isHotelOta(doc.url) &&
+            (allowBrowserEscalation || browserEscalationAvailable()) &&
+            (fetched.status === 202 ||
+              fetched.status === 403 ||
+              fetched.status === 429 ||
+              fetched.status === 503 ||
+              !/data-testid="title"|application\/ld\+json/i.test(fetched.html))
+          ) {
+            const esc = await escalateToSandboxOrBrowser(doc.url, {
+              timeoutMs: 6000,
+            }).catch(() => null);
+            if (esc?.html && esc.html.length > 500) {
+              fetched.status = 200;
+              fetched.html = esc.html;
+            }
+          }
           if (
             fetched.status >= 200 &&
             fetched.status < 400 &&

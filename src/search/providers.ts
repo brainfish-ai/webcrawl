@@ -44,6 +44,11 @@ export async function fetchHedgedNativeFederation(
   const category = resolveCategory(req);
   const plan = planEngines(category, req.filters);
   let completedShoppingEngine = !plan.includes("bing-shopping");
+  // News: the quorum must include the actual news engine, not just general web results.
+  let completedNewsEngine = !(category === "news" && plan.includes("google-news-rss"));
+  if (!completedNewsEngine) {
+    quorumTimeoutMs = Math.max(quorumTimeoutMs, 4200);
+  }
   const siteHintQuery =
     targetSites.length > 0 && targetSites.length <= 3
       ? `${localizedQuery} ${targetSites.join(" ")}`
@@ -89,13 +94,14 @@ export async function fetchHedgedNativeFederation(
         fetchDuckDuckGoLiteOnly(siteHintQuery, perEngineLimit, userLocation),
     },
     "google-news-rss": {
-      primary: false,
+      primary: category === "news",
       run: () =>
         fetchGoogleNewsSearchRss(
           localizedQuery,
-          Math.min(perEngineLimit, category === "shopping" ? 4 : 8),
+          Math.min(perEngineLimit, category === "shopping" ? 4 : 10),
           userLocation,
-          req.lang
+          req.lang,
+          category === "news" ? 4000 : 2000
         ),
     },
     wikipedia: {
@@ -162,6 +168,7 @@ export async function fetchHedgedNativeFederation(
       // Early-exit quorum: at least 1 primary web engine + 2 total engines + enough candidates (and shopping engine finished when in shopping plan)
       if (
         completedShoppingEngine &&
+        completedNewsEngine &&
         completedPrimaryEngines >= 1 &&
         totalCompletedEngines >= 2 &&
         collected.length >= perEngineLimit &&
@@ -193,6 +200,9 @@ export async function fetchHedgedNativeFederation(
         .finally(() => {
           if (task.name === "bing-shopping") {
             completedShoppingEngine = true;
+          }
+          if (task.name === "google-news-rss") {
+            completedNewsEngine = true;
           }
           totalCompletedEngines++;
           checkQuorum();
@@ -608,7 +618,8 @@ export async function fetchGoogleNewsSearchRss(
   query: string,
   limit: number,
   userLocation?: UserLocationContext,
-  lang = "en"
+  lang = "en",
+  timeoutMs = 2000
 ): Promise<RawCandidateDocument[]> {
   try {
     const rawGl = (userLocation?.country || "US").toUpperCase();
@@ -621,7 +632,7 @@ export async function fetchGoogleNewsSearchRss(
     )}&hl=${encodeURIComponent(hl)}&gl=${encodeURIComponent(gl)}&ceid=${encodeURIComponent(
       ceid
     )}`;
-    const res = await fetchWithTlsImpersonation(rssUrl, 2000);
+    const res = await fetchWithTlsImpersonation(rssUrl, timeoutMs);
     if (res.status !== 200 || !res.html.includes("<item>")) {
       return [];
     }

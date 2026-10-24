@@ -9,6 +9,15 @@ export interface BrowserEscalationResult {
   tier: "sandbox" | "cloudflare";
 }
 
+/** True when a browser tier (Cloudflare Browser Rendering or Vercel Sandbox) is configured. */
+export function browserEscalationAvailable(): boolean {
+  return Boolean(
+    (process.env.CF_ACCOUNT_ID && process.env.CF_API_TOKEN) ||
+      process.env.VERCEL_OIDC_TOKEN ||
+      process.env.VERCEL_SANDBOX_ENABLED === "true"
+  );
+}
+
 /**
  * Tier 2/3 Anti-Bot Escalation:
  * 1. Uses Cloudflare Browser Rendering `/markdown` if CF_ACCOUNT_ID + CF_API_TOKEN are set.

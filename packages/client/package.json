@@ -1,0 +1,22 @@
+{
+  "name": "@webcrawl/client",
+  "version": "0.1.0",
+  "description": "Typed fetch client for the webcrawl API",
+  "type": "module",
+  "license": "MIT",
+  "files": ["dist"],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "development": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "test": "node --conditions=development --import tsx --test test/*.test.ts"
+  },
+  "engines": { "node": ">=20" }
+}

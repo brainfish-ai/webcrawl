@@ -1,0 +1,26 @@
+{
+  "name": "webcrawl",
+  "version": "0.1.0",
+  "description": "Command line for webcrawl: search, scrape, map, crawl, extract, rerank",
+  "type": "module",
+  "license": "MIT",
+  "bin": { "webcrawl": "./dist/bin.js" },
+  "files": ["dist"],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "development": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "test": "node --conditions=development --import tsx --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@webcrawl/client": "^0.1.0"
+  },
+  "engines": { "node": ">=20" }
+}

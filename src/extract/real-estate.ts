@@ -3,6 +3,7 @@ import {
   parsePriceString,
   resolveCurrencyCode,
 } from "./currency.js";
+import { resultDedupeKey } from "./dedupe-key.js";
 
 export interface PropertyListing {
   title: string;
@@ -717,6 +718,18 @@ export function extractPropertyListingsFromHtml(
           "AUD"
         );
         const detailUrl = resolveAbsoluteUrl(canonicalUri, pageUrl);
+        // Photos sit after `features` in the same card object: media.photos[].webDefaultURI.
+        // Stop at the next card so one listing never borrows another's photo.
+        const tailStart = (m.index ?? 0) + m[0].length;
+        const nextCard = rscUnescaped
+          .slice(tailStart, tailStart + 4000)
+          .search(/\{"id":\d+,"statusType":/);
+        const tail = rscUnescaped.slice(
+          tailStart,
+          tailStart + (nextCard >= 0 ? nextCard : 4000)
+        );
+        const photo = /"webDefaultURI":"(https:[^"]+)"/.exec(tail)?.[1]
+          ?.replace(/\\u0026/g, "&");
         const listingType = inferListingType(
           detailUrl,
           rawListingType,
@@ -738,6 +751,7 @@ export function extractPropertyListingsFromHtml(
           parking:
             carsStr !== "null" ? Number.parseInt(carsStr, 10) : undefined,
           url: detailUrl,
+          image: photo,
           portal,
           extractedVia: "rsc-payload",
         });
@@ -824,6 +838,29 @@ export function extractPropertyListingsFromHtml(
       }
       return out;
     };
+    // Some portals (rent.com.au) only attach the photo to a sibling node — e.g. an
+    // "Inspection Time" Event whose `url` / `location.url` points at the listing.
+    const imageByUrl = new Map<string, string>();
+    for (const root of ldBlocks) {
+      for (const node of flattenLd(root)) {
+        const img = ldImage(node.image);
+        if (!img) {
+          continue;
+        }
+        const loc =
+          typeof node.location === "object" && node.location !== null
+            ? (node.location as Record<string, unknown>)
+            : undefined;
+        for (const u of [node.url, loc?.url]) {
+          if (typeof u === "string") {
+            const abs = resolveAbsoluteUrl(u, pageUrl);
+            if (!imageByUrl.has(abs)) {
+              imageByUrl.set(abs, img);
+            }
+          }
+        }
+      }
+    }
     for (const root of ldBlocks) {
       const nodes = flattenLd(root);
       for (const node of nodes) {
@@ -926,7 +963,10 @@ export function extractPropertyListingsFromHtml(
               : undefined,
           url: itemUrl,
           portal,
-          image: typeof node.image === "string" ? node.image : undefined,
+          image: (() => {
+            const img = ldImage(node.image) ?? imageByUrl.get(itemUrl);
+            return img ? resolveAbsoluteUrl(img, pageUrl) : undefined;
+          })(),
           latitude:
             typeof geo?.latitude === "number" ? geo.latitude : undefined,
           longitude:
@@ -938,6 +978,32 @@ export function extractPropertyListingsFromHtml(
   }
 
   return listings;
+}
+
+/**
+ * Schema.org `image` may be a URL string, an ImageObject (`url` / `contentUrl`),
+ * or an array of either. Returns the first usable URL.
+ */
+export function ldImage(v: unknown): string | undefined {
+  if (typeof v === "string") {
+    // Some sites leak CSS into the value: "https://…jpg?w=1600), url(/fallback.svg)…"
+    const u = (v.trim().split(/\s/)[0] ?? "").replace(/\)?[,;]?$/, "");
+    return u || undefined;
+  }
+  if (Array.isArray(v)) {
+    for (const x of v) {
+      const u = ldImage(x);
+      if (u) {
+        return u;
+      }
+    }
+    return undefined;
+  }
+  if (v && typeof v === "object") {
+    const o = v as Record<string, unknown>;
+    return ldImage(o.url) ?? ldImage(o.contentUrl) ?? ldImage(o.thumbnailUrl);
+  }
+  return undefined;
 }
 
 /**
@@ -1011,8 +1077,9 @@ export function dedupePropertyListings(
   const seen = new Set<string>();
   const out: PropertyListing[] = [];
   for (const item of sorted) {
-    const normAddr = item.address.toLowerCase().replace(/[^a-z0-9]+/g, "");
-    const key = `${normAddr}::${item.portal}`;
+    // Same listing seen by two extractors shares URL + address; a different URL on the
+    // same portal is a different listing and is kept.
+    const key = resultDedupeKey(item.url, item.address);
     if (seen.has(key)) {
       continue;
     }

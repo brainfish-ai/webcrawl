@@ -1,40 +1,28 @@
-import { cookies } from "next/headers";
-import { hashSecret } from "../../src/auth/index.js";
+import { redirect } from "next/navigation";
 import { db } from "../../src/db/index.js";
-import WebCrawlDashboard, { type SsrUser } from "../WebCrawlDashboard.js";
+import WebCrawlDashboard from "../WebCrawlDashboard.js";
+import { getSsrUser } from "../session.js";
+import { safeNextPath } from "../../src/mcp-oauth/next-path.js";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export default async function LoginPage() {
-  const cookieStore = await cookies();
-  const sessionToken = cookieStore.get("wc_session")?.value;
-  let initialUser: SsrUser | null = null;
-
-  if (sessionToken) {
-    const session = await db.getSessionByTokenHash(hashSecret(sessionToken));
-    if (session) {
-      const user = await db.getUserById(session.userId);
-      if (user) {
-        initialUser = {
-          id: user.id,
-          email: user.email,
-          name: user.name,
-          monthlyCreditLimit: user.creditsLimit,
-          creditsUsed: user.creditsUsed,
-          creditsRemaining: Math.max(0, user.creditsLimit - user.creditsUsed),
-        };
-      }
-    }
-  }
-
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string | string[] }>;
+}) {
+  const { next } = await searchParams;
+  const nextPath = safeNextPath(Array.isArray(next) ? next[0] : next);
+  const initialUser = await getSsrUser();
+  if (initialUser) redirect(nextPath ?? "/app");
   const storageDriver = await db.getStorageDriver();
-
   return (
     <WebCrawlDashboard
-      initialUser={initialUser}
+      initialUser={null}
       storageDriver={storageDriver}
-      openLoginOnMount={!initialUser}
+      openLoginOnMount
+      nextPath={nextPath ?? undefined}
     />
   );
 }

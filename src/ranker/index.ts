@@ -349,8 +349,11 @@ export async function rankDocuments(
     }
   }
 
-  // Stage 6: Maximal Marginal Relevance (MMR) Near-Duplicate Suppression & Per-Domain Diversity Cap
-  const maxPerDomain = options.maxPerDomain ?? (topK <= 10 ? 1 : 2);
+  // Stage 6: Maximal Marginal Relevance (MMR) Near-Duplicate Suppression & optional Per-Domain Cap.
+  // Distinct URLs from the same provider are distinct results (e.g. several listings on one
+  // portal, several articles from one publisher), so there is no hard cap unless the caller
+  // asks for one. A soft MMR decay still spreads providers when scores are close.
+  const maxPerDomain = options.maxPerDomain ?? Number.POSITIVE_INFINITY;
   const mmrLambda = options.mmrLambda ?? 0.82;
   const selected: typeof stage4Candidates = [];
   const deferredOverflow: typeof stage4Candidates = [];
@@ -380,8 +383,13 @@ export async function rankDocuments(
         if (combinedSim > maxSim) {
           maxSim = combinedSim;
         }
-        // Suppress syndicated / identical stories with >= 0.72 title/snippet overlap
-        if (titleSim >= 0.75 || sigSim >= 0.72) {
+        // Suppress syndicated copies (same story on a different publisher) with >= 0.72
+        // title/snippet overlap. Same publisher + different URL is a distinct page
+        // (e.g. two listings with templated titles) and is kept.
+        if (
+          cand.publisherKey !== sel.publisherKey &&
+          (titleSim >= 0.75 || sigSim >= 0.72)
+        ) {
           isHardNearDuplicate = true;
           break;
         }

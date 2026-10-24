@@ -34,6 +34,89 @@ When `category: "real-estate"` (or aliases `"property"`, `"properties"`, `"reale
 - Extracts concrete property listings (`{ title, address, suburb, state, postcode, country, price, priceText, currency, pricePeriod, listingType, propertyType, bedrooms, bathrooms, parking, landSize, buildingSize, url, portal, agency, agent, image, latitude, longitude, extractedVia }`) from Next.js `__NEXT_DATA__` (View.com.au, Trulia, Rightmove), Next.js RSC Flight payloads (Homely.com.au), Schema.org `RealEstateListing`/`SingleFamilyResidence` JSON-LD (Zillow, Realtor.com), and SERP snippets.
 - Automatically runs parallel SSR portal discovery in Australia (`view.com.au`, `homely.com.au`) when static TLS requests to `domain.com.au` / `realestate.com.au` are bot-gated, while supporting `filters.sites` (e.g. `["rightmove.co.uk"]`, `["zillow.com"]`, `["view.com.au"]`).
 
+## MCP server and CLI
+
+Two thin packages under `packages/` call the public API (`https://webcrawl.app/v1/*`) with your key. Results are localised to the caller's timezone; override with `--country` / `--city` (CLI) or `country` / `city` (MCP).
+
+| Package | Install | Bin |
+| --- | --- | --- |
+| `@webcrawl/mcp` | `npx -y @webcrawl/mcp` | `webcrawl-mcp` (stdio) |
+| `webcrawl` | `npm i -g webcrawl` | `webcrawl` |
+| `@webcrawl/client` | `npm i @webcrawl/client` | typed fetch client both use |
+
+Config order: flags, then `WEBCRAWL_API_KEY` / `WEBCRAWL_URL`, then `~/.config/webcrawl/config.json` (written by `webcrawl login`, mode 0600).
+
+### Hosted MCP (no install)
+
+Add only the URL. The client finds the OAuth endpoints itself, you sign in with your email code, approve access once, and the tools work:
+
+```json
+{ "mcpServers": { "webcrawl": { "url": "https://webcrawl.app/mcp" } } }
+```
+
+For clients that can't open a browser, send an API key instead:
+
+```json
+{
+  "mcpServers": {
+    "webcrawl": {
+      "url": "https://webcrawl.app/mcp",
+      "headers": { "Authorization": "Bearer wc_live_..." }
+    }
+  }
+}
+```
+
+Same seven tools as the stdio package. Usage counts against your account credits. OAuth access tokens last 1 hour; refresh tokens last 30 days and rotate on use. Reusing an old refresh token revokes the whole connection.
+
+Endpoints: `/mcp`, `/oauth/register`, `/oauth/authorize`, `/oauth/token`, `/oauth/revoke`, `/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server`. Set `WEBCRAWL_PUBLIC_URL` if the app runs behind a proxy that hides its public origin, and `WEBCRAWL_INTERNAL_URL` to route the tools' API calls to a different base URL.
+
+### MCP (stdio)
+
+Claude Desktop (`claude_desktop_config.json`) or Cursor (`.cursor/mcp.json`):
+
+```json
+{
+  "mcpServers": {
+    "webcrawl": {
+      "command": "npx",
+      "args": ["-y", "@webcrawl/mcp"],
+      "env": { "WEBCRAWL_API_KEY": "wc_live_..." }
+    }
+  }
+}
+```
+
+Tools: `web_search`, `web_scrape`, `web_map`, `web_crawl` (max 25 pages), `web_extract`, `web_rerank`, `search_categories`. Output is capped at ~24k characters per call. API errors come back as tool errors with a next step (bad key, out of credits, rate limit with retry time).
+
+The key sits in the host app's config, so anything that can read that file can read the key. Use a key with a low credit limit.
+
+### CLI
+
+```bash
+webcrawl login                                   # paste your key once
+webcrawl search "hotels in shibuya" -c hotels -n 5
+webcrawl search "standing desk" -c shopping --site amazon.com
+webcrawl scrape https://example.com > page.md
+webcrawl map https://example.com --filter blog
+webcrawl crawl https://example.com -n 5
+webcrawl extract https://example.com --prompt "product names and prices"
+printf 'apple pie\ncar engine\n' | webcrawl rerank "fruit"
+webcrawl search "pizza" --json | jq '.results[].url'
+```
+
+`--json` prints the raw response. Credit usage goes to stderr, so pipes stay clean. Exit codes: 0 ok, 1 API or network error, 2 bad usage.
+
+### Develop
+
+```bash
+npm install
+npm run build:packages     # tsc to packages/*/dist
+npm run test:packages      # node --test, no network
+```
+
+`@webcrawl/*` is a placeholder scope; nothing here is published yet.
+
 ## Deploy to Vercel
 
 ```bash

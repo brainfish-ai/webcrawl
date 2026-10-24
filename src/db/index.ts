@@ -4,11 +4,15 @@ import path from "node:path";
 import pg from "pg";
 import {
   INIT_SCHEMA_SQL,
+  OAUTH_SCHEMA_SQL,
   type DbActivityLog,
   type DbApiKey,
   type DbCrawledPage,
   type DbCrawledSite,
   type DbCreditLedgerEntry,
+  type DbOauthClient,
+  type DbOauthCode,
+  type DbOauthGrant,
   type DbOtpCode,
   type DbUser,
   type DbUserSession,
@@ -104,6 +108,9 @@ interface FallbackState {
   crawledPages: Record<string, DbCrawledPage>;
   crawledSites: Record<string, DbCrawledSite>;
   webMonitors: Record<string, DbWebMonitor>;
+  oauthClients: Record<string, DbOauthClient>;
+  oauthCodes: Record<string, DbOauthCode>;
+  oauthGrants: Record<string, DbOauthGrant>;
 }
 
 const memState: FallbackState = loadFallbackState();
@@ -123,6 +130,9 @@ function loadFallbackState(): FallbackState {
         crawledPages: parsed.crawledPages || {},
         crawledSites: parsed.crawledSites || {},
         webMonitors: parsed.webMonitors || {},
+        oauthClients: parsed.oauthClients || {},
+        oauthCodes: parsed.oauthCodes || {},
+        oauthGrants: parsed.oauthGrants || {},
       };
     }
   } catch {
@@ -138,6 +148,9 @@ function loadFallbackState(): FallbackState {
     crawledPages: {},
     crawledSites: {},
     webMonitors: {},
+    oauthClients: {},
+    oauthCodes: {},
+    oauthGrants: {},
   };
 }
 
@@ -159,6 +172,9 @@ export function resetMemoryStoreForTests(): void {
   memState.crawledPages = {};
   memState.crawledSites = {};
   memState.webMonitors = {};
+  memState.oauthClients = {};
+  memState.oauthCodes = {};
+  memState.oauthGrants = {};
   persistFallbackState();
 }
 
@@ -178,6 +194,42 @@ function mapRowToUser(row: Record<string, unknown>): DbUser {
     lastLoginAt: new Date(
       String(row.last_login_at || Date.now())
     ).toISOString(),
+  };
+}
+
+let oauthTablesReady = false;
+
+async function getOauthPool(): Promise<pg.Pool | null> {
+  const pool = await getPgPool();
+  if (!pool) {
+    return null;
+  }
+  if (!oauthTablesReady) {
+    await pool.query(OAUTH_SCHEMA_SQL);
+    oauthTablesReady = true;
+  }
+  return pool;
+}
+
+function isoDate(v: unknown): string {
+  return new Date(String(v)).toISOString();
+}
+
+function mapRowToGrant(r: Record<string, unknown>): DbOauthGrant {
+  return {
+    id: String(r.id),
+    userId: String(r.user_id),
+    clientId: String(r.client_id),
+    scopes: (r.scopes as string[]) || [],
+    accessHash: String(r.access_hash),
+    accessExpiresAt: isoDate(r.access_expires_at),
+    refreshHash: String(r.refresh_hash),
+    previousRefreshHash: r.previous_refresh_hash
+      ? String(r.previous_refresh_hash)
+      : null,
+    refreshExpiresAt: isoDate(r.refresh_expires_at),
+    revokedAt: r.revoked_at ? isoDate(r.revoked_at) : null,
+    createdAt: isoDate(r.created_at),
   };
 }
 
@@ -618,6 +670,294 @@ export const db = {
     }
     delete memState.sessions[tokenHash];
     persistFallbackState();
+  },
+
+  // --------------------------------------------------------------------------
+  // OAuth (hosted MCP): clients, authorization codes, token grants
+  // --------------------------------------------------------------------------
+  async insertOauthClient(params: {
+    clientId: string;
+    clientName: string | null;
+    redirectUris: string[];
+  }): Promise<DbOauthClient> {
+    const pool = await getOauthPool();
+    if (pool) {
+      const res = await pool.query(
+        `INSERT INTO oauth_clients (client_id, client_name, redirect_uris)
+         VALUES ($1, $2, $3) RETURNING *`,
+        [params.clientId, params.clientName, params.redirectUris]
+      );
+      const r = res.rows[0];
+      return {
+        clientId: String(r.client_id),
+        clientName: r.client_name ? String(r.client_name) : null,
+        redirectUris: r.redirect_uris as string[],
+        createdAt: isoDate(r.created_at),
+      };
+    }
+    const client: DbOauthClient = {
+      clientId: params.clientId,
+      clientName: params.clientName,
+      redirectUris: params.redirectUris,
+      createdAt: new Date().toISOString(),
+    };
+    memState.oauthClients[client.clientId] = client;
+    persistFallbackState();
+    return client;
+  },
+
+  async getOauthClient(clientId: string): Promise<DbOauthClient | null> {
+    const pool = await getOauthPool();
+    if (pool) {
+      const res = await pool.query(
+        `SELECT * FROM oauth_clients WHERE client_id = $1 LIMIT 1`,
+        [clientId]
+      );
+      if (res.rows.length === 0) {
+        return null;
+      }
+      const r = res.rows[0];
+      return {
+        clientId: String(r.client_id),
+        clientName: r.client_name ? String(r.client_name) : null,
+        redirectUris: r.redirect_uris as string[],
+        createdAt: isoDate(r.created_at),
+      };
+    }
+    return memState.oauthClients[clientId] ?? null;
+  },
+
+  async insertOauthCode(code: DbOauthCode): Promise<void> {
+    const pool = await getOauthPool();
+    if (pool) {
+      // Opportunistic prune keeps the table small without a cron.
+      await pool.query(`DELETE FROM oauth_codes WHERE expires_at < NOW()`);
+      await pool.query(
+        `INSERT INTO oauth_codes
+           (code_hash, client_id, user_id, redirect_uri, code_challenge, scopes, expires_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+        [
+          code.codeHash,
+          code.clientId,
+          code.userId,
+          code.redirectUri,
+          code.codeChallenge,
+          code.scopes,
+          code.expiresAt,
+        ]
+      );
+      return;
+    }
+    for (const [k, v] of Object.entries(memState.oauthCodes)) {
+      if (new Date(v.expiresAt).getTime() < Date.now()) {
+        delete memState.oauthCodes[k];
+      }
+    }
+    memState.oauthCodes[code.codeHash] = code;
+    persistFallbackState();
+  },
+
+  /** Atomically deletes and returns the code, so it can be exchanged only once. */
+  async consumeOauthCode(codeHash: string): Promise<DbOauthCode | null> {
+    const pool = await getOauthPool();
+    if (pool) {
+      const res = await pool.query(
+        `DELETE FROM oauth_codes WHERE code_hash = $1 RETURNING *`,
+        [codeHash]
+      );
+      if (res.rows.length === 0) {
+        return null;
+      }
+      const r = res.rows[0];
+      if (new Date(String(r.expires_at)).getTime() <= Date.now()) {
+        return null;
+      }
+      return {
+        codeHash: String(r.code_hash),
+        clientId: String(r.client_id),
+        userId: String(r.user_id),
+        redirectUri: String(r.redirect_uri),
+        codeChallenge: String(r.code_challenge),
+        scopes: r.scopes as string[],
+        expiresAt: isoDate(r.expires_at),
+      };
+    }
+    const rec = memState.oauthCodes[codeHash];
+    if (!rec) {
+      return null;
+    }
+    delete memState.oauthCodes[codeHash];
+    persistFallbackState();
+    return new Date(rec.expiresAt).getTime() > Date.now() ? rec : null;
+  },
+
+  async createOauthGrant(
+    g: Omit<DbOauthGrant, "id" | "createdAt" | "revokedAt" | "previousRefreshHash">
+  ): Promise<DbOauthGrant> {
+    const pool = await getOauthPool();
+    if (pool) {
+      await pool.query(
+        `DELETE FROM oauth_tokens
+         WHERE refresh_expires_at < NOW() - INTERVAL '7 days'`
+      );
+      const res = await pool.query(
+        `INSERT INTO oauth_tokens
+           (user_id, client_id, scopes, access_hash, access_expires_at, refresh_hash, refresh_expires_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *`,
+        [
+          g.userId,
+          g.clientId,
+          g.scopes,
+          g.accessHash,
+          g.accessExpiresAt,
+          g.refreshHash,
+          g.refreshExpiresAt,
+        ]
+      );
+      return mapRowToGrant(res.rows[0]);
+    }
+    const grant: DbOauthGrant = {
+      ...g,
+      id: crypto.randomUUID(),
+      previousRefreshHash: null,
+      revokedAt: null,
+      createdAt: new Date().toISOString(),
+    };
+    memState.oauthGrants[grant.id] = grant;
+    persistFallbackState();
+    return grant;
+  },
+
+  /** Active (not revoked, not expired) grant for an access token hash. */
+  async getOauthGrantByAccessHash(
+    accessHash: string
+  ): Promise<DbOauthGrant | null> {
+    const pool = await getOauthPool();
+    if (pool) {
+      const res = await pool.query(
+        `SELECT * FROM oauth_tokens
+         WHERE access_hash = $1 AND revoked_at IS NULL AND access_expires_at > NOW()
+         LIMIT 1`,
+        [accessHash]
+      );
+      return res.rows[0] ? mapRowToGrant(res.rows[0]) : null;
+    }
+    return (
+      Object.values(memState.oauthGrants).find(
+        (g) =>
+          g.accessHash === accessHash &&
+          !g.revokedAt &&
+          new Date(g.accessExpiresAt).getTime() > Date.now()
+      ) ?? null
+    );
+  },
+
+  /**
+   * Finds a grant by its current or previous refresh hash. Returns revoked and
+   * expired grants too; the caller decides (a hit on the previous hash means reuse).
+   */
+  async findOauthGrantByRefreshHash(
+    refreshHash: string
+  ): Promise<{ grant: DbOauthGrant; matched: "current" | "previous" } | null> {
+    const pool = await getOauthPool();
+    if (pool) {
+      const res = await pool.query(
+        `SELECT * FROM oauth_tokens
+         WHERE refresh_hash = $1 OR previous_refresh_hash = $1
+         LIMIT 1`,
+        [refreshHash]
+      );
+      if (!res.rows[0]) {
+        return null;
+      }
+      const grant = mapRowToGrant(res.rows[0]);
+      return {
+        grant,
+        matched: grant.refreshHash === refreshHash ? "current" : "previous",
+      };
+    }
+    const grant = Object.values(memState.oauthGrants).find(
+      (g) =>
+        g.refreshHash === refreshHash || g.previousRefreshHash === refreshHash
+    );
+    if (!grant) {
+      return null;
+    }
+    return {
+      grant,
+      matched: grant.refreshHash === refreshHash ? "current" : "previous",
+    };
+  },
+
+  async rotateOauthGrant(
+    id: string,
+    next: {
+      accessHash: string;
+      accessExpiresAt: string;
+      refreshHash: string;
+      refreshExpiresAt: string;
+      previousRefreshHash: string;
+    }
+  ): Promise<void> {
+    const pool = await getOauthPool();
+    if (pool) {
+      await pool.query(
+        `UPDATE oauth_tokens
+         SET access_hash = $2, access_expires_at = $3,
+             refresh_hash = $4, refresh_expires_at = $5,
+             previous_refresh_hash = $6
+         WHERE id = $1 AND revoked_at IS NULL`,
+        [
+          id,
+          next.accessHash,
+          next.accessExpiresAt,
+          next.refreshHash,
+          next.refreshExpiresAt,
+          next.previousRefreshHash,
+        ]
+      );
+      return;
+    }
+    const g = memState.oauthGrants[id];
+    if (g && !g.revokedAt) {
+      Object.assign(g, next);
+      persistFallbackState();
+    }
+  },
+
+  async revokeOauthGrant(id: string): Promise<void> {
+    const pool = await getOauthPool();
+    if (pool) {
+      await pool.query(
+        `UPDATE oauth_tokens SET revoked_at = NOW()
+         WHERE id = $1 AND revoked_at IS NULL`,
+        [id]
+      );
+      return;
+    }
+    const g = memState.oauthGrants[id];
+    if (g && !g.revokedAt) {
+      g.revokedAt = new Date().toISOString();
+      persistFallbackState();
+    }
+  },
+
+  async findOauthGrantByAccessHash(
+    accessHash: string
+  ): Promise<DbOauthGrant | null> {
+    const pool = await getOauthPool();
+    if (pool) {
+      const res = await pool.query(
+        `SELECT * FROM oauth_tokens WHERE access_hash = $1 LIMIT 1`,
+        [accessHash]
+      );
+      return res.rows[0] ? mapRowToGrant(res.rows[0]) : null;
+    }
+    return (
+      Object.values(memState.oauthGrants).find(
+        (g) => g.accessHash === accessHash
+      ) ?? null
+    );
   },
 
   // --------------------------------------------------------------------------

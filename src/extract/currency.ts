@@ -74,7 +74,11 @@ export function resolveCurrencyCode(
   if (s.includes("¥")) {
     return (countryCode || "").toUpperCase() === "CN" ? "CNY" : "JPY";
   }
-  if (s.includes("₹") || /\bRs\.?(?:\s|\d)/i.test(s) || /\b(?:crores?|cr|lakhs?|lacs?)\b/i.test(s)) {
+  if (
+    s.includes("₹") ||
+    /\bRs\.?(?:\s|\d)/i.test(s) ||
+    /\b(?:crores?|cr|lakhs?|lacs?)\b/i.test(s)
+  ) {
     return "INR";
   }
   if (s.includes("₫") || /\b(?:đồng|vnd|triệu|tỷ)\b/i.test(s)) {
@@ -223,14 +227,13 @@ export function parsePriceString(
   if (unitMatch) {
     const baseNum = Number.parseFloat(unitMatch[1].replace(/,/g, ""));
     const unit = unitMatch[2].toLowerCase();
-    const mult =
-      unit.startsWith("cr")
-        ? 10_000_000
-        : unit.startsWith("la")
-          ? 100_000
-          : unit === "tỷ"
-            ? 1_000_000_000
-            : 1_000_000;
+    const mult = unit.startsWith("cr")
+      ? 10_000_000
+      : unit.startsWith("la")
+        ? 100_000
+        : unit === "tỷ"
+          ? 1_000_000_000
+          : 1_000_000;
     const total = Math.round(baseNum * mult);
     if (Number.isFinite(total) && total > 0 && total <= effectiveMaxPrice) {
       return {

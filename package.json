@@ -11,20 +11,29 @@
     "deploy": "vercel --prod --yes",
     "benchmark": "tsx src/benchmark.ts",
     "typecheck": "tsc --noEmit",
-    "test": "node --import tsx --test src/__tests__/platform.test.ts",
+    "test": "node --import tsx --test src/__tests__/platform.test.ts src/__tests__/demo.test.ts src/__tests__/real-estate.test.ts src/__tests__/image-proxy.test.ts src/__tests__/dedupe-key.test.ts src/__tests__/suggest.test.ts src/__tests__/hotels.test.ts src/__tests__/mcp-oauth.test.ts",
     "db:up": "docker compose up -d",
-    "db:down": "docker compose down"
+    "db:down": "docker compose down",
+    "test:demo": "node --import tsx --test src/__tests__/demo.test.ts",
+    "test:packages": "npm test --workspaces --if-present",
+    "build:packages": "npm run build --workspaces --if-present"
   },
   "dependencies": {
     "@ai-sdk/gateway": "^4.0.123",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@phosphor-icons/react": "^2.1.10",
     "@vercel/sandbox": "^1.0.0",
+    "@webcrawl/client": "^0.1.0",
+    "@webcrawl/mcp": "^0.1.0",
     "ai": "^7.0.150",
     "impit": "^0.14.7",
     "next": "^15.5.28",
     "nodemailer": "^6.9.16",
     "pg": "^8.13.1",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
@@ -34,5 +43,8 @@
     "@types/react-dom": "^19.3.0",
     "tsx": "^4.19.0",
     "typescript": "^5.7.0"
-  }
+  },
+  "workspaces": [
+    "packages/*"
+  ]
 }

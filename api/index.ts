@@ -34,6 +34,7 @@ import {
   type RawCandidateDocument,
   type UserLocationContext,
 } from "../src/ranker.js";
+import { checkDemoRateLimit, runDemo } from "../src/demo.js";
 import { escalateToSandboxOrBrowser } from "../src/sandbox.js";
 import {
   fetchGoogleNewsSearchRss,
@@ -569,6 +570,57 @@ export default async function handler(
         );
         return;
       }
+    }
+
+    // ========================================================================
+    // 0. POST /v1/demo — anonymous landing-page demo (no credits, IP rate limit)
+    // ========================================================================
+    if (pathname === "/v1/demo" && req.method === "POST") {
+      const ip = getClientIp(req);
+      const rl = checkDemoRateLimit(ip);
+      if (!rl.allowed) {
+        sendJson(
+          res,
+          429,
+          {
+            success: false,
+            error:
+              "You've tried a lot of searches. Sign up free to keep going.",
+            retryAfterSec: rl.retryAfterSec,
+          },
+          { "Retry-After": String(rl.retryAfterSec) }
+        );
+        return;
+      }
+      const hdr = (k: string) => {
+        const v = req.headers[k];
+        return typeof v === "string" && v ? v : undefined;
+      };
+      try {
+        const body = await readJsonBody(req);
+        const out = await runDemo(body, {
+          location: {
+            country: hdr("x-vercel-ip-country") || hdr("cf-ipcountry"),
+            region: hdr("x-vercel-ip-country-region"),
+            city: hdr("x-vercel-ip-city"),
+            timezone: hdr("x-vercel-ip-timezone"),
+          },
+        });
+        if (!out.success) {
+          sendJson(res, out.status, { success: false, error: out.error });
+          return;
+        }
+        sendJson(res, 200, out, {
+          "X-Demo-Remaining": String(rl.remaining),
+          "Cache-Control": "no-store",
+        });
+      } catch {
+        sendJson(res, 500, {
+          success: false,
+          error: "Something went wrong. Try another search.",
+        });
+      }
+      return;
     }
 
     // Enforce API key when WEBCRAWL_API_KEY is configured and caller is neither authenticated nor allowed anonymously

@@ -149,3 +149,38 @@ CREATE TABLE IF NOT EXISTS web_monitors (
 );
 
 CREATE INDEX IF NOT EXISTS idx_web_monitors_user_id ON web_monitors (user_id, created_at DESC);
+
+-- 10. OAuth 2.1 for the hosted MCP server (/mcp). Opaque tokens, stored as SHA-256 hashes.
+CREATE TABLE IF NOT EXISTS oauth_clients (
+  client_id TEXT PRIMARY KEY,
+  client_name TEXT,
+  redirect_uris TEXT[] NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS oauth_codes (
+  code_hash TEXT PRIMARY KEY,
+  client_id TEXT NOT NULL,
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  redirect_uri TEXT NOT NULL,
+  code_challenge TEXT NOT NULL,
+  scopes TEXT[] NOT NULL,
+  expires_at TIMESTAMPTZ NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS oauth_tokens (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  client_id TEXT NOT NULL,
+  scopes TEXT[] NOT NULL,
+  access_hash TEXT UNIQUE NOT NULL,
+  access_expires_at TIMESTAMPTZ NOT NULL,
+  refresh_hash TEXT UNIQUE NOT NULL,
+  previous_refresh_hash TEXT,
+  refresh_expires_at TIMESTAMPTZ NOT NULL,
+  revoked_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_oauth_tokens_user ON oauth_tokens (user_id);
+CREATE INDEX IF NOT EXISTS idx_oauth_tokens_prev_refresh ON oauth_tokens (previous_refresh_hash);

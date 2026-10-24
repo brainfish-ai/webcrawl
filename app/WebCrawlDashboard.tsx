@@ -15,6 +15,8 @@ export interface WebCrawlDashboardProps {
   initialUser: SsrUser | null;
   storageDriver: string;
   openLoginOnMount?: boolean;
+  /** Same-origin path to open after sign-in (e.g. the OAuth consent page). */
+  nextPath?: string;
 }
 
 type ViewId =
@@ -115,6 +117,7 @@ export default function WebCrawlDashboard({
   initialUser,
   storageDriver,
   openLoginOnMount = false,
+  nextPath,
 }: WebCrawlDashboardProps) {
   const [user, setUser] = useState<SsrUser | null>(initialUser);
   const [activeView, setActiveView] = useState<ViewId>("search");
@@ -492,6 +495,10 @@ export default function WebCrawlDashboard({
         setOtpError(data.error || "Invalid or expired OTP code");
         return;
       }
+      if (nextPath) {
+        window.location.assign(nextPath);
+        return;
+      }
       setAuthModalOpen(false);
       await refreshSession();
       await loadAccountViewData(activeView);
@@ -573,7 +580,7 @@ export default function WebCrawlDashboard({
       {/* Topbar */}
       <header className="topbar">
         <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-          <a href="/" className="brand">
+          <a href="/app" className="brand">
             <span className="brand-mark">W</span>
             <span>WebCrawl</span>
           </a>
@@ -1455,8 +1462,8 @@ export default function WebCrawlDashboard({
                         marginBottom: 16,
                         padding: 14,
                         borderRadius: 10,
-                        background: "rgba(163, 230, 53, 0.18)",
-                        border: "1px solid #84cc16",
+                        background: "rgba(139, 92, 246, 0.18)",
+                        border: "1px solid #7c3aed",
                       }}
                     >
                       <div style={{ fontSize: 12.5, fontWeight: 700 }}>
@@ -1686,8 +1693,8 @@ export default function WebCrawlDashboard({
                       marginBottom: 12,
                       padding: 10,
                       borderRadius: 8,
-                      background: "rgba(163, 230, 53, 0.2)",
-                      border: "1px solid #84cc16",
+                      background: "rgba(139, 92, 246, 0.2)",
+                      border: "1px solid #7c3aed",
                       fontSize: 12.5,
                     }}
                   >

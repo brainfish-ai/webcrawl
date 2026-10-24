@@ -3,7 +3,8 @@ import {
   parsePriceString,
   resolveCurrencyCode,
 } from "./currency.js";
-import { resolveAbsoluteUrl } from "./real-estate.js";
+import { normalizeIdentity, resultDedupeKey } from "./dedupe-key.js";
+import { ldImage, resolveAbsoluteUrl } from "./real-estate.js";
 
 export interface HotelListing {
   name: string;
@@ -28,6 +29,7 @@ export interface HotelListing {
     | "json-state"
     | "rsc-payload"
     | "json-ld"
+    | "html-cards"
     | "scaledown-extract-1"
     | "serp-snippet";
 }
@@ -272,12 +274,9 @@ function walkHotelJsonNode(
       typeof obj.url === "string"
         ? resolveAbsoluteUrl(obj.url, pageUrl)
         : pageUrl;
-    const image =
-      typeof obj.image === "string"
-        ? obj.image
-        : Array.isArray(obj.image) && typeof obj.image[0] === "string"
-          ? obj.image[0]
-          : undefined;
+    // string | string[] | ImageObject | ImageObject[] (hotel sites use all four)
+    const rawImage = ldImage(obj.image ?? obj.photo);
+    const image = rawImage ? resolveAbsoluteUrl(rawImage, pageUrl) : undefined;
 
     out.push({
       name,
@@ -303,8 +302,10 @@ function walkHotelJsonNode(
       image,
       latitude: lat,
       longitude: lng,
-      url: itemUrl,
-      provider: extractDomainHost(itemUrl) || portal,
+      url: /undefined|null/i.test(safeHost(itemUrl)) ? pageUrl : itemUrl,
+      provider: /undefined|null/i.test(safeHost(itemUrl))
+        ? portal
+        : extractDomainHost(itemUrl) || portal,
       extractedVia,
     });
   }
@@ -367,6 +368,11 @@ export function extractHotelListingsFromHtml(
         // Ignore
       }
     }
+  }
+
+  // Tier 2.2: OTA result cards (Booking.com district / search pages ship no JSON-LD)
+  if (out.length < 3 && html.includes('data-testid="title"')) {
+    out.push(...extractBookingCards(html, pageUrl, portal, countryCode));
   }
 
   // Tier 2.5: Extract structured hotel cards / headings from HTML when JSON-LD & JSON state have < 3 hotels
@@ -433,6 +439,109 @@ export function extractHotelListingsFromHtml(
   }
 
   return dedupeHotelListings(out);
+}
+
+function safeHost(url: string): string {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return "";
+  }
+}
+
+const decodeEntities = (s: string) =>
+  s
+    .replace(/&amp;/g, "&")
+    .replace(/&#x27;|&#39;/g, "'")
+    .replace(/&quot;/g, '"')
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&nbsp;|&#160;/g, " ");
+const stripTags = (s: string) =>
+  decodeEntities(s.replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
+
+/** Drop affiliate / session params so the same hotel keeps one stable URL. */
+function cleanOtaUrl(href: string, pageUrl: string): string {
+  const abs = resolveAbsoluteUrl(decodeEntities(href), pageUrl);
+  try {
+    const u = new URL(abs);
+    return `${u.origin}${u.pathname}`;
+  } catch {
+    return abs;
+  }
+}
+
+/**
+ * Booking.com property cards. District pages use `data-testid="card"`, search
+ * results use `data-testid="property-card"`; both carry `data-testid="title"`,
+ * a `titleLink`, an `image`, a star aria-label and a "guest rating" line.
+ */
+export function extractBookingCards(
+  html: string,
+  pageUrl: string,
+  portal: string,
+  countryCode?: string
+): HotelListing[] {
+  const out: HotelListing[] = [];
+  const parts = html.split(/<div[^>]+data-testid="(?:property-)?card"/i).slice(1);
+  for (const card of parts.slice(0, 30)) {
+    const titleBlock = card.match(/data-testid="title"[^>]*>([\s\S]{0,1200}?)<\/(?:h3|div)>/i);
+    if (!titleBlock) {
+      continue;
+    }
+    // Name is the first text node inside the title block (stars follow as an empty div).
+    const firstText = titleBlock[1].match(/>\s*([^<>]{2,120}?)\s*</);
+    const name = stripTags(firstText ? firstText[1] : titleBlock[1]);
+    if (!name || name.length < 2 || name.length > 120) {
+      continue;
+    }
+
+    const href =
+      card.match(/data-testid="titleLink"[^>]*href="([^"]+)"/i)?.[1] ??
+      card.match(/href="([^"]+)"[^>]*data-testid="titleLink"/i)?.[1] ??
+      card.match(/href="(https?:\/\/[^"]*\/hotel\/[^"]+)"/i)?.[1];
+    const imgSrc =
+      card.match(/data-testid="image"[^>]*src="([^"]+)"/i)?.[1] ??
+      card.match(/<img[^>]+src="([^"]+)"[^>]*data-testid="image"/i)?.[1];
+    const stars = card.match(/aria-label="([1-5]) out of 5 (?:stars|quality rating)"/i);
+    const scored = card.match(/guest rating\s*([0-9]+(?:\.[0-9])?)/i)
+      ?? card.match(/data-testid="review-score"[\s\S]{0,300}?>\s*([0-9]{1,2}(?:\.[0-9])?)\s*</i);
+    const reviews = card.match(/([\d,.]+)\s+reviews?\b/i);
+    const location =
+      card.match(/data-testid="address"[^>]*>([^<]{3,100})</i)?.[1] ??
+      card.match(/<\/svg><\/span>([^<]{3,100})<\/div>/i)?.[1];
+
+    const priceRaw =
+      card.match(/data-testid="price-and-discounted-price"[^>]*>([^<]{2,40})</i)?.[1] ??
+      card.match(/Price from[\s\S]{0,400}?<span[^>]*>([^<]{2,40})<\/span>/i)?.[1];
+    const parsedPrice = parseHotelPrice(
+      priceRaw ? decodeEntities(priceRaw).trim() : undefined,
+      countryCode
+    );
+    const guestRating = scored ? Number.parseFloat(scored[1]) : undefined;
+
+    out.push({
+      name: decodeEntities(name),
+      address: location ? stripTags(location) : undefined,
+      country: countryCode,
+      pricePerNight: parsedPrice.pricePerNight,
+      priceText: parsedPrice.priceText,
+      currency: parsedPrice.currency,
+      starRating: stars ? Number.parseInt(stars[1], 10) : undefined,
+      guestRating:
+        guestRating !== undefined && guestRating > 0 && guestRating <= 10
+          ? guestRating
+          : undefined,
+      reviewCount: reviews
+        ? Number.parseInt(reviews[1].replace(/[,.]/g, ""), 10) || undefined
+        : undefined,
+      image: imgSrc ? resolveAbsoluteUrl(decodeEntities(imgSrc), pageUrl) : undefined,
+      url: href ? cleanOtaUrl(href, pageUrl) : pageUrl,
+      provider: portal,
+      extractedVia: "html-cards",
+    });
+  }
+  return out;
 }
 
 export function extractHotelListingFromSerpResult(
@@ -521,18 +630,39 @@ export function dedupeHotelListings(
   maxItems = 30
 ): HotelListing[] {
   const seen = new Set<string>();
-  const out: HotelListing[] = [];
+  const unique: HotelListing[] = [];
   for (const h of hotels) {
-    const normName = h.name
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, " ")
-      .trim();
-    if (!normName || normName.length < 3 || seen.has(normName)) {
+    const normName = normalizeIdentity(h.name);
+    // Same provider + different URL = different listing; only exact repeats are dropped.
+    const key = resultDedupeKey(h.url, normName);
+    if (!normName || normName.length < 3 || seen.has(key)) {
       continue;
     }
-    seen.add(normName);
-    out.push(h);
-    if (out.length >= maxItems) {
+    seen.add(key);
+    unique.push(h);
+  }
+  if (unique.length <= maxItems) {
+    return unique;
+  }
+  // Over the cap: take providers in turn so the first page to answer does not
+  // crowd out every other source.
+  const byProvider = new Map<string, HotelListing[]>();
+  for (const h of unique) {
+    const list = byProvider.get(h.provider) ?? [];
+    list.push(h);
+    byProvider.set(h.provider, list);
+  }
+  const queues = [...byProvider.values()];
+  const out: HotelListing[] = [];
+  for (let i = 0; out.length < maxItems; i++) {
+    let took = false;
+    for (const q of queues) {
+      if (i < q.length && out.length < maxItems) {
+        out.push(q[i]);
+        took = true;
+      }
+    }
+    if (!took) {
       break;
     }
   }
