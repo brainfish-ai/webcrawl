@@ -41,14 +41,14 @@ const DESK = [
 const FAQ = [
   ["Who is webcrawl for?", "AI agents and the developers who build them. Give your agent one tool for anything that needs live web data."],
   ["Will it work on sites that block bots?", "Yes. webcrawl gets the page where other tools come back empty."],
-  ["When are MCP and the CLI available?", "Soon. The REST API is live today, and the MCP server and CLI use the same key."],
+  ["How do I add it to ChatGPT, Cursor or Claude?", "Add the URL https://webcrawl.app/mcp as an MCP server and sign in with your email when asked. Cursor also has a one-click button above. The CLI is coming soon; the REST API works today."],
   ["Do you respect robots.txt?", "Yes. We follow robots.txt and only read publicly available pages."],
   ["What does it cost?", "1,000 free credits a month, no card. One page or search is 1 credit; structured answers like prices and fares are 3."],
 ];
 
 export default async function HomePage() {
   const user = await getSsrUser();
-  const cta = user ? { href: "/app", label: "Dashboard" } : { href: "/login", label: "Start for free" };
+  const cta = user ? { href: "/app", label: "Dashboard" } : { href: "/signup", label: "Start for free" };
 
   return (
     <div className="lp">
@@ -59,7 +59,7 @@ export default async function HomePage() {
           <div className="frame hero-grid">
             <div className="hero-copy">
               <a href="#agents" className="pill">
-                <span className="pill-dot" aria-hidden="true" /> MCP server and CLI coming soon
+                <span className="pill-dot" aria-hidden="true" /> Hosted MCP is live. Add it to Cursor, Claude or ChatGPT
               </a>
               <h1>The web, as a tool for your agents.</h1>
               <p className="lead">
@@ -84,7 +84,7 @@ export default async function HomePage() {
               <p className="eyebrow">Built for agents</p>
               <h2>Plug in once. Your agent does the rest.</h2>
               <p className="muted-p">
-                Connect over MCP, call it from the terminal with the CLI, or use the REST API. Same key, same results.
+                Add one URL to ChatGPT, Cursor or Claude and sign in once. No key to copy. Prefer the terminal or REST? Same account, same results.
               </p>
             </div>
             <AgentConnect />

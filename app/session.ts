@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { hashSecret } from "../src/auth/index.js";
 import { db } from "../src/db/index.js";
-import type { SsrUser } from "./WebCrawlDashboard.js";
+import type { SsrUser } from "./_app/types.js";
 
 /** Resolve the signed-in user from the `wc_session` cookie (SSR only). */
 export async function getSsrUser(): Promise<SsrUser | null> {

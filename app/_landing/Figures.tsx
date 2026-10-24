@@ -4,7 +4,7 @@ import { box, fit, P, path, type Pt, type Solid } from "./iso";
 // Linear-style isometric hairline figures. Paths are computed once at module load.
 // One bright stroke at rest (the .is-hi part); hover lifts parts with a distance stagger.
 
-type Part = {
+export type Part = {
   solid: Solid;
   hi?: boolean;
   /** Hover offset in screen units (negative = up). */
@@ -22,9 +22,9 @@ type Part = {
   answer?: boolean;
 };
 
-type Fig = { parts: Part[]; viewBox: string };
+export type Fig = { parts: Part[]; viewBox: string };
 
-function build(parts: Part[], pad = 8, lift = 0, flushBottom = false): Fig {
+export function build(parts: Part[], pad = 8, lift = 0, flushBottom = false): Fig {
   const sorted = [...parts].sort((a, b) => a.depth - b.depth);
   const pts: Pt[] = sorted.flatMap((p) => p.solid.pts);
   let viewBox = fit(pts, pad, lift);
@@ -210,7 +210,7 @@ const CRAWL: Fig = (() => {
   return build(parts, 8, 12);
 })();
 
-function Figure({ fig, className }: { fig: Fig; className?: string }) {
+export function Figure({ fig, className }: { fig: Fig; className?: string }) {
   return (
     <svg viewBox={fig.viewBox} className={`iso ${className ?? ""}`} aria-hidden="true" focusable="false">
       {fig.parts.map((p, k) => (

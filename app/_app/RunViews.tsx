@@ -1,0 +1,551 @@
+"use client";
+
+import { Play } from "@phosphor-icons/react/dist/ssr";
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { CategoryIcon, Favicon } from "../_landing/Icons";
+import MarkdownView from "../_landing/Markdown";
+import ResultPanel from "./ResultPanel";
+import { api, fmtNum, fmtWhen, hostOf, type Json, type ViewProps } from "./types";
+import { useRun, type RunState } from "./useRun";
+import ViewHead from "./ViewHead";
+
+/* ---------- shared bits ---------- */
+
+function RunForm({
+  title,
+  cost,
+  busy,
+  disabled,
+  onRun,
+  children,
+}: {
+  title: string;
+  cost: string;
+  busy: boolean;
+  disabled?: boolean;
+  onRun: () => void;
+  children: ReactNode;
+}) {
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!busy && !disabled) onRun();
+  };
+  return (
+    <form className="card" onSubmit={submit}>
+      <div className="card-head">
+        <h2>{title}</h2>
+      </div>
+      <div className="card-body stack">{children}</div>
+      <div className="card-foot">
+        <span className="note">{cost}</span>
+        <button type="submit" className="btn btn-primary" style={{ marginLeft: "auto" }} disabled={busy || disabled}>
+          {busy ? <span className="spin" aria-hidden="true" /> : <Play size={14} weight="fill" aria-hidden="true" />}
+          {busy ? "Running" : "Run"}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function Field({ id, label, help, error, children }: { id: string; label: string; help?: string; error?: string; children: ReactNode }) {
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      {children}
+      {error ? (
+        <span className="help" style={{ color: "var(--bad)" }} role="alert">
+          {error}
+        </span>
+      ) : (
+        help && <span className="help">{help}</span>
+      )}
+    </div>
+  );
+}
+
+const isUrl = (s: string) => /^https?:\/\/\S+\.\S+/.test(s.trim());
+
+/** Parse optional JSON input. Returns [value, error]. */
+function parseJson(text: string, required: boolean): [unknown, string | undefined] {
+  if (!text.trim()) return [undefined, required ? "Add at least one step." : undefined];
+  try {
+    return [JSON.parse(text), undefined];
+  } catch {
+    return [undefined, "This isn't valid JSON yet."];
+  }
+}
+
+function Work({ form, result }: { form: ReactNode; result: ReactNode }) {
+  return (
+    <div className="work">
+      {form}
+      {result}
+    </div>
+  );
+}
+
+function Facts({ children }: { children: ReactNode }) {
+  return <div className="facts">{children}</div>;
+}
+
+/* ---------- Search ---------- */
+
+/** [id, label, example query shown when the kind is picked] */
+const CATEGORIES: Array<[string, string, string]> = [
+  ["general", "Web", "how do heat pumps work"],
+  ["news", "News", "latest AI regulation news"],
+  ["shopping", "Shopping", "best noise cancelling headphones"],
+  ["real-estate", "Real estate", "2 bedroom apartments for rent"],
+  ["flights", "Flights", "flights to Tokyo in March"],
+  ["hotels", "Hotels", "boutique hotels near the harbour"],
+  ["business", "Local business", "best pizza near me"],
+  ["academic", "Research", "transformer models for time series forecasting"],
+  ["tech", "Developer", "how to stream responses in Next.js"],
+];
+
+export function SearchView({ refreshUser }: ViewProps) {
+  const [query, setQuery] = useState("best noise cancelling headphones");
+  const [category, setCategory] = useState("shopping");
+  const pickCategory = (id: string, example: string) => {
+    setCategory(id);
+    setQuery(example);
+  };
+  const [location, setLocation] = useState("Sydney, Australia");
+  const [limit, setLimit] = useState(8);
+  const { state, run } = useRun(refreshUser);
+
+  const body = { query: query.trim(), category, location: location.trim() || undefined, limit: limit || 8 };
+
+  return (
+    <>
+      <ViewHead
+        fig="search"
+        title="Search the web"
+        text="Ask a question and get ranked results with prices, places and dates already pulled out."
+      />
+      <Work
+        form={
+          <RunForm
+            title="Query"
+            cost="1 credit per search. Shopping, travel and property add 2 for structured fields."
+            busy={state.status === "busy"}
+            disabled={!query.trim()}
+            onRun={() => run("/v1/search", body)}
+          >
+            <Field id="q" label="What are you looking for?">
+              <input id="q" className="input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="cheap flights to Tokyo in March" />
+            </Field>
+            <div className="field">
+              <span className="field-label" id="cat-label">
+                Kind of result
+              </span>
+              <div className="choices" role="group" aria-labelledby="cat-label">
+                {CATEGORIES.map(([id, label, example]) => (
+                  <button key={id} type="button" className="choice" aria-pressed={category === id} onClick={() => pickCategory(id, example)}>
+                    <CategoryIcon id={id} size={14} />
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="row2">
+              <Field id="loc" label="Near" help="Boosts results close to this place.">
+                <input id="loc" className="input" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="City, country" />
+              </Field>
+              <Field id="lim" label="Results">
+                <input id="lim" type="number" className="input" min={1} max={25} value={limit} onChange={(e) => setLimit(Number(e.target.value))} />
+              </Field>
+            </div>
+          </RunForm>
+        }
+        result={
+          <ResultPanel
+            state={state}
+            endpoint="/v1/search"
+            body={body}
+            idle={{ title: "Results land here", text: "Run a search to see ranked results. Switch to Code to copy the same request." }}
+          >
+            {(data) => <SearchHits data={data} />}
+          </ResultPanel>
+        }
+      />
+    </>
+  );
+}
+
+function SearchHits({ data }: { data: Json }) {
+  const rows: Json[] = Array.isArray(data.data) ? data.data : [];
+  if (!rows.length) return <NoRows text="No results for that query. Try fewer words or a different kind of result." />;
+  return (
+    <ul className="hits">
+      {rows.map((r, k) => (
+        <li key={r.url ?? k} className="hit">
+          <div className="hit-top">
+            <Favicon src={r.url ?? ""} />
+            <a href={r.url} target="_blank" rel="noreferrer nofollow">
+              {r.title || hostOf(r.url ?? "")}
+            </a>
+            {typeof r.offer?.price === "number" && (
+              <span className="pill pill-violet">
+                {new Intl.NumberFormat("en", { style: "currency", currency: r.offer.currency || "USD", maximumFractionDigits: 2 }).format(r.offer.price)}
+              </span>
+            )}
+          </div>
+          <span className="hit-url">{r.url}</span>
+          {r.description && <p>{r.description}</p>}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function NoRows({ text }: { text: string }) {
+  return (
+    <div className="empty">
+      <p>{text}</p>
+    </div>
+  );
+}
+
+/* ---------- Scrape ---------- */
+
+export function ScrapeView({ refreshUser }: ViewProps) {
+  const [url, setUrl] = useState("https://example.com");
+  const [fresh, setFresh] = useState(false);
+  const [schema, setSchema] = useState("");
+  const { state, run } = useRun(refreshUser);
+  const [schemaValue, schemaError] = parseJson(schema, false);
+  const body = { url: url.trim(), bypassCache: fresh, ...(schemaValue ? { extract: { schema: schemaValue } } : {}) };
+
+  return (
+    <>
+      <ViewHead fig="scrape" title="Scrape a page" text="Turn any page into clean Markdown, even on sites that block bots. Add a schema to get JSON fields back." />
+      <Work
+        form={
+          <RunForm
+            title="Page"
+            cost="1 credit per page. A schema adds 2."
+            busy={state.status === "busy"}
+            disabled={!isUrl(url) || Boolean(schemaError)}
+            onRun={() => run("/v1/scrape", body)}
+          >
+            <Field id="url" label="Page address" error={url && !isUrl(url) ? "Start with https:// and include the domain." : undefined}>
+              <input id="url" className="input" inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://" />
+            </Field>
+            <Field id="schema" label="Fields to extract (optional)" help='JSON Schema, e.g. { "type": "object", "properties": { "price": { "type": "string" } } }' error={schemaError}>
+              <textarea id="schema" className="textarea" value={schema} onChange={(e) => setSchema(e.target.value)} spellCheck={false} />
+            </Field>
+            <label className="check">
+              <input type="checkbox" checked={fresh} onChange={(e) => setFresh(e.target.checked)} />
+              Always fetch a fresh copy
+            </label>
+          </RunForm>
+        }
+        result={
+          <ResultPanel state={state} endpoint="/v1/scrape" body={body} idle={{ title: "The page lands here", text: "Run to see the page as readable Markdown." }}>
+            {(data) => <PageResult page={data.data ?? {}} />}
+          </ResultPanel>
+        }
+      />
+    </>
+  );
+}
+
+function PageResult({ page, extra }: { page: Json; extra?: ReactNode }) {
+  return (
+    <>
+      <Facts>
+        {page.title && <span className="pill">{page.title}</span>}
+        {typeof page.markdown === "string" && <span className="pill">{fmtNum(page.markdown.split(/\s+/).filter(Boolean).length)} words</span>}
+        {extra}
+      </Facts>
+      {page.structuredData && !extra ? <pre className="code">{JSON.stringify(page.structuredData, null, 2)}</pre> : null}
+      {page.markdown ? <MarkdownView markdown={page.markdown} /> : <NoRows text="The page had no readable text." />}
+    </>
+  );
+}
+
+/* ---------- Interact ---------- */
+
+const DEFAULT_STEPS = '[\n  { "type": "wait", "ms": 300 },\n  { "type": "click", "selector": "a" }\n]';
+
+export function InteractView({ refreshUser }: ViewProps) {
+  const [url, setUrl] = useState("https://example.com");
+  const [steps, setSteps] = useState(DEFAULT_STEPS);
+  const { state, run } = useRun(refreshUser);
+  const [actions, stepsError] = parseJson(steps, true);
+  const body = { url: url.trim(), actions: Array.isArray(actions) ? actions : [] };
+
+  return (
+    <>
+      <ViewHead fig="interact" title="Interact with a page" text="Click, type, scroll and wait in a real browser, then read the page as it looks afterwards." />
+      <Work
+        form={
+          <RunForm
+            title="Steps"
+            cost="3 credits per run."
+            busy={state.status === "busy"}
+            disabled={!isUrl(url) || Boolean(stepsError) || !Array.isArray(actions)}
+            onRun={() => run("/v1/interact", body)}
+          >
+            <Field id="iurl" label="Start at" error={url && !isUrl(url) ? "Start with https:// and include the domain." : undefined}>
+              <input id="iurl" className="input" inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} />
+            </Field>
+            <Field
+              id="steps"
+              label="Steps, in order"
+              help="Each step is click, fill, wait, scroll or evaluate, with a CSS selector where needed."
+              error={stepsError ?? (actions !== undefined && !Array.isArray(actions) ? "Steps must be a JSON list: [ … ]" : undefined)}
+            >
+              <textarea id="steps" className="textarea" rows={8} value={steps} onChange={(e) => setSteps(e.target.value)} spellCheck={false} />
+            </Field>
+          </RunForm>
+        }
+        result={
+          <ResultPanel state={state} endpoint="/v1/interact" body={body} idle={{ title: "The final page lands here", text: "Run to see each step and the page after the last one." }}>
+            {(data) => {
+              const d = data;
+              const log: Json[] = d.actionsExecuted ?? [];
+              return (
+                <>
+                  {log.length > 0 && (
+                    <div className="table-wrap">
+                      <table className="table">
+                        <thead>
+                          <tr>
+                            <th>Step</th>
+                            <th>Action</th>
+                            <th>Target</th>
+                            <th>Outcome</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {log.map((s, k) => (
+                            <tr key={k}>
+                              <td className="muted">{s.step ?? k + 1}</td>
+                              <td>{s.type}</td>
+                              <td className="clip mono">{s.selector || "—"}</td>
+                              <td>
+                                <span className={`pill ${/ok|success|done/i.test(String(s.status)) ? "pill-ok" : "pill-warn"}`}>{s.status}</span>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                  {d.markdown && <MarkdownView markdown={d.markdown} />}
+                </>
+              );
+            }}
+          </ResultPanel>
+        }
+      />
+    </>
+  );
+}
+
+/* ---------- Parse ---------- */
+
+export function ParseView({ refreshUser }: ViewProps) {
+  const [url, setUrl] = useState("https://example.com");
+  const { state, run } = useRun(refreshUser);
+  const body = { url: url.trim() };
+
+  return (
+    <>
+      <ViewHead fig="parse" title="Parse a file" text="Split a document, sitemap or data file into headings, tables and links you can use directly." />
+      <Work
+        form={
+          <RunForm title="File" cost="3 credits per file." busy={state.status === "busy"} disabled={!isUrl(url)} onRun={() => run("/v1/parse", body)}>
+            <Field id="purl" label="File address" help="HTML, XML, JSON, sitemaps and plain documents." error={url && !isUrl(url) ? "Start with https:// and include the domain." : undefined}>
+              <input id="purl" className="input" inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} />
+            </Field>
+          </RunForm>
+        }
+        result={
+          <ResultPanel state={state} endpoint="/v1/parse" body={body} idle={{ title: "The parsed file lands here", text: "Run to see its structure and text." }}>
+            {(data) => {
+              const s = data.structuredData ?? {};
+              return (
+                <PageResult
+                  page={data}
+                  extra={
+                    <>
+                      <span className="pill">{fmtNum(s.headingsCount)} headings</span>
+                      <span className="pill">{fmtNum(s.linksCount)} links</span>
+                    </>
+                  }
+                />
+              );
+            }}
+          </ResultPanel>
+        }
+      />
+    </>
+  );
+}
+
+/* ---------- Crawl ---------- */
+
+export function CrawlView({ refreshUser }: ViewProps) {
+  const [url, setUrl] = useState("https://example.com");
+  const [maxPages, setMaxPages] = useState(5);
+  const [concurrency, setConcurrency] = useState(4);
+  const [fresh, setFresh] = useState(false);
+  const { state, run } = useRun(refreshUser);
+  const body = { url: url.trim(), maxPages: maxPages || 5, concurrency: concurrency || 4, bypassCache: fresh };
+
+  return (
+    <>
+      <ViewHead fig="crawl" title="Crawl a website" text="Follow a site's pages from one address and get every page back as clean Markdown." />
+      <Work
+        form={
+          <RunForm title="Site" cost="1 credit per page crawled." busy={state.status === "busy"} disabled={!isUrl(url)} onRun={() => run("/v1/crawl", body)}>
+            <Field id="curl" label="Start at" error={url && !isUrl(url) ? "Start with https:// and include the domain." : undefined}>
+              <input id="curl" className="input" inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} />
+            </Field>
+            <div className="row-even">
+              <Field id="max" label="Pages, at most">
+                <input id="max" type="number" className="input" min={1} max={100} value={maxPages} onChange={(e) => setMaxPages(Number(e.target.value))} />
+              </Field>
+              <Field id="conc" label="At once">
+                <input id="conc" type="number" className="input" min={1} max={10} value={concurrency} onChange={(e) => setConcurrency(Number(e.target.value))} />
+              </Field>
+            </div>
+            <label className="check">
+              <input type="checkbox" checked={fresh} onChange={(e) => setFresh(e.target.checked)} />
+              Always fetch fresh copies
+            </label>
+          </RunForm>
+        }
+        result={
+          <ResultPanel state={state} endpoint="/v1/crawl" body={body} idle={{ title: "Crawled pages land here", text: "Run to see each page the crawl reached." }}>
+            {(data) => <CrawlPages data={data} />}
+          </ResultPanel>
+        }
+      />
+    </>
+  );
+}
+
+function CrawlPages({ data }: { data: Json }) {
+  const pages: Json[] = Array.isArray(data.pages) ? data.pages : [];
+  const [open, setOpen] = useState(0);
+  if (!pages.length) return <NoRows text="The crawl didn't reach any pages. Check the address, or try a page that links to others." />;
+  return (
+    <>
+      <Facts>
+        <span className="pill">{fmtNum(data.pagesCount ?? pages.length)} pages</span>
+        {data.cachedPagesCount > 0 && <span className="pill">{fmtNum(data.cachedPagesCount)} from cache</span>}
+      </Facts>
+      <ul className="hits" style={{ maxHeight: 260 }}>
+        {pages.map((p, k) => (
+          <li key={p.url ?? k} className="hit">
+            <div className="hit-top">
+              <Favicon src={p.url ?? ""} />
+              <button type="button" className="btn-quiet" style={{ border: 0, background: "none", padding: 0, cursor: "pointer", fontWeight: 500, textAlign: "left" }} aria-pressed={open === k} onClick={() => setOpen(k)}>
+                {p.title || p.url}
+              </button>
+              {p.cached && <span className="pill">Cached</span>}
+            </div>
+            <span className="hit-url">{p.url}</span>
+          </li>
+        ))}
+      </ul>
+      {pages[open]?.markdown && (
+        <div style={{ borderTop: "1px solid var(--line-2)" }}>
+          <MarkdownView markdown={pages[open].markdown} />
+        </div>
+      )}
+    </>
+  );
+}
+
+/* ---------- Monitor ---------- */
+
+export function MonitorView({ refreshUser }: ViewProps) {
+  const [url, setUrl] = useState("https://example.com");
+  const [interval, setIntervalMin] = useState(60);
+  const [list, setList] = useState<Json[] | null>(null);
+  const load = useCallback(async () => {
+    const { data } = await api("/v1/monitors");
+    setList(data.success ? data.monitors ?? [] : []);
+  }, []);
+  const after = useCallback(async () => {
+    await Promise.all([refreshUser(), load()]);
+  }, [refreshUser, load]);
+  const { state, run } = useRun(after);
+  const body = { url: url.trim(), intervalMinutes: interval || 60, checkNow: true };
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  return (
+    <>
+      <ViewHead fig="monitor" title="Watch a page" text="Check a page on a schedule and see when its content changes." />
+      <Work
+        form={
+          <div className="stack">
+            <RunForm title="New watch" cost="1 credit per check." busy={state.status === "busy"} disabled={!isUrl(url)} onRun={() => run("/v1/monitors", body)}>
+              <Field id="murl" label="Page address" error={url && !isUrl(url) ? "Start with https:// and include the domain." : undefined}>
+                <input id="murl" className="input" inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} />
+              </Field>
+              <Field id="every" label="Check every">
+                <select id="every" className="select" value={interval} onChange={(e) => setIntervalMin(Number(e.target.value))}>
+                  <option value={15}>15 minutes</option>
+                  <option value={60}>Hour</option>
+                  <option value={360}>6 hours</option>
+                  <option value={1440}>Day</option>
+                </select>
+              </Field>
+            </RunForm>
+            <WatchList list={list} />
+          </div>
+        }
+        result={
+          <ResultPanel state={state} endpoint="/v1/monitors" body={body} idle={{ title: "The first check lands here", text: "Add a watch to check the page now and keep checking it on schedule." }} />
+        }
+      />
+    </>
+  );
+}
+
+function WatchList({ list }: { list: Json[] | null }) {
+  return (
+    <section className="card" aria-labelledby="watch-h">
+      <div className="card-head">
+        <h2 id="watch-h">Your watches</h2>
+        {list && <span className="hint">{list.length}</span>}
+      </div>
+      {list === null ? (
+        <div className="card-body help">Loading…</div>
+      ) : list.length === 0 ? (
+        <div className="card-body" style={{ color: "var(--ink-3)", fontSize: 13 }}>
+          Nothing watched yet.
+        </div>
+      ) : (
+        <ul className="hits">
+          {list.map((m) => (
+            <li key={m.id} className="hit">
+              <div className="hit-top">
+                <Favicon src={m.url} />
+                <span className="hit-url" style={{ color: "var(--ink)" }}>
+                  {hostOf(m.url)}
+                </span>
+                <span className={`pill ${m.status === "active" ? "pill-ok" : ""}`}>{m.status === "active" ? "Watching" : "Paused"}</span>
+              </div>
+              <span className="hit-url">
+                Checked {fmtWhen(m.lastCheckedAt).toLowerCase()}
+                {m.lastChangeDetectedAt ? ` · changed ${fmtWhen(m.lastChangeDetectedAt).toLowerCase()}` : ""}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+export type { RunState };

@@ -5,6 +5,7 @@ import type { DemoCard } from "../../src/demo";
 import { CategoryIcon } from "../_landing/Icons";
 import ResultObject from "../_landing/Objects";
 import { SAMPLES } from "../_landing/samples";
+import { beamVars, UseCaseBeamFigure } from "../_landing/UseCaseFigures";
 import { USE_CASES, type UseCase } from "../_landing/useCases";
 
 interface Out {
@@ -108,13 +109,22 @@ export default function UseCaseRunner({ initialId }: { initialId: string }) {
         ))}
       </nav>
 
-      <div className="uc-run">
+      <div
+        className="uc-run"
+        style={beamVars(active.id)}
+        data-state={busy ? "busy" : err ? "error" : out && !out.sample ? "done" : "idle"}
+      >
         <div className="uc-run-head">
-          <h2>
-            <CategoryIcon id={active.category ?? active.mode} size={22} />
-            {active.title}
-          </h2>
-          <p>{active.blurb}</p>
+          <div className="uc-run-copy">
+            <span className="fig-no">
+              FIG {USE_CASES.findIndex((u) => u.id === active.id) + 1}.0
+            </span>
+            <h2>{active.title}</h2>
+            <p>{active.blurb}</p>
+          </div>
+          <div className="uc-stage" key={active.id} aria-hidden="true">
+            <UseCaseBeamFigure id={active.id} />
+          </div>
         </div>
 
         <form
@@ -124,19 +134,24 @@ export default function UseCaseRunner({ initialId }: { initialId: string }) {
             void run();
           }}
         >
-          <label htmlFor="uc-input" className="sr-only">
-            {isUrl ? "Page address" : "Search query"}
-          </label>
-          <input
-            id="uc-input"
-            className="composer-input"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            placeholder={isUrl ? "https://example.com" : "What should your agent look up?"}
-            inputMode={isUrl ? "url" : "search"}
-            autoComplete="off"
-            spellCheck={false}
-          />
+          <div className="composer-field">
+            <span className="composer-lead">
+              <CategoryIcon id={active.category ?? active.mode} size={18} />
+            </span>
+            <label htmlFor="uc-input" className="sr-only">
+              {isUrl ? "Page address" : "Search query"}
+            </label>
+            <input
+              id="uc-input"
+              className="composer-input"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder={isUrl ? "https://example.com" : "What should your agent look up?"}
+              inputMode={isUrl ? "url" : "search"}
+              autoComplete="off"
+              spellCheck={false}
+            />
+          </div>
           <div className="composer-bar">
             <span className="uc-call">
               POST /v1/{active.mode}

@@ -205,6 +205,51 @@ describe("WebCrawl Platform: Email OTP Auth, API Keys, 1,000 Credits, L3 Postgre
     assert.equal(authAfterRevoke.authenticated, false);
   });
 
+  it("3b. pages activity logs with offset + hasMore", async () => {
+    const email = `activity.page.${Date.now()}@brainfish.ai`;
+    const otp = await sendOtpCode(email);
+    const verified = await verifyOtpCode(email, otp.devCode!);
+    const userId = verified.user!.id;
+    const { rawKey } = await createApiKeyForUser(userId, "Pager Key");
+
+    for (let i = 0; i < 5; i++) {
+      await db.insertActivityLog({
+        userId,
+        apiKeyId: null,
+        endpoint: "/v1/scrape",
+        method: "POST",
+        targetUrlOrQuery: `https://example.com/${i}`,
+        category: null,
+        statusCode: 200,
+        creditsCharged: 1,
+        cacheHit: false,
+        cacheLayer: "miss",
+        latencyMs: 10,
+        metadata: {},
+      });
+    }
+
+    const get = (offset: number) =>
+      invokeApi({
+        method: "GET",
+        url: `/v1/account/activity?limit=2&offset=${offset}`,
+        headers: { authorization: `Bearer ${rawKey}` },
+      });
+
+    const first = await get(0);
+    assert.equal(first.status, 200);
+    assert.equal((first.json.logs as unknown[]).length, 2);
+    assert.equal(first.json.hasMore, true);
+
+    const last = await get(4);
+    assert.equal((last.json.logs as unknown[]).length, 1);
+    assert.equal(last.json.hasMore, false);
+
+    const firstIds = (first.json.logs as Array<{ id: string }>).map((l) => l.id);
+    const secondIds = ((await get(2)).json.logs as Array<{ id: string }>).map((l) => l.id);
+    assert.equal(firstIds.some((id) => secondIds.includes(id)), false);
+  });
+
   it("4. stores and retrieves crawled pages and website maps in the shared 3-tier cache (L1/L2/L3 Postgres)", async () => {
     const testUrl = `https://docs.brainfish.ai/test-page-${Date.now()}`;
     const markdown =
@@ -334,23 +379,24 @@ describe("WebCrawl Platform: Email OTP Auth, API Keys, 1,000 Credits, L3 Postgre
     assert.equal((usageRes.json.recentActivity as unknown[]).length, 3);
   });
 
-  it("6. validates Next.js App Router SSR Brainfish Design System UI & API Route Handler bridge", async () => {
-    const cssPath = path.resolve(process.cwd(), "app/globals.css");
-    const layoutPath = path.resolve(process.cwd(), "app/layout.tsx");
+  it("6. validates Next.js App Router SSR dashboard design system & API Route Handler bridge", async () => {
+    const cssPath = path.resolve(process.cwd(), "app/app.css");
     const dashboardPath = path.resolve(
       process.cwd(),
       "app/WebCrawlDashboard.tsx"
     );
     const css = fs.readFileSync(cssPath, "utf8");
-    const layout = fs.readFileSync(layoutPath, "utf8");
     const dashboard = fs.readFileSync(dashboardPath, "utf8");
 
-    // Brainfish palette & design system classes
-    assert.ok(css.toLowerCase().includes("--bf-lime: #a3e635"));
-    assert.ok(css.toLowerCase().includes("--bf-almost-black: #171717"));
-    assert.ok(layout.includes("satoshi"));
-    assert.ok(css.includes(".bf-radio"));
-    assert.ok(css.includes(".tremor-card"));
+    // Ballet ink + violet tokens, scoped to .app, with the isometric figure rules
+    assert.ok(css.toLowerCase().includes("--ink: #1b1631"));
+    assert.ok(css.toLowerCase().includes("--violet: #6236e8"));
+    assert.ok(css.includes(".app .iso .iso-sil"));
+    assert.ok(dashboard.includes('import "./app.css"'));
+    // No infrastructure wording leaks into the UI
+    const appDir = path.resolve(process.cwd(), "app/_app");
+    const ui = [dashboard, ...fs.readdirSync(appDir).map((f) => fs.readFileSync(path.join(appDir, f), "utf8"))].join("\n");
+    assert.ok(!/Supabase|Postgres|\bL3\b|storageDriver/.test(ui));
 
     // All 6 PLAYGROUND items + 4 ACCOUNT items from screenshots
     for (const label of [

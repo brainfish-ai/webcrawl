@@ -1,11 +1,13 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { db } from "../../src/db/index.js";
-import WebCrawlDashboard from "../WebCrawlDashboard.js";
-import { getSsrUser } from "../session.js";
+import AuthPage from "../_auth/AuthPage";
 import { safeNextPath } from "../../src/mcp-oauth/next-path.js";
+import { getSsrUser } from "../session.js";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = { title: "Log in — webcrawl" };
 
 export default async function LoginPage({
   searchParams,
@@ -14,15 +16,6 @@ export default async function LoginPage({
 }) {
   const { next } = await searchParams;
   const nextPath = safeNextPath(Array.isArray(next) ? next[0] : next);
-  const initialUser = await getSsrUser();
-  if (initialUser) redirect(nextPath ?? "/app");
-  const storageDriver = await db.getStorageDriver();
-  return (
-    <WebCrawlDashboard
-      initialUser={null}
-      storageDriver={storageDriver}
-      openLoginOnMount
-      nextPath={nextPath ?? undefined}
-    />
-  );
+  if (await getSsrUser()) redirect(nextPath ?? "/app");
+  return <AuthPage mode="login" nextPath={nextPath ?? undefined} />;
 }

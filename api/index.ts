@@ -336,14 +336,22 @@ export default async function handler(
       }
 
       if (pathname === "/v1/account/activity" && req.method === "GET") {
-        const limit = Number(reqUrl.searchParams.get("limit") || 50);
-        const logs = await db.listActivityLogs(
-          auth.user.id,
-          Math.min(200, Math.max(1, limit))
+        const limit = Math.min(
+          200,
+          Math.max(1, Number(reqUrl.searchParams.get("limit")) || 50)
         );
+        const offset = Math.max(
+          0,
+          Math.floor(Number(reqUrl.searchParams.get("offset")) || 0)
+        );
+        // Fetch one extra row to know whether another page exists.
+        const rows = await db.listActivityLogs(auth.user.id, limit + 1, offset);
         sendJson(res, 200, {
           success: true,
-          logs,
+          logs: rows.slice(0, limit),
+          offset,
+          limit,
+          hasMore: rows.length > limit,
         });
         return;
       }

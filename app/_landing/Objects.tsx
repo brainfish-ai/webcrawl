@@ -268,10 +268,12 @@ function ListingHero({ cards, compact }: ObjectProps) {
           fallback={HOUSE}
         />
         <span className="tag">For rent</span>
-        {c?.source && <span className="listing-src"><Favicon src={c.url} size={12} />{host(c.source)}</span>}
       </div>
       <div className="listing-body">
-        <b className="listing-price">{c?.price}</b>
+        <div className="listing-head">
+          <b className="listing-price">{c?.price}</b>
+          {c?.source && <span className="listing-src"><Favicon src={c.url} size={14} />{host(c.source)}</span>}
+        </div>
         <a href={c?.url} target="_blank" rel="noreferrer nofollow">{street}</a>
         <span>{suburb}</span>
         <ul>{(c?.meta ?? []).slice(0, 3).map((m) => <li key={m}>{m}</li>)}</ul>

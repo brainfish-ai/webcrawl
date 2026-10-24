@@ -1324,7 +1324,8 @@ export const db = {
 
   async listActivityLogs(
     userId: string,
-    limit = 50
+    limit = 50,
+    offset = 0
   ): Promise<DbActivityLog[]> {
     const pool = await getPgPool();
     if (pool) {
@@ -1332,8 +1333,8 @@ export const db = {
         `SELECT * FROM activity_logs
          WHERE user_id = $1
          ORDER BY created_at DESC
-         LIMIT $2`,
-        [userId, limit]
+         LIMIT $2 OFFSET $3`,
+        [userId, limit, offset]
       );
       return res.rows.map((r) => ({
         id: String(r.id),
@@ -1358,7 +1359,7 @@ export const db = {
     }
     return memState.activityLogs
       .filter((l) => l.userId === userId)
-      .slice(0, limit);
+      .slice(offset, offset + limit);
   },
 
   async listCreditLedger(

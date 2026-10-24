@@ -16,7 +16,7 @@ export default function SiteHeader({ signedIn }: { signedIn: boolean }) {
         </nav>
         <div className="nav-right">
           {!signedIn && <a href="/login" className="nav-link">Log in</a>}
-          <a href={signedIn ? "/app" : "/login"} className="btn btn-sm btn-ink">
+          <a href={signedIn ? "/app" : "/signup"} className="btn btn-sm btn-ink">
             {signedIn ? "Dashboard" : "Get API key"}
           </a>
         </div>
@@ -25,7 +25,7 @@ export default function SiteHeader({ signedIn }: { signedIn: boolean }) {
   );
 }
 
-function Mark() {
+export function Mark() {
   return (
     // Isometric mark: two stacked page plates, the top one lifted (violet).
     <svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true" className="mark">
