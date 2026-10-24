@@ -3,6 +3,7 @@ export {
   parsePriceString,
   resolveCurrencyCode,
 } from "./currency.js";
+
 export {
   extractOfferFromSerpSnippet,
   extractOffersFromHtml,
@@ -11,6 +12,7 @@ export {
   type AggregatedProduct,
   type ProductOffer,
 } from "./shopping.js";
+
 export {
   dedupePropertyListings,
   extractPropertyListingFromSerpResult,
@@ -20,4 +22,5 @@ export {
   parsePropertyPrice,
   type PropertyListing,
 } from "./real-estate.js";
+
 export { extractPropertyListingsWithScaleDown } from "./scaledown.js";

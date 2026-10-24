@@ -315,7 +315,10 @@ export function normalizeHostList(domainsOrUrls?: string[]): string[] {
   return Array.from(new Set(out));
 }
 
-export function hostMatchesAny(urlOrHost: string, allowedHosts: string[]): boolean {
+export function hostMatchesAny(
+  urlOrHost: string,
+  allowedHosts: string[]
+): boolean {
   if (!allowedHosts.length) {
     return true;
   }

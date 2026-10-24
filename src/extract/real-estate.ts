@@ -147,7 +147,10 @@ export function parsePropertyPrice(
   };
 }
 
-export function resolveAbsoluteUrl(href: string | undefined, baseUrl: string): string {
+export function resolveAbsoluteUrl(
+  href: string | undefined,
+  baseUrl: string
+): string {
   if (!href) {
     return baseUrl;
   }

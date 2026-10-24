@@ -511,7 +511,10 @@ export function extractPublisherDomainKey(
  * Compute token-set Jaccard + containment similarity in [0, 1] between two candidates
  * to detect near-duplicate headlines or syndicated wire stories.
  */
-export function computeTokenSimilarity(setA: Set<number>, setB: Set<number>): number {
+export function computeTokenSimilarity(
+  setA: Set<number>,
+  setB: Set<number>
+): number {
   if (setA.size === 0 || setB.size === 0) {
     return 0;
   }

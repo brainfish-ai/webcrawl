@@ -15,21 +15,20 @@ const HTML_ENTITIES: Record<string, string> = {
 };
 
 export function decodeHtmlEntities(text: string): string {
-  return text
-    .replace(/&[a-zA-Z0-9#]+;/g, (entity) => {
-      if (HTML_ENTITIES[entity]) {
-        return HTML_ENTITIES[entity];
-      }
-      if (entity.startsWith("&#x") || entity.startsWith("&#X")) {
-        const code = parseInt(entity.slice(3, -1), 16);
-        return !Number.isNaN(code) ? String.fromCodePoint(code) : entity;
-      }
-      if (entity.startsWith("&#")) {
-        const code = parseInt(entity.slice(2, -1), 10);
-        return !Number.isNaN(code) ? String.fromCodePoint(code) : entity;
-      }
-      return entity;
-    });
+  return text.replace(/&[a-zA-Z0-9#]+;/g, (entity) => {
+    if (HTML_ENTITIES[entity]) {
+      return HTML_ENTITIES[entity];
+    }
+    if (entity.startsWith("&#x") || entity.startsWith("&#X")) {
+      const code = parseInt(entity.slice(3, -1), 16);
+      return !Number.isNaN(code) ? String.fromCodePoint(code) : entity;
+    }
+    if (entity.startsWith("&#")) {
+      const code = parseInt(entity.slice(2, -1), 10);
+      return !Number.isNaN(code) ? String.fromCodePoint(code) : entity;
+    }
+    return entity;
+  });
 }
 
 /**
@@ -44,16 +43,26 @@ export function fastHtmlToMarkdown(
   // 1. Extract <title> or og:title, plus meta description
   const titleMatch =
     html.match(/<title[^>]*>([\s\S]*?)<\/title>/i) ||
-    html.match(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i) ||
+    html.match(
+      /<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i
+    ) ||
     html.match(/<h1(?:[^>"']|"[^"]*"|'[^']*')*>([\s\S]*?)<\/h1>/i);
   const rawTitle = titleMatch ? stripTags(titleMatch[1]).trim() : "";
   const title = decodeHtmlEntities(rawTitle) || baseUrl;
 
   const metaDescMatch =
-    html.match(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']+)["']/i) ||
-    html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+name=["']description["']/i) ||
-    html.match(/<meta[^>]+property=["']og:description["'][^>]+content=["']([^"']+)["']/i);
-  const metaDescription = metaDescMatch ? decodeHtmlEntities(metaDescMatch[1].trim()) : "";
+    html.match(
+      /<meta[^>]+name=["']description["'][^>]+content=["']([^"']+)["']/i
+    ) ||
+    html.match(
+      /<meta[^>]+content=["']([^"']+)["'][^>]+name=["']description["']/i
+    ) ||
+    html.match(
+      /<meta[^>]+property=["']og:description["'][^>]+content=["']([^"']+)["']/i
+    );
+  const metaDescription = metaDescMatch
+    ? decodeHtmlEntities(metaDescMatch[1].trim())
+    : "";
 
   // 2. Extract all <a href="..."> links before stripping nav/header/footer
   const linksSet = new Set<string>();
@@ -97,9 +106,18 @@ export function fastHtmlToMarkdown(
   // 4. Strip noise tags: script, style, noscript, svg, nav, header, footer, aside, iframe, dialog, form, aria-hidden
   let cleaned = bodyHtml
     .replace(/<!--[\s\S]*?-->/g, "")
-    .replace(/<(script|style|noscript|svg|canvas|template|iframe|dialog|form)(?:[^>"']|"[^"]*"|'[^']*')*>[\s\S]*?<\/\1>/gi, "")
-    .replace(/<(header|footer|nav|aside)(?:[^>"']|"[^"]*"|'[^']*')*>[\s\S]*?<\/\1>/gi, "")
-    .replace(/<([a-z0-9]+)\b(?:[^>"']|"[^"]*"|'[^']*')*\baria-hidden=["']true["'](?:[^>"']|"[^"]*"|'[^']*')*>[\s\S]*?<\/\1>/gi, "");
+    .replace(
+      /<(script|style|noscript|svg|canvas|template|iframe|dialog|form)(?:[^>"']|"[^"]*"|'[^']*')*>[\s\S]*?<\/\1>/gi,
+      ""
+    )
+    .replace(
+      /<(header|footer|nav|aside)(?:[^>"']|"[^"]*"|'[^']*')*>[\s\S]*?<\/\1>/gi,
+      ""
+    )
+    .replace(
+      /<([a-z0-9]+)\b(?:[^>"']|"[^"]*"|'[^']*')*\baria-hidden=["']true["'](?:[^>"']|"[^"]*"|'[^']*')*>[\s\S]*?<\/\1>/gi,
+      ""
+    );
 
   // 5. Preserve <pre><code> blocks via placeholders so whitespace isn't collapsed
   const codeBlocks: string[] = [];
@@ -119,7 +137,9 @@ export function fastHtmlToMarkdown(
   } else {
     cleaned = cleaned.replace(/<img\s+[^>]*>/gi, (imgTag) => {
       const srcMatch = imgTag.match(/src=["']([^"']+)["']/i);
-      if (!srcMatch) return "";
+      if (!srcMatch) {
+        return "";
+      }
       const altMatch = imgTag.match(/alt=["']([^"']*)["']/i);
       const alt = altMatch ? decodeHtmlEntities(altMatch[1].trim()) : "";
       try {
@@ -135,8 +155,12 @@ export function fastHtmlToMarkdown(
   cleaned = cleaned.replace(
     /<a\s+[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi,
     (_full, href: string, inner: string) => {
-      const linkText = decodeHtmlEntities(stripTags(inner)).replace(/\s+/g, " ").trim();
-      if (!linkText) return "";
+      const linkText = decodeHtmlEntities(stripTags(inner))
+        .replace(/\s+/g, " ")
+        .trim();
+      if (!linkText) {
+        return "";
+      }
       if (href.startsWith("javascript:") || href.startsWith("#")) {
         return linkText;
       }
@@ -150,39 +174,71 @@ export function fastHtmlToMarkdown(
   );
 
   // 8. Headings h1-h6 (handle > inside quoted attributes like Tailwind class="[&>*]:mb-0")
-  cleaned = cleaned.replace(/<h([1-6])(?:[^>"']|"[^"]*"|'[^']*')*>([\s\S]*?)<\/h\1>/gi, (_f, level: string, inner: string) => {
-    const hashes = "#".repeat(Number(level));
-    const text = decodeHtmlEntities(stripTags(inner)).replace(/\s+/g, " ").trim();
-    return text ? `\n\n${hashes} ${text}\n\n` : "";
-  });
+  cleaned = cleaned.replace(
+    /<h([1-6])(?:[^>"']|"[^"]*"|'[^']*')*>([\s\S]*?)<\/h\1>/gi,
+    (_f, level: string, inner: string) => {
+      const hashes = "#".repeat(Number(level));
+      const text = decodeHtmlEntities(stripTags(inner))
+        .replace(/\s+/g, " ")
+        .trim();
+      return text ? `\n\n${hashes} ${text}\n\n` : "";
+    }
+  );
 
   // 9. Inline formatting
   cleaned = cleaned
-    .replace(/<(strong|b)(?:\s(?:[^>"']|"[^"]*"|'[^']*')*)?>([\s\S]*?)<\/\1>/gi, "**$2**")
-    .replace(/<(em|i)(?:\s(?:[^>"']|"[^"]*"|'[^']*')*)?>([\s\S]*?)<\/\1>/gi, "*$2*")
-    .replace(/<code(?:[^>"']|"[^"]*"|'[^']*')*>([\s\S]*?)<\/code>/gi, (_f, inner: string) => {
-      const text = decodeHtmlEntities(stripTags(inner)).trim();
-      return text ? `\`${text}\`` : "";
-    });
+    .replace(
+      /<(strong|b)(?:\s(?:[^>"']|"[^"]*"|'[^']*')*)?>([\s\S]*?)<\/\1>/gi,
+      "**$2**"
+    )
+    .replace(
+      /<(em|i)(?:\s(?:[^>"']|"[^"]*"|'[^']*')*)?>([\s\S]*?)<\/\1>/gi,
+      "*$2*"
+    )
+    .replace(
+      /<code(?:[^>"']|"[^"]*"|'[^']*')*>([\s\S]*?)<\/code>/gi,
+      (_f, inner: string) => {
+        const text = decodeHtmlEntities(stripTags(inner)).trim();
+        return text ? `\`${text}\`` : "";
+      }
+    );
 
   // 10. Lists and paragraphs and tables
   cleaned = cleaned
-    .replace(/<li(?:[^>"']|"[^"]*"|'[^']*')*>([\s\S]*?)<\/li>/gi, (_f, inner: string) => {
-      const item = decodeHtmlEntities(stripTags(inner)).replace(/\s+/g, " ").trim();
-      return item ? `\n- ${item}` : "";
-    })
-    .replace(/<tr(?:[^>"']|"[^"]*"|'[^']*')*>([\s\S]*?)<\/tr>/gi, (_f, row: string) => {
-      const cells: string[] = [];
-      row.replace(/<t[dh](?:[^>"']|"[^"]*"|'[^']*')*>([\s\S]*?)<\/t[dh]>/gi, (_c, cell: string) => {
-        cells.push(decodeHtmlEntities(stripTags(cell)).replace(/\s+/g, " ").trim());
-        return "";
-      });
-      return cells.length > 0 ? `\n| ${cells.join(" | ")} |` : "";
-    })
-    .replace(/<blockquote(?:[^>"']|"[^"]*"|'[^']*')*>([\s\S]*?)<\/blockquote>/gi, (_f, inner: string) => {
-      const text = decodeHtmlEntities(stripTags(inner)).replace(/\s+/g, " ").trim();
-      return text ? `\n\n> ${text}\n\n` : "";
-    })
+    .replace(
+      /<li(?:[^>"']|"[^"]*"|'[^']*')*>([\s\S]*?)<\/li>/gi,
+      (_f, inner: string) => {
+        const item = decodeHtmlEntities(stripTags(inner))
+          .replace(/\s+/g, " ")
+          .trim();
+        return item ? `\n- ${item}` : "";
+      }
+    )
+    .replace(
+      /<tr(?:[^>"']|"[^"]*"|'[^']*')*>([\s\S]*?)<\/tr>/gi,
+      (_f, row: string) => {
+        const cells: string[] = [];
+        row.replace(
+          /<t[dh](?:[^>"']|"[^"]*"|'[^']*')*>([\s\S]*?)<\/t[dh]>/gi,
+          (_c, cell: string) => {
+            cells.push(
+              decodeHtmlEntities(stripTags(cell)).replace(/\s+/g, " ").trim()
+            );
+            return "";
+          }
+        );
+        return cells.length > 0 ? `\n| ${cells.join(" | ")} |` : "";
+      }
+    )
+    .replace(
+      /<blockquote(?:[^>"']|"[^"]*"|'[^']*')*>([\s\S]*?)<\/blockquote>/gi,
+      (_f, inner: string) => {
+        const text = decodeHtmlEntities(stripTags(inner))
+          .replace(/\s+/g, " ")
+          .trim();
+        return text ? `\n\n> ${text}\n\n` : "";
+      }
+    )
     .replace(/<br\s*\/?>/gi, "\n")
     .replace(/<\/(p|div|section|article|ul|ol|table|dl)>/gi, "\n\n")
     .replace(/<hr\s*\/?>/gi, "\n\n---\n\n");
@@ -191,9 +247,10 @@ export function fastHtmlToMarkdown(
   cleaned = decodeHtmlEntities(stripTags(cleaned));
 
   // 12. Restore code blocks
-  cleaned = cleaned.replace(/__WEBCRAWL_CODE_BLOCK_(\d+)__/g, (_f, idx: string) => {
-    return codeBlocks[Number(idx)] || "";
-  });
+  cleaned = cleaned.replace(
+    /__WEBCRAWL_CODE_BLOCK_(\d+)__/g,
+    (_f, idx: string) => codeBlocks[Number(idx)] || ""
+  );
 
   // 13. Normalize whitespace and prepend meta description if not already in body
   let markdown = cleaned

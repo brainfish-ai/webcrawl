@@ -1,7 +1,10 @@
 export * from "./types.js";
+
 export * from "./lexical.js";
+
 export * from "./decision.js";
 
+import { runDecisionModelReranker } from "./decision.js";
 import {
   computeFreshnessAndAuthorityScore,
   computeGeoAffinityScore,
@@ -13,7 +16,6 @@ import {
   fuseWithWeightedRrf,
   tokenizeAndHash,
 } from "./lexical.js";
-import { runDecisionModelReranker } from "./decision.js";
 import type {
   DecisionModelId,
   DocumentScoreBreakdown,

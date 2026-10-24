@@ -31,8 +31,14 @@ const BROWSER_USER_AGENTS = [
   "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36",
 ];
 
-export function getBrowserHeaders(targetUrl: string, extraHeaders?: Record<string, string>): Record<string, string> {
-  const ua = BROWSER_USER_AGENTS[Math.abs(hashCode(targetUrl)) % BROWSER_USER_AGENTS.length];
+export function getBrowserHeaders(
+  targetUrl: string,
+  extraHeaders?: Record<string, string>
+): Record<string, string> {
+  const ua =
+    BROWSER_USER_AGENTS[
+      Math.abs(hashCode(targetUrl)) % BROWSER_USER_AGENTS.length
+    ];
   let hostCookie: string | undefined;
   try {
     const parsed = new URL(targetUrl);
@@ -49,7 +55,8 @@ export function getBrowserHeaders(targetUrl: string, extraHeaders?: Record<strin
     "Accept-Encoding": "gzip, deflate, br",
     "Cache-Control": "no-cache",
     Pragma: "no-cache",
-    "Sec-Ch-Ua": '"Chromium";v="136", "Google Chrome";v="136", "Not.A/Brand";v="99"',
+    "Sec-Ch-Ua":
+      '"Chromium";v="136", "Google Chrome";v="136", "Not.A/Brand";v="99"',
     "Sec-Ch-Ua-Mobile": "?0",
     "Sec-Ch-Ua-Platform": '"macOS"',
     "Sec-Fetch-Dest": "document",
@@ -131,7 +138,10 @@ export async function fetchWithTlsImpersonation(
     }
     if (headersObj["set-cookie"]) {
       try {
-        setDomainCookie(new URL(url).hostname, headersObj["set-cookie"].split(";")[0]);
+        setDomainCookie(
+          new URL(url).hostname,
+          headersObj["set-cookie"].split(";")[0]
+        );
       } catch {
         // ignore
       }
@@ -157,13 +167,22 @@ export async function fetchWithTlsImpersonation(
  * Detects whether an HTML response is an empty SPA shell or a Cloudflare/WAF challenge page
  * that requires headless browser / Vercel Sandbox escalation.
  */
-export function needsBrowserEscalation(status: number, html: string, markdown: string): boolean {
+export function needsBrowserEscalation(
+  status: number,
+  html: string,
+  markdown: string
+): boolean {
   if (isAntiBotChallenge(html, status)) {
     return true;
   }
   const lower = html.slice(0, 6000).toLowerCase();
   // Empty SPA shell check (<div id="root"></div> or <div id="app"></div> with almost no text)
-  if (markdown.length < 120 && (lower.includes('id="root"') || lower.includes('id="app"') || lower.includes('id="__next"'))) {
+  if (
+    markdown.length < 120 &&
+    (lower.includes('id="root"') ||
+      lower.includes('id="app"') ||
+      lower.includes('id="__next"'))
+  ) {
     return true;
   }
   return false;

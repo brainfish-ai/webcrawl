@@ -30,7 +30,6 @@ const TMP_CACHE_DIR = "/tmp/webcrawl-cache-v1";
 const pageCache = new Map<string, CacheEntry>();
 const mapCache = new Map<string, MapCacheEntry>();
 
-
 try {
   fs.mkdirSync(TMP_CACHE_DIR, { recursive: true });
 } catch {
@@ -41,7 +40,10 @@ export function sha256(content: string): string {
   return crypto.createHash("sha256").update(content).digest("hex");
 }
 
-export function getCachedPage(url: string, retainImages: string): CacheEntry | undefined {
+export function getCachedPage(
+  url: string,
+  retainImages: string
+): CacheEntry | undefined {
   const key = `${url}::${retainImages}`;
   const entry = pageCache.get(key);
   if (entry) {
@@ -55,7 +57,9 @@ export function getCachedPage(url: string, retainImages: string): CacheEntry | u
   try {
     const diskPath = path.join(TMP_CACHE_DIR, `page_${sha256(key)}.json`);
     if (fs.existsSync(diskPath)) {
-      const parsed = JSON.parse(fs.readFileSync(diskPath, "utf8")) as CacheEntry;
+      const parsed = JSON.parse(
+        fs.readFileSync(diskPath, "utf8")
+      ) as CacheEntry;
       if (Date.now() <= parsed.expiresAt) {
         pageCache.set(key, parsed);
         return parsed;
@@ -77,7 +81,9 @@ export function setCachedPage(
   const key = `${url}::${retainImages}`;
   if (pageCache.size >= MAX_CACHE_ENTRIES) {
     const oldestKey = pageCache.keys().next().value;
-    if (oldestKey) pageCache.delete(oldestKey);
+    if (oldestKey) {
+      pageCache.delete(oldestKey);
+    }
   }
   const now = Date.now();
   const fullEntry: CacheEntry = {
@@ -94,9 +100,7 @@ export function setCachedPage(
   }
 }
 
-export function getCachedMap(
-  cacheKey: string
-): MapCacheEntry | undefined {
+export function getCachedMap(cacheKey: string): MapCacheEntry | undefined {
   const entry = mapCache.get(cacheKey);
   if (entry) {
     if (Date.now() > entry.expiresAt) {
@@ -108,7 +112,9 @@ export function getCachedMap(
   try {
     const diskPath = path.join(TMP_CACHE_DIR, `map_${sha256(cacheKey)}.json`);
     if (fs.existsSync(diskPath)) {
-      const parsed = JSON.parse(fs.readFileSync(diskPath, "utf8")) as MapCacheEntry;
+      const parsed = JSON.parse(
+        fs.readFileSync(diskPath, "utf8")
+      ) as MapCacheEntry;
       if (Date.now() <= parsed.expiresAt) {
         mapCache.set(cacheKey, parsed);
         return parsed;

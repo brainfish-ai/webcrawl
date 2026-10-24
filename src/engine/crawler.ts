@@ -58,7 +58,10 @@ export async function mapWebsiteUrls(
 }> {
   const start = performance.now();
   const limit = Math.max(1, options.limit ?? 5000);
-  const maxCrawlPages = Math.max(1, options.maxCrawlPages ?? options.maxCrawl ?? 250);
+  const maxCrawlPages = Math.max(
+    1,
+    options.maxCrawlPages ?? options.maxCrawl ?? 250
+  );
   const maxDepth = Math.max(1, options.maxDepth ?? 8);
   const timeoutMs = options.timeoutMs ?? 25_000;
   const bypassCache = Boolean(options.bypassCache);
@@ -75,9 +78,12 @@ export async function mapWebsiteUrls(
 
   // If `onlyRootDomain: true` is explicitly passed, it overrides `includeSubdomains`
   const includeSubdomains =
-    options.onlyRootDomain === true ? false : Boolean(options.includeSubdomains);
+    options.onlyRootDomain === true
+      ? false
+      : Boolean(options.includeSubdomains);
   const onlyRootDomain =
-    options.onlyRootDomain ?? (!includeSubdomains && rawSelectedDomains.length === 0);
+    options.onlyRootDomain ??
+    (!includeSubdomains && rawSelectedDomains.length === 0);
 
   const base = new URL(targetUrl);
   const normalizedTarget = base.toString().replace(/\/$/, "") || base.origin;
@@ -131,7 +137,9 @@ export async function mapWebsiteUrls(
   const isAllowedUrl = (candidate: string): boolean => {
     try {
       const u = new URL(candidate, origin);
-      if (u.protocol !== "http:" && u.protocol !== "https:") return false;
+      if (u.protocol !== "http:" && u.protocol !== "https:") {
+        return false;
+      }
       const candHost = u.hostname.toLowerCase().replace(/^www\./, "");
 
       let hostMatch = allowedHosts.has(candHost);
@@ -154,7 +162,9 @@ export async function mapWebsiteUrls(
         }
       }
 
-      if (!hostMatch) return false;
+      if (!hostMatch) {
+        return false;
+      }
       // Skip binary/static assets
       if (
         /\.(png|jpg|jpeg|gif|svg|webp|ico|pdf|zip|tar|gz|css|js|mjs|map|woff2?|ttf|eot|mp4|mp3|wav|avi|mov|xml|json)$/i.test(
@@ -187,7 +197,9 @@ export async function mapWebsiteUrls(
   };
 
   const addUrl = (raw: string, baseUrl = origin): string | null => {
-    if (discovered.size >= limit) return null;
+    if (discovered.size >= limit) {
+      return null;
+    }
     const normalized = normalizeUrl(raw, baseUrl);
     if (normalized) {
       discovered.add(normalized);
@@ -209,11 +221,18 @@ export async function mapWebsiteUrls(
     sitemapCandidates.add(`${origin}${cleanSubpath}/sitemap.xml`);
   }
 
-  const fetchTextFast = async (url: string, maxMs = 4500): Promise<string | null> => {
+  const fetchTextFast = async (
+    url: string,
+    maxMs = 4500
+  ): Promise<string | null> => {
     try {
       const res = await fetchWithTlsImpersonation(url, maxMs);
-      if (res.status < 200 || res.status >= 400) return null;
-      if (isAntiBotChallenge(res.html, res.status)) return null;
+      if (res.status < 200 || res.status >= 400) {
+        return null;
+      }
+      if (isAntiBotChallenge(res.html, res.status)) {
+        return null;
+      }
       return res.html;
     } catch {
       return null;
@@ -251,13 +270,17 @@ export async function mapWebsiteUrls(
     const matches = robotsTxt.matchAll(/^Sitemap:\s*(.+)$/gim);
     for (const m of matches) {
       const smUrl = m[1].trim();
-      if (smUrl) sitemapCandidates.add(smUrl);
+      if (smUrl) {
+        sitemapCandidates.add(smUrl);
+      }
     }
   }
 
   let foundSitemap = false;
   const parseSitemapXml = async (xml: string, depth = 0): Promise<void> => {
-    if (depth > 3 || discovered.size >= limit) return;
+    if (depth > 3 || discovered.size >= limit) {
+      return;
+    }
     const locMatches = Array.from(
       xml.matchAll(/<loc>\s*(?:<!\[CDATA\[)?([^<\]]+?)(?:\]\]>)?\s*<\/loc>/gi)
     );
@@ -265,12 +288,18 @@ export async function mapWebsiteUrls(
 
     for (const m of locMatches) {
       const loc = decodeHtmlEntities(m[1].trim());
-      if (loc.endsWith(".xml") || loc.endsWith(".xml.gz") || loc.includes("sitemap")) {
+      if (
+        loc.endsWith(".xml") ||
+        loc.endsWith(".xml.gz") ||
+        loc.includes("sitemap")
+      ) {
         subSitemaps.push(loc);
       } else {
         addUrl(loc);
       }
-      if (discovered.size >= limit) break;
+      if (discovered.size >= limit) {
+        break;
+      }
     }
 
     if (
@@ -377,8 +406,13 @@ export async function mapWebsiteUrls(
       performance.now() - start < timeoutMs * 0.88
     ) {
       const remainingCrawlBudget = Math.max(0, maxCrawlPages - pagesCrawled);
-      if (remainingCrawlBudget === 0) break;
-      const wave = bfsQueue.splice(0, Math.min(WAVE_CONCURRENCY, remainingCrawlBudget));
+      if (remainingCrawlBudget === 0) {
+        break;
+      }
+      const wave = bfsQueue.splice(
+        0,
+        Math.min(WAVE_CONCURRENCY, remainingCrawlBudget)
+      );
       const htmlResults = await Promise.all(
         wave.map(async (item) => {
           // Check if page is already in 24-hour cache
@@ -392,7 +426,9 @@ export async function mapWebsiteUrls(
       );
 
       for (const { item, cachedLinks, html } of htmlResults) {
-        if (discovered.size >= limit || pagesCrawled >= maxCrawlPages) break;
+        if (discovered.size >= limit || pagesCrawled >= maxCrawlPages) {
+          break;
+        }
         if (cachedLinks) {
           pagesCrawled++;
           for (const rawLink of cachedLinks) {
@@ -490,7 +526,11 @@ export async function checkUrlsStatusBatch(
  */
 export async function extractWebsiteData(
   url: string,
-  options: { prompt?: string; schema?: Record<string, unknown>; openaiApiKey?: string } = {}
+  options: {
+    prompt?: string;
+    schema?: Record<string, unknown>;
+    openaiApiKey?: string;
+  } = {}
 ): Promise<{ app_name: string; product_features: string[] }> {
   const res = await fetch(url, {
     headers: getBrowserHeaders(url),
@@ -550,18 +590,23 @@ export async function extractWebsiteData(
 
   // Deterministic fast extraction from Title, Meta Description, and H2/H3/List headings (<5ms)
   const cleanAppName =
-    title
-      .split(/\s+[-|—–:]\s+/)[0]
-      ?.trim() || new URL(url).hostname.replace(/^www\./, "").split(".")[0];
+    title.split(/\s+[-|—–:]\s+/)[0]?.trim() ||
+    new URL(url).hostname.replace(/^www\./, "").split(".")[0];
 
   const features = new Set<string>();
   const headingMatches = markdown.matchAll(/^#{2,3}\s+([^\n]+)/gm);
   for (const m of headingMatches) {
     const h = m[1].replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").trim();
-    if (h.length > 4 && h.length < 90 && !/^(cookie|privacy|terms|contact|sign in|login|faq)/i.test(h)) {
+    if (
+      h.length > 4 &&
+      h.length < 90 &&
+      !/^(cookie|privacy|terms|contact|sign in|login|faq)/i.test(h)
+    ) {
       features.add(h);
     }
-    if (features.size >= 10) break;
+    if (features.size >= 10) {
+      break;
+    }
   }
 
   if (features.size < 3) {
@@ -571,7 +616,9 @@ export async function extractWebsiteData(
       if (b.length > 8 && b.length < 100) {
         features.add(b);
       }
-      if (features.size >= 8) break;
+      if (features.size >= 8) {
+        break;
+      }
     }
   }
 
