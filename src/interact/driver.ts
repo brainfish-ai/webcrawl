@@ -34,11 +34,16 @@ export type StepAction = Record<string, unknown> & { type: string };
 const snapshotId = () => process.env.WEBCRAWL_INTERACT_SNAPSHOT_ID || process.env.INTERACT_SNAPSHOT_ID || "";
 const localMode = () => process.env.INTERACT_LOCAL_PLAYWRIGHT === "true";
 
-/** True when some browser backend can run. Checked before starting a run so we never fake success. */
+/**
+ * True when some browser backend can run. Checked before starting a run so we never fake success.
+ * On Vercel (VERCEL=1) the OIDC token is not in env at request time: it arrives in the
+ * `x-vercel-oidc-token` request header, which @vercel/sandbox reads via @vercel/oidc.
+ */
 export function interactBrowserAvailable(): boolean {
   if (localMode()) return true;
   return Boolean(
-    process.env.VERCEL_OIDC_TOKEN ||
+    process.env.VERCEL === "1" ||
+      process.env.VERCEL_OIDC_TOKEN ||
       (process.env.VERCEL_TOKEN && process.env.VERCEL_TEAM_ID && process.env.VERCEL_PROJECT_ID)
   );
 }

@@ -9,13 +9,22 @@ export interface BrowserEscalationResult {
   tier: "sandbox" | "cloudflare";
 }
 
-/** True when a browser tier (Cloudflare Browser Rendering or Vercel Sandbox) is configured. */
-export function browserEscalationAvailable(): boolean {
+/**
+ * True when Vercel Sandbox can authenticate. On Vercel (VERCEL=1) the OIDC token is
+ * not in env at request time: it arrives in the `x-vercel-oidc-token` header, which
+ * @vercel/sandbox reads via @vercel/oidc. Locally it comes from `vercel env pull`.
+ */
+function vercelSandboxAvailable(): boolean {
   return Boolean(
-    (process.env.CF_ACCOUNT_ID && process.env.CF_API_TOKEN) ||
+    process.env.VERCEL === "1" ||
       process.env.VERCEL_OIDC_TOKEN ||
       process.env.VERCEL_SANDBOX_ENABLED === "true"
   );
+}
+
+/** True when a browser tier (Cloudflare Browser Rendering or Vercel Sandbox) is configured. */
+export function browserEscalationAvailable(): boolean {
+  return Boolean((process.env.CF_ACCOUNT_ID && process.env.CF_API_TOKEN) || vercelSandboxAvailable());
 }
 
 /**
@@ -73,7 +82,7 @@ export async function escalateToSandboxOrBrowser(
   }
 
   // Option B: Vercel Sandbox microVM execution (`@vercel/sandbox`)
-  if (process.env.VERCEL_OIDC_TOKEN || process.env.VERCEL_SANDBOX_ENABLED === "true") {
+  if (vercelSandboxAvailable()) {
     try {
       const { Sandbox } = await import("@vercel/sandbox");
       const sandbox = await Sandbox.create({
