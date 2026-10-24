@@ -358,13 +358,19 @@ export function extractOfferFromSerpSnippet(
   countryCode?: string
 ): ProductOffer | null {
   const combined = `${title} ${description}`;
-  const priceMatch = combined.match(
-    /(?:from\s+|price\s+|now\s+|sale\s+)?((?:A\$|AU\$|NZ\$|CA\$|US\$|\$|£|€|¥|₹)\s?\d[\d,]*(?:\.\d{2})?)/i
+  const prefixMatch = combined.match(
+    /(?:from\s+|price\s+|now\s+|sale\s+|ab\s+)?((?:A\$|AU\$|NZ\$|CA\$|US\$|S\$|SG\$|HK\$|NT\$|Rs\.?|INR|SGD|EUR|GBP|USD|VND|RM|Rp\.?|\$|£|€|¥|₹|₫|฿|₱|₩)\s?\d[\d,.]*(?:\s*(?:crores?|cr|lakhs?|lacs?|tỷ|triệu))?)/i
   );
-  if (!priceMatch) {
+  const suffixMatch = !prefixMatch
+    ? combined.match(
+        /(\d[\d,.]*\s*(?:€|£|₫|₹|zł|kr|CHF|EUR|GBP|INR|SGD|VND|THB|MYR|IDR))\b/i
+      )
+    : null;
+  const matchedRaw = prefixMatch?.[1] || suffixMatch?.[1];
+  if (!matchedRaw) {
     return null;
   }
-  const parsed = parsePriceString(priceMatch[1], countryCode);
+  const parsed = parsePriceString(matchedRaw, countryCode);
   if (!parsed) {
     return null;
   }

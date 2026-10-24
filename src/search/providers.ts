@@ -216,7 +216,8 @@ export async function fetchBingShoppingNative(
   onOffer?: (offer: ProductOffer) => void
 ): Promise<RawCandidateDocument[]> {
   try {
-    const cc = (userLocation?.country || "us").toLowerCase();
+    const rawCc = (userLocation?.country || "us").toLowerCase();
+    const cc = rawCc === "eu" ? "de" : rawCc === "uk" ? "gb" : rawCc;
     const queries =
       targetSites && targetSites.length > 0
         ? targetSites.slice(0, 4).map((site) => `${rawQuery} ${site}`)
@@ -374,11 +375,11 @@ export async function fetchGoogleShoppingProvider(
       targetSites && targetSites.length > 0
         ? `${rawQuery} ${targetSites.slice(0, 3).join(" ")} price`
         : `${localizedQuery} price buy`;
-    const candidates = await fetchBraveNativeSerp(
-      shoppingQuery,
-      limit,
-      userLocation
-    );
+    const [braveCandidates, ddgCandidates] = await Promise.all([
+      fetchBraveNativeSerp(shoppingQuery, limit, userLocation),
+      fetchDuckDuckGoLiteOnly(shoppingQuery, limit, userLocation),
+    ]);
+    const candidates = [...braveCandidates, ...ddgCandidates];
     for (const c of candidates) {
       c.engine = "google-shopping";
       const snippetOffer = extractOfferFromSerpSnippet(
@@ -407,9 +408,13 @@ export async function fetchBraveNativeSerp(
   userLocation?: UserLocationContext
 ): Promise<RawCandidateDocument[]> {
   try {
-    const countryParam = userLocation?.country
-      ? `&country=${encodeURIComponent(userLocation.country.toLowerCase())}`
-      : "";
+    const rawCc = (userLocation?.country || "").toLowerCase();
+    // Brave Search supports specific 2-letter country codes; map 'eu' or unsupported codes safely
+    const braveCc = rawCc === "eu" ? "" : rawCc === "uk" ? "gb" : rawCc;
+    const countryParam =
+      braveCc && braveCc.length === 2
+        ? `&country=${encodeURIComponent(braveCc)}`
+        : "";
     const url = `https://search.brave.com/search?q=${encodeURIComponent(
       query
     )}&source=web${countryParam}`;
@@ -606,7 +611,8 @@ export async function fetchGoogleNewsSearchRss(
   lang = "en"
 ): Promise<RawCandidateDocument[]> {
   try {
-    const gl = (userLocation?.country || "US").toUpperCase();
+    const rawGl = (userLocation?.country || "US").toUpperCase();
+    const gl = rawGl === "EU" || rawGl === "UK" ? "GB" : rawGl;
     const cleanLang = (lang || "en").toLowerCase().split("-")[0];
     const hl = `${cleanLang}-${gl}`;
     const ceid = `${gl}:${cleanLang}`;

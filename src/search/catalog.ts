@@ -370,12 +370,51 @@ export function planEngines(
   return plan;
 }
 
-/** DuckDuckGo region param derived from country + language, no lookup table. */
+/** DuckDuckGo region param (`kl`) derived from ISO-3166 country + language. */
 export function ddgRegion(country?: string, lang?: string): string | undefined {
   if (!country || country.length !== 2) {
     return undefined;
   }
-  return `${country.toLowerCase()}-${(lang || "en").toLowerCase().slice(0, 2)}`;
+  const cc = country.toLowerCase();
+  const DDG_REGION_MAP: Record<string, string> = {
+    eu: "wt-wt",
+    gb: "uk-en",
+    uk: "uk-en",
+    au: "au-en",
+    us: "us-en",
+    ca: "ca-en",
+    nz: "nz-en",
+    ie: "ie-en",
+    sg: "sg-en",
+    in: "in-en",
+    vn: "vn-en",
+    my: "my-en",
+    ph: "ph-en",
+    hk: "hk-tzh",
+    de: "de-de",
+    fr: "fr-fr",
+    es: "es-es",
+    it: "it-it",
+    nl: "nl-nl",
+    pl: "pl-pl",
+    se: "se-sv",
+    no: "no-no",
+    dk: "dk-da",
+    fi: "fi-fi",
+    pt: "pt-pt",
+    ch: "ch-de",
+    at: "at-de",
+    be: "be-fr",
+    jp: "jp-jp",
+    kr: "kr-kr",
+    th: "th-en",
+    id: "id-en",
+  };
+  if (lang) {
+    const cleanLang = lang.toLowerCase().slice(0, 2);
+    return `${cc === "gb" ? "uk" : cc}-${cleanLang}`;
+  }
+  return DDG_REGION_MAP[cc] || `${cc}-en`;
 }
 
 export function getSearchCategoriesCatalog() {
@@ -461,6 +500,78 @@ export function hostMatchesAny(
   );
 }
 
+const COUNTRY_NAME_TO_CODE: Record<string, string> = {
+  australia: "AU",
+  "united states": "US",
+  usa: "US",
+  "united kingdom": "GB",
+  uk: "GB",
+  britain: "GB",
+  england: "GB",
+  europe: "EU",
+  "european union": "EU",
+  india: "IN",
+  singapore: "SG",
+  vietnam: "VN",
+  "viet nam": "VN",
+  germany: "DE",
+  france: "FR",
+  italy: "IT",
+  spain: "ES",
+  netherlands: "NL",
+  switzerland: "CH",
+  sweden: "SE",
+  norway: "NO",
+  denmark: "DK",
+  poland: "PL",
+  ireland: "IE",
+  austria: "AT",
+  belgium: "BE",
+  portugal: "PT",
+  finland: "FI",
+  canada: "CA",
+  "new zealand": "NZ",
+  japan: "JP",
+  "south korea": "KR",
+  korea: "KR",
+  thailand: "TH",
+  malaysia: "MY",
+  indonesia: "ID",
+  philippines: "PH",
+  "hong kong": "HK",
+  taiwan: "TW",
+  uae: "AE",
+  "united arab emirates": "AE",
+};
+
+function normalizeCountryInput(raw?: string): {
+  code?: string;
+  countryName?: string;
+  cityHint?: string;
+} {
+  if (!raw || !raw.trim()) {
+    return {};
+  }
+  const clean = raw.trim();
+  if (clean.length === 2) {
+    const upper = clean.toUpperCase();
+    return {
+      code: upper === "UK" ? "GB" : upper,
+      ...(upper === "EU" ? { countryName: "Europe" } : {}),
+      ...(upper === "SG" ? { cityHint: "Singapore" } : {}),
+    };
+  }
+  const mapped = COUNTRY_NAME_TO_CODE[clean.toLowerCase()];
+  if (mapped) {
+    return {
+      code: mapped,
+      countryName: clean,
+      ...(mapped === "SG" ? { cityHint: "Singapore" } : {}),
+    };
+  }
+  return {};
+}
+
 export function resolveUserLocation(req: SearchRequest): UserLocationContext {
   const loc: UserLocationContext = {};
 
@@ -470,28 +581,47 @@ export function resolveUserLocation(req: SearchRequest): UserLocationContext {
       .map((s) => s.trim())
       .filter(Boolean);
     if (parts.length === 1) {
-      if (parts[0].length === 2) {
-        loc.country = parts[0].toUpperCase();
+      const norm = normalizeCountryInput(parts[0]);
+      if (norm.code) {
+        loc.country = norm.code;
+        if (norm.countryName) {
+          loc.countryName = norm.countryName;
+        }
+        if (norm.cityHint && !loc.city) {
+          loc.city = norm.cityHint;
+        }
       } else {
         loc.city = parts[0];
       }
     } else if (parts.length === 2) {
       loc.city = parts[0];
-      loc.country = parts[1].length === 2 ? parts[1].toUpperCase() : parts[1];
+      const norm = normalizeCountryInput(parts[1]);
+      loc.country = norm.code || parts[1];
+      if (norm.countryName) {
+        loc.countryName = norm.countryName;
+      }
     } else if (parts.length >= 3) {
       loc.city = parts[0];
       loc.region = parts[1];
-      loc.country =
-        parts[parts.length - 1].length === 2
-          ? parts[parts.length - 1].toUpperCase()
-          : parts[parts.length - 1];
+      const norm = normalizeCountryInput(parts[parts.length - 1]);
+      loc.country = norm.code || parts[parts.length - 1];
+      if (norm.countryName) {
+        loc.countryName = norm.countryName;
+      }
     }
   } else if (req.location && typeof req.location === "object") {
     Object.assign(loc, req.location);
   }
 
   if (req.country) {
-    loc.country = req.country.trim().toUpperCase();
+    const norm = normalizeCountryInput(req.country);
+    loc.country = norm.code || req.country.trim().toUpperCase();
+    if (norm.countryName && !loc.countryName) {
+      loc.countryName = norm.countryName;
+    }
+    if (norm.cityHint && !loc.city && !req.city) {
+      loc.city = norm.cityHint;
+    }
   }
   if (req.region) {
     loc.region = req.region.trim();

@@ -62,6 +62,9 @@ export function resolveCurrencyCode(
   if (/HK\$/i.test(s)) {
     return "HKD";
   }
+  if (/NT\$/i.test(s)) {
+    return "TWD";
+  }
   if (s.includes("£")) {
     return "GBP";
   }
@@ -71,37 +74,99 @@ export function resolveCurrencyCode(
   if (s.includes("¥")) {
     return (countryCode || "").toUpperCase() === "CN" ? "CNY" : "JPY";
   }
-  if (s.includes("₹")) {
+  if (s.includes("₹") || /\bRs\.?(?:\s|\d)/i.test(s) || /\b(?:crores?|cr|lakhs?|lacs?)\b/i.test(s)) {
     return "INR";
+  }
+  if (s.includes("₫") || /\b(?:đồng|vnd|triệu|tỷ)\b/i.test(s)) {
+    return "VND";
+  }
+  if (s.includes("฿")) {
+    return "THB";
+  }
+  if (s.includes("₱")) {
+    return "PHP";
+  }
+  if (s.includes("₩")) {
+    return "KRW";
+  }
+  if (/\bzł\b/i.test(s)) {
+    return "PLN";
+  }
+  if (/\bRM\s*\d/i.test(s)) {
+    return "MYR";
+  }
+  if (/\bRp\.?\s*\d/i.test(s)) {
+    return "IDR";
   }
 
   const cc = (countryCode || "").trim().toUpperCase();
-  if (cc === "AU") {
-    return "AUD";
+  // Bare "$" in non-dollar countries (e.g. EU, GB, IN, VN, JP) indicates USD pricing
+  if (
+    s.includes("$") &&
+    !["US", "AU", "CA", "NZ", "SG", "HK", "TW", "MX", ""].includes(cc)
+  ) {
+    return "USD";
   }
-  if (cc === "GB" || cc === "UK") {
-    return "GBP";
-  }
-  if (cc === "CA") {
-    return "CAD";
-  }
-  if (cc === "NZ") {
-    return "NZD";
-  }
-  if (cc === "SG") {
-    return "SGD";
-  }
-  if (cc === "IN") {
-    return "INR";
-  }
-  if (cc === "JP") {
-    return "JPY";
-  }
-  if (cc === "CH") {
-    return "CHF";
+  const COUNTRY_TO_CURRENCY: Record<string, string> = {
+    AU: "AUD",
+    GB: "GBP",
+    UK: "GBP",
+    CA: "CAD",
+    NZ: "NZD",
+    SG: "SGD",
+    IN: "INR",
+    VN: "VND",
+    JP: "JPY",
+    CN: "CNY",
+    HK: "HKD",
+    TW: "TWD",
+    KR: "KRW",
+    TH: "THB",
+    MY: "MYR",
+    ID: "IDR",
+    PH: "PHP",
+    CH: "CHF",
+    SE: "SEK",
+    NO: "NOK",
+    DK: "DKK",
+    PL: "PLN",
+    CZ: "CZK",
+    HU: "HUF",
+    RO: "RON",
+    TR: "TRY",
+    AE: "AED",
+    SA: "SAR",
+    ZA: "ZAR",
+    BR: "BRL",
+    MX: "MXN",
+  };
+  if (COUNTRY_TO_CURRENCY[cc]) {
+    return COUNTRY_TO_CURRENCY[cc];
   }
   if (
-    ["DE", "FR", "IT", "ES", "NL", "IE", "AT", "BE", "PT", "FI"].includes(cc)
+    [
+      "DE",
+      "FR",
+      "IT",
+      "ES",
+      "NL",
+      "IE",
+      "AT",
+      "BE",
+      "PT",
+      "FI",
+      "GR",
+      "LU",
+      "SK",
+      "SI",
+      "EE",
+      "LV",
+      "LT",
+      "HR",
+      "CY",
+      "MT",
+      "EU",
+    ].includes(cc)
   ) {
     return "EUR";
   }
@@ -109,7 +174,8 @@ export function resolveCurrencyCode(
 }
 
 /**
- * Parse a numeric price and currency from a human price string such as "$360.41", "A$399.00", "£173.49", "1.299,00 €".
+ * Parse a numeric price and currency from a human price string such as
+ * "$360.41", "A$399.00", "£173.49", "1.299,00 €", "₹1,19,900", "₹1.45 Crores", "S$429", "7.490.000 ₫".
  */
 export function parsePriceString(
   raw: string | number | undefined,
@@ -136,14 +202,60 @@ export function parsePriceString(
     return null;
   }
 
+  const currency = resolveCurrencyCode(
+    explicitCurrency || cleaned,
+    countryCode
+  );
+
+  // High-denomination currencies (VND, IDR, KRW, JPY, INR) allow much higher nominal numeric caps
+  const highDenomMultiplier =
+    currency === "VND" || currency === "IDR"
+      ? 25_000
+      : currency === "KRW" || currency === "JPY" || currency === "INR"
+        ? 500
+        : 1;
+  const effectiveMaxPrice = maxAllowedPrice * highDenomMultiplier;
+
+  // Handle Indian Crore / Lakh and Vietnamese tỷ / triệu multipliers
+  const unitMatch = cleaned.match(
+    /(\d[\d,.]*)\s*(crores?|cr|lakhs?|lacs?|tỷ|triệu)\b/i
+  );
+  if (unitMatch) {
+    const baseNum = Number.parseFloat(unitMatch[1].replace(/,/g, ""));
+    const unit = unitMatch[2].toLowerCase();
+    const mult =
+      unit.startsWith("cr")
+        ? 10_000_000
+        : unit.startsWith("la")
+          ? 100_000
+          : unit === "tỷ"
+            ? 1_000_000_000
+            : 1_000_000;
+    const total = Math.round(baseNum * mult);
+    if (Number.isFinite(total) && total > 0 && total <= effectiveMaxPrice) {
+      return {
+        price: total,
+        rawPrice: cleaned,
+        currency,
+      };
+    }
+  }
+
   const numMatch = cleaned.match(/(\d[\d,.]*)/);
   if (!numMatch) {
     return null;
   }
-  let numStr = numMatch[1];
+  let numStr = numMatch[1].replace(/[.,]$/, "");
 
-  // Handle European decimal comma (e.g. "173,49" or "1.299,00") vs thousands comma ("1,299.00")
-  if (/\.\d{3},\d{1,2}$/.test(numStr)) {
+  // Handle multi-dot thousands (e.g. "7.490.000" in VND/EUR/IDR) and European decimal comma ("194,99" or "1.299,00")
+  if (/^\d{1,3}(?:\.\d{3}){2,}$/.test(numStr)) {
+    numStr = numStr.replace(/\./g, "");
+  } else if (
+    /^\d{1,3}\.\d{3}$/.test(numStr) &&
+    (currency === "VND" || currency === "IDR" || currency === "EUR")
+  ) {
+    numStr = numStr.replace(/\./g, "");
+  } else if (/\.\d{3},\d{1,2}$/.test(numStr)) {
     numStr = numStr.replace(/\./g, "").replace(",", ".");
   } else if (/^\d+,\d{1,2}$/.test(numStr)) {
     numStr = numStr.replace(",", ".");
@@ -152,14 +264,10 @@ export function parsePriceString(
   }
 
   const value = Number.parseFloat(numStr);
-  if (!Number.isFinite(value) || value <= 0 || value > maxAllowedPrice) {
+  if (!Number.isFinite(value) || value <= 0 || value > effectiveMaxPrice) {
     return null;
   }
 
-  const currency = resolveCurrencyCode(
-    explicitCurrency || cleaned,
-    countryCode
-  );
   return {
     price: Number(value.toFixed(2)),
     rawPrice: cleaned,

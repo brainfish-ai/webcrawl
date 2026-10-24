@@ -172,7 +172,9 @@ export function inferDurationAndStops(text: string): {
   duration?: string;
   stops?: number | string;
 } {
-  const durMatch = text.match(/\b(\d{1,2}\s*h(?:rs?|ours?)?(?:\s*\d{1,2}\s*m(?:ins?)?)?)\b/i);
+  const durMatch = text.match(
+    /\b(\d{1,2}\s*h(?:rs?|ours?)?(?:\s*\d{1,2}\s*m(?:ins?)?)?)\b/i
+  );
   let stops: number | string | undefined;
   if (/\b(non[- ]?stop|direct\s+flights?)\b/i.test(text)) {
     stops = 0;
@@ -270,7 +272,9 @@ function walkFlightJsonNode(
             ? airlineObj.name
             : undefined;
 
-  const depAirport = obj.departureAirport as Record<string, unknown> | undefined;
+  const depAirport = obj.departureAirport as
+    | Record<string, unknown>
+    | undefined;
   const arrAirport = obj.arrivalAirport as Record<string, unknown> | undefined;
   const origin =
     typeof obj.origin === "string"
@@ -310,7 +314,9 @@ function walkFlightJsonNode(
 
   const isFlightNode =
     rawType.includes("flight") ||
-    Boolean(airlineName && (origin || destination || rawPriceVal !== undefined)) ||
+    Boolean(
+      airlineName && (origin || destination || rawPriceVal !== undefined)
+    ) ||
     Boolean(origin && destination && rawPriceVal !== undefined);
 
   if (isFlightNode) {
@@ -320,7 +326,8 @@ function walkFlightJsonNode(
       rawCurrency
     );
     const flightNumber =
-      typeof obj.flightNumber === "string" || typeof obj.flightNumber === "number"
+      typeof obj.flightNumber === "string" ||
+      typeof obj.flightNumber === "number"
         ? String(obj.flightNumber)
         : undefined;
     const departureTime =
@@ -460,7 +467,7 @@ export function extractFlightOfferFromSerpResult(
   const route = inferRouteFromText(combined);
   const airlineMatch = `${title} ${description}`.match(AIRLINE_REGEX);
   const explicitPriceMatch = `${title} ${description}`.match(
-    /(?:A\$|AU\$|US\$|CA\$|NZ\$|S\$|HK\$|\$|£|€|¥|₹|\b(?:USD|AUD|GBP|EUR|CAD|NZD|SGD)\b)\s*(\d[\d,]*(?:\.\d{1,2})?)/i
+    /(?:A\$|AU\$|US\$|CA\$|NZ\$|S\$|SG\$|HK\$|Rs\.?|\$|£|€|¥|₹|₫|฿|₱|₩|\b(?:USD|AUD|GBP|EUR|CAD|NZD|SGD|INR|VND|THB|MYR|IDR|CHF|AED)\b)\s*(\d[\d.,]*)|(\d[\d.,]*)\s*(?:€|£|₫|₹|\b(?:EUR|GBP|INR|SGD|VND|CHF)\b)/i
   );
   const priceParsed = explicitPriceMatch
     ? parsePriceString(explicitPriceMatch[0], countryCode, undefined, 25_000)

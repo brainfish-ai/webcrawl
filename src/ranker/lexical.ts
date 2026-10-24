@@ -553,12 +553,40 @@ export function resolveCountryDisplayName(
   if (clean.length !== 2) {
     return countryCode.trim();
   }
+  if (clean === "EU") {
+    return "Europe";
+  }
   try {
     return regionDisplayNames?.of(clean) || clean;
   } catch {
     return clean;
   }
 }
+
+const EU_CCTLDS = new Set([
+  "eu",
+  "de",
+  "fr",
+  "it",
+  "es",
+  "nl",
+  "be",
+  "at",
+  "ie",
+  "pt",
+  "fi",
+  "se",
+  "dk",
+  "pl",
+  "cz",
+  "hu",
+  "ro",
+  "gr",
+  "ch",
+  "no",
+  "uk",
+  "gb",
+]);
 
 /**
  * Stage 4d: Dynamic Geolocation & Filter Affinity score in [0, 1].
@@ -614,7 +642,8 @@ export function computeGeoAffinityScore(
       const matchesLocalCcTld =
         topLabel === countryLower ||
         (countryLower === "gb" && topLabel === "uk") ||
-        (countryLower === "uk" && topLabel === "gb");
+        (countryLower === "uk" && topLabel === "gb") ||
+        (countryLower === "eu" && EU_CCTLDS.has(topLabel));
 
       if (matchesLocalCcTld) {
         score += 0.42;

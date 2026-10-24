@@ -225,9 +225,9 @@ function walkHotelJsonNode(
         ) ||
           Boolean(
             obj.starRating !== undefined ||
-              obj.pricePerNight !== undefined ||
-              obj.nightlyPrice !== undefined ||
-              obj.hotelId !== undefined
+            obj.pricePerNight !== undefined ||
+            obj.nightlyPrice !== undefined ||
+            obj.hotelId !== undefined
           )) &&
         (rawPriceVal !== undefined ||
           guestRatingNum !== undefined ||
@@ -456,7 +456,7 @@ export function extractHotelListingFromSerpResult(
 
   const combined = `${title} ${description}`;
   const explicitPriceMatch = combined.match(
-    /(?:A\$|AU\$|US\$|CA\$|NZ\$|S\$|HK\$|\$|£|€|¥|₹|\b(?:USD|AUD|GBP|EUR|CAD|NZD|SGD)\b)\s*(\d[\d,]*(?:\.\d{1,2})?)/i
+    /(?:A\$|AU\$|US\$|CA\$|NZ\$|S\$|SG\$|HK\$|Rs\.?|\$|£|€|¥|₹|₫|฿|₱|₩|\b(?:USD|AUD|GBP|EUR|CAD|NZD|SGD|INR|VND|THB|MYR|IDR|CHF|AED)\b)\s*(\d[\d.,]*)|(\d[\d.,]*)\s*(?:€|£|₫|₹|\b(?:EUR|GBP|INR|SGD|VND|CHF)\b)/i
   );
   const priceParsed = explicitPriceMatch
     ? parsePriceString(explicitPriceMatch[0], countryCode, undefined, 15_000)
@@ -481,10 +481,18 @@ export function extractHotelListingFromSerpResult(
     priceParsed?.currency
   );
   const amenities: string[] = [];
-  if (/\bfree\s+wi-?fi\b/i.test(combined)) amenities.push("Free WiFi");
-  if (/\bpool\b/i.test(combined)) amenities.push("Pool");
-  if (/\bbreakfast\b/i.test(combined)) amenities.push("Breakfast");
-  if (/\bspa\b/i.test(combined)) amenities.push("Spa");
+  if (/\bfree\s+wi-?fi\b/i.test(combined)) {
+    amenities.push("Free WiFi");
+  }
+  if (/\bpool\b/i.test(combined)) {
+    amenities.push("Pool");
+  }
+  if (/\bbreakfast\b/i.test(combined)) {
+    amenities.push("Breakfast");
+  }
+  if (/\bspa\b/i.test(combined)) {
+    amenities.push("Spa");
+  }
   if (/\bfree\s+cancellation\b/i.test(combined)) {
     amenities.push("Free Cancellation");
   }

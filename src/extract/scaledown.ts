@@ -1,5 +1,5 @@
-import { extractDomainHost } from "./currency.js";
 import type { BusinessListing } from "./business.js";
+import { extractDomainHost } from "./currency.js";
 import { parseFlightPrice, type FlightOffer } from "./flights.js";
 import { parseHotelPrice, type HotelListing } from "./hotels.js";
 import {
@@ -305,7 +305,8 @@ export async function extractFlightOffersWithScaleDown(
           ? resolveAbsoluteUrl(item.url.trim(), pageUrl)
           : pageUrl;
       out.push({
-        title: `${airline ? `${airline} · ` : ""}${origin || "Flight"} → ${destination || ""}`.trim(),
+        title:
+          `${airline ? `${airline} · ` : ""}${origin || "Flight"} → ${destination || ""}`.trim(),
         airline,
         flightNumber:
           typeof item.flight_number === "string"

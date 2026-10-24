@@ -137,7 +137,10 @@ function parseAddressObject(addr: unknown): {
     const full = [street, city, state, postcode].filter(Boolean).join(", ");
     return {
       address:
-        full || (typeof a.formattedAddress === "string" ? a.formattedAddress : undefined),
+        full ||
+        (typeof a.formattedAddress === "string"
+          ? a.formattedAddress
+          : undefined),
       city: city || undefined,
       state: state || undefined,
       postcode: postcode || undefined,
@@ -196,7 +199,9 @@ function walkBusinessJsonNode(
           ? obj.displayPhone.trim()
           : undefined;
   const email =
-    typeof obj.email === "string" ? obj.email.replace(/^mailto:/i, "").trim() : undefined;
+    typeof obj.email === "string"
+      ? obj.email.replace(/^mailto:/i, "").trim()
+      : undefined;
   const addrInfo = parseAddressObject(obj.address || obj.location);
 
   const aggRating = obj.aggregateRating as Record<string, unknown> | undefined;
@@ -215,19 +220,20 @@ function walkBusinessJsonNode(
       ? Number.parseInt(String(reviewCountRaw).replace(/,/g, ""), 10)
       : undefined;
 
-  const isGenericOrgOnly = /^(organization|corporation|brand|newsmediaorganization)$/i.test(
-    rawTypeVal
-  );
+  const isGenericOrgOnly =
+    /^(organization|corporation|brand|newsmediaorganization)$/i.test(
+      rawTypeVal
+    );
   const hasBusinessSignals =
     (isBusinessSchemaType(rawTypeVal) &&
       (!isGenericOrgOnly ||
         Boolean(addrInfo.address || phone || ratingNum !== undefined))) ||
     Boolean(
       name.length >= 2 &&
-        name.length <= 120 &&
-        (phone ||
-          (addrInfo.address && (ratingNum !== undefined || obj.priceRange)) ||
-          (obj.businessId !== undefined && addrInfo.address))
+      name.length <= 120 &&
+      (phone ||
+        (addrInfo.address && (ratingNum !== undefined || obj.priceRange)) ||
+        (obj.businessId !== undefined && addrInfo.address))
     );
 
   // Skip generic site-level WebSite / SearchAction / BreadcrumbList nodes
@@ -285,7 +291,8 @@ function walkBusinessJsonNode(
     }
 
     const foundingDate =
-      typeof obj.foundingDate === "string" || typeof obj.foundingDate === "number"
+      typeof obj.foundingDate === "string" ||
+      typeof obj.foundingDate === "number"
         ? String(obj.foundingDate)
         : undefined;
     const foundedMatch = foundingDate?.match(/\b(18\d{2}|19\d{2}|20\d{2})\b/);
@@ -321,11 +328,15 @@ function walkBusinessJsonNode(
             ? Number(ratingNum.toFixed(1))
             : undefined,
         reviewCount:
-          reviewCountNum && Number.isFinite(reviewCountNum) && reviewCountNum > 0
+          reviewCountNum &&
+          Number.isFinite(reviewCountNum) &&
+          reviewCountNum > 0
             ? reviewCountNum
             : undefined,
         priceRange:
-          typeof obj.priceRange === "string" ? obj.priceRange.trim() : undefined,
+          typeof obj.priceRange === "string"
+            ? obj.priceRange.trim()
+            : undefined,
         openingHours,
         foundedYear: foundedMatch
           ? Number.parseInt(foundedMatch[1], 10)
@@ -369,7 +380,14 @@ export function extractBusinessListingsFromHtml(
   while ((match = jsonLdRegex.exec(html)) !== null) {
     try {
       const parsed = JSON.parse(match[1].trim());
-      walkBusinessJsonNode(parsed, pageUrl, portal, countryCode, "json-ld", out);
+      walkBusinessJsonNode(
+        parsed,
+        pageUrl,
+        portal,
+        countryCode,
+        "json-ld",
+        out
+      );
     } catch {
       // Ignore malformed JSON-LD
     }
