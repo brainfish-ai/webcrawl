@@ -334,33 +334,49 @@ describe("WebCrawl Platform: Email OTP Auth, API Keys, 1,000 Credits, L3 Postgre
     assert.equal((usageRes.json.recentActivity as unknown[]).length, 3);
   });
 
-  it("6. validates Brainfish Design System tokens & Playground/Account views in public/index.html", () => {
-    const htmlPath = path.resolve(process.cwd(), "public/index.html");
-    const html = fs.readFileSync(htmlPath, "utf8");
+  it("6. validates Next.js App Router SSR Brainfish Design System UI & API Route Handler bridge", async () => {
+    const cssPath = path.resolve(process.cwd(), "app/globals.css");
+    const layoutPath = path.resolve(process.cwd(), "app/layout.tsx");
+    const dashboardPath = path.resolve(
+      process.cwd(),
+      "app/WebCrawlDashboard.tsx"
+    );
+    const css = fs.readFileSync(cssPath, "utf8");
+    const layout = fs.readFileSync(layoutPath, "utf8");
+    const dashboard = fs.readFileSync(dashboardPath, "utf8");
 
     // Brainfish palette & design system classes
-    assert.ok(html.includes("--bf-lime: #A3E635"));
-    assert.ok(html.includes("--bf-almost-black: #171717"));
-    assert.ok(html.includes("Satoshi"));
-    assert.ok(html.includes(".bf-radio"));
-    assert.ok(html.includes(".tremor-card"));
+    assert.ok(css.toLowerCase().includes("--bf-lime: #a3e635"));
+    assert.ok(css.toLowerCase().includes("--bf-almost-black: #171717"));
+    assert.ok(layout.includes("satoshi"));
+    assert.ok(css.includes(".bf-radio"));
+    assert.ok(css.includes(".tremor-card"));
 
     // All 6 PLAYGROUND items + 4 ACCOUNT items from screenshots
     for (const label of [
-      "PLAYGROUND",
+      "Playground",
       "Search the web",
       "Scrape a web page",
       "Interact with a page",
       "Parse a file",
       "Crawl entire website",
       "Monitor the web",
-      "ACCOUNT",
+      "Account",
       "Activity Logs",
       "Usage",
       "API Keys",
       "Settings",
     ]) {
-      assert.ok(html.includes(label), `Missing UI section: ${label}`);
+      assert.ok(dashboard.includes(label), `Missing UI section: ${label}`);
     }
+
+    // Verify Next.js Web Request -> Response bridge (`handleWebRequest`)
+    const { handleWebRequest } = await import("../api-bridge.js");
+    const webRes = await handleWebRequest(
+      new Request("https://webcrawl.app/v1/health", { method: "GET" })
+    );
+    assert.equal(webRes.status, 200);
+    const webJson = (await webRes.json()) as Record<string, unknown>;
+    assert.equal(webJson.status, "ok");
   });
 });
