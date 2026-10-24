@@ -9,11 +9,10 @@ import {
   parsePriceString,
   type ProductOffer,
 } from "../extract/index.js";
-import {
-  resolveCountryDisplayName,
-  type RawCandidateDocument,
-  type SearchEngineSource,
-  type UserLocationContext,
+import type {
+  RawCandidateDocument,
+  SearchEngineSource,
+  UserLocationContext,
 } from "../ranker/index.js";
 import {
   ddgRegion,

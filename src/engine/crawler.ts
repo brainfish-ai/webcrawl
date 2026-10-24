@@ -10,7 +10,6 @@ import {
   fetchWithTlsImpersonation,
   getBrowserHeaders,
   isAntiBotChallenge,
-  needsBrowserEscalation,
 } from "./fetcher.js";
 import {
   decodeHtmlEntities,
@@ -466,7 +465,7 @@ export async function checkUrlsStatusBatch(
             signal: controller.signal,
           });
           // Cancel body stream immediately once status headers arrive
-          await res.body?.cancel().catch(() => {});
+          await res.body?.cancel().catch(() => undefined);
         }
         clearTimeout(timer);
         return {

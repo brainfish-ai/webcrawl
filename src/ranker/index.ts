@@ -3,7 +3,6 @@ export * from "./lexical.js";
 export * from "./decision.js";
 
 import {
-  canonicalizeUrl,
   computeFreshnessAndAuthorityScore,
   computeGeoAffinityScore,
   computePassageMaxSimAndHighlights,
@@ -13,7 +12,6 @@ import {
   extractPublisherDomainKey,
   fuseWithWeightedRrf,
   tokenizeAndHash,
-  type TokenizedText,
 } from "./lexical.js";
 import { runDecisionModelReranker } from "./decision.js";
 import type {
