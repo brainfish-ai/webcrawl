@@ -1,7 +1,9 @@
 import { escalateToSandboxOrBrowser } from "../sandbox.js";
 import {
   getCachedMap,
+  getCachedMapAsync,
   getCachedPage,
+  getCachedPageAsync,
   setCachedMap,
   setCachedPage,
   sha256,
@@ -47,6 +49,7 @@ export async function mapWebsiteUrls(
   latencyMs: number;
   source: string;
   cached?: boolean;
+  cacheLayer?: "memory" | "disk" | "postgres" | "miss";
   pagesCrawled?: number;
   scope?: {
     onlyRootDomain: boolean;
@@ -92,14 +95,15 @@ export async function mapWebsiteUrls(
   const scopeSignature = `${normalizedTarget}::root=${onlyRootDomain}::sub=${includeSubdomains}::sel=${rawSelectedDomains.slice().sort().join(",")}::lim=${limit}::maxCrawl=${maxCrawlPages}::depth=${maxDepth}`;
 
   if (!bypassCache) {
-    const cached = getCachedMap(scopeSignature);
+    const cached = await getCachedMapAsync(scopeSignature);
     if (cached) {
       return {
         success: true,
         links: cached.links.slice(0, limit),
         latencyMs: Math.round(performance.now() - start),
-        source: `${cached.source} (24h-cache)`,
+        source: `${cached.source} (${cached.cacheLayer || "24h"}-cache)`,
         cached: true,
+        cacheLayer: cached.cacheLayer || "memory",
         pagesCrawled: cached.pagesCrawled,
         scope: {
           onlyRootDomain,
@@ -415,8 +419,8 @@ export async function mapWebsiteUrls(
       );
       const htmlResults = await Promise.all(
         wave.map(async (item) => {
-          // Check if page is already in 24-hour cache
-          const cachedPage = getCachedPage(item.url, "all");
+          // Check if page is already in L1/L2/L3 Postgres 24-hour cache
+          const cachedPage = await getCachedPageAsync(item.url, "all");
           if (cachedPage && cachedPage.links.length > 0) {
             return { item, cachedLinks: cachedPage.links, html: null };
           }
@@ -530,15 +534,53 @@ export async function extractWebsiteData(
     prompt?: string;
     schema?: Record<string, unknown>;
     openaiApiKey?: string;
+    bypassCache?: boolean;
   } = {}
-): Promise<{ app_name: string; product_features: string[] }> {
-  const res = await fetch(url, {
-    headers: getBrowserHeaders(url),
-    redirect: "follow",
-    signal: AbortSignal.timeout(8000),
-  });
-  const html = await res.text();
-  const { title, markdown } = fastHtmlToMarkdown(html, url);
+): Promise<{
+  app_name: string;
+  product_features: string[];
+  cached?: boolean;
+  cacheLayer?: "memory" | "disk" | "postgres" | "miss";
+}> {
+  if (!options.bypassCache) {
+    const cachedPage = await getCachedPageAsync(url, "all");
+    if (
+      cachedPage?.structuredData &&
+      typeof cachedPage.structuredData.app_name === "string" &&
+      Array.isArray(cachedPage.structuredData.product_features)
+    ) {
+      return {
+        app_name: cachedPage.structuredData.app_name,
+        product_features: cachedPage.structuredData.product_features.map(String),
+        cached: true,
+        cacheLayer: cachedPage.cacheLayer || "postgres",
+      };
+    }
+  }
+
+  let title = "";
+  let markdown = "";
+  let links: string[] = [];
+  const existingPage = !options.bypassCache
+    ? await getCachedPageAsync(url, "all")
+    : undefined;
+
+  if (existingPage && existingPage.markdown.length > 0) {
+    title = existingPage.title;
+    markdown = existingPage.markdown;
+    links = existingPage.links;
+  } else {
+    const res = await fetch(url, {
+      headers: getBrowserHeaders(url),
+      redirect: "follow",
+      signal: AbortSignal.timeout(8000),
+    });
+    const html = await res.text();
+    const parsed = fastHtmlToMarkdown(html, url);
+    title = parsed.title;
+    markdown = parsed.markdown;
+    links = parsed.links;
+  }
 
   // If OPENAI_API_KEY is available, use gpt-4o-mini for structured JSON extraction
   const apiKey = options.openaiApiKey || process.env.OPENAI_API_KEY;
@@ -576,9 +618,22 @@ export async function extractWebsiteData(
         if (content) {
           const parsed = JSON.parse(content);
           if (parsed.app_name && Array.isArray(parsed.product_features)) {
-            return {
+            const structuredResult = {
               app_name: String(parsed.app_name),
               product_features: parsed.product_features.map(String),
+            };
+            setCachedPage(url, "all", {
+              title,
+              markdown,
+              links,
+              structuredData: structuredResult,
+              statusCode: 200,
+              contentHash: sha256(markdown),
+            });
+            return {
+              ...structuredResult,
+              cached: Boolean(existingPage),
+              cacheLayer: existingPage?.cacheLayer || "miss",
             };
           }
         }
@@ -622,11 +677,164 @@ export async function extractWebsiteData(
     }
   }
 
-  return {
+  const structuredResult = {
     app_name: cleanAppName,
     product_features:
       features.size > 0
         ? Array.from(features)
         : [`${cleanAppName} core platform`, "Documentation & Knowledge Base"],
+  };
+
+  setCachedPage(url, "all", {
+    title,
+    markdown,
+    links,
+    structuredData: structuredResult,
+    statusCode: 200,
+    contentHash: sha256(markdown),
+  });
+
+  return {
+    ...structuredResult,
+    cached: Boolean(existingPage),
+    cacheLayer: existingPage?.cacheLayer || "miss",
+  };
+}
+
+/**
+ * Full-website multi-page crawler (`POST /v1/crawl`) backed by the shared 3-tier
+ * L1 Memory -> L2 Disk -> L3 Postgres URL store (`crawled_pages`).
+ * Pages already stored in Postgres for this website are served directly without re-crawling!
+ */
+export async function crawlWebsitePages(
+  targetUrl: string,
+  options: {
+    maxPages?: number;
+    includeSubdomains?: boolean;
+    onlyRootDomain?: boolean;
+    bypassCache?: boolean;
+    extractStructured?: boolean;
+    timeoutMs?: number;
+  } = {}
+): Promise<{
+  success: boolean;
+  rootUrl: string;
+  pagesCount: number;
+  cachedPagesCount: number;
+  postgresHits: number;
+  latencyMs: number;
+  pages: Array<{
+    url: string;
+    title: string;
+    markdown: string;
+    linksCount: number;
+    cached: boolean;
+    cacheLayer: "memory" | "disk" | "postgres" | "miss";
+    structuredData?: Record<string, unknown> | null;
+  }>;
+}> {
+  const start = performance.now();
+  const maxPages = Math.min(25, Math.max(1, options.maxPages ?? 5));
+  const bypassCache = Boolean(options.bypassCache);
+  const timeoutMs = options.timeoutMs ?? 20_000;
+
+  const mapRes = await mapWebsiteUrls(targetUrl, {
+    limit: Math.max(maxPages * 3, 25),
+    maxCrawlPages: maxPages,
+    includeSubdomains: options.includeSubdomains,
+    onlyRootDomain: options.onlyRootDomain,
+    bypassCache,
+    timeoutMs: Math.min(12_000, timeoutMs),
+  });
+
+  const targetLinks = mapRes.links.slice(0, maxPages);
+  if (targetLinks.length === 0) {
+    targetLinks.push(targetUrl);
+  }
+
+  let cachedPagesCount = 0;
+  let postgresHits = 0;
+
+  const pages = await Promise.all(
+    targetLinks.map(async (pageUrl) => {
+      if (!bypassCache) {
+        const cached = await getCachedPageAsync(pageUrl, "all");
+        if (cached && cached.markdown.length > 0) {
+          cachedPagesCount += 1;
+          const layer = cached.cacheLayer || "postgres";
+          if (layer === "postgres") {
+            postgresHits += 1;
+          }
+          return {
+            url: pageUrl,
+            title: cached.title,
+            markdown: cached.markdown,
+            linksCount: cached.links.length,
+            cached: true,
+            cacheLayer: layer,
+            structuredData: cached.structuredData ?? null,
+          };
+        }
+      }
+
+      try {
+        const fetched = await fetchWithTlsImpersonation(pageUrl, 6000);
+        const parsed = fastHtmlToMarkdown(fetched.html, pageUrl, {
+          retainImages: "all",
+        });
+        let structuredData: Record<string, unknown> | null = null;
+        if (options.extractStructured) {
+          const headings = Array.from(
+            parsed.markdown.matchAll(/^#{1,3}\s+([^\n]+)/gm)
+          )
+            .map((m) => m[1].trim())
+            .slice(0, 8);
+          structuredData = {
+            title: parsed.title,
+            headings,
+            wordCount: parsed.markdown.split(/\s+/).filter(Boolean).length,
+          };
+        }
+        if (parsed.markdown.length > 0) {
+          setCachedPage(pageUrl, "all", {
+            title: parsed.title,
+            markdown: parsed.markdown,
+            links: parsed.links,
+            structuredData,
+            statusCode: fetched.status,
+            contentHash: sha256(parsed.markdown),
+          });
+        }
+        return {
+          url: pageUrl,
+          title: parsed.title,
+          markdown: parsed.markdown,
+          linksCount: parsed.links.length,
+          cached: false,
+          cacheLayer: "miss" as const,
+          structuredData,
+        };
+      } catch {
+        return {
+          url: pageUrl,
+          title: pageUrl,
+          markdown: "",
+          linksCount: 0,
+          cached: false,
+          cacheLayer: "miss" as const,
+          structuredData: null,
+        };
+      }
+    })
+  );
+
+  return {
+    success: true,
+    rootUrl: targetUrl,
+    pagesCount: pages.length,
+    cachedPagesCount,
+    postgresHits,
+    latencyMs: Math.round(performance.now() - start),
+    pages,
   };
 }
