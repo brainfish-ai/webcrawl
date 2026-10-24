@@ -1,0 +1,23 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: webcrawl-postgres
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:54322:5432"
+    environment:
+      POSTGRES_USER: webcrawl
+      POSTGRES_PASSWORD: webcrawl
+      POSTGRES_DB: webcrawl
+    volumes:
+      - webcrawl_pgdata:/var/lib/postgresql/data
+      - ./scripts/init-db.sql:/docker-entrypoint-initdb.d/01-init-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U webcrawl -d webcrawl"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  webcrawl_pgdata:
+    driver: local

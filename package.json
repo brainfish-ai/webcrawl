@@ -8,16 +8,23 @@
     "dev": "vercel dev",
     "deploy": "vercel --prod --yes",
     "benchmark": "tsx src/benchmark.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test src/__tests__/platform.test.ts",
+    "db:up": "docker compose up -d",
+    "db:down": "docker compose down"
   },
   "dependencies": {
     "@ai-sdk/gateway": "^4.0.123",
     "@vercel/sandbox": "^1.0.0",
     "ai": "^7.0.150",
-    "impit": "^0.14.7"
+    "impit": "^0.14.7",
+    "nodemailer": "^6.9.16",
+    "pg": "^8.13.1"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
+    "@types/nodemailer": "^6.4.17",
+    "@types/pg": "^8.11.10",
     "tsx": "^4.19.0",
     "typescript": "^5.7.0"
   }

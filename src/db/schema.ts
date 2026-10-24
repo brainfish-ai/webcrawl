@@ -1,0 +1,258 @@
+export const INIT_SCHEMA_SQL = `
+CREATE EXTENSION IF NOT EXISTS "pgcrypto";
+
+CREATE TABLE IF NOT EXISTS users (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  email TEXT UNIQUE NOT NULL,
+  name TEXT,
+  plan TEXT NOT NULL DEFAULT 'free',
+  credits_limit INTEGER NOT NULL DEFAULT 1000,
+  credits_used INTEGER NOT NULL DEFAULT 0,
+  billing_cycle_anchor TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  webhook_url TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  last_login_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_users_email ON users (LOWER(email));
+
+CREATE TABLE IF NOT EXISTS otp_codes (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  email TEXT NOT NULL,
+  code_hash TEXT NOT NULL,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  expires_at TIMESTAMPTZ NOT NULL,
+  consumed_at TIMESTAMPTZ,
+  ip_address TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_otp_codes_email_active ON otp_codes (LOWER(email), created_at DESC);
+
+CREATE TABLE IF NOT EXISTS user_sessions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  token_hash TEXT UNIQUE NOT NULL,
+  expires_at TIMESTAMPTZ NOT NULL,
+  user_agent TEXT,
+  ip_address TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_user_sessions_user_id ON user_sessions (user_id);
+
+CREATE TABLE IF NOT EXISTS api_keys (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name TEXT NOT NULL DEFAULT 'Default API Key',
+  key_prefix TEXT NOT NULL,
+  key_hash TEXT UNIQUE NOT NULL,
+  scopes TEXT[] NOT NULL DEFAULT ARRAY['search', 'scrape', 'crawl', 'extract', 'interact', 'parse', 'monitor'],
+  last_used_at TIMESTAMPTZ,
+  revoked_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_api_keys_user_id ON api_keys (user_id);
+CREATE INDEX IF NOT EXISTS idx_api_keys_key_hash ON api_keys (key_hash);
+
+CREATE TABLE IF NOT EXISTS credit_ledger (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  api_key_id UUID REFERENCES api_keys(id) ON DELETE SET NULL,
+  delta INTEGER NOT NULL,
+  balance_after INTEGER NOT NULL,
+  reason TEXT NOT NULL,
+  request_id TEXT,
+  metadata JSONB DEFAULT '{}'::jsonb,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_credit_ledger_user_created ON credit_ledger (user_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS activity_logs (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID REFERENCES users(id) ON DELETE CASCADE,
+  api_key_id UUID REFERENCES api_keys(id) ON DELETE SET NULL,
+  endpoint TEXT NOT NULL,
+  method TEXT NOT NULL DEFAULT 'POST',
+  target_url_or_query TEXT NOT NULL,
+  category TEXT,
+  status_code INTEGER NOT NULL DEFAULT 200,
+  credits_charged INTEGER NOT NULL DEFAULT 1,
+  cache_hit BOOLEAN NOT NULL DEFAULT FALSE,
+  cache_layer TEXT NOT NULL DEFAULT 'miss',
+  latency_ms INTEGER NOT NULL DEFAULT 0,
+  metadata JSONB DEFAULT '{}'::jsonb,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_activity_logs_user_created ON activity_logs (user_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS crawled_pages (
+  url_hash TEXT PRIMARY KEY,
+  normalized_url TEXT NOT NULL,
+  domain TEXT NOT NULL,
+  title TEXT NOT NULL DEFAULT '',
+  markdown TEXT NOT NULL DEFAULT '',
+  links JSONB NOT NULL DEFAULT '[]'::jsonb,
+  structured_data JSONB,
+  status_code INTEGER NOT NULL DEFAULT 200,
+  content_hash TEXT NOT NULL DEFAULT '',
+  etag TEXT,
+  last_modified TEXT,
+  retain_images TEXT NOT NULL DEFAULT 'false',
+  fetch_count INTEGER NOT NULL DEFAULT 1,
+  crawled_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  expires_at TIMESTAMPTZ NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_crawled_pages_domain ON crawled_pages (domain, crawled_at DESC);
+CREATE INDEX IF NOT EXISTS idx_crawled_pages_expires ON crawled_pages (expires_at);
+
+CREATE TABLE IF NOT EXISTS crawled_sites (
+  cache_key_hash TEXT PRIMARY KEY,
+  root_url TEXT NOT NULL,
+  domain TEXT NOT NULL,
+  links JSONB NOT NULL DEFAULT '[]'::jsonb,
+  source TEXT NOT NULL DEFAULT 'sitemap',
+  pages_crawled INTEGER NOT NULL DEFAULT 0,
+  crawled_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  expires_at TIMESTAMPTZ NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_crawled_sites_domain ON crawled_sites (domain, crawled_at DESC);
+CREATE INDEX IF NOT EXISTS idx_crawled_sites_expires ON crawled_sites (expires_at);
+
+CREATE TABLE IF NOT EXISTS web_monitors (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  url TEXT NOT NULL,
+  interval_minutes INTEGER NOT NULL DEFAULT 60,
+  last_content_hash TEXT,
+  last_checked_at TIMESTAMPTZ,
+  last_change_detected_at TIMESTAMPTZ,
+  webhook_url TEXT,
+  status TEXT NOT NULL DEFAULT 'active',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_web_monitors_user_id ON web_monitors (user_id, created_at DESC);
+`;
+
+export interface DbUser {
+  id: string;
+  email: string;
+  name: string | null;
+  plan: "free" | "pro" | "enterprise";
+  creditsLimit: number;
+  creditsUsed: number;
+  billingCycleAnchor: string;
+  webhookUrl: string | null;
+  createdAt: string;
+  lastLoginAt: string;
+}
+
+export interface DbOtpCode {
+  id: string;
+  email: string;
+  codeHash: string;
+  attempts: number;
+  expiresAt: string;
+  consumedAt: string | null;
+  ipAddress: string | null;
+  createdAt: string;
+}
+
+export interface DbUserSession {
+  id: string;
+  userId: string;
+  tokenHash: string;
+  expiresAt: string;
+  userAgent: string | null;
+  ipAddress: string | null;
+  createdAt: string;
+}
+
+export interface DbApiKey {
+  id: string;
+  userId: string;
+  name: string;
+  keyPrefix: string;
+  keyHash: string;
+  scopes: string[];
+  lastUsedAt: string | null;
+  revokedAt: string | null;
+  createdAt: string;
+}
+
+export interface DbCreditLedgerEntry {
+  id: string;
+  userId: string;
+  apiKeyId: string | null;
+  delta: number;
+  balanceAfter: number;
+  reason: string;
+  requestId: string | null;
+  metadata: Record<string, unknown>;
+  createdAt: string;
+}
+
+export interface DbActivityLog {
+  id: string;
+  userId: string | null;
+  apiKeyId: string | null;
+  endpoint: string;
+  method: string;
+  targetUrlOrQuery: string;
+  category: string | null;
+  statusCode: number;
+  creditsCharged: number;
+  cacheHit: boolean;
+  cacheLayer: "memory" | "disk" | "postgres" | "miss";
+  latencyMs: number;
+  metadata: Record<string, unknown>;
+  createdAt: string;
+}
+
+export interface DbCrawledPage {
+  urlHash: string;
+  normalizedUrl: string;
+  domain: string;
+  title: string;
+  markdown: string;
+  links: string[];
+  structuredData?: Record<string, unknown> | null;
+  statusCode: number;
+  contentHash: string;
+  etag?: string;
+  lastModified?: string;
+  retainImages: string;
+  fetchCount: number;
+  crawledAt: string;
+  expiresAt: string;
+}
+
+export interface DbCrawledSite {
+  cacheKeyHash: string;
+  rootUrl: string;
+  domain: string;
+  links: string[];
+  source: string;
+  pagesCrawled: number;
+  crawledAt: string;
+  expiresAt: string;
+}
+
+export interface DbWebMonitor {
+  id: string;
+  userId: string;
+  url: string;
+  intervalMinutes: number;
+  lastContentHash: string | null;
+  lastCheckedAt: string | null;
+  lastChangeDetectedAt: string | null;
+  webhookUrl: string | null;
+  status: "active" | "paused";
+  createdAt: string;
+}

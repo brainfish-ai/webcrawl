@@ -1,0 +1,151 @@
+-- WebCrawl Postgres & Supabase Schema
+-- Compatible with local Docker Postgres 16+ and Supabase Postgres (Supavisor)
+
+CREATE EXTENSION IF NOT EXISTS "pgcrypto";
+
+-- 1. Users table (1,000 monthly credits default)
+CREATE TABLE IF NOT EXISTS users (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  email TEXT UNIQUE NOT NULL,
+  name TEXT,
+  plan TEXT NOT NULL DEFAULT 'free',
+  credits_limit INTEGER NOT NULL DEFAULT 1000,
+  credits_used INTEGER NOT NULL DEFAULT 0,
+  billing_cycle_anchor TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  webhook_url TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  last_login_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_users_email ON users (LOWER(email));
+
+-- 2. Email OTP verification codes (6-digit code hashed with SHA-256)
+CREATE TABLE IF NOT EXISTS otp_codes (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  email TEXT NOT NULL,
+  code_hash TEXT NOT NULL,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  expires_at TIMESTAMPTZ NOT NULL,
+  consumed_at TIMESTAMPTZ,
+  ip_address TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_otp_codes_email_active ON otp_codes (LOWER(email), created_at DESC);
+
+-- 3. User sessions (HTTP-only cookie / Bearer session token)
+CREATE TABLE IF NOT EXISTS user_sessions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  token_hash TEXT UNIQUE NOT NULL,
+  expires_at TIMESTAMPTZ NOT NULL,
+  user_agent TEXT,
+  ip_address TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_user_sessions_user_id ON user_sessions (user_id);
+
+-- 4. API Keys (wc_live_<random>)
+CREATE TABLE IF NOT EXISTS api_keys (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name TEXT NOT NULL DEFAULT 'Default API Key',
+  key_prefix TEXT NOT NULL,
+  key_hash TEXT UNIQUE NOT NULL,
+  scopes TEXT[] NOT NULL DEFAULT ARRAY['search', 'scrape', 'crawl', 'extract', 'interact', 'parse', 'monitor'],
+  last_used_at TIMESTAMPTZ,
+  revoked_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_api_keys_user_id ON api_keys (user_id);
+CREATE INDEX IF NOT EXISTS idx_api_keys_key_hash ON api_keys (key_hash);
+
+-- 5. Credit Ledger (audit trail of 1,000 monthly grants, page crawls, and structured extractions)
+CREATE TABLE IF NOT EXISTS credit_ledger (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  api_key_id UUID REFERENCES api_keys(id) ON DELETE SET NULL,
+  delta INTEGER NOT NULL,
+  balance_after INTEGER NOT NULL,
+  reason TEXT NOT NULL,
+  request_id TEXT,
+  metadata JSONB DEFAULT '{}'::jsonb,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_credit_ledger_user_created ON credit_ledger (user_id, created_at DESC);
+
+-- 6. Activity Logs (real-time Playground & API usage inspection)
+CREATE TABLE IF NOT EXISTS activity_logs (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID REFERENCES users(id) ON DELETE CASCADE,
+  api_key_id UUID REFERENCES api_keys(id) ON DELETE SET NULL,
+  endpoint TEXT NOT NULL,
+  method TEXT NOT NULL DEFAULT 'POST',
+  target_url_or_query TEXT NOT NULL,
+  category TEXT,
+  status_code INTEGER NOT NULL DEFAULT 200,
+  credits_charged INTEGER NOT NULL DEFAULT 1,
+  cache_hit BOOLEAN NOT NULL DEFAULT FALSE,
+  cache_layer TEXT NOT NULL DEFAULT 'miss',
+  latency_ms INTEGER NOT NULL DEFAULT 0,
+  metadata JSONB DEFAULT '{}'::jsonb,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_activity_logs_user_created ON activity_logs (user_id, created_at DESC);
+
+-- 7. Shared Crawled Pages Store (L3 Postgres URL cache to avoid re-crawling same URL across users)
+CREATE TABLE IF NOT EXISTS crawled_pages (
+  url_hash TEXT PRIMARY KEY,
+  normalized_url TEXT NOT NULL,
+  domain TEXT NOT NULL,
+  title TEXT NOT NULL DEFAULT '',
+  markdown TEXT NOT NULL DEFAULT '',
+  links JSONB NOT NULL DEFAULT '[]'::jsonb,
+  structured_data JSONB,
+  status_code INTEGER NOT NULL DEFAULT 200,
+  content_hash TEXT NOT NULL DEFAULT '',
+  etag TEXT,
+  last_modified TEXT,
+  retain_images TEXT NOT NULL DEFAULT 'false',
+  fetch_count INTEGER NOT NULL DEFAULT 1,
+  crawled_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  expires_at TIMESTAMPTZ NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_crawled_pages_domain ON crawled_pages (domain, crawled_at DESC);
+CREATE INDEX IF NOT EXISTS idx_crawled_pages_expires ON crawled_pages (expires_at);
+
+-- 8. Shared Crawled Sites Store (L3 Postgres website map & multi-page crawl store)
+CREATE TABLE IF NOT EXISTS crawled_sites (
+  cache_key_hash TEXT PRIMARY KEY,
+  root_url TEXT NOT NULL,
+  domain TEXT NOT NULL,
+  links JSONB NOT NULL DEFAULT '[]'::jsonb,
+  source TEXT NOT NULL DEFAULT 'sitemap',
+  pages_crawled INTEGER NOT NULL DEFAULT 0,
+  crawled_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  expires_at TIMESTAMPTZ NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_crawled_sites_domain ON crawled_sites (domain, crawled_at DESC);
+CREATE INDEX IF NOT EXISTS idx_crawled_sites_expires ON crawled_sites (expires_at);
+
+-- 9. Web Monitors ("Monitor the web" Playground feature)
+CREATE TABLE IF NOT EXISTS web_monitors (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  url TEXT NOT NULL,
+  interval_minutes INTEGER NOT NULL DEFAULT 60,
+  last_content_hash TEXT,
+  last_checked_at TIMESTAMPTZ,
+  last_change_detected_at TIMESTAMPTZ,
+  webhook_url TEXT,
+  status TEXT NOT NULL DEFAULT 'active',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_web_monitors_user_id ON web_monitors (user_id, created_at DESC);
