@@ -1,0 +1,45 @@
+/* Mark, wordmark and lockup base styles live in ../globals.css. */
+
+/* Ink and violet grounds */
+.br-tile.ink .wc-mark,
+.br-tile.ink + * .wc-mark { --mk-fill: #1b1631; --mk-line: #c9c2db; --mk-dim: #4a4460; --mk-hi: #a98bff; }
+.br-tile.ink .wc-word { color: #fbfaf8; }
+.br-tile.violet .wc-mark { --mk-fill: #6236e8; --mk-line: #e7defd; --mk-dim: #8f6cf0; --mk-hi: #ffffff; }
+
+/* Sheet layout */
+.br { max-width: 1120px; margin: 0 auto; padding: 72px 24px 96px; }
+.br-head { max-width: 62ch; margin-bottom: 56px; }
+.br-head h1 { font-family: var(--font-display), Georgia, serif; font-weight: 500; font-size: clamp(36px, 5vw, 56px); letter-spacing: -0.02em; line-height: 1.05; margin: 0 0 16px; color: var(--ink); }
+.br-head p { color: var(--ink-2); font-size: 17px; line-height: 1.6; margin: 0; }
+
+.br-concept { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); border-top: 1px solid var(--line); }
+.br-hero {
+  display: grid; place-items: center; min-height: 420px; border-right: 1px solid var(--line);
+  background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
+  background-size: 28px 28px; background-position: -1px -1px;
+}
+.br-hero .wc-mark { background: transparent; }
+.br-side { padding: 36px 0 40px 40px; }
+.br-side h2, .br-word h2 { font-family: var(--font-display), Georgia, serif; font-weight: 500; font-size: 30px; letter-spacing: -0.015em; margin: 0 0 6px; color: var(--ink); }
+.br-idea { color: var(--ink-2); margin: 0 0 28px; line-height: 1.55; max-width: 46ch; }
+.br-side h3 { font-size: 13px; font-weight: 600; color: var(--ink-3); margin: 24px 0 10px; }
+.br-row { display: flex; flex-wrap: wrap; align-items: center; gap: 28px; }
+.br-sizes { align-items: flex-end; }
+.br-sizes figure { margin: 0; display: grid; justify-items: center; gap: 8px; }
+.br-sizes figcaption { font-family: var(--font-mono), monospace; font-size: 11px; color: var(--ink-3); }
+.br-grounds { gap: 12px; }
+.br-tile { display: grid; place-items: center; width: 72px; height: 72px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); }
+.br-tile.ink { background: #1b1631; border-color: #1b1631; }
+.br-tile.violet { background: #6236e8; border-color: #6236e8; }
+.br-tile.br-lock { width: auto; padding: 0 22px; }
+.br-tile.br-lock .wc-mark { --mk-fill: #1b1631; --mk-line: #c9c2db; --mk-dim: #4a4460; --mk-hi: #a98bff; }
+
+.br-word { border-top: 1px solid var(--line); padding-top: 40px; }
+.br-word-sample { padding: 40px 0 8px; }
+
+@media (max-width: 820px) {
+  .br-concept { grid-template-columns: 1fr; }
+  .br-hero { border-right: 0; border-bottom: 1px solid var(--line); min-height: 300px; }
+  .br-hero .wc-mark { width: 180px; height: 180px; }
+  .br-side { padding: 28px 0 36px; }
+}

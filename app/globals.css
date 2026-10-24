@@ -22,3 +22,28 @@ body {
 button {
   font: inherit;
 }
+
+/* Brand mark (app/_landing/Logo.tsx). Colours via --mk-* so it fits any ground. */
+.wc-mark {
+  --mk-fill: var(--bg, #fbfaf8);
+  --mk-line: #4a4460;
+  --mk-dim: #c4bdd0;
+  --mk-hi: #6236e8;
+  display: block;
+  flex: none;
+  overflow: visible;
+}
+.wc-mark path { vector-effect: non-scaling-stroke; stroke-width: var(--mk-sw, 1.35px); stroke-linejoin: round; stroke-linecap: round; }
+.wc-mark .mk-sil { fill: var(--mk-fill); stroke: var(--mk-line); }
+.wc-mark .mk-crease { fill: none; stroke: var(--mk-dim); }
+.wc-mark .hi .mk-sil { stroke: var(--mk-hi); }
+.wc-mark .hi .mk-crease { stroke: var(--mk-hi); opacity: .45; }
+.wc-mark .mk-l { fill: none; }
+.wc-mark .mk-line { stroke: var(--mk-line); }
+.wc-mark .mk-dim { stroke: var(--mk-dim); }
+.wc-mark .mk-hi { stroke: var(--mk-hi); }
+.wc-mark .dash { stroke-dasharray: 2 2.5; }
+
+.wc-word { font-family: var(--font-sans), system-ui, sans-serif; font-weight: 600; letter-spacing: -0.035em; line-height: 1; color: var(--ink, #1b1631); }
+.wc-logo { display: inline-flex; align-items: center; gap: .5em; color: var(--ink, #1b1631); }
+.wc-logo.stacked { flex-direction: column; gap: .55em; }
