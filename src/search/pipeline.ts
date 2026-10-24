@@ -6,8 +6,20 @@ import {
   sha256,
 } from "../engine/index.js";
 import {
+  dedupeBusinessListings,
+  dedupeFlightOffers,
+  dedupeHotelListings,
   dedupePropertyListings,
+  extractBusinessListingFromSerpResult,
+  extractBusinessListingsFromHtml,
+  extractBusinessListingsWithScaleDown,
   extractDomainHost,
+  extractFlightOfferFromSerpResult,
+  extractFlightOffersFromHtml,
+  extractFlightOffersWithScaleDown,
+  extractHotelListingFromSerpResult,
+  extractHotelListingsFromHtml,
+  extractHotelListingsWithScaleDown,
   extractOfferFromSerpSnippet,
   extractOffersFromHtml,
   extractPropertyListingFromSerpResult,
@@ -15,6 +27,9 @@ import {
   extractPropertyListingsWithScaleDown,
   groupOffersIntoProducts,
   type AggregatedProduct,
+  type BusinessListing,
+  type FlightOffer,
+  type HotelListing,
   type ProductOffer,
   type PropertyListing,
 } from "../extract/index.js";
@@ -44,6 +59,9 @@ const searchCache = new Map<
     products?: AggregatedProduct[];
     offers?: ProductOffer[];
     listings?: PropertyListing[];
+    flights?: FlightOffer[];
+    hotels?: HotelListing[];
+    businesses?: BusinessListing[];
     provider: SearchResponse["provider"];
     rankingMetrics?: SearchResponse["rankingMetrics"];
     expiresAt: number;
@@ -149,6 +167,9 @@ export async function searchWeb(req: SearchRequest): Promise<SearchResponse> {
         ...(cached.products ? { products: cached.products } : {}),
         ...(cached.offers ? { offers: cached.offers } : {}),
         ...(cached.listings ? { listings: cached.listings } : {}),
+        ...(cached.flights ? { flights: cached.flights } : {}),
+        ...(cached.hotels ? { hotels: cached.hotels } : {}),
+        ...(cached.businesses ? { businesses: cached.businesses } : {}),
         provider: cached.provider,
         cached: true,
         latencyMs: Math.round(performance.now() - start),
@@ -484,9 +505,204 @@ export async function searchWeb(req: SearchRequest): Promise<SearchResponse> {
     ? dedupePropertyListings(collectedListings, Math.max(limit * 5, 25))
     : undefined;
 
+  // Stage 6.5 (Flights, Hotels, Business Vertical Extraction)
+  const isFlights = category === "flights";
+  const isHotels = category === "hotels";
+  const isBusiness = category === "business";
+
+  const collectedFlights: FlightOffer[] = [];
+  const flightsByUrl = new Map<string, FlightOffer[]>();
+  const collectedHotels: HotelListing[] = [];
+  const hotelsByUrl = new Map<string, HotelListing[]>();
+  const collectedBusinesses: BusinessListing[] = [];
+  const businessesByUrl = new Map<string, BusinessListing[]>();
+
+  if (isFlights || isHotels || isBusiness) {
+    const seenUrls = new Set<string>();
+    const seenDomains = new Set<string>();
+    const verticalCandidates: Array<{
+      url: string;
+      title: string;
+      description: string;
+    }> = [];
+    for (const doc of ranked.results.slice(0, Math.min(limit, 8))) {
+      seenUrls.add(doc.url);
+      const dom = extractDomainHost(doc.url);
+      if (dom) {
+        seenDomains.add(dom);
+      }
+      verticalCandidates.push(doc);
+    }
+    for (const cand of rankCandidates) {
+      if (verticalCandidates.length >= 10) {
+        break;
+      }
+      const dom = extractDomainHost(cand.url);
+      if (!seenUrls.has(cand.url) && dom && !seenDomains.has(dom)) {
+        seenUrls.add(cand.url);
+        seenDomains.add(dom);
+        verticalCandidates.push(cand);
+      }
+    }
+
+    const scrapedMarkdowns: Array<{ url: string; markdown: string }> = [];
+    await Promise.all(
+      verticalCandidates.map(async (doc) => {
+        try {
+          const fetched = await fetchWithTlsImpersonation(doc.url, 2400);
+          if (
+            fetched.status >= 200 &&
+            fetched.status < 400 &&
+            fetched.html.length > 500
+          ) {
+            if (isFlights) {
+              const extracted = extractFlightOffersFromHtml(
+                fetched.html,
+                doc.url,
+                userLocation.country,
+                effectiveQuery
+              );
+              if (extracted.length > 0) {
+                flightsByUrl.set(doc.url, extracted.slice(0, 10));
+                collectedFlights.push(...extracted);
+                return;
+              }
+            } else if (isHotels) {
+              const extracted = extractHotelListingsFromHtml(
+                fetched.html,
+                doc.url,
+                userLocation.country
+              );
+              if (extracted.length > 0) {
+                hotelsByUrl.set(doc.url, extracted.slice(0, 10));
+                collectedHotels.push(...extracted);
+                return;
+              }
+            } else if (isBusiness) {
+              const extracted = extractBusinessListingsFromHtml(
+                fetched.html,
+                doc.url,
+                userLocation.country
+              );
+              if (extracted.length > 0) {
+                businessesByUrl.set(doc.url, extracted.slice(0, 10));
+                collectedBusinesses.push(...extracted);
+                return;
+              }
+            }
+
+            const md = fastHtmlToMarkdown(fetched.html, doc.url, {
+              retainImages: "none",
+            }).markdown;
+            if (md && md.length > 120) {
+              scrapedMarkdowns.push({ url: doc.url, markdown: md });
+            }
+          }
+        } catch {
+          // Best-effort extraction
+        }
+
+        // SERP snippet fallback
+        if (isFlights) {
+          const fallback = extractFlightOfferFromSerpResult(
+            doc.title,
+            doc.description,
+            doc.url,
+            userLocation.country,
+            effectiveQuery
+          );
+          if (fallback) {
+            flightsByUrl.set(doc.url, [fallback]);
+            collectedFlights.push(fallback);
+          }
+        } else if (isHotels) {
+          const fallback = extractHotelListingFromSerpResult(
+            doc.title,
+            doc.description,
+            doc.url,
+            userLocation.country
+          );
+          if (fallback) {
+            hotelsByUrl.set(doc.url, [fallback]);
+            collectedHotels.push(fallback);
+          }
+        } else if (isBusiness) {
+          const fallback = extractBusinessListingFromSerpResult(
+            doc.title,
+            doc.description,
+            doc.url,
+            userLocation.country
+          );
+          if (fallback) {
+            businessesByUrl.set(doc.url, [fallback]);
+            collectedBusinesses.push(fallback);
+          }
+        }
+      })
+    );
+
+    const combinedContext = [
+      ...scrapedMarkdowns
+        .slice(0, 3)
+        .map((m) => `Source URL: ${m.url}\n${m.markdown.slice(0, 3500)}`),
+      ...rankCandidates
+        .slice(0, 10)
+        .map((c) => `Result: ${c.title} | ${c.url}\n${c.description}`),
+    ].join("\n\n");
+    const primaryUrl =
+      scrapedMarkdowns[0]?.url ||
+      ranked.results[0]?.url ||
+      "https://webcrawl.app";
+
+    if (isFlights && collectedFlights.length < 3) {
+      const sdFlights = await extractFlightOffersWithScaleDown(
+        combinedContext,
+        primaryUrl,
+        userLocation.country,
+        3000
+      );
+      if (sdFlights.length > 0) {
+        collectedFlights.push(...sdFlights);
+      }
+    } else if (isHotels && collectedHotels.length < 3) {
+      const sdHotels = await extractHotelListingsWithScaleDown(
+        combinedContext,
+        primaryUrl,
+        userLocation.country,
+        3000
+      );
+      if (sdHotels.length > 0) {
+        collectedHotels.push(...sdHotels);
+      }
+    } else if (isBusiness && collectedBusinesses.length < 3) {
+      const sdBusinesses = await extractBusinessListingsWithScaleDown(
+        combinedContext,
+        primaryUrl,
+        userLocation.country,
+        3000
+      );
+      if (sdBusinesses.length > 0) {
+        collectedBusinesses.push(...sdBusinesses);
+      }
+    }
+  }
+
+  const dedupedFlights = isFlights
+    ? dedupeFlightOffers(collectedFlights, Math.max(limit * 5, 25))
+    : undefined;
+  const dedupedHotels = isHotels
+    ? dedupeHotelListings(collectedHotels, Math.max(limit * 5, 25))
+    : undefined;
+  const dedupedBusinesses = isBusiness
+    ? dedupeBusinessListings(collectedBusinesses, Math.max(limit * 5, 25))
+    : undefined;
+
   const finalItems: SearchResultItem[] = ranked.results.map((doc) => {
     const matchedOffer = offerByUrl.get(doc.url);
     const matchedListings = listingsByUrl.get(doc.url);
+    const matchedFlights = flightsByUrl.get(doc.url);
+    const matchedHotels = hotelsByUrl.get(doc.url);
+    const matchedBusinesses = businessesByUrl.get(doc.url);
     return {
       title: doc.title,
       url: doc.url,
@@ -502,6 +718,9 @@ export async function searchWeb(req: SearchRequest): Promise<SearchResponse> {
       scoreBreakdown: doc.scoreBreakdown,
       ...(matchedOffer ? { offer: matchedOffer } : {}),
       ...(matchedListings?.length ? { listings: matchedListings } : {}),
+      ...(matchedFlights?.length ? { flights: matchedFlights } : {}),
+      ...(matchedHotels?.length ? { hotels: matchedHotels } : {}),
+      ...(matchedBusinesses?.length ? { businesses: matchedBusinesses } : {}),
     };
   });
 
@@ -518,13 +737,19 @@ export async function searchWeb(req: SearchRequest): Promise<SearchResponse> {
   if (
     finalItems.length > 0 ||
     (products && products.length > 0) ||
-    (dedupedListings && dedupedListings.length > 0)
+    (dedupedListings && dedupedListings.length > 0) ||
+    (dedupedFlights && dedupedFlights.length > 0) ||
+    (dedupedHotels && dedupedHotels.length > 0) ||
+    (dedupedBusinesses && dedupedBusinesses.length > 0)
   ) {
     searchCache.set(cacheKey, {
       data: finalItems,
       ...(products ? { products } : {}),
       ...(productMode ? { offers: collectedOffers } : {}),
       ...(dedupedListings ? { listings: dedupedListings } : {}),
+      ...(dedupedFlights ? { flights: dedupedFlights } : {}),
+      ...(dedupedHotels ? { hotels: dedupedHotels } : {}),
+      ...(dedupedBusinesses ? { businesses: dedupedBusinesses } : {}),
       provider,
       rankingMetrics: ranked.rankingMetrics,
       expiresAt: Date.now() + SEARCH_CACHE_TTL_MS,
@@ -537,6 +762,9 @@ export async function searchWeb(req: SearchRequest): Promise<SearchResponse> {
     ...(products ? { products } : {}),
     ...(productMode ? { offers: collectedOffers } : {}),
     ...(dedupedListings ? { listings: dedupedListings } : {}),
+    ...(dedupedFlights ? { flights: dedupedFlights } : {}),
+    ...(dedupedHotels ? { hotels: dedupedHotels } : {}),
+    ...(dedupedBusinesses ? { businesses: dedupedBusinesses } : {}),
     provider,
     cached: false,
     latencyMs: Math.round(performance.now() - start),

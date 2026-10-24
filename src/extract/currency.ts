@@ -1,3 +1,35 @@
+const VALID_ISO_CURRENCIES = new Set([
+  "USD",
+  "AUD",
+  "GBP",
+  "EUR",
+  "CAD",
+  "NZD",
+  "SGD",
+  "HKD",
+  "JPY",
+  "CNY",
+  "INR",
+  "CHF",
+  "SEK",
+  "NOK",
+  "DKK",
+  "ZAR",
+  "BRL",
+  "MXN",
+  "AED",
+  "SAR",
+  "THB",
+  "MYR",
+  "IDR",
+  "PHP",
+  "VND",
+  "KRW",
+  "PLN",
+  "TRY",
+  "TWD",
+]);
+
 /**
  * Derive ISO 4217 currency code from a raw price string and/or 2-letter ISO country code.
  * Uses standard currency symbols and ISO country conventions without hardcoded retailer lists.
@@ -7,9 +39,13 @@ export function resolveCurrencyCode(
   countryCode?: string
 ): string {
   const s = (rawPriceOrCurrency || "").trim();
-  const isoMatch = s.match(/\b([A-Z]{3})\b/);
-  if (isoMatch && /^[A-Z]{3}$/.test(isoMatch[1])) {
-    return isoMatch[1];
+  const isoMatches = s.match(/\b([A-Z]{3})\b/g);
+  if (isoMatches) {
+    for (const code of isoMatches) {
+      if (VALID_ISO_CURRENCIES.has(code)) {
+        return code;
+      }
+    }
   }
   if (/A\$|AU\$/i.test(s)) {
     return "AUD";

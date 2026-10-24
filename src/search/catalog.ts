@@ -1,6 +1,9 @@
 import {
   extractDomainHost,
   type AggregatedProduct,
+  type BusinessListing,
+  type FlightOffer,
+  type HotelListing,
   type ProductOffer,
   type PropertyListing,
 } from "../extract/index.js";
@@ -13,6 +16,9 @@ import type {
 
 export type {
   AggregatedProduct,
+  BusinessListing,
+  FlightOffer,
+  HotelListing,
   ProductOffer,
   PropertyListing,
 } from "../extract/index.js";
@@ -91,6 +97,9 @@ export interface SearchResultItem {
   scoreBreakdown?: DocumentScoreBreakdown;
   offer?: ProductOffer;
   listings?: PropertyListing[];
+  flights?: FlightOffer[];
+  hotels?: HotelListing[];
+  businesses?: BusinessListing[];
 }
 
 export interface SearchResponse {
@@ -102,6 +111,12 @@ export interface SearchResponse {
   offers?: ProductOffer[];
   /** Structured real-estate property listings with address, price, beds/baths/parking, propertyType, portal, and agency (populated when category === "real-estate") */
   listings?: PropertyListing[];
+  /** Structured flight offers with airline, origin, destination, duration, stops, cabinClass, and fare price (populated when category === "flights") */
+  flights?: FlightOffer[];
+  /** Structured hotel and accommodation listings with nightly rate, star/guest ratings, address, and amenities (populated when category === "hotels") */
+  hotels?: HotelListing[];
+  /** Structured business and company listings with category, address, phone, rating, hours, and website (populated when category === "business") */
+  businesses?: BusinessListing[];
   provider: "native-federated" | "brave" | "serper" | "ddg-edge";
   cached?: boolean;
   latencyMs: number;
@@ -177,6 +192,67 @@ export const SEARCH_CATEGORY_CATALOG: Record<string, CategoryDefinition> = {
       land: { description: "Vacant land and house-and-land packages" },
     },
   },
+  flights: {
+    description:
+      "Flight search with structured fare offers (airline, origin, destination, duration, stops, cabin class, and fare price), localized to the user's country.",
+    engines: ["brave-native", "ddg-lite"],
+    localizeBy: "country",
+    preferLocalDomains: true,
+    subcategories: {
+      "one-way": { description: "One-way flight fares" },
+      "round-trip": { description: "Round-trip / return flight fares" },
+      nonstop: { description: "Direct / nonstop flights" },
+      "business-class": {
+        description: "Business and first class cabin fares",
+      },
+      "cheap-flights": {
+        description: "Low-cost carriers and budget flight deals",
+      },
+      status: { description: "Live flight status, schedules, and routes" },
+    },
+  },
+  hotels: {
+    description:
+      "Hotel and accommodation search with structured nightly rates, star & guest ratings, review counts, address, and amenities, localized to the user's city/country.",
+    engines: ["brave-native", "ddg-lite"],
+    localizeBy: "city",
+    preferLocalDomains: true,
+    subcategories: {
+      luxury: { description: "5-star luxury hotels and resorts" },
+      budget: { description: "Budget hotels, motels, and hostels" },
+      resorts: { description: "Beach, ski, and spa resorts" },
+      apartments: {
+        description: "Serviced apartments, suites, and vacation rentals",
+      },
+      "pet-friendly": { description: "Pet-friendly hotels and stays" },
+      "last-minute": { description: "Last-minute hotel deals" },
+    },
+  },
+  business: {
+    description:
+      "Local business, service provider, restaurant, and company directory search with structured contact details, address, ratings, opening hours, and website.",
+    engines: ["brave-native", "ddg-lite"],
+    localizeBy: "city",
+    preferLocalDomains: true,
+    subcategories: {
+      local: { description: "Local shops, trades, and neighborhood services" },
+      restaurants: {
+        description: "Restaurants, cafes, bars, and dining",
+      },
+      services: {
+        description:
+          "Home and professional services (plumbers, electricians, cleaners)",
+      },
+      b2b: { description: "B2B vendors, SaaS companies, and agencies" },
+      "company-profile": {
+        description: "Company headquarters, leadership, and corporate info",
+      },
+      healthcare: {
+        description: "Doctors, dentists, clinics, and medical practices",
+      },
+      legal: { description: "Law firms, solicitors, and legal services" },
+    },
+  },
   academic: {
     description: "Research papers and scholarly content.",
     engines: ["brave-native", "ddg-lite", "wikipedia", "arxiv"],
@@ -209,10 +285,41 @@ export function resolveCategory(req: SearchRequest): string {
   ) {
     return "real-estate";
   }
+  if (
+    raw === "flight" ||
+    raw === "flights" ||
+    raw === "airfare" ||
+    raw === "airlines" ||
+    raw === "airline"
+  ) {
+    return "flights";
+  }
+  if (
+    raw === "hotel" ||
+    raw === "hotels" ||
+    raw === "accommodation" ||
+    raw === "lodging" ||
+    raw === "stays" ||
+    raw === "resorts"
+  ) {
+    return "hotels";
+  }
+  if (
+    raw === "business" ||
+    raw === "businesses" ||
+    raw === "local-business" ||
+    raw === "local_business" ||
+    raw === "company" ||
+    raw === "companies" ||
+    raw === "directory" ||
+    raw === "restaurants"
+  ) {
+    return "business";
+  }
   if (raw && raw !== "general") {
     return raw;
   }
-  // Auto-detect real-estate intent when category is omitted or "general"
+  // Auto-detect vertical intent when category is omitted or "general"
   const q = (req.query || "").toLowerCase();
   if (
     /\b(houses?|homes?|apartments?|flats?|townhouses?|units?|villas?|condos?|duplex(?:es)?|land|property|properties|real\s+estate)\b/.test(
@@ -223,6 +330,27 @@ export function resolveCategory(req: SearchRequest): string {
     )
   ) {
     return "real-estate";
+  }
+  if (
+    /\b(flights?\s+(?:from|to|between)|cheap\s+flights?|direct\s+flights?|nonstop\s+flights?|airfare|round[\s-]trip\s+flights?|one[\s-]way\s+flights?|fly\s+from)\b/.test(
+      q
+    )
+  ) {
+    return "flights";
+  }
+  if (
+    /\b(hotels?\s+in|best\s+hotels?|cheap\s+hotels?|luxury\s+hotels?|resorts?\s+in|where\s+to\s+stay\s+in|boutique\s+hotels?|5[\s-]star\s+hotels?|accommodation\s+in)\b/.test(
+      q
+    )
+  ) {
+    return "hotels";
+  }
+  if (
+    /\b(best\s+(?:restaurants?|cafes?|coffee\s+shops?|plumbers?|electricians?|dentists?|lawyers?|mechanics?|gyms?|salons?|barbers?|accountants?|clinics?)\s+(?:in|near)|near\s+me|opening\s+hours|phone\s+number\s+for)\b/.test(
+      q
+    )
+  ) {
+    return "business";
   }
   return raw || "general";
 }
