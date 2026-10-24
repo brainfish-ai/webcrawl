@@ -2,6 +2,8 @@ import { createGateway } from "@ai-sdk/gateway";
 import { experimental_decide as decide } from "ai";
 
 export type SearchEngineSource =
+  | "bing-shopping"
+  | "google-shopping"
   | "brave-native"
   | "ddg-lite"
   | "google-news-rss"
@@ -33,11 +35,22 @@ export interface RawCandidateDocument {
 
 export interface UserLocationContext {
   country?: string;
+  countryName?: string;
   region?: string;
   city?: string;
   timezone?: string;
   latitude?: number;
   longitude?: number;
+}
+
+export interface SearchFilterContext {
+  category?: string;
+  subcategory?: string | string[];
+  preferLocalDomains?: boolean;
+  boostTerms?: string[];
+  mustIncludeTerms?: string[];
+  excludeTerms?: string[];
+  customInstruction?: string;
 }
 
 export interface DocumentScoreBreakdown {
@@ -85,6 +98,8 @@ export interface RerankOptions {
   mmrLambda?: number;
   /** Optional user geolocation context for boosting local/regional sources and ccTLDs */
   userLocation?: UserLocationContext;
+  /** Optional dynamic category, subcategory, and agent filter context */
+  filterContext?: SearchFilterContext;
 }
 
 export interface RerankResult {
@@ -101,6 +116,8 @@ export interface RerankResult {
 }
 
 const ENGINE_WEIGHTS: Record<SearchEngineSource, number> = {
+  "google-shopping": 1.38,
+  "bing-shopping": 1.35,
   serper: 1.35,
   "brave-api": 1.3,
   "brave-native": 1.25,
@@ -182,7 +199,10 @@ export function canonicalizeUrl(rawUrl: string): string {
     u.hash = "";
     u.hostname = u.hostname.toLowerCase().replace(/^www\./, "");
     for (const key of Array.from(u.searchParams.keys())) {
-      if (TRACKING_PARAMS.has(key.toLowerCase()) || key.toLowerCase().startsWith("utm_")) {
+      if (
+        TRACKING_PARAMS.has(key.toLowerCase()) ||
+        key.toLowerCase().startsWith("utm_")
+      ) {
         u.searchParams.delete(key);
       }
     }
@@ -211,13 +231,22 @@ export function fnv1a32(str: string): number {
  * Ultra-fast Porter-style suffix stripper for English IR normalization.
  */
 export function stemToken(word: string): string {
-  if (word.length <= 3) {return word;}
+  if (word.length <= 3) {
+    return word;
+  }
   let w = word;
-  if (w.endsWith("ies") && w.length > 4) {return w.slice(0, -3) + "y";}
+  if (w.endsWith("ies") && w.length > 4) {
+    return w.slice(0, -3) + "y";
+  }
   if (w.endsWith("es") && w.length > 4 && /(ches|shes|xes|zes|ses)$/.test(w)) {
     return w.slice(0, -2);
   }
-  if (w.endsWith("s") && !w.endsWith("ss") && !w.endsWith("us") && !w.endsWith("is")) {
+  if (
+    w.endsWith("s") &&
+    !w.endsWith("ss") &&
+    !w.endsWith("us") &&
+    !w.endsWith("is")
+  ) {
     w = w.slice(0, -1);
   }
   if (w.endsWith("ing") && w.length > 5) {
@@ -245,7 +274,10 @@ export interface TokenizedText {
   trigramSet: Set<number>;
 }
 
-export function tokenizeAndHash(text: string, includeTrigrams = false): TokenizedText {
+export function tokenizeAndHash(
+  text: string,
+  includeTrigrams = false
+): TokenizedText {
   const normalized = text
     .toLowerCase()
     .replace(/[^a-z0-9\s-]/g, " ")
@@ -314,7 +346,9 @@ export function fuseWithWeightedRrf(
 
     const existing = byUrl.get(canonical);
     if (!existing) {
-      const sources = cand.sources ? Array.from(new Set([...cand.sources, engine])) : [engine];
+      const sources = cand.sources
+        ? Array.from(new Set([...cand.sources, engine]))
+        : [engine];
       byUrl.set(canonical, {
         doc: { ...cand },
         canonicalUrl: canonical,
@@ -335,10 +369,17 @@ export function fuseWithWeightedRrf(
       if ((cand.title?.length || 0) > (existing.doc.title?.length || 0)) {
         existing.doc.title = cand.title;
       }
-      if ((cand.description?.length || 0) > (existing.doc.description?.length || 0)) {
+      if (
+        (cand.description?.length || 0) >
+        (existing.doc.description?.length || 0)
+      ) {
         existing.doc.description = cand.description;
       }
-      if (cand.markdown && (!existing.doc.markdown || cand.markdown.length > existing.doc.markdown.length)) {
+      if (
+        cand.markdown &&
+        (!existing.doc.markdown ||
+          cand.markdown.length > existing.doc.markdown.length)
+      ) {
         existing.doc.markdown = cand.markdown;
       }
       if (cand.publishedDate && !existing.doc.publishedDate) {
@@ -349,7 +390,8 @@ export function fuseWithWeightedRrf(
 
   // Apply multi-engine consensus bonus (+12% per additional independent search engine)
   const merged = Array.from(byUrl.values()).map((entry) => {
-    const consensusMultiplier = 1 + Math.min(entry.sources.length - 1, 4) * 0.12;
+    const consensusMultiplier =
+      1 + Math.min(entry.sources.length - 1, 4) * 0.12;
     return {
       ...entry,
       rrfRaw: entry.rrfRaw * consensusMultiplier,
@@ -366,7 +408,9 @@ export function fuseWithWeightedRrf(
  * Extract headings (H1-H3) from Markdown text for fielded BM25F scoring.
  */
 function extractMarkdownHeadings(markdown?: string): string {
-  if (!markdown) {return "";}
+  if (!markdown) {
+    return "";
+  }
   const matches = markdown.match(/^#{1,3}\s+.+$/gm);
   return matches ? matches.join(" ") : "";
 }
@@ -382,7 +426,9 @@ function computePassageMaxSimAndHighlights(
   doc: RawCandidateDocument,
   maxHighlights = 2
 ): { maxSimScore: number; highlights: string[] } {
-  const sourceText = [doc.description || "", doc.markdown || ""].filter(Boolean).join("\n\n");
+  const sourceText = [doc.description || "", doc.markdown || ""]
+    .filter(Boolean)
+    .join("\n\n");
   if (!sourceText.trim() || queryTok.hashes.length === 0) {
     return {
       maxSimScore: 0,
@@ -397,7 +443,8 @@ function computePassageMaxSimAndHighlights(
     .map((blk) => blk.replace(/\s+/g, " ").trim())
     .filter((blk) => blk.length >= 25);
 
-  const blocks = rawBlocks.length > 0 ? rawBlocks.slice(0, 32) : [sourceText.slice(0, 500)];
+  const blocks =
+    rawBlocks.length > 0 ? rawBlocks.slice(0, 32) : [sourceText.slice(0, 500)];
 
   // Pre-build per-query-token trigram sets for subword matching
   const queryTokenTrigrams: Array<Set<number>> = queryTok.tokens.map((tok) => {
@@ -413,7 +460,9 @@ function computePassageMaxSimAndHighlights(
 
   for (const block of blocks) {
     const bTok = tokenizeAndHash(block, true);
-    if (bTok.hashes.length === 0) {continue;}
+    if (bTok.hashes.length === 0) {
+      continue;
+    }
 
     // ColBERT MaxSim: for each query term, find maximum similarity across all tokens in block
     let sumMaxSim = 0;
@@ -428,7 +477,9 @@ function computePassageMaxSimAndHighlights(
         if (qTris.size > 0) {
           let overlap = 0;
           for (const tri of qTris) {
-            if (bTok.trigramSet.has(tri)) {overlap++;}
+            if (bTok.trigramSet.has(tri)) {
+              overlap++;
+            }
           }
           const subwordSim = overlap / qTris.size;
           if (subwordSim > 0.35) {
@@ -439,7 +490,10 @@ function computePassageMaxSimAndHighlights(
     }
 
     let blockScore = sumMaxSim / queryTok.hashes.length;
-    if (rawQueryLower.length >= 4 && block.toLowerCase().includes(rawQueryLower)) {
+    if (
+      rawQueryLower.length >= 4 &&
+      block.toLowerCase().includes(rawQueryLower)
+    ) {
       blockScore = Math.min(1, blockScore + 0.25);
     }
 
@@ -461,7 +515,9 @@ function computePassageMaxSimAndHighlights(
 
   const highlights: string[] = [];
   for (const b of scoredBlocks) {
-    if (highlights.length >= maxHighlights) {break;}
+    if (highlights.length >= maxHighlights) {
+      break;
+    }
     const clipped = b.text.length > 360 ? `${b.text.slice(0, 357)}...` : b.text;
     if (!highlights.includes(clipped)) {
       highlights.push(clipped);
@@ -482,7 +538,9 @@ function computeProximityAndExactScore(
   rawTitleLower: string,
   rawDescLower: string
 ): number {
-  if (queryTok.hashes.length === 0) {return 0;}
+  if (queryTok.hashes.length === 0) {
+    return 0;
+  }
   let score = 0;
 
   // 1. Exact phrase match in title or description
@@ -497,7 +555,9 @@ function computeProximityAndExactScore(
 
   // 2. Ordered query bi-grams in title + description
   if (queryTok.hashes.length >= 2) {
-    const combined = new Uint32Array(titleTok.hashes.length + descTok.hashes.length);
+    const combined = new Uint32Array(
+      titleTok.hashes.length + descTok.hashes.length
+    );
     combined.set(titleTok.hashes, 0);
     combined.set(descTok.hashes, titleTok.hashes.length);
 
@@ -507,7 +567,10 @@ function computeProximityAndExactScore(
       const h1 = queryTok.hashes[qi];
       const h2 = queryTok.hashes[qi + 1];
       for (let ci = 0; ci < combined.length - 1; ci++) {
-        if (combined[ci] === h1 && (combined[ci + 1] === h2 || combined[ci + 2] === h2)) {
+        if (
+          combined[ci] === h1 &&
+          (combined[ci + 1] === h2 || combined[ci + 2] === h2)
+        ) {
           matchedBigrams++;
           break;
         }
@@ -577,265 +640,147 @@ function computeTokenSimilarity(setA: Set<number>, setB: Set<number>): number {
   return jaccard * 0.6 + minContainment * 0.4;
 }
 
-const COUNTRY_GEO_META: Record<
-  string,
-  { tlds: string[]; terms: string[]; retailers: string[]; currencies: string[] }
-> = {
-  AU: {
-    tlds: [".au"],
-    terms: ["australia", "australian", "sydney", "melbourne", "brisbane", "perth", "adelaide", "nsw", "qld", "vic"],
-    retailers: [
-      "jbhifi.com.au",
-      "harveynorman.com.au",
-      "thegoodguys.com.au",
-      "officeworks.com.au",
-      "bunnings.com.au",
-      "kogan.com",
-      "davidjones.com",
-      "myer.com.au",
-      "kmart.com.au",
-      "bigw.com.au",
-      "target.com.au",
-      "woolworths.com.au",
-      "coles.com.au",
-      "amazon.com.au",
-      "ozbargain.com.au",
-      "choice.com.au",
-      "getprice.com.au",
-      "staticice.com.au",
-      "buywisely.com.au",
-      "catch.com.au",
-      "theiconic.com.au",
-      "chemistwarehouse.com.au",
-      "appliancesonline.com.au",
-    ],
-    currencies: ["aud", "a$"],
-  },
-  US: {
-    tlds: [".us", ".gov", ".mil"],
-    terms: ["united states", "u.s.", "american", "usa"],
-    retailers: [
-      "amazon.com",
-      "walmart.com",
-      "bestbuy.com",
-      "target.com",
-      "bhphotovideo.com",
-      "costco.com",
-      "newegg.com",
-      "homedepot.com",
-      "lowes.com",
-      "slickdeals.net",
-    ],
-    currencies: ["usd", "us$"],
-  },
-  GB: {
-    tlds: [".uk", ".co.uk", ".org.uk", ".gov.uk"],
-    terms: ["uk", "united kingdom", "britain", "british", "london", "england", "scotland"],
-    retailers: [
-      "amazon.co.uk",
-      "currys.co.uk",
-      "argos.co.uk",
-      "johnlewis.com",
-      "ao.com",
-      "very.co.uk",
-      "tesco.com",
-      "sainsburys.co.uk",
-      "asda.com",
-      "hotukdeals.com",
-      "richersounds.com",
-    ],
-    currencies: ["gbp", "£"],
-  },
-  UK: {
-    tlds: [".uk", ".co.uk", ".org.uk", ".gov.uk"],
-    terms: ["uk", "united kingdom", "britain", "british", "london", "england", "scotland"],
-    retailers: [
-      "amazon.co.uk",
-      "currys.co.uk",
-      "argos.co.uk",
-      "johnlewis.com",
-      "ao.com",
-      "very.co.uk",
-      "tesco.com",
-      "sainsburys.co.uk",
-      "asda.com",
-      "hotukdeals.com",
-      "richersounds.com",
-    ],
-    currencies: ["gbp", "£"],
-  },
-  CA: {
-    tlds: [".ca"],
-    terms: ["canada", "canadian", "toronto", "vancouver", "montreal", "ottawa", "ontario"],
-    retailers: [
-      "amazon.ca",
-      "bestbuy.ca",
-      "canadiantire.ca",
-      "walmart.ca",
-      "costco.ca",
-      "thebay.com",
-      "redflagdeals.com",
-      "memoryexpress.com",
-      "canadacomputers.com",
-    ],
-    currencies: ["cad", "c$"],
-  },
-  NZ: {
-    tlds: [".nz", ".co.nz"],
-    terms: ["new zealand", "kiwi", "auckland", "wellington", "christchurch"],
-    retailers: [
-      "pbtech.co.nz",
-      "noelleeming.co.nz",
-      "jbhifi.co.nz",
-      "harveynorman.co.nz",
-      "mightyape.co.nz",
-      "pricespy.co.nz",
-      "trademe.co.nz",
-      "thewarehouse.co.nz",
-    ],
-    currencies: ["nzd", "nz$"],
-  },
-  IN: {
-    tlds: [".in", ".co.in"],
-    terms: ["india", "indian", "mumbai", "delhi", "bengaluru", "bangalore", "chennai", "hyderabad"],
-    retailers: [
-      "amazon.in",
-      "flipkart.com",
-      "croma.com",
-      "reliancedigital.in",
-      "tatacliq.com",
-      "vijaysales.com",
-    ],
-    currencies: ["inr", "₹", "rs."],
-  },
-  SG: {
-    tlds: [".sg", ".com.sg"],
-    terms: ["singapore", "singaporean"],
-    retailers: [
-      "shopee.sg",
-      "lazada.sg",
-      "amazon.sg",
-      "courts.com.sg",
-      "harveynorman.com.sg",
-      "challenger.sg",
-    ],
-    currencies: ["sgd", "s$"],
-  },
-  IE: {
-    tlds: [".ie"],
-    terms: ["ireland", "irish", "dublin"],
-    retailers: ["currys.ie", "harveynorman.ie", "did.ie", "smyths.ie", "amazon.ie"],
-    currencies: ["eur", "€"],
-  },
-  DE: {
-    tlds: [".de"],
-    terms: ["germany", "german", "berlin", "munich", "deutschland"],
-    retailers: ["amazon.de", "mediamarkt.de", "saturn.de", "otto.de", "idealo.de", "mydealz.de"],
-    currencies: ["eur", "€"],
-  },
-  FR: {
-    tlds: [".fr"],
-    terms: ["france", "french", "paris"],
-    retailers: ["amazon.fr", "fnac.com", "darty.com", "cdiscount.com", "boulanger.com", "dealabs.com"],
-    currencies: ["eur", "€"],
-  },
-  JP: {
-    tlds: [".jp", ".co.jp"],
-    terms: ["japan", "japanese", "tokyo", "osaka"],
-    retailers: ["amazon.co.jp", "rakuten.co.jp", "kakaku.com", "yodobashi.com", "biccamera.com"],
-    currencies: ["jpy", "¥"],
-  },
-};
-
-const ALL_COUNTRY_TLDS = [
-  ".au",
-  ".uk",
-  ".ca",
-  ".nz",
-  ".in",
-  ".sg",
-  ".ie",
-  ".de",
-  ".fr",
-  ".jp",
-  ".za",
-];
+const regionDisplayNames =
+  typeof Intl !== "undefined" && typeof Intl.DisplayNames === "function"
+    ? new Intl.DisplayNames(["en"], { type: "region" })
+    : null;
 
 /**
- * Stage 4d: Geolocation & Regional Commerce Affinity score in [0, 1].
- * Boosts local ccTLD domains (e.g. `.com.au`, `.net.au` for AU), known regional retailers
- * (e.g. `kogan.com`, `jbhifi.com.au`, `harveynorman.com.au`, `ozbargain.com.au`),
- * local currencies, and documents mentioning the user's city, region, or country.
+ * Dynamically resolve an ISO 3166-1 alpha-2 country code (e.g. "AU", "GB", "JP", "BR")
+ * into its full English name ("Australia", "United Kingdom", "Japan", "Brazil") using
+ * standard runtime Intl.DisplayNames — zero hardcoded country tables.
+ */
+export function resolveCountryDisplayName(
+  countryCode?: string
+): string | undefined {
+  if (!countryCode) {
+    return undefined;
+  }
+  const clean = countryCode.trim().toUpperCase();
+  if (clean.length !== 2) {
+    return countryCode.trim();
+  }
+  try {
+    return regionDisplayNames?.of(clean) || clean;
+  } catch {
+    return clean;
+  }
+}
+
+/**
+ * Stage 4d: Dynamic Geolocation & Filter Affinity score in [0, 1].
+ * Zero hardcoded retailer/city/country lists:
+ * - Resolves country display name dynamically via `Intl.DisplayNames`
+ * - Matches any 2-letter ccTLD algorithmically (`.${cc}`, `.com.${cc}`, `.co.${cc}`, `.org.${cc}`, `.net.${cc}`, `.gov.${cc}`)
+ * - Penalizes foreign 2-letter ccTLDs when `preferLocalDomains` or user country is set
+ * - Evaluates dynamic `userLocation` (`city`, `region`, `countryName`) and agent `filterContext` (`boostTerms`, `mustIncludeTerms`, `excludeTerms`)
  */
 function computeGeoAffinityScore(
   doc: RawCandidateDocument,
   canonicalUrl: string,
   userLocation?: UserLocationContext,
-  isShoppingIntent = false
+  filterContext?: SearchFilterContext
 ): number {
-  if (!userLocation || (!userLocation.country && !userLocation.city && !userLocation.region)) {
+  const hasGeo = Boolean(
+    userLocation &&
+    (userLocation.country || userLocation.city || userLocation.region)
+  );
+  const hasFilterTerms = Boolean(
+    filterContext?.boostTerms?.length ||
+    filterContext?.mustIncludeTerms?.length ||
+    filterContext?.excludeTerms?.length ||
+    filterContext?.subcategory
+  );
+  if (!hasGeo && !hasFilterTerms) {
     return 0.5;
   }
 
-  let score = 0.35;
-  const countryCode = (userLocation.country || "").trim().toUpperCase();
-  const cityLower = (userLocation.city || "").trim().toLowerCase();
-  const regionLower = (userLocation.region || "").trim().toLowerCase();
-  const combinedText = `${doc.title || ""} ${doc.description || ""} ${canonicalUrl}`.toLowerCase();
+  let score = 0.4;
+  const countryCode = (userLocation?.country || "").trim().toUpperCase();
+  const countryLower = countryCode.toLowerCase();
+  const countryNameLower = (
+    userLocation?.countryName ||
+    resolveCountryDisplayName(countryCode) ||
+    ""
+  )
+    .trim()
+    .toLowerCase();
+  const cityLower = (userLocation?.city || "").trim().toLowerCase();
+  const regionLower = (userLocation?.region || "").trim().toLowerCase();
+  const combinedText =
+    `${doc.title || ""} ${doc.description || ""} ${canonicalUrl}`.toLowerCase();
 
-  // 1. Check ccTLD match & regional retailer match on hostname
-  const geoMeta = countryCode ? COUNTRY_GEO_META[countryCode] : undefined;
-  try {
-    const host = new URL(canonicalUrl).hostname.toLowerCase().replace(/^www\./, "");
-    const matchesLocalTld = geoMeta
-      ? geoMeta.tlds.some((tld) => host.endsWith(tld))
-      : countryCode.length === 2 && host.endsWith(`.${countryCode.toLowerCase()}`);
+  // 1. Algorithmic ccTLD check from ISO-3166 alpha-2 country code (no hardcoded TLD list)
+  if (countryLower.length === 2) {
+    try {
+      const host = new URL(canonicalUrl).hostname
+        .toLowerCase()
+        .replace(/^www\./, "");
+      const topLabel = host.split(".").pop() || "";
+      // Note: 'uk' vs 'gb' is standard ISO-3166 / IANA ccTLD alias
+      const matchesLocalCcTld =
+        topLabel === countryLower ||
+        (countryLower === "gb" && topLabel === "uk") ||
+        (countryLower === "uk" && topLabel === "gb");
 
-    const matchesLocalRetailer = Boolean(
-      geoMeta?.retailers.some((r) => host === r || host.endsWith(`.${r}`))
-    );
-
-    if (matchesLocalTld) {
-      score += 0.4;
-    }
-    if (matchesLocalRetailer) {
-      score += isShoppingIntent ? 0.35 : 0.22;
-    }
-
-    // Penalize foreign-country ccTLDs on shopping/local queries (e.g., `.co.uk` or `.ca` when user is in `AU`)
-    if (!matchesLocalTld && !matchesLocalRetailer && countryCode) {
-      const hasForeignCcTld = ALL_COUNTRY_TLDS.some(
-        (tld) =>
-          host.endsWith(tld) &&
-          !(geoMeta?.tlds.includes(tld) || tld === `.${countryCode.toLowerCase()}`)
-      );
-      if (hasForeignCcTld) {
-        score -= isShoppingIntent ? 0.3 : 0.18;
+      if (matchesLocalCcTld) {
+        score += 0.42;
+      } else if (
+        topLabel.length === 2 &&
+        topLabel !== "io" &&
+        topLabel !== "ai" &&
+        topLabel !== "co" &&
+        topLabel !== "tv" &&
+        topLabel !== "me" &&
+        topLabel !== "app"
+      ) {
+        // Foreign country-code TLD penalty when user has a different country
+        score -= filterContext?.preferLocalDomains ? 0.28 : 0.16;
       }
+    } catch {
+      // ignore
     }
-  } catch {
-    // ignore
   }
 
-  // 2. Check explicit city match in title/snippet/url
+  // 2. Dynamic city / region / country name match in document text or URL
   if (cityLower && cityLower.length >= 2 && combinedText.includes(cityLower)) {
     score += 0.32;
   }
-
-  // 3. Check explicit region/state match
-  if (regionLower && regionLower.length >= 2 && combinedText.includes(regionLower)) {
-    score += 0.15;
-  }
-
-  // 4. Check country/demonym terms & local currency symbols
-  if (geoMeta && geoMeta.terms.some((term) => combinedText.includes(term))) {
-    score += 0.22;
-  }
   if (
-    isShoppingIntent &&
-    geoMeta?.currencies.some((curr) => combinedText.includes(curr))
+    regionLower &&
+    regionLower.length >= 2 &&
+    combinedText.includes(regionLower)
   ) {
     score += 0.15;
+  }
+  if (
+    countryNameLower &&
+    countryNameLower.length >= 2 &&
+    combinedText.includes(countryNameLower)
+  ) {
+    score += 0.22;
+  }
+
+  // 3. Dynamic subcategory / boostTerms / excludeTerms affinity
+  const subcats = Array.isArray(filterContext?.subcategory)
+    ? filterContext?.subcategory
+    : filterContext?.subcategory
+      ? [filterContext.subcategory]
+      : [];
+  for (const sub of subcats) {
+    const cleanSub = sub.replace(/[-_]/g, " ").trim().toLowerCase();
+    if (cleanSub && combinedText.includes(cleanSub)) {
+      score += 0.14;
+    }
+  }
+
+  if (filterContext?.boostTerms?.length) {
+    for (const term of filterContext.boostTerms) {
+      const t = term.trim().toLowerCase();
+      if (t && combinedText.includes(t)) {
+        score += 0.12;
+      }
+    }
   }
 
   return Math.max(0, Math.min(1, score));
@@ -853,10 +798,15 @@ function computeFreshnessAndAuthorityScore(
   // Clean URL structure & shallow depth bonus
   try {
     const u = new URL(canonicalUrl);
-    if (u.protocol === "https:") {score += 0.08;}
+    if (u.protocol === "https:") {
+      score += 0.08;
+    }
     const segments = u.pathname.split("/").filter(Boolean);
-    if (segments.length <= 2) {score += 0.1;}
-    else if (segments.length >= 5) {score -= 0.08;}
+    if (segments.length <= 2) {
+      score += 0.1;
+    } else if (segments.length >= 5) {
+      score -= 0.08;
+    }
 
     // High-signal documentation / technical / primary domains
     if (
@@ -882,10 +832,17 @@ function computeFreshnessAndAuthorityScore(
   if (doc.publishedDate) {
     const parsedMs = Date.parse(doc.publishedDate);
     if (!Number.isNaN(parsedMs)) {
-      const ageDays = Math.max(0, (Date.now() - parsedMs) / (1000 * 60 * 60 * 24));
-      if (ageDays <= 7) {score += 0.18;}
-      else if (ageDays <= 30) {score += 0.12;}
-      else if (ageDays <= 180) {score += 0.06;}
+      const ageDays = Math.max(
+        0,
+        (Date.now() - parsedMs) / (1000 * 60 * 60 * 24)
+      );
+      if (ageDays <= 7) {
+        score += 0.18;
+      } else if (ageDays <= 30) {
+        score += 0.12;
+      } else if (ageDays <= 180) {
+        score += 0.06;
+      }
     }
   }
 
@@ -905,7 +862,9 @@ async function runDecisionModelReranker(
     highlights: string[];
   }>,
   modelOption: DecisionModelId,
-  timeoutMs: number
+  timeoutMs: number,
+  userLocation?: UserLocationContext,
+  filterContext?: SearchFilterContext
 ): Promise<{
   scores: Map<
     number,
@@ -913,11 +872,15 @@ async function runDecisionModelReranker(
   >;
   modelUsed: string | null;
 } | null> {
-  if (modelOption === "none" || candidates.length === 0) {return null;}
+  if (modelOption === "none" || candidates.length === 0) {
+    return null;
+  }
 
   const apiKey =
     process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN;
-  if (!apiKey) {return null;}
+  if (!apiKey) {
+    return null;
+  }
 
   // Primary model selection: `baseten/mammoth-1` (#1 on Jev Decision Index 71.24, ~350ms)
   // or user-specified `convaiinnovations/laya` / `baseten/elephant-1`.
@@ -937,6 +900,31 @@ async function runDecisionModelReranker(
     snippet: (c.highlights[0] || c.description || "").slice(0, 360),
   }));
 
+  const contextClauses: string[] = [];
+  if (filterContext?.category) {
+    contextClauses.push(`category="${filterContext.category}"`);
+  }
+  if (filterContext?.subcategory) {
+    const subStr = Array.isArray(filterContext.subcategory)
+      ? filterContext.subcategory.join(", ")
+      : filterContext.subcategory;
+    contextClauses.push(`subcategory="${subStr}"`);
+  }
+  if (userLocation?.city || userLocation?.region || userLocation?.country) {
+    const locParts = [
+      userLocation.city,
+      userLocation.region,
+      userLocation.countryName ||
+        resolveCountryDisplayName(userLocation.country),
+    ].filter(Boolean);
+    contextClauses.push(`userLocation="${locParts.join(", ")}"`);
+  }
+  if (filterContext?.customInstruction) {
+    contextClauses.push(`agentFilter="${filterContext.customInstruction}"`);
+  }
+  const contextSuffix =
+    contextClauses.length > 0 ? ` (${contextClauses.join("; ")})` : "";
+
   const questions: Record<
     string,
     {
@@ -949,12 +937,12 @@ async function runDecisionModelReranker(
   for (let i = 0; i < stateCandidates.length; i++) {
     questions[`doc_${i}`] = {
       type: "score",
-      instructions: `Evaluate how relevant and authoritative candidate doc_${i} is for answering the search query.`,
+      instructions: `Evaluate how relevant, authoritative, and aligned candidate doc_${i} is for the search query${contextSuffix}. Penalize entity homonym mismatches or wrong-region pages when userLocation or category is specified.`,
       criteria: [
-        "Irrelevant, off-topic, or spam",
-        "Tangentially related or minor keyword overlap only",
-        "Relevant and addresses a substantial part of the query",
-        "Highly relevant, authoritative, and directly answers the query",
+        "Irrelevant, off-topic, wrong entity, wrong region, or spam",
+        "Tangentially related or generic syndication with weak match to the requested category/subcategory/location",
+        "Relevant and addresses a substantial part of the query and category/subcategory context",
+        "Highly relevant, authoritative, and directly satisfies the query, category, subcategory, and user location",
       ],
     };
   }
@@ -962,10 +950,17 @@ async function runDecisionModelReranker(
   try {
     const decisionPromise = decide({
       model: gw.decisionModel(primaryModel),
-      state: {
+      state: JSON.stringify({
         query,
+        ...(filterContext?.category
+          ? { category: filterContext.category }
+          : {}),
+        ...(filterContext?.subcategory
+          ? { subcategory: filterContext.subcategory }
+          : {}),
+        ...(userLocation ? { userLocation } : {}),
         candidates: stateCandidates,
-      },
+      }),
       questions,
       providerOptions: {
         gateway: {
@@ -990,7 +985,9 @@ async function runDecisionModelReranker(
             probabilities?: Record<string, number> | number[];
           }
         | undefined;
-      if (!ans) {continue;}
+      if (!ans) {
+        continue;
+      }
 
       let rawScore = typeof ans.score === "number" ? ans.score : 0;
       let maxProb = typeof ans.confidence === "number" ? ans.confidence : 0;
@@ -1071,7 +1068,10 @@ export async function rankDocuments(
   }
 
   // Stage 1 & 2: Canonical deduplication + Weighted RRF
-  const { merged, enginesContributing } = fuseWithWeightedRrf(rawCandidates, rrfK);
+  const { merged, enginesContributing } = fuseWithWeightedRrf(
+    rawCandidates,
+    rrfK
+  );
   const N = merged.length;
 
   // Tokenize query once
@@ -1089,8 +1089,12 @@ export async function rankDocuments(
 
   const docFields = merged.map((item) => {
     const titleTok = tokenizeAndHash(item.doc.title || "");
-    const headingsTok = tokenizeAndHash(extractMarkdownHeadings(item.doc.markdown));
-    const urlTok = tokenizeAndHash(item.canonicalUrl.replace(/https?:\/\//, " "));
+    const headingsTok = tokenizeAndHash(
+      extractMarkdownHeadings(item.doc.markdown)
+    );
+    const urlTok = tokenizeAndHash(
+      item.canonicalUrl.replace(/https?:\/\//, " ")
+    );
     const descTok = tokenizeAndHash(item.doc.description || "");
     const bodyTok = tokenizeAndHash((item.doc.markdown || "").slice(0, 12000));
 
@@ -1144,7 +1148,8 @@ export async function rankDocuments(
 
   for (let di = 0; di < N; di++) {
     const f = docFields[di];
-    const normFactor = 1 - b + b * (f.weightedLen / Math.max(1, avgWeightedLen));
+    const normFactor =
+      1 - b + b * (f.weightedLen / Math.max(1, avgWeightedLen));
     let docBm25 = 0;
 
     for (let qi = 0; qi < queryTok.hashes.length; qi++) {
@@ -1157,7 +1162,9 @@ export async function rankDocuments(
           (f.bodyTok.freqMap.get(qHash) ?? 0) * FIELD_WEIGHTS.body) /
         normFactor;
 
-      if (pseudoTf <= 0) {continue;}
+      if (pseudoTf <= 0) {
+        continue;
+      }
 
       const df = dfMap.get(qHash) ?? 0;
       // Robertson-Sparck Jones IDF with smoothing
@@ -1167,8 +1174,12 @@ export async function rankDocuments(
     }
 
     bm25RawScores[di] = docBm25;
-    if (docBm25 > maxBm25) {maxBm25 = docBm25;}
-    if (merged[di].rrfRaw > maxRrf) {maxRrf = merged[di].rrfRaw;}
+    if (docBm25 > maxBm25) {
+      maxBm25 = docBm25;
+    }
+    if (merged[di].rrfRaw > maxRrf) {
+      maxRrf = merged[di].rrfRaw;
+    }
   }
 
   // Stage 4: ColBERT Subword MaxSim + Proximity + Freshness/Authority
@@ -1200,23 +1211,14 @@ export async function rankDocuments(
 
     const hasUserLocation = Boolean(
       options.userLocation?.country ||
-        options.userLocation?.city ||
-        options.userLocation?.region
+      options.userLocation?.city ||
+      options.userLocation?.region
     );
-    const isShoppingIntent =
-      /\b(buy|price|prices|deals|deal|sale|sales|discount|cheap|cheapest|shop|shopping|store|stockist|retailer|coupon|voucher|promo|for sale|where to buy|cost|rrp|aud|gbp|cad|nzd|specials)\b/i.test(
-        rawQueryLower
-      );
-    const isLocalOrNewsIntent =
-      isShoppingIntent ||
-      /\b(news|headlines|breaking|weather|local|today|near me|events|traffic|train|mayor|police|council|election|sport)\b/i.test(
-        rawQueryLower
-      );
     const geoAffinityScore = computeGeoAffinityScore(
       entry.doc,
       entry.canonicalUrl,
       options.userLocation,
-      isShoppingIntent
+      options.filterContext
     );
 
     // Strip trailing " - Publisher" or " | Publisher" before computing title dedup signature
@@ -1229,33 +1231,24 @@ export async function rankDocuments(
       Array.from(cleanHeadlineTok.hashes).filter((h) => !queryHashSet.has(h))
     );
 
-    // Penalize entity false-friends (e.g., query is "Sydney" city news without "Sweeney",
-    // but article is about actress "Sydney Sweeney")
-    let entityPenalty = 1.0;
-    const combinedLower = `${entry.doc.title || ""} ${entry.doc.description || ""}`.toLowerCase();
-    const sydneyContext =
-      rawQueryLower.includes("sydney") ||
-      (options.userLocation?.city || "").toLowerCase() === "sydney";
-    if (
-      sydneyContext &&
-      !rawQueryLower.includes("sweeney") &&
-      combinedLower.includes("sydney sweeney")
-    ) {
-      entityPenalty = 0.35;
-    }
-
-    // On transactional shopping queries with a known user country, demote generic news syndication
-    // (`news.google.com`) and encyclopedia pages (`wikipedia.org`) so actual local retailers/deal hubs rank higher
-    if (isShoppingIntent && hasUserLocation) {
-      try {
-        const host = new URL(entry.canonicalUrl).hostname.toLowerCase();
-        if (host === "news.google.com" && geoAffinityScore < 0.6) {
-          entityPenalty *= 0.68;
-        } else if (host.endsWith("wikipedia.org")) {
-          entityPenalty *= 0.55;
+    // Dynamic filter penalties for agent-supplied `mustIncludeTerms` and `excludeTerms`
+    let filterMultiplier = 1.0;
+    const combinedLower =
+      `${entry.doc.title || ""} ${entry.doc.description || ""} ${entry.canonicalUrl}`.toLowerCase();
+    if (options.filterContext?.mustIncludeTerms?.length) {
+      for (const reqTerm of options.filterContext.mustIncludeTerms) {
+        const cleanTerm = reqTerm.trim().toLowerCase();
+        if (cleanTerm && !combinedLower.includes(cleanTerm)) {
+          filterMultiplier *= 0.55;
         }
-      } catch {
-        // ignore
+      }
+    }
+    if (options.filterContext?.excludeTerms?.length) {
+      for (const exTerm of options.filterContext.excludeTerms) {
+        const cleanTerm = exTerm.trim().toLowerCase();
+        if (cleanTerm && combinedLower.includes(cleanTerm)) {
+          filterMultiplier *= 0.25;
+        }
       }
     }
 
@@ -1268,15 +1261,16 @@ export async function rankDocuments(
       freshnessAuthorityScore * 0.1;
 
     const geoWeight = hasUserLocation
-      ? isShoppingIntent
-        ? 0.24
-        : isLocalOrNewsIntent
-        ? 0.18
-        : 0.08
-      : 0;
+      ? options.filterContext?.preferLocalDomains
+        ? 0.22
+        : 0.14
+      : options.filterContext?.subcategory ||
+          options.filterContext?.boostTerms?.length
+        ? 0.1
+        : 0;
     const lexicalHybridScore =
       (baseLexical * (1 - geoWeight) + geoAffinityScore * geoWeight) *
-      entityPenalty;
+      filterMultiplier;
 
     return {
       entry,
@@ -1326,7 +1320,11 @@ export async function rankDocuments(
   let decisionLatencyMs = 0;
   let decisionModelUsed: string | null = null;
 
-  if (useDecisionModel && decisionModel !== "none" && stage4Candidates.length > 0) {
+  if (
+    useDecisionModel &&
+    decisionModel !== "none" &&
+    stage4Candidates.length > 0
+  ) {
     const decisionStart = performance.now();
     const topSlice = stage4Candidates.slice(0, decisionTopN);
     const decisionOut = await runDecisionModelReranker(
@@ -1338,7 +1336,9 @@ export async function rankDocuments(
         highlights: c.highlights,
       })),
       decisionModel,
-      decisionTimeoutMs
+      decisionTimeoutMs,
+      options.userLocation,
+      options.filterContext
     );
     decisionLatencyMs = Number((performance.now() - decisionStart).toFixed(2));
 
@@ -1350,7 +1350,8 @@ export async function rankDocuments(
           topSlice[i].breakdown.decisionScore = dScore.normalizedScore;
           topSlice[i].breakdown.decisionRawScore = dScore.rawScore;
           topSlice[i].breakdown.decisionConfidence = dScore.confidence;
-          topSlice[i].breakdown.decisionModelUsed = decisionModelUsed || undefined;
+          topSlice[i].breakdown.decisionModelUsed =
+            decisionModelUsed || undefined;
           // Blend 52% Stage 1-4 IR hybrid + 48% Stage 5 Neural Decision Model probability score
           topSlice[i].finalScore =
             topSlice[i].breakdown.lexicalHybridScore * 0.52 +
@@ -1380,7 +1381,10 @@ export async function rankDocuments(
       let maxSim = 0;
       let isHardNearDuplicate = false;
       for (const sel of selected) {
-        const titleSim = computeTokenSimilarity(cand.titleHashSet, sel.titleHashSet);
+        const titleSim = computeTokenSimilarity(
+          cand.titleHashSet,
+          sel.titleHashSet
+        );
         const sigSim = computeTokenSimilarity(
           cand.signatureHashSet,
           sel.signatureHashSet
@@ -1450,7 +1454,9 @@ export async function rankDocuments(
 
   selected.sort((lhs, rhs) => rhs.finalScore - lhs.finalScore);
 
-  const results: RankedDocument[] = selected.slice(0, topK).map((item, idx) => ({
+  const results: RankedDocument[] = selected
+    .slice(0, topK)
+    .map((item, idx) => ({
       title: item.entry.doc.title,
       url: item.entry.doc.url,
       canonicalUrl: item.entry.canonicalUrl,
@@ -1458,7 +1464,9 @@ export async function rankDocuments(
       ...(item.entry.doc.markdown !== undefined
         ? { markdown: item.entry.doc.markdown }
         : {}),
-      ...(item.entry.doc.links !== undefined ? { links: item.entry.doc.links } : {}),
+      ...(item.entry.doc.links !== undefined
+        ? { links: item.entry.doc.links }
+        : {}),
       ...(item.entry.doc.publishedDate !== undefined
         ? { publishedDate: item.entry.doc.publishedDate }
         : {}),
@@ -1476,7 +1484,9 @@ export async function rankDocuments(
       uniqueCandidates: N,
       lexicalLatencyMs,
       decisionLatencyMs,
-      totalRankingLatencyMs: Number((performance.now() - startTotal).toFixed(2)),
+      totalRankingLatencyMs: Number(
+        (performance.now() - startTotal).toFixed(2)
+      ),
       decisionModelUsed,
       enginesContributing,
     },

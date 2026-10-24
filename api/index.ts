@@ -18,7 +18,12 @@ import {
   type UserLocationContext,
 } from "../src/ranker.js";
 import { escalateToSandboxOrBrowser } from "../src/sandbox.js";
-import { searchWeb, fetchGoogleNewsSearchRss } from "../src/search.js";
+import {
+  searchWeb,
+  fetchGoogleNewsSearchRss,
+  getSearchCategoriesCatalog,
+  type SearchAgentFilters,
+} from "../src/search.js";
 
 // In-memory store for async extract jobs (`/v1/extract/:jobId` compatibility)
 const extractJobs = new Map<
@@ -118,6 +123,16 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
 
   try {
     // 1. GET /v1/extract/:jobId
+    // GET /v1/search/categories (dynamic category / subcategory / filter catalog for agents)
+    if (
+      req.method === "GET" &&
+      (pathname === "/v1/search/categories" ||
+        pathname === "/v2/search/categories")
+    ) {
+      sendJson(res, 200, { success: true, ...getSearchCategoriesCatalog() });
+      return;
+    }
+
     if (req.method === "GET" && pathname.startsWith("/v1/extract/")) {
       const jobId = pathname.split("/").pop() || "";
       const job = extractJobs.get(jobId);
@@ -433,10 +448,28 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       const edgeCity = getHeader("x-vercel-ip-city") || getHeader("cf-ipcity");
       const edgeTimezone = getHeader("x-vercel-ip-timezone") || getHeader("cf-timezone");
 
-      if (edgeCountry && edgeCountry !== "XX") {loc.country = edgeCountry.toUpperCase();}
-      if (edgeRegion) {loc.region = edgeRegion;}
-      if (edgeCity) {loc.city = edgeCity;}
-      if (edgeTimezone) {loc.timezone = edgeTimezone;}
+      // Edge geo is only a fallback: when the caller names a place explicitly (body or X-User-* headers),
+      // ignore it entirely so region/timezone from the edge IP can't mix with the explicit city/country.
+      const bodyHasPlace =
+        (typeof reqBody.location === "string" && reqBody.location.trim().length > 0) ||
+        (typeof reqBody.location === "object" && reqBody.location !== null) ||
+        ["country", "region", "city"].some(
+          (k) => typeof reqBody[k] === "string" && String(reqBody[k]).trim().length > 0
+        );
+      const headerHasPlace = [
+        "x-user-location",
+        "x-user-country",
+        "x-user-region",
+        "x-user-city",
+      ].some((h) => Boolean(getHeader(h)));
+      const hasExplicitPlace = bodyHasPlace || headerHasPlace;
+
+      if (!hasExplicitPlace) {
+        if (edgeCountry && edgeCountry !== "XX") {loc.country = edgeCountry.toUpperCase();}
+        if (edgeRegion) {loc.region = edgeRegion;}
+        if (edgeCity) {loc.city = edgeCity;}
+        if (edgeTimezone) {loc.timezone = edgeTimezone;}
+      }
 
       // 2. Explicit custom headers (`X-User-Location`, `X-User-Country`, `X-User-City`, `X-User-Region`)
       const customLocation = getHeader("x-user-location");
@@ -497,8 +530,18 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       const bypassCache = isCacheDisabled(req, body);
       const userLocation = extractUserLocationFromRequest(req, body);
       const rawCategories = Array.isArray(body.categories)
-        ? (body.categories.map(String) as Array<"general" | "news" | "academic" | "tech">)
+        ? body.categories.map(String)
         : undefined;
+      const rawSub = body.subcategory;
+      const subcategory = Array.isArray(rawSub)
+        ? rawSub.map(String)
+        : typeof rawSub === "string" && rawSub
+        ? rawSub
+        : undefined;
+      const filters =
+        body.filters && typeof body.filters === "object"
+          ? (body.filters as SearchAgentFilters)
+          : undefined;
       const result = await searchWeb({
         query,
         limit: body.limit ? Number(body.limit) : 5,
@@ -509,6 +552,9 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
         city: userLocation.city,
         timezone: userLocation.timezone,
         location: userLocation,
+        category: typeof body.category === "string" ? body.category : undefined,
+        subcategory,
+        filters,
         categories: rawCategories,
         includeDomains: Array.isArray(body.includeDomains)
           ? body.includeDomains.map(String)

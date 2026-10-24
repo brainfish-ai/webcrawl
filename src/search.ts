@@ -7,13 +7,61 @@ import {
   sha256,
 } from "./engine.js";
 import {
+  dedupePropertyListings,
+  extractDomainHost,
+  extractOfferFromSerpSnippet,
+  extractOffersFromHtml,
+  extractPropertyListingFromSerpResult,
+  extractPropertyListingsFromHtml,
+  groupOffersIntoProducts,
+  parseBingShoppingHtml,
+  parsePriceString,
+  type AggregatedProduct,
+  type ProductOffer,
+  type PropertyListing,
+} from "./offers.js";
+import {
   rankDocuments,
   type DecisionModelId,
   type DocumentScoreBreakdown,
   type RawCandidateDocument,
   type SearchEngineSource,
+  type SearchFilterContext,
   type UserLocationContext,
+  resolveCountryDisplayName,
 } from "./ranker.js";
+import { escalateToSandboxOrBrowser } from "./sandbox.js";
+
+export type {
+  AggregatedProduct,
+  ProductOffer,
+  PropertyListing,
+} from "./offers.js";
+
+export interface SearchAgentFilters {
+  /** Restrict to these engines (overrides the category's default engine plan) */
+  engines?: SearchEngineSource[];
+  excludeEngines?: SearchEngineSource[];
+  /** Prefer domains on the user's country-code TLD and demote other country TLDs */
+  preferLocalDomains?: boolean;
+  /** How to localize the upstream query: add city, country, region, or nothing. Default "auto" = per category policy */
+  localizeBy?: "auto" | "city" | "country" | "region" | "none";
+  mustIncludeTerms?: string[];
+  excludeTerms?: string[];
+  boostTerms?: string[];
+  includeDomains?: string[];
+  excludeDomains?: string[];
+  /** Target specific retailer domains or URLs (e.g. ["jbhifi.com.au", "amazon.com.au"]) */
+  sites?: string[];
+  /** Enable structured product/offer extraction & grouping (default: true when category === "shopping") */
+  productMode?: boolean;
+  /** Allow headless browser / sandbox escalation on bot-gated candidate product pages (default: false) */
+  allowBrowserEscalation?: boolean;
+  /** Free-text ranking instruction passed to the decision model */
+  customInstruction?: string;
+  /** When true, mustIncludeTerms / excludeTerms hard-drop candidates instead of only lowering scores */
+  strict?: boolean;
+}
 
 export interface SearchRequest {
   query: string;
@@ -25,7 +73,13 @@ export interface SearchRequest {
   city?: string;
   timezone?: string;
   location?: string | UserLocationContext;
-  categories?: Array<"general" | "news" | "academic" | "tech" | "shopping">;
+  /** Any category string; see GET /v1/search/categories for the built-in catalog */
+  category?: string;
+  /** Any subcategory string(s) within the category */
+  subcategory?: string | string[];
+  /** Legacy multi-category list; first entry is used when `category` is unset */
+  categories?: string[];
+  filters?: SearchAgentFilters;
   includeDomains?: string[];
   excludeDomains?: string[];
   bypassCache?: boolean;
@@ -56,11 +110,19 @@ export interface SearchResultItem {
   sources?: SearchEngineSource[];
   highlights?: string[];
   scoreBreakdown?: DocumentScoreBreakdown;
+  offer?: ProductOffer;
+  listings?: PropertyListing[];
 }
 
 export interface SearchResponse {
   success: boolean;
   data: SearchResultItem[];
+  /** Structured product clusters with normalized multi-vendor offers and lowest-price `bestOffer` (populated by default when category === "shopping" or filters.productMode === true) */
+  products?: AggregatedProduct[];
+  /** Flat list of all extracted product offers across engines and candidate pages */
+  offers?: ProductOffer[];
+  /** Structured real-estate property listings with address, price, beds/baths/parking, propertyType, portal, and agency (populated when category === "real-estate") */
+  listings?: PropertyListing[];
   provider: "native-federated" | "brave" | "serper" | "ddg-edge";
   cached?: boolean;
   latencyMs: number;
@@ -76,58 +138,205 @@ export interface SearchResponse {
   };
 }
 
-const KNOWN_CITY_TO_GEO: Array<{
-  pattern: RegExp;
-  city: string;
-  region?: string;
-  country: string;
-}> = [
-  { pattern: /\bsydney\b/i, city: "Sydney", region: "NSW", country: "AU" },
-  { pattern: /\bmelbourne\b/i, city: "Melbourne", region: "VIC", country: "AU" },
-  { pattern: /\bbrisbane\b/i, city: "Brisbane", region: "QLD", country: "AU" },
-  { pattern: /\bperth\b/i, city: "Perth", region: "WA", country: "AU" },
-  { pattern: /\badelaide\b/i, city: "Adelaide", region: "SA", country: "AU" },
-  { pattern: /\bcanberra\b/i, city: "Canberra", region: "ACT", country: "AU" },
-  { pattern: /\baustralia\b/i, city: "", country: "AU" },
-  { pattern: /\blondon\b/i, city: "London", country: "GB" },
-  { pattern: /\btoronto\b/i, city: "Toronto", region: "ON", country: "CA" },
-  { pattern: /\bvancouver\b/i, city: "Vancouver", region: "BC", country: "CA" },
-  { pattern: /\bauckland\b/i, city: "Auckland", country: "NZ" },
-  { pattern: /\bsingapore\b/i, city: "Singapore", country: "SG" },
-  { pattern: /\bmumbai\b/i, city: "Mumbai", region: "MH", country: "IN" },
-  { pattern: /\bbengaluru|bangalore\b/i, city: "Bengaluru", region: "KA", country: "IN" },
-];
+export interface CategoryDefinition {
+  description: string;
+  engines: SearchEngineSource[];
+  /** Where to localize the upstream query by default */
+  localizeBy: "city" | "country" | "none";
+  preferLocalDomains: boolean;
+  subcategories: Record<string, { description: string }>;
+}
 
-const COUNTRY_CODE_TO_NAME: Record<string, string> = {
-  AU: "Australia",
-  US: "United States",
-  GB: "UK",
-  UK: "UK",
-  CA: "Canada",
-  NZ: "New Zealand",
-  IN: "India",
-  SG: "Singapore",
-  IE: "Ireland",
-  DE: "Germany",
-  FR: "France",
-  JP: "Japan",
+/** Declarative category catalog. Categories/subcategories passed by agents are free-form; this is only the default engine plan. */
+export const SEARCH_CATEGORY_CATALOG: Record<string, CategoryDefinition> = {
+  general: {
+    description: "Broad web search across general-purpose engines.",
+    engines: ["brave-native", "ddg-lite", "google-news-rss", "wikipedia"],
+    localizeBy: "none",
+    preferLocalDomains: false,
+    subcategories: {
+      reference: { description: "Encyclopedic / reference answers" },
+      howto: { description: "Guides and tutorials" },
+    },
+  },
+  news: {
+    description:
+      "Recent news and current events, localized to the user's city.",
+    engines: ["brave-native", "ddg-lite", "google-news-rss"],
+    localizeBy: "city",
+    preferLocalDomains: true,
+    subcategories: {
+      local: { description: "Local news" },
+      world: { description: "International news" },
+      business: { description: "Business and finance news" },
+      sports: { description: "Sports news" },
+    },
+  },
+  shopping: {
+    description:
+      "Product-oriented shopping search with live multi-retailer prices, normalized offers, and bestOffer comparison, localized to the user's country.",
+    engines: ["bing-shopping", "google-shopping", "brave-native", "ddg-lite"],
+    localizeBy: "country",
+    preferLocalDomains: true,
+    subcategories: {
+      deals: { description: "Discounts and promotions" },
+      "price-comparison": { description: "Compare prices across retailers" },
+      reviews: { description: "Product reviews" },
+    },
+  },
+  "real-estate": {
+    description:
+      "Real-estate property search with structured listings (address, price, bedrooms, bathrooms, parking, property type, agency, and portal URL), localized to the user's city/country.",
+    engines: ["brave-native", "ddg-lite"],
+    localizeBy: "city",
+    preferLocalDomains: true,
+    subcategories: {
+      buy: { description: "Properties for sale" },
+      rent: { description: "Properties for rent / lease" },
+      sold: { description: "Recently sold properties and sale prices" },
+      commercial: { description: "Commercial real estate" },
+      land: { description: "Vacant land and house-and-land packages" },
+    },
+  },
+  academic: {
+    description: "Research papers and scholarly content.",
+    engines: ["brave-native", "ddg-lite", "wikipedia", "arxiv"],
+    localizeBy: "none",
+    preferLocalDomains: false,
+    subcategories: { papers: { description: "Preprints and papers" } },
+  },
+  tech: {
+    description: "Software, developer and technology content.",
+    engines: ["brave-native", "ddg-lite", "wikipedia", "hn-algolia"],
+    localizeBy: "none",
+    preferLocalDomains: false,
+    subcategories: {
+      code: { description: "Code and documentation" },
+      discussion: { description: "Developer discussions" },
+    },
+  },
 };
 
-const COUNTRY_TO_DDG_KL: Record<string, string> = {
-  AU: "au-en",
-  US: "us-en",
-  GB: "uk-en",
-  UK: "uk-en",
-  CA: "ca-en",
-  NZ: "nz-en",
-  IN: "in-en",
-  SG: "sg-en",
-  IE: "ie-en",
-  ZA: "za-en",
-  DE: "de-de",
-  FR: "fr-fr",
-  JP: "jp-jp",
-};
+export function resolveCategory(req: SearchRequest): string {
+  const raw = (req.category || req.categories?.[0] || "general")
+    .trim()
+    .toLowerCase();
+  if (
+    raw === "realestate" ||
+    raw === "real_estate" ||
+    raw === "property" ||
+    raw === "properties" ||
+    raw === "housing" ||
+    raw === "homes" ||
+    raw === "rentals"
+  ) {
+    return "real-estate";
+  }
+  return raw;
+}
+
+function planEngines(
+  category: string,
+  filters?: SearchAgentFilters
+): SearchEngineSource[] {
+  const base = (
+    SEARCH_CATEGORY_CATALOG[category] ?? SEARCH_CATEGORY_CATALOG.general
+  ).engines;
+  let plan = filters?.engines?.length ? [...filters.engines] : [...base];
+  if (filters?.excludeEngines?.length) {
+    const excluded = filters.excludeEngines;
+    plan = plan.filter((e) => !excluded.includes(e));
+  }
+  return plan;
+}
+
+/** DuckDuckGo region param derived from country + language, no lookup table. */
+function ddgRegion(country?: string, lang?: string): string | undefined {
+  if (!country || country.length !== 2) {
+    return undefined;
+  }
+  return `${country.toLowerCase()}-${(lang || "en").toLowerCase().slice(0, 2)}`;
+}
+
+export function getSearchCategoriesCatalog() {
+  return {
+    categories: Object.entries(SEARCH_CATEGORY_CATALOG).map(([id, def]) => ({
+      id,
+      ...def,
+      subcategories: Object.entries(def.subcategories).map(([sid, s]) => ({
+        id: sid,
+        ...s,
+      })),
+    })),
+    notes:
+      "`category` and `subcategory` accept any string; unknown categories fall back to the general engine plan.",
+    filters: {
+      engines: "SearchEngineSource[] — override engine plan",
+      excludeEngines: "SearchEngineSource[]",
+      preferLocalDomains: "boolean",
+      localizeBy: "auto | city | country | region | none",
+      mustIncludeTerms: "string[]",
+      excludeTerms: "string[]",
+      boostTerms: "string[]",
+      includeDomains:
+        "string[] — post-fetch host allowlist (supports subdomains)",
+      excludeDomains:
+        "string[] — post-fetch host blocklist (supports subdomains)",
+      sites:
+        "string[] — target specific retailer domains or URLs (e.g. ['jbhifi.com.au', 'amazon.com.au'])",
+      productMode:
+        "boolean — return structured products[] and offers[] with prices (default true for category='shopping')",
+      allowBrowserEscalation:
+        "boolean — allow headless browser escalation on blocked candidate pages (default false)",
+      customInstruction: "string — ranking hint for decision model",
+      strict:
+        "boolean — hard-drop results that miss mustIncludeTerms or match excludeTerms (default false = score penalty only)",
+    },
+  };
+}
+
+function normalizeHostList(domainsOrUrls?: string[]): string[] {
+  if (!domainsOrUrls?.length) {
+    return [];
+  }
+  const out: string[] = [];
+  for (const raw of domainsOrUrls) {
+    const trimmed = (raw || "").trim().toLowerCase();
+    if (!trimmed) {
+      continue;
+    }
+    if (trimmed.includes("://")) {
+      const h = extractDomainHost(trimmed);
+      if (h) {
+        out.push(h);
+      }
+    } else {
+      const h = trimmed
+        .replace(/^www\./i, "")
+        .split("/")[0]
+        .trim();
+      if (h) {
+        out.push(h);
+      }
+    }
+  }
+  return Array.from(new Set(out));
+}
+
+function hostMatchesAny(urlOrHost: string, allowedHosts: string[]): boolean {
+  if (!allowedHosts.length) {
+    return true;
+  }
+  const host = urlOrHost.includes("://")
+    ? extractDomainHost(urlOrHost)
+    : urlOrHost.replace(/^www\./i, "").toLowerCase();
+  if (!host) {
+    return false;
+  }
+  return allowedHosts.some(
+    (target) => host === target || host.endsWith(`.${target}`)
+  );
+}
 
 export function resolveUserLocation(req: SearchRequest): UserLocationContext {
   const loc: UserLocationContext = {};
@@ -158,38 +367,22 @@ export function resolveUserLocation(req: SearchRequest): UserLocationContext {
     Object.assign(loc, req.location);
   }
 
-  if (req.country) {loc.country = req.country.trim().toUpperCase();}
-  if (req.region) {loc.region = req.region.trim();}
-  if (req.city) {loc.city = req.city.trim();}
-  if (req.timezone) {loc.timezone = req.timezone.trim();}
-
-  // Also infer location when the query explicitly names a known city/country (e.g. "top news in Sydney")
-  for (const entry of KNOWN_CITY_TO_GEO) {
-    if (entry.pattern.test(req.query)) {
-      if (!loc.country) {loc.country = entry.country;}
-      if (!loc.city && entry.city) {loc.city = entry.city;}
-      if (!loc.region && entry.region) {loc.region = entry.region;}
-      break;
-    }
+  if (req.country) {
+    loc.country = req.country.trim().toUpperCase();
+  }
+  if (req.region) {
+    loc.region = req.region.trim();
+  }
+  if (req.city) {
+    loc.city = req.city.trim();
+  }
+  if (req.timezone) {
+    loc.timezone = req.timezone.trim();
   }
 
-  // Infer country from IANA timezone if country is still unset (e.g. "Australia/Sydney" -> AU, Sydney)
-  if (loc.timezone && !loc.country) {
-    if (loc.timezone.startsWith("Australia/")) {
-      loc.country = "AU";
-      if (!loc.city) {
-        loc.city = loc.timezone.split("/")[1]?.replace(/_/g, " ");
-      }
-    } else if (loc.timezone === "Pacific/Auckland") {
-      loc.country = "NZ";
-      if (!loc.city) {loc.city = "Auckland";}
-    } else if (loc.timezone === "Europe/London") {
-      loc.country = "GB";
-      if (!loc.city) {loc.city = "London";}
-    } else if (loc.timezone === "Asia/Singapore") {
-      loc.country = "SG";
-      if (!loc.city) {loc.city = "Singapore";}
-    }
+  // Infer city from IANA timezone (e.g. "Australia/Sydney" -> Sydney) when nothing else is known
+  if (loc.timezone && !loc.city && !loc.country && loc.timezone.includes("/")) {
+    loc.city = loc.timezone.split("/").pop()?.replace(/_/g, " ");
   }
 
   return loc;
@@ -199,6 +392,9 @@ const searchCache = new Map<
   string,
   {
     data: SearchResultItem[];
+    products?: AggregatedProduct[];
+    offers?: ProductOffer[];
+    listings?: PropertyListing[];
     provider: SearchResponse["provider"];
     rankingMetrics?: SearchResponse["rankingMetrics"];
     expiresAt: number;
@@ -215,68 +411,68 @@ export async function searchWeb(req: SearchRequest): Promise<SearchResponse> {
   const start = performance.now();
   const limit = Math.min(Math.max(req.limit ?? 5, 1), 25);
 
-  // Build effective query with domain filters
-  let effectiveQuery = req.query.trim();
-  if (req.includeDomains?.length) {
-    const siteClause = req.includeDomains.map((d) => `site:${d}`).join(" OR ");
-    effectiveQuery = `${effectiveQuery} (${siteClause})`;
-  }
-  if (req.excludeDomains?.length) {
-    const excludeClause = req.excludeDomains.map((d) => `-site:${d}`).join(" ");
-    effectiveQuery = `${effectiveQuery} ${excludeClause}`;
-  }
+  const effectiveQuery = req.query.trim();
+  const targetSites = normalizeHostList([
+    ...(req.filters?.sites ?? []),
+    ...(req.includeDomains ?? []),
+    ...(req.filters?.includeDomains ?? []),
+  ]);
+  const excludedHosts = normalizeHostList([
+    ...(req.excludeDomains ?? []),
+    ...(req.filters?.excludeDomains ?? []),
+  ]);
 
   const userLocation = resolveUserLocation(req);
-  const hasGeo = Boolean(userLocation.country || userLocation.city || userLocation.region);
+  const hasGeo = Boolean(
+    userLocation.country || userLocation.city || userLocation.region
+  );
 
-  // Detect local-intent or shopping-intent queries where the user did not type their city/country
-  // in the query text itself, and enrich the query so upstream search engines return local results.
-  const isShoppingIntentQuery =
-    req.categories?.includes("shopping" as "general") ||
-    /\b(buy|price|prices|deals|deal|sale|sales|discount|cheap|cheapest|shop|shopping|store|stockist|retailer|coupon|voucher|promo|for sale|where to buy|cost|rrp|aud|gbp|cad|nzd|specials)\b/i.test(
-      effectiveQuery
-    );
-  const isLocalIntentQuery =
-    isShoppingIntentQuery ||
-    req.categories?.includes("news") ||
-    /\b(news|headlines|breaking|weather|forecast|local|near me|events|traffic|trains|transport|restaurants|cinema|jobs)\b/i.test(
-      effectiveQuery
-    );
+  const category = resolveCategory(req);
+  const filters = req.filters;
+  const productMode =
+    filters?.productMode !== undefined
+      ? Boolean(filters.productMode)
+      : category === "shopping";
+  const allowBrowserEscalation = Boolean(filters?.allowBrowserEscalation);
+  const catDef =
+    SEARCH_CATEGORY_CATALOG[category] ?? SEARCH_CATEGORY_CATALOG.general;
+  const countryName =
+    resolveCountryDisplayName(userLocation.country) || userLocation.country;
+  const localizeBy =
+    filters?.localizeBy && filters.localizeBy !== "auto"
+      ? filters.localizeBy
+      : catDef.localizeBy;
+  const qLower = effectiveQuery.toLowerCase();
   const queryAlreadyHasPlace =
-    KNOWN_CITY_TO_GEO.some((g) => g.pattern.test(effectiveQuery)) ||
     Boolean(
-      userLocation.city &&
-        effectiveQuery.toLowerCase().includes(userLocation.city.toLowerCase())
-    ) ||
-    Boolean(
-      userLocation.country &&
-        effectiveQuery
-          .toLowerCase()
-          .includes(
-            (COUNTRY_CODE_TO_NAME[userLocation.country] || userLocation.country).toLowerCase()
-          )
-    );
-
-  // For shopping queries, country-level localization (e.g. "Australia") yields national + local retailers
-  // (`jbhifi.com.au`, `harveynorman.com.au`, `ozbargain.com.au`, `kogan.com`), whereas for news/weather/events,
-  // city-level localization (e.g. "Sydney") yields hyper-local coverage.
-  const geoSuffix = isShoppingIntentQuery
-    ? COUNTRY_CODE_TO_NAME[userLocation.country || ""] ||
-      userLocation.country ||
-      userLocation.city ||
-      ""
-    : userLocation.city ||
-      COUNTRY_CODE_TO_NAME[userLocation.country || ""] ||
-      userLocation.country ||
-      "";
-
+      userLocation.city && qLower.includes(userLocation.city.toLowerCase())
+    ) || Boolean(countryName && qLower.includes(countryName.toLowerCase()));
+  const geoSuffix =
+    localizeBy === "city"
+      ? userLocation.city || countryName || ""
+      : localizeBy === "country"
+        ? countryName || userLocation.city || ""
+        : localizeBy === "region"
+          ? userLocation.region || countryName || ""
+          : "";
   const localizedSearchQuery =
-    isLocalIntentQuery && !queryAlreadyHasPlace && hasGeo
+    geoSuffix && !queryAlreadyHasPlace && hasGeo
       ? `${effectiveQuery} ${geoSuffix}`.trim()
       : effectiveQuery;
+  const filterContext: SearchFilterContext = {
+    category,
+    subcategory: req.subcategory,
+    preferLocalDomains:
+      filters?.preferLocalDomains ?? catDef.preferLocalDomains,
+    boostTerms: filters?.boostTerms,
+    mustIncludeTerms: filters?.mustIncludeTerms,
+    excludeTerms: filters?.excludeTerms,
+    customInstruction: filters?.customInstruction,
+  };
 
   const useDecisionModel = req.rankOptions?.useDecisionModel !== false;
-  const decisionModel: DecisionModelId = req.rankOptions?.decisionModel ?? "auto";
+  const decisionModel: DecisionModelId =
+    req.rankOptions?.decisionModel ?? "auto";
 
   const cacheKey = JSON.stringify({
     q: localizedSearchQuery,
@@ -284,7 +480,12 @@ export async function searchWeb(req: SearchRequest): Promise<SearchResponse> {
     city: userLocation.city,
     limit,
     tbs: req.tbs,
-    categories: req.categories,
+    category,
+    subcategory: req.subcategory,
+    filters: req.filters,
+    targetSites,
+    excludedHosts,
+    productMode,
     useDecisionModel,
     decisionModel,
     scrape: Boolean(req.scrapeOptions?.formats?.length),
@@ -296,6 +497,9 @@ export async function searchWeb(req: SearchRequest): Promise<SearchResponse> {
       return {
         success: true,
         data: cached.data,
+        ...(cached.products ? { products: cached.products } : {}),
+        ...(cached.offers ? { offers: cached.offers } : {}),
+        ...(cached.listings ? { listings: cached.listings } : {}),
         provider: cached.provider,
         cached: true,
         latencyMs: Math.round(performance.now() - start),
@@ -309,13 +513,51 @@ export async function searchWeb(req: SearchRequest): Promise<SearchResponse> {
   const quorumTimeoutMs = req.rankOptions?.quorumTimeoutMs ?? 2400;
 
   // Stage 1: Hedged Multi-Engine Native Federation
-  const rawCandidates = await fetchHedgedNativeFederation(
+  const collectedOffers: ProductOffer[] = [];
+  const offerByUrl = new Map<string, ProductOffer>();
+  const recordOffer = (offer: ProductOffer) => {
+    if (
+      targetSites.length > 0 &&
+      !hostMatchesAny(offer.domain || offer.url, targetSites)
+    ) {
+      return;
+    }
+    if (
+      excludedHosts.length > 0 &&
+      hostMatchesAny(offer.domain || offer.url, excludedHosts)
+    ) {
+      return;
+    }
+    collectedOffers.push(offer);
+    if (offer.url && !offerByUrl.has(offer.url)) {
+      offerByUrl.set(offer.url, offer);
+    }
+  };
+
+  const rawCandidatesUnfiltered = await fetchHedgedNativeFederation(
+    effectiveQuery,
     localizedSearchQuery,
     perEngineLimit,
     req,
     userLocation,
-    quorumTimeoutMs
+    quorumTimeoutMs,
+    targetSites,
+    recordOffer
   );
+
+  // Post-fetch host filtering for `sites`, `includeDomains`, and `excludeDomains` (never uses `-site:` which breaks Brave)
+  const rawCandidates = rawCandidatesUnfiltered.filter((cand) => {
+    if (!cand.url) {
+      return false;
+    }
+    if (targetSites.length > 0 && !hostMatchesAny(cand.url, targetSites)) {
+      return false;
+    }
+    if (excludedHosts.length > 0 && hostMatchesAny(cand.url, excludedHosts)) {
+      return false;
+    }
+    return true;
+  });
 
   // Stage 2: Pre-rank with W-RRF + Lexical BM25F+ so if content scraping is requested,
   // we only scrape the highest-value top candidate URLs.
@@ -325,7 +567,9 @@ export async function searchWeb(req: SearchRequest): Promise<SearchResponse> {
   // Enrich any candidates that are ALREADY in our warm 24-hour pageCache for 0ms cost!
   const retainImages = req.scrapeOptions?.retainImages ?? "all";
   for (const cand of rawCandidates) {
-    if (!cand.url) {continue;}
+    if (!cand.url) {
+      continue;
+    }
     const warm = getCachedPage(cand.url, retainImages);
     if (warm) {
       cand.markdown = warm.markdown;
@@ -339,17 +583,29 @@ export async function searchWeb(req: SearchRequest): Promise<SearchResponse> {
       topK: limit + 2,
       useDecisionModel: false,
       userLocation,
+      filterContext,
     });
-    const urlsToScrape = new Set(preRanked.results.slice(0, limit).map((r) => r.url));
+    const urlsToScrape = new Set(
+      preRanked.results.slice(0, limit).map((r) => r.url)
+    );
     const scrapeTimeoutMs = req.scrapeOptions?.scrapeTimeoutMs ?? 2500;
 
     await Promise.all(
       rawCandidates.map(async (item) => {
-        if (!item.url || !urlsToScrape.has(item.url) || item.markdown) {return;}
+        if (!item.url || !urlsToScrape.has(item.url) || item.markdown) {
+          return;
+        }
         try {
-          const res = await fetchWithTlsImpersonation(item.url, scrapeTimeoutMs);
-          if (res.status < 200 || res.status >= 400 || !res.html) {return;}
-          const parsed = fastHtmlToMarkdown(res.html, item.url, { retainImages });
+          const res = await fetchWithTlsImpersonation(
+            item.url,
+            scrapeTimeoutMs
+          );
+          if (res.status < 200 || res.status >= 400 || !res.html) {
+            return;
+          }
+          const parsed = fastHtmlToMarkdown(res.html, item.url, {
+            retainImages,
+          });
           setCachedPage(item.url, retainImages, {
             title: parsed.title || item.title,
             markdown: parsed.markdown,
@@ -357,8 +613,12 @@ export async function searchWeb(req: SearchRequest): Promise<SearchResponse> {
             statusCode: res.status,
             contentHash: sha256(parsed.markdown),
           });
-          if (wantsMarkdown) {item.markdown = parsed.markdown;}
-          if (wantsLinks) {item.links = parsed.links;}
+          if (wantsMarkdown) {
+            item.markdown = parsed.markdown;
+          }
+          if (wantsLinks) {
+            item.links = parsed.links;
+          }
         } catch {
           // Keep SERP snippet if individual page times out
         }
@@ -367,7 +627,28 @@ export async function searchWeb(req: SearchRequest): Promise<SearchResponse> {
   }
 
   // Stage 4 & 5: Full 5-Stage Document & Passage Ranking + Vercel AI Gateway Decision Model (`baseten/mammoth-1` / `convaiinnovations/laya`)
-  const ranked = await rankDocuments(localizedSearchQuery, rawCandidates, {
+  let rankCandidates = rawCandidates;
+  if (
+    filters?.strict &&
+    (filters.mustIncludeTerms?.length || filters.excludeTerms?.length)
+  ) {
+    const must = (filters.mustIncludeTerms ?? [])
+      .map((t) => t.trim().toLowerCase())
+      .filter(Boolean);
+    const exclude = (filters.excludeTerms ?? [])
+      .map((t) => t.trim().toLowerCase())
+      .filter(Boolean);
+    rankCandidates = rawCandidates.filter((c) => {
+      const hay =
+        `${c.title || ""} ${c.description || ""} ${c.url || ""} ${c.markdown || ""}`.toLowerCase();
+      return (
+        must.every((t) => hay.includes(t)) &&
+        !exclude.some((t) => hay.includes(t))
+      );
+    });
+  }
+
+  const ranked = await rankDocuments(localizedSearchQuery, rankCandidates, {
     topK: limit,
     useDecisionModel,
     decisionModel,
@@ -375,36 +656,187 @@ export async function searchWeb(req: SearchRequest): Promise<SearchResponse> {
     decisionTopN: Math.min(limit + 3, 12),
     maxPerDomain: req.rankOptions?.maxPerDomain,
     userLocation,
+    filterContext,
   });
 
-  const finalItems: SearchResultItem[] = ranked.results.map((doc) => ({
-    title: doc.title,
-    url: doc.url,
-    canonicalUrl: doc.canonicalUrl,
-    description: doc.description,
-    ...(wantsMarkdown && doc.markdown ? { markdown: doc.markdown } : {}),
-    ...(wantsLinks && doc.links ? { links: doc.links } : {}),
-    ...(doc.publishedDate ? { publishedDate: doc.publishedDate } : {}),
-    score: doc.score,
-    rank: doc.rank,
-    sources: doc.sources,
-    highlights: doc.highlights,
-    scoreBreakdown: doc.scoreBreakdown,
-  }));
+  // Stage 6 (Shopping Product Mode): Extract JSON-LD/OpenGraph/SERP offers from top ranked pages when needed,
+  // with optional browser escalation on blocked candidate pages (`allowBrowserEscalation: true`).
+  if (productMode) {
+    for (const doc of ranked.results) {
+      if (!offerByUrl.has(doc.url)) {
+        const snippetOffer = extractOfferFromSerpSnippet(
+          doc.title,
+          doc.description,
+          doc.url,
+          userLocation.country
+        );
+        if (snippetOffer) {
+          recordOffer(snippetOffer);
+        }
+      }
+    }
+
+    // Only probe top candidate pages for JSON-LD / OpenGraph if we still need more offers (< limit)
+    const candidatesMissingOffer =
+      collectedOffers.length >= limit
+        ? []
+        : ranked.results.filter((doc) => !offerByUrl.has(doc.url)).slice(0, 3);
+
+    if (candidatesMissingOffer.length > 0) {
+      await Promise.all(
+        candidatesMissingOffer.map(async (doc) => {
+          try {
+            const res = await fetchWithTlsImpersonation(doc.url, 1800);
+            let html = res.html || "";
+            if (
+              (!html || res.status === 403 || res.status === 503) &&
+              allowBrowserEscalation
+            ) {
+              const esc = await escalateToSandboxOrBrowser(doc.url, {
+                timeoutMs: 4500,
+              });
+              if (esc?.html) {
+                html = esc.html;
+              }
+            }
+            if (html) {
+              const pageOffers = extractOffersFromHtml(
+                html,
+                doc.url,
+                doc.title,
+                userLocation.country
+              );
+              for (const o of pageOffers) {
+                recordOffer(o);
+              }
+            }
+          } catch {
+            // Best-effort extraction
+          }
+        })
+      );
+    }
+  }
+
+  const products = productMode
+    ? groupOffersIntoProducts(collectedOffers, effectiveQuery, limit)
+    : undefined;
+
+  const isRealEstate = category === "real-estate";
+  const collectedListings: PropertyListing[] = [];
+  const listingsByUrl = new Map<string, PropertyListing[]>();
+
+  if (isRealEstate) {
+    const seenPortalUrls = new Set<string>();
+    const portalCandidates: Array<{
+      url: string;
+      title: string;
+      description: string;
+    }> = [];
+    for (const doc of ranked.results.slice(0, Math.min(limit, 8))) {
+      seenPortalUrls.add(doc.url);
+      portalCandidates.push(doc);
+    }
+    for (const cand of rankCandidates) {
+      if (portalCandidates.length >= 10) {
+        break;
+      }
+      if (
+        !seenPortalUrls.has(cand.url) &&
+        /\b(view\.com\.au|homely\.com\.au|coldwellbanker\.com|trulia\.com|rightmove\.co\.uk|zillow\.com|zoopla\.co\.uk)\b/i.test(
+          cand.url
+        )
+      ) {
+        seenPortalUrls.add(cand.url);
+        portalCandidates.push(cand);
+      }
+    }
+    await Promise.all(
+      portalCandidates.map(async (doc) => {
+        const pageListings: PropertyListing[] = [];
+        try {
+          const fetched = await fetchWithTlsImpersonation(doc.url, 2600);
+          if (
+            fetched.status >= 200 &&
+            fetched.status < 400 &&
+            fetched.html.length > 500
+          ) {
+            const extracted = extractPropertyListingsFromHtml(
+              fetched.html,
+              doc.url,
+              userLocation.country
+            );
+            pageListings.push(...extracted);
+          }
+        } catch {
+          // Best-effort extraction
+        }
+
+        if (pageListings.length === 0) {
+          const fallback = extractPropertyListingFromSerpResult(
+            doc.title,
+            doc.description,
+            doc.url,
+            userLocation.country
+          );
+          if (fallback) {
+            pageListings.push(fallback);
+          }
+        }
+
+        if (pageListings.length > 0) {
+          listingsByUrl.set(doc.url, pageListings.slice(0, 10));
+          collectedListings.push(...pageListings);
+        }
+      })
+    );
+  }
+
+  const dedupedListings = isRealEstate
+    ? dedupePropertyListings(collectedListings, Math.max(limit * 5, 25))
+    : undefined;
+
+  const finalItems: SearchResultItem[] = ranked.results.map((doc) => {
+    const matchedOffer = offerByUrl.get(doc.url);
+    const matchedListings = listingsByUrl.get(doc.url);
+    return {
+      title: doc.title,
+      url: doc.url,
+      canonicalUrl: doc.canonicalUrl,
+      description: doc.description,
+      ...(wantsMarkdown && doc.markdown ? { markdown: doc.markdown } : {}),
+      ...(wantsLinks && doc.links ? { links: doc.links } : {}),
+      ...(doc.publishedDate ? { publishedDate: doc.publishedDate } : {}),
+      score: doc.score,
+      rank: doc.rank,
+      sources: doc.sources,
+      highlights: doc.highlights,
+      scoreBreakdown: doc.scoreBreakdown,
+      ...(matchedOffer ? { offer: matchedOffer } : {}),
+      ...(matchedListings?.length ? { listings: matchedListings } : {}),
+    };
+  });
 
   const provider: SearchResponse["provider"] =
     ranked.rankingMetrics.enginesContributing.length > 1
       ? "native-federated"
       : ranked.rankingMetrics.enginesContributing.includes("serper")
-      ? "serper"
-      : ranked.rankingMetrics.enginesContributing.includes("brave-api") ||
-        ranked.rankingMetrics.enginesContributing.includes("brave-native")
-      ? "brave"
-      : "ddg-edge";
+        ? "serper"
+        : ranked.rankingMetrics.enginesContributing.includes("brave-api") ||
+            ranked.rankingMetrics.enginesContributing.includes("brave-native")
+          ? "brave"
+          : "ddg-edge";
 
-  if (finalItems.length > 0) {
+  if (
+    finalItems.length > 0 ||
+    (products && products.length > 0) ||
+    (dedupedListings && dedupedListings.length > 0)
+  ) {
     searchCache.set(cacheKey, {
       data: finalItems,
+      ...(products ? { products } : {}),
+      ...(productMode ? { offers: collectedOffers } : {}),
+      ...(dedupedListings ? { listings: dedupedListings } : {}),
       provider,
       rankingMetrics: ranked.rankingMetrics,
       expiresAt: Date.now() + SEARCH_CACHE_TTL_MS,
@@ -414,6 +846,9 @@ export async function searchWeb(req: SearchRequest): Promise<SearchResponse> {
   return {
     success: true,
     data: finalItems,
+    ...(products ? { products } : {}),
+    ...(productMode ? { offers: collectedOffers } : {}),
+    ...(dedupedListings ? { listings: dedupedListings } : {}),
     provider,
     cached: false,
     latencyMs: Math.round(performance.now() - start),
@@ -429,100 +864,141 @@ export async function searchWeb(req: SearchRequest): Promise<SearchResponse> {
  * preventing any single slow engine from inflating tail latency.
  */
 async function fetchHedgedNativeFederation(
-  query: string,
+  rawQuery: string,
+  localizedQuery: string,
   perEngineLimit: number,
   req: SearchRequest,
   userLocation: UserLocationContext,
-  quorumTimeoutMs: number
+  quorumTimeoutMs: number,
+  targetSites: string[],
+  onOffer: (offer: ProductOffer) => void
 ): Promise<RawCandidateDocument[]> {
   const collected: RawCandidateDocument[] = [];
   let completedPrimaryEngines = 0;
   let totalCompletedEngines = 0;
 
-  const isAcademicQuery =
-    req.categories?.includes("academic") ||
-    /\b(arxiv|paper|research|theorem|algorithm|neural|benchmark|retrieval|bm25|rrf|llm|transformer)\b/i.test(
-      query
-    );
-  const isTechQuery =
-    req.categories?.includes("tech") ||
-    /\b(github|typescript|javascript|python|rust|vercel|nextjs|react|api|docker|kubernetes|database|ai|sdk|crawler)\b/i.test(
-      query
-    );
+  const category = resolveCategory(req);
+  const plan = planEngines(category, req.filters);
+  let completedShoppingEngine = !plan.includes("bing-shopping");
+  const siteHintQuery =
+    targetSites.length > 0 && targetSites.length <= 3
+      ? `${localizedQuery} ${targetSites.join(" ")}`
+      : localizedQuery;
 
-  const isShoppingQuery =
-    req.categories?.includes("shopping") ||
-    /\b(buy|price|prices|deals|deal|sale|sales|discount|cheap|cheapest|shop|shopping|store|stockist|retailer|coupon|voucher|promo|for sale|where to buy|cost|rrp|aud|gbp|cad|nzd|specials)\b/i.test(
-      query
-    );
-
-  const tasks: Array<{ name: SearchEngineSource; primary: boolean; promise: Promise<RawCandidateDocument[]> }> = [
-    {
-      name: "brave-native",
+  const factories: Partial<
+    Record<
+      SearchEngineSource,
+      { primary: boolean; run: () => Promise<RawCandidateDocument[]> }
+    >
+  > = {
+    "bing-shopping": {
       primary: true,
-      promise: fetchBraveNativeSerp(query, perEngineLimit, userLocation),
+      run: () =>
+        fetchBingShoppingNative(
+          rawQuery,
+          perEngineLimit,
+          userLocation,
+          targetSites,
+          onOffer
+        ),
     },
-    {
-      name: "ddg-lite",
+    "google-shopping": {
       primary: true,
-      promise: fetchDuckDuckGoLiteOnly(query, perEngineLimit, userLocation),
+      run: () =>
+        fetchGoogleShoppingProvider(
+          rawQuery,
+          localizedQuery,
+          perEngineLimit,
+          userLocation,
+          targetSites,
+          onOffer
+        ),
     },
-  ];
-
-  if (!isShoppingQuery) {
-    tasks.push(
-      {
-        name: "google-news-rss",
-        primary: false,
-        promise: fetchGoogleNewsSearchRss(
-          query,
-          Math.min(perEngineLimit, 8),
+    "brave-native": {
+      primary: true,
+      run: () =>
+        fetchBraveNativeSerp(siteHintQuery, perEngineLimit, userLocation),
+    },
+    "ddg-lite": {
+      primary: true,
+      run: () =>
+        fetchDuckDuckGoLiteOnly(siteHintQuery, perEngineLimit, userLocation),
+    },
+    "google-news-rss": {
+      primary: false,
+      run: () =>
+        fetchGoogleNewsSearchRss(
+          localizedQuery,
+          Math.min(perEngineLimit, category === "shopping" ? 4 : 8),
           userLocation,
           req.lang
         ),
-      },
-      {
-        name: "wikipedia",
-        primary: false,
-        promise: fetchWikipediaOpenSearch(query, 4),
-      }
-    );
-  } else {
-    // For shopping queries, also run an un-suffixed or deal-focused DDG/Brave federation pass
-    // so both exact product pages and regional price-comparison hubs are captured
-    tasks.push({
-      name: "google-news-rss",
+    },
+    wikipedia: {
       primary: false,
-      promise: fetchGoogleNewsSearchRss(
-        query,
-        Math.min(perEngineLimit, 4),
-        userLocation,
-        req.lang
-      ),
-    });
+      run: () => fetchWikipediaOpenSearch(localizedQuery, 4),
+    },
+    "hn-algolia": {
+      primary: false,
+      run: () => fetchHackerNewsAlgolia(localizedQuery, 5),
+    },
+    arxiv: { primary: false, run: () => fetchArxivApi(localizedQuery, 5) },
+  };
+  const tasks: Array<{
+    name: SearchEngineSource;
+    primary: boolean;
+    promise: Promise<RawCandidateDocument[]>;
+  }> = [];
+  for (const name of plan) {
+    const f = factories[name];
+    if (f) {
+      tasks.push({ name, primary: f.primary, promise: f.run() });
+    }
   }
 
-  if (isTechQuery) {
-    tasks.push({
-      name: "hn-algolia",
-      primary: false,
-      promise: fetchHackerNewsAlgolia(query, 5),
-    });
-  }
-
-  if (isAcademicQuery) {
-    tasks.push({
-      name: "arxiv",
-      primary: false,
-      promise: fetchArxivApi(query, 5),
-    });
+  // For real-estate queries, run a parallel SSR portal discovery query against portals that serve
+  // rich SSR JSON (`__NEXT_DATA__` / Flight RSC / JSON-LD) from cloud datacenter IPs without CAPTCHA.
+  let completedPortalDiscovery = true;
+  if (category === "real-estate" && targetSites.length === 0) {
+    const cc = (userLocation.country || "").toUpperCase();
+    const ssrPortalsByCountry: Record<string, string> = {
+      AU: "site:view.com.au",
+      US: "site:coldwellbanker.com",
+      GB: "site:rightmove.co.uk",
+      UK: "site:rightmove.co.uk",
+    };
+    const portalSiteClause = ssrPortalsByCountry[cc];
+    if (portalSiteClause) {
+      completedPortalDiscovery = false;
+      tasks.push({
+        name: "brave-native",
+        primary: true,
+        promise: (async () => {
+          const braveHits = await fetchBraveNativeSerp(
+            `${localizedQuery} ${portalSiteClause}`,
+            perEngineLimit,
+            userLocation
+          );
+          if (braveHits.length > 0) {
+            return braveHits;
+          }
+          return fetchDuckDuckGoLiteOnly(
+            `${localizedQuery} ${portalSiteClause}`,
+            perEngineLimit,
+            userLocation
+          );
+        })().finally(() => {
+          completedPortalDiscovery = true;
+        }),
+      });
+    }
   }
 
   if (process.env.SERPER_API_KEY) {
     tasks.push({
       name: "serper",
       primary: true,
-      promise: fetchSerperApi(query, perEngineLimit, req),
+      promise: fetchSerperApi(localizedQuery, perEngineLimit, req),
     });
   }
 
@@ -530,7 +1006,7 @@ async function fetchHedgedNativeFederation(
     tasks.push({
       name: "brave-api",
       primary: true,
-      promise: fetchBraveSearchApi(query, perEngineLimit),
+      promise: fetchBraveSearchApi(localizedQuery, perEngineLimit),
     });
   }
 
@@ -545,16 +1021,22 @@ async function fetchHedgedNativeFederation(
     }, quorumTimeoutMs);
 
     const checkQuorum = () => {
-      if (settled) {return;}
+      if (settled) {
+        return;
+      }
       if (totalCompletedEngines >= tasks.length) {
         settled = true;
         clearTimeout(hardTimer);
-        if (graceTimer) {clearTimeout(graceTimer);}
+        if (graceTimer) {
+          clearTimeout(graceTimer);
+        }
         resolve();
         return;
       }
-      // Early-exit quorum: at least 1 primary web engine + 2 total engines + enough candidates
+      // Early-exit quorum: at least 1 primary web engine + 2 total engines + enough candidates (and shopping engine finished when in shopping plan)
       if (
+        completedShoppingEngine &&
+        completedPortalDiscovery &&
         completedPrimaryEngines >= 1 &&
         totalCompletedEngines >= 2 &&
         collected.length >= perEngineLimit &&
@@ -575,13 +1057,18 @@ async function fetchHedgedNativeFederation(
         .then((items) => {
           if (items.length > 0) {
             collected.push(...items);
-            if (task.primary) {completedPrimaryEngines++;}
+            if (task.primary) {
+              completedPrimaryEngines++;
+            }
           }
         })
         .catch(() => {
           // ignore engine error
         })
         .finally(() => {
+          if (task.name === "bing-shopping") {
+            completedShoppingEngine = true;
+          }
           totalCompletedEngines++;
           checkQuorum();
         });
@@ -589,6 +1076,200 @@ async function fetchHedgedNativeFederation(
   });
 
   return collected;
+}
+
+/**
+ * 0A. Bing Shopping Native Provider (`bing-shopping`) via Impit Chrome TLS impersonation.
+ * Parses embedded `CustomData` JSON + `<li class="br-item">` seller/rating cards with zero API keys and zero headless browsers (~400ms).
+ * When `targetSites` is set (e.g. `["jbhifi.com.au", "amazon.com.au"]`), queries per-site in parallel so even bot-gated retailers return live prices and direct product URLs.
+ */
+export async function fetchBingShoppingNative(
+  rawQuery: string,
+  limit: number,
+  userLocation?: UserLocationContext,
+  targetSites?: string[],
+  onOffer?: (offer: ProductOffer) => void
+): Promise<RawCandidateDocument[]> {
+  try {
+    const cc = (userLocation?.country || "us").toLowerCase();
+    const queries =
+      targetSites && targetSites.length > 0
+        ? targetSites.slice(0, 4).map((site) => `${rawQuery} ${site}`)
+        : [rawQuery];
+
+    const items: RawCandidateDocument[] = [];
+    const seenUrls = new Set<string>();
+
+    await Promise.all(
+      queries.map(async (q) => {
+        try {
+          const url = `https://www.bing.com/shop?q=${encodeURIComponent(q)}&cc=${encodeURIComponent(cc)}`;
+          const res = await fetchWithTlsImpersonation(url, 2400);
+          if (res.status !== 200 || !res.html) {
+            return;
+          }
+
+          const offers = parseBingShoppingHtml(res.html, userLocation?.country);
+          for (const offer of offers) {
+            onOffer?.(offer);
+            if (seenUrls.has(offer.url)) {
+              continue;
+            }
+            seenUrls.add(offer.url);
+            const descParts = [
+              `${offer.rawPrice} (${offer.currency}) at ${offer.vendor}`,
+              offer.rating ? `Rating: ${offer.rating}/5` : "",
+              offer.freeShipping ? "Free shipping" : "",
+              offer.title,
+            ].filter(Boolean);
+            items.push({
+              title: `${offer.title} — ${offer.rawPrice} (${offer.vendor})`,
+              url: offer.url,
+              description: descParts.join(" · "),
+              engine: "bing-shopping",
+              engineRank: items.length + 1,
+            });
+          }
+        } catch {
+          // Ignore individual site query timeout
+        }
+      })
+    );
+
+    return items.slice(0, Math.max(limit * 2, 16));
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * 0B. Google Shopping Provider (`google-shopping`).
+ * Tier 1: Serper `/shopping` endpoint when `SERPER_API_KEY` is configured.
+ * Tier 2 (Zero-key fallback): Shopping-intent Brave query ("<query> buy price") with snippet price extraction.
+ */
+export async function fetchGoogleShoppingProvider(
+  rawQuery: string,
+  localizedQuery: string,
+  limit: number,
+  userLocation?: UserLocationContext,
+  targetSites?: string[],
+  onOffer?: (offer: ProductOffer) => void
+): Promise<RawCandidateDocument[]> {
+  const serperKey = process.env.SERPER_API_KEY;
+  if (serperKey) {
+    try {
+      const gl = (userLocation?.country || "us").toLowerCase();
+      const q =
+        targetSites && targetSites.length > 0
+          ? `${rawQuery} ${targetSites.slice(0, 3).join(" OR ")}`
+          : rawQuery;
+      const res = await fetch("https://google.serper.dev/shopping", {
+        method: "POST",
+        headers: {
+          "X-API-KEY": serperKey,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ q, gl, num: Math.min(limit * 2, 20) }),
+        signal: AbortSignal.timeout(2200),
+      });
+      if (res.ok) {
+        const json = (await res.json()) as {
+          shopping?: Array<{
+            title?: string;
+            source?: string;
+            link?: string;
+            price?: string;
+            delivery?: string;
+            imageUrl?: string;
+            rating?: number;
+            ratingCount?: number;
+          }>;
+        };
+        const items: RawCandidateDocument[] = [];
+        for (const entry of json.shopping ?? []) {
+          if (!entry.link || !entry.title) {
+            continue;
+          }
+          const parsedPrice = parsePriceString(
+            entry.price,
+            userLocation?.country
+          );
+          const domain = extractDomainHost(entry.link);
+          if (parsedPrice && domain) {
+            onOffer?.({
+              title: entry.title,
+              vendor: entry.source || domain,
+              domain,
+              url: entry.link,
+              price: parsedPrice.price,
+              rawPrice: parsedPrice.rawPrice,
+              currency: parsedPrice.currency,
+              availability: "in_stock",
+              ...(entry.rating ? { rating: entry.rating } : {}),
+              ...(entry.ratingCount ? { reviewCount: entry.ratingCount } : {}),
+              ...(entry.delivery
+                ? {
+                    freeShipping: /free/i.test(entry.delivery),
+                    shippingNote: entry.delivery,
+                  }
+                : {}),
+              ...(entry.imageUrl ? { imageUrl: entry.imageUrl } : {}),
+              source: "google-shopping",
+            });
+          }
+          items.push({
+            title: entry.price
+              ? `${entry.title} — ${entry.price}`
+              : entry.title,
+            url: entry.link,
+            description: [
+              entry.price,
+              entry.source,
+              entry.delivery,
+              entry.title,
+            ]
+              .filter(Boolean)
+              .join(" · "),
+            engine: "google-shopping",
+            engineRank: items.length + 1,
+          });
+        }
+        if (items.length > 0) {
+          return items.slice(0, limit);
+        }
+      }
+    } catch {
+      // Fall through to zero-key shopping query
+    }
+  }
+
+  // Zero-key shopping intent query to capture price-aggregator and retailer pages
+  try {
+    const shoppingQuery =
+      targetSites && targetSites.length > 0
+        ? `${rawQuery} ${targetSites.slice(0, 3).join(" ")} price`
+        : `${localizedQuery} price buy`;
+    const candidates = await fetchBraveNativeSerp(
+      shoppingQuery,
+      limit,
+      userLocation
+    );
+    for (const c of candidates) {
+      c.engine = "google-shopping";
+      const snippetOffer = extractOfferFromSerpSnippet(
+        c.title,
+        c.description,
+        c.url,
+        userLocation?.country
+      );
+      if (snippetOffer) {
+        onOffer?.(snippetOffer);
+      }
+    }
+    return candidates;
+  } catch {
+    return [];
+  }
 }
 
 /**
@@ -608,7 +1289,9 @@ export async function fetchBraveNativeSerp(
       query
     )}&source=web${countryParam}`;
     const res = await fetchWithTlsImpersonation(url, 2200);
-    if (res.status !== 200 || !res.html) {return [];}
+    if (res.status !== 200 || !res.html) {
+      return [];
+    }
 
     const html = res.html;
     const items: RawCandidateDocument[] = [];
@@ -618,25 +1301,42 @@ export async function fetchBraveNativeSerp(
     const snippetBlocks = html.split(/data-type=["']web["']/i).slice(1);
 
     for (const block of snippetBlocks) {
-      if (items.length >= limit) {break;}
+      if (items.length >= limit) {
+        break;
+      }
       const linkMatch = block.match(
         /<a[^>]+href=["'](https?:\/\/(?!(?:search|cdn\.search|imgs\.search)\.brave\.com)[^"']+)["'][^>]*>([\s\S]*?)<\/a>/i
       );
-      if (!linkMatch) {continue;}
+      if (!linkMatch) {
+        continue;
+      }
       const rawUrl = linkMatch[1].trim();
-      if (seen.has(rawUrl)) {continue;}
+      if (seen.has(rawUrl)) {
+        continue;
+      }
 
       const titleMatch =
-        block.match(/class=["'][^"']*title[^"']*["'][^>]*>([\s\S]*?)<\/div>/i) ||
-        block.match(/<div[^>]+class=["'][^"']*heading[^"']*["'][^>]*>([\s\S]*?)<\/div>/i);
+        block.match(
+          /class=["'][^"']*title[^"']*["'][^>]*>([\s\S]*?)<\/div>/i
+        ) ||
+        block.match(
+          /<div[^>]+class=["'][^"']*heading[^"']*["'][^>]*>([\s\S]*?)<\/div>/i
+        );
       const rawTitle = titleMatch ? titleMatch[1] : linkMatch[2];
       const title = decodeHtmlEntities(
-        rawTitle.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()
+        rawTitle
+          .replace(/<[^>]+>/g, " ")
+          .replace(/\s+/g, " ")
+          .trim()
       );
 
       const descMatch =
-        block.match(/class=["'][^"']*snippet-description[^"']*["'][^>]*>([\s\S]*?)<\/div>/i) ||
-        block.match(/class=["'][^"']*generic-snippet[^"']*["'][^>]*>([\s\S]*?)<\/div>/i);
+        block.match(
+          /class=["'][^"']*snippet-description[^"']*["'][^>]*>([\s\S]*?)<\/div>/i
+        ) ||
+        block.match(
+          /class=["'][^"']*generic-snippet[^"']*["'][^>]*>([\s\S]*?)<\/div>/i
+        );
       const description = decodeHtmlEntities(
         (descMatch ? descMatch[1] : "")
           .replace(/<[^>]+>/g, " ")
@@ -663,11 +1363,19 @@ export async function fetchBraveNativeSerp(
       let m: RegExpExecArray | null;
       while ((m = anchorRegex.exec(html)) !== null && items.length < limit) {
         const linkUrl = m[1].trim();
-        if (seen.has(linkUrl)) {continue;}
+        if (seen.has(linkUrl)) {
+          continue;
+        }
         const text = decodeHtmlEntities(
-          m[2].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()
+          m[2]
+            .replace(/<[^>]+>/g, " ")
+            .replace(/\s+/g, " ")
+            .trim()
         );
-        if (text.length < 12 || /^(Ask|All|Images|News|Videos|Maps|Goggles)$/i.test(text)) {
+        if (
+          text.length < 12 ||
+          /^(Ask|All|Images|News|Videos|Maps|Goggles)$/i.test(text)
+        ) {
           continue;
         }
         seen.add(linkUrl);
@@ -709,10 +1417,18 @@ async function fetchDuckDuckGoLiteOnly(
     }
     seenUrls.add(cleanUrl);
     items.push({
-      title: decodeHtmlEntities(title.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim()),
+      title: decodeHtmlEntities(
+        title
+          .replace(/<[^>]+>/g, "")
+          .replace(/\s+/g, " ")
+          .trim()
+      ),
       url: cleanUrl,
       description: decodeHtmlEntities(
-        description.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim()
+        description
+          .replace(/<[^>]+>/g, "")
+          .replace(/\s+/g, " ")
+          .trim()
       ),
       engine: "ddg-lite",
       engineRank: items.length + 1,
@@ -721,7 +1437,7 @@ async function fetchDuckDuckGoLiteOnly(
 
   try {
     const countryCode = (userLocation?.country || "").toUpperCase();
-    const kl = countryCode ? COUNTRY_TO_DDG_KL[countryCode] : undefined;
+    const kl = ddgRegion(countryCode, undefined);
     const klParam = kl ? `&kl=${encodeURIComponent(kl)}` : "";
     const liteRes = await fetchWithTlsImpersonation(
       `https://lite.duckduckgo.com/lite/?q=${encodeURIComponent(query)}${klParam}`,
@@ -735,7 +1451,9 @@ async function fetchDuckDuckGoLiteOnly(
         )
       );
       const snippetMatches = Array.from(
-        html.matchAll(/<td\s+[^>]*class=["']result-snippet["'][^>]*>([\s\S]*?)<\/td>/gi)
+        html.matchAll(
+          /<td\s+[^>]*class=["']result-snippet["'][^>]*>([\s\S]*?)<\/td>/gi
+        )
       );
 
       for (let i = 0; i < linkMatches.length && items.length < limit; i++) {
@@ -779,7 +1497,10 @@ export async function fetchGoogleNewsSearchRss(
     const items: RawCandidateDocument[] = [];
     const itemRegex = /<item>([\s\S]*?)<\/item>/gi;
     let match: RegExpExecArray | null;
-    while ((match = itemRegex.exec(res.html)) !== null && items.length < limit) {
+    while (
+      (match = itemRegex.exec(res.html)) !== null &&
+      items.length < limit
+    ) {
       const block = match[1];
       const title = decodeHtmlEntities(
         (block.match(/<title>([\s\S]*?)<\/title>/i)?.[1] || "")
@@ -790,7 +1511,9 @@ export async function fetchGoogleNewsSearchRss(
       const source = decodeHtmlEntities(
         (block.match(/<source[^>]*>([\s\S]*?)<\/source>/i)?.[1] || "").trim()
       );
-      const pubDate = (block.match(/<pubDate>([\s\S]*?)<\/pubDate>/i)?.[1] || "").trim();
+      const pubDate = (
+        block.match(/<pubDate>([\s\S]*?)<\/pubDate>/i)?.[1] || ""
+      ).trim();
       const rawDesc = decodeHtmlEntities(
         block.match(/<description>([\s\S]*?)<\/description>/i)?.[1] || ""
       )
@@ -826,21 +1549,30 @@ async function fetchWikipediaOpenSearch(
 ): Promise<RawCandidateDocument[]> {
   try {
     const cleanQuery = query.replace(/\([^)]*\)|-?site:\S+/g, "").trim();
-    if (!cleanQuery) {return [];}
+    if (!cleanQuery) {
+      return [];
+    }
     const url = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(
       cleanQuery
     )}&srlimit=${limit}&format=json`;
     const res = await fetch(url, {
       headers: {
-        "User-Agent": "WebCrawl/1.0 (https://webcrawl.app; search@webcrawl.app)",
+        "User-Agent":
+          "WebCrawl/1.0 (https://webcrawl.app; search@webcrawl.app)",
         Accept: "application/json",
       },
       signal: AbortSignal.timeout(1400),
     });
-    if (!res.ok) {return [];}
+    if (!res.ok) {
+      return [];
+    }
     const json = (await res.json()) as {
       query?: {
-        search?: Array<{ title?: string; snippet?: string; timestamp?: string }>;
+        search?: Array<{
+          title?: string;
+          snippet?: string;
+          timestamp?: string;
+        }>;
       };
     };
     const hits = json.query?.search || [];
@@ -848,7 +1580,10 @@ async function fetchWikipediaOpenSearch(
       const title = (hit.title || "").trim();
       const slug = encodeURIComponent(title.replace(/\s+/g, "_"));
       const snippet = decodeHtmlEntities(
-        (hit.snippet || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()
+        (hit.snippet || "")
+          .replace(/<[^>]+>/g, " ")
+          .replace(/\s+/g, " ")
+          .trim()
       );
       return {
         title: `${title} - Wikipedia`,
@@ -880,7 +1615,9 @@ async function fetchHackerNewsAlgolia(
       headers: { Accept: "application/json" },
       signal: AbortSignal.timeout(1400),
     });
-    if (!res.ok) {return [];}
+    if (!res.ok) {
+      return [];
+    }
     const json = (await res.json()) as {
       hits?: Array<{
         title?: string;
@@ -893,11 +1630,17 @@ async function fetchHackerNewsAlgolia(
     };
     const items: RawCandidateDocument[] = [];
     for (const hit of json.hits || []) {
-      if (items.length >= limit) {break;}
+      if (items.length >= limit) {
+        break;
+      }
       const targetUrl =
         hit.url ||
-        (hit.objectID ? `https://news.ycombinator.com/item?id=${hit.objectID}` : "");
-      if (!targetUrl || !hit.title) {continue;}
+        (hit.objectID
+          ? `https://news.ycombinator.com/item?id=${hit.objectID}`
+          : "");
+      if (!targetUrl || !hit.title) {
+        continue;
+      }
       items.push({
         title: hit.title,
         url: targetUrl,
@@ -930,13 +1673,17 @@ async function fetchArxivApi(
     const res = await fetch(url, {
       signal: AbortSignal.timeout(1800),
     });
-    if (!res.ok) {return [];}
+    if (!res.ok) {
+      return [];
+    }
     const xml = await res.text();
     const entries = xml.match(/<entry>([\s\S]*?)<\/entry>/gi) || [];
     const items: RawCandidateDocument[] = [];
 
     for (const entry of entries) {
-      if (items.length >= limit) {break;}
+      if (items.length >= limit) {
+        break;
+      }
       const title = decodeHtmlEntities(
         (entry.match(/<title>([\s\S]*?)<\/title>/i)?.[1] || "")
           .replace(/\s+/g, " ")
@@ -990,9 +1737,16 @@ async function fetchSerperApi(
       }),
       signal: AbortSignal.timeout(2000),
     });
-    if (!res.ok) {return [];}
+    if (!res.ok) {
+      return [];
+    }
     const json = (await res.json()) as {
-      organic?: Array<{ title?: string; link?: string; snippet?: string; date?: string }>;
+      organic?: Array<{
+        title?: string;
+        link?: string;
+        snippet?: string;
+        date?: string;
+      }>;
     };
     return (json.organic || []).slice(0, limit).map((item, idx) => ({
       title: item.title || "",
@@ -1022,7 +1776,9 @@ async function fetchBraveSearchApi(
       },
       signal: AbortSignal.timeout(2000),
     });
-    if (!res.ok) {return [];}
+    if (!res.ok) {
+      return [];
+    }
     const json = (await res.json()) as {
       web?: {
         results?: Array<{
@@ -1051,11 +1807,19 @@ function unwrapRedirectUrl(rawUrl: string): string {
   if (cleaned.startsWith("//")) {
     cleaned = `https:${cleaned}`;
   }
+  if (
+    cleaned.includes("duckduckgo.com/y.js") ||
+    cleaned.includes("duckduckgo.com/duckduckgo-help-pages")
+  ) {
+    return "";
+  }
   if (cleaned.includes("uddg=")) {
     try {
       const parsed = new URL(cleaned, "https://duckduckgo.com");
       const uddg = parsed.searchParams.get("uddg");
-      if (uddg) {return decodeURIComponent(uddg);}
+      if (uddg) {
+        return decodeURIComponent(uddg);
+      }
     } catch {
       // ignore
     }
