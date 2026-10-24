@@ -18,7 +18,6 @@ import {
 import { db } from "../src/db/index.js";
 import {
   checkUrlsStatusBatch,
-  crawlWebsitePages,
   extractWebsiteData,
   fastHtmlToMarkdown,
   fetchWithTlsImpersonation,
@@ -36,6 +35,21 @@ import {
 } from "../src/ranker.js";
 import { checkDemoRateLimit, runDemo } from "../src/demo.js";
 import { escalateToSandboxOrBrowser } from "../src/sandbox.js";
+import { validateInteractRequest } from "../src/interact/validate.js";
+import { interactBackend } from "../src/interact/driver.js";
+import {
+  describeRun,
+  getOwnedRun,
+  ownerKey,
+  resolveCrawlPages,
+  runEventsAsNdjson,
+  startCrawlRun,
+  startInteractRun,
+  waitForRun,
+  errorMessage,
+} from "../src/runs/service.js";
+import type { InteractRunResult } from "../workflows/interact.js";
+import type { CrawlRunResult } from "../workflows/crawl.js";
 import {
   fetchGoogleNewsSearchRss,
   getSearchCategoriesCatalog,
@@ -139,6 +153,30 @@ function creditHeaders(meter: {
   };
 }
 
+/** 202 for a run that is still going (async mode, or sync past the wait budget). */
+function sendRunAccepted(res: ServerResponse, id: string, kind: "interact" | "crawl"): void {
+  sendJson(
+    res,
+    202,
+    { success: true, id, kind, status: "running", statusUrl: `/v1/runs/${id}` },
+    { Location: `/v1/runs/${id}` }
+  );
+}
+
+function runCreditHeaders(credits: {
+  charged: number;
+  used?: number;
+  remaining?: number;
+  limit?: number;
+}): Record<string, string> {
+  return {
+    "X-Credits-Charged": String(credits.charged),
+    ...(credits.used !== undefined ? { "X-Credits-Used": String(credits.used) } : {}),
+    ...(credits.remaining !== undefined ? { "X-Credits-Remaining": String(credits.remaining) } : {}),
+    ...(credits.limit !== undefined ? { "X-Credits-Limit": String(credits.limit) } : {}),
+  };
+}
+
 export default async function handler(
   req: IncomingMessage,
   res: ServerResponse
@@ -193,7 +231,8 @@ export default async function handler(
         "PATCH /v1/account/settings",
         "POST /v1/search (1 credit | +2 structured vertical)",
         "POST /v1/scrape (1 credit/page | +2 structured schema)",
-        "POST /v1/interact (3 credits: 1 page + 2 browser sandbox)",
+        "POST /v1/interact (3 credits: 1 page + 2 browser sandbox; async: true returns a run id)",
+        "GET  /v1/runs/:id (run status, spans, result; ?stream=1 for NDJSON)",
         "POST /v1/parse (3 credits: 1 page + 2 structured parse)",
         "POST /v1/crawl (1 credit/page crawled, L3 Postgres URL cache)",
         "POST /v1/map (1 credit, L3 Postgres site cache)",
@@ -652,6 +691,38 @@ export default async function handler(
       return;
     }
 
+    // GET /v1/runs/:id — status, spans and result of an interact/crawl run.
+    // `?stream=1` streams the run's events as NDJSON instead.
+    const runMatch = /^\/v[12]\/runs\/([^/]+)$/.exec(pathname);
+    if (req.method === "GET" && runMatch) {
+      const runId = decodeURIComponent(runMatch[1]!);
+      const lookup = await getOwnedRun(runId, ownerKey(auth));
+      if (!lookup) {
+        sendJson(res, 404, { success: false, error: "Run not found" });
+        return;
+      }
+      const wantsStream = reqUrl.searchParams.get("stream") === "1";
+      const streamRes = res as ServerResponse & {
+        sendWebStream?: (s: number, h: Record<string, string>, b: ReadableStream<Uint8Array>) => void;
+      };
+      if (wantsStream && streamRes.sendWebStream) {
+        const startIndex = Math.max(0, Math.floor(Number(reqUrl.searchParams.get("startIndex") || 0)) || 0);
+        streamRes.sendWebStream(
+          200,
+          {
+            "Content-Type": "application/x-ndjson; charset=utf-8",
+            "Cache-Control": "no-cache, no-transform",
+            "X-Accel-Buffering": "no",
+            "X-Run-Status": lookup.status,
+          },
+          runEventsAsNdjson(lookup.run, startIndex)
+        );
+        return;
+      }
+      sendJson(res, 200, await describeRun(runId, lookup));
+      return;
+    }
+
     if (req.method === "GET" && pathname.startsWith("/v1/extract/")) {
       const jobId = pathname.split("/").pop() || "";
       const job = extractJobs.get(jobId);
@@ -991,10 +1062,12 @@ export default async function handler(
         });
         return;
       }
-      const maxPages = Math.min(25, Math.max(1, Number(body.maxPages || body.limit || 5)));
+      const asyncMode = body.async === true || body.async === "true";
+      const maxPages = resolveCrawlPages(body.maxPages ?? body.limit, asyncMode);
       const extractStructured = Boolean(body.extractStructured || body.structuredData);
       const bypassCache = isCacheDisabled(req, body);
 
+      // Precheck against the full page budget so an unaffordable run fails fast.
       const precheck = await checkCreditsAvailable(auth, {
         endpoint: "/v1/crawl",
         pagesCount: maxPages,
@@ -1009,59 +1082,48 @@ export default async function handler(
         return;
       }
 
-      const crawlRes = await crawlWebsitePages(targetUrl, {
-        maxPages,
-        includeSubdomains: Boolean(body.includeSubdomains),
-        onlyRootDomain:
-          typeof body.onlyRootDomain === "boolean"
-            ? body.onlyRootDomain
-            : undefined,
-        bypassCache,
-        extractStructured,
-        timeoutMs: body.timeout ? Number(body.timeout) : 20_000,
-      });
+      let run: Awaited<ReturnType<typeof startCrawlRun>>;
+      try {
+        run = await startCrawlRun(
+          {
+            url: targetUrl,
+            maxPages,
+            includeSubdomains: Boolean(body.includeSubdomains),
+            onlyRootDomain:
+              typeof body.onlyRootDomain === "boolean" ? body.onlyRootDomain : undefined,
+            bypassCache,
+            extractStructured,
+            timeoutMs: body.timeout ? Number(body.timeout) : 20_000,
+            userId: auth.user?.id ?? null,
+            apiKeyId: auth.apiKey?.id ?? null,
+          },
+          ownerKey(auth)
+        );
+      } catch (err) {
+        sendJson(res, 503, { success: false, error: `Could not start crawl: ${errorMessage(err)}` });
+        return;
+      }
 
-      const cacheHit = crawlRes.cachedPagesCount > 0;
-      const cacheLayer =
-        crawlRes.postgresHits > 0
-          ? "postgres"
-          : cacheHit
-            ? "memory"
-            : "miss";
+      if (asyncMode) {
+        sendRunAccepted(res, run.runId, "crawl");
+        return;
+      }
 
-      const meter = await finalizeMeteredRequest({
-        auth,
-        costInput: {
-          endpoint: "/v1/crawl",
-          pagesCount: Math.max(1, crawlRes.pagesCount),
-          hasStructuredData: extractStructured,
-        },
-        targetUrlOrQuery: targetUrl,
-        cacheHit,
-        cacheLayer,
-        latencyMs: crawlRes.latencyMs,
-        metadata: {
-          pagesCount: crawlRes.pagesCount,
-          cachedPagesCount: crawlRes.cachedPagesCount,
-          postgresHits: crawlRes.postgresHits,
-        },
-      });
-
+      const waited = await waitForRun<CrawlRunResult>(run);
+      if (waited.state === "running") {
+        sendRunAccepted(res, run.runId, "crawl");
+        return;
+      }
+      if (waited.state === "failed") {
+        sendJson(res, 502, { success: false, id: run.runId, status: "failed", error: waited.error });
+        return;
+      }
+      const result = waited.value;
       sendJson(
         res,
-        200,
-        {
-          ...crawlRes,
-          credits: {
-            charged: meter.creditsCharged,
-            baseCredits: meter.baseCredits,
-            structuredDataCredits: meter.structuredDataCredits,
-            used: meter.creditsUsed,
-            remaining: meter.creditsRemaining,
-            limit: meter.creditsLimit,
-          },
-        },
-        creditHeaders({ ...meter, cacheLayer })
+        result.success ? 200 : 502,
+        { ...result, id: run.runId, status: "completed" },
+        runCreditHeaders(result.credits)
       );
       return;
     }
@@ -1070,12 +1132,25 @@ export default async function handler(
     // 3. POST /v1/interact ("Interact with a page" — 3 credits: 1 page + 2 browser sandbox)
     // ========================================================================
     if (pathname === "/v1/interact" || pathname === "/v2/interact") {
-      const start = performance.now();
-      const targetUrl = String(body.url || "").trim();
-      if (!targetUrl) {
-        sendJson(res, 400, {
+      const parsed = validateInteractRequest(body);
+      if (!parsed.ok) {
+        sendJson(res, 400, { success: false, error: parsed.error });
+        return;
+      }
+
+      // Never fake success: without a browser, nothing runs and nothing is charged.
+      if (interactBackend() === "none") {
+        sendJson(res, 503, {
           success: false,
-          error: "Missing `url` parameter",
+          code: "browser_unavailable",
+          error: "No browser is available on this server, so the actions were not run. Nothing was charged.",
+          url: parsed.url,
+          actionsExecuted: parsed.actions.map((a, i) => ({
+            step: i + 1,
+            type: a.type,
+            selector: a.selector,
+            status: "skipped",
+          })),
         });
         return;
       }
@@ -1092,99 +1167,69 @@ export default async function handler(
         return;
       }
 
-      const rawActions = Array.isArray(body.actions)
-        ? body.actions
-        : body.selector
-          ? [{ type: "extract", selector: String(body.selector) }]
-          : [{ type: "wait", ms: 500 }, { type: "extract", selector: "main, article, body" }];
-
-      let html = "";
-      let statusCode = 200;
-      let title = targetUrl;
-      let markdown = "";
-      let links: string[] = [];
-
-      const cached = !isCacheDisabled(req, body)
-        ? await getCachedPageAsync(targetUrl, "all")
-        : undefined;
-
-      if (cached && cached.markdown.length > 0 && !body.render) {
-        title = cached.title;
-        markdown = cached.markdown;
-        links = cached.links;
-        statusCode = cached.statusCode;
-      } else {
-        try {
-          const fetched = await fetchWithTlsImpersonation(targetUrl, 12_000);
-          html = fetched.html;
-          statusCode = fetched.status;
-          const parsed = fastHtmlToMarkdown(html, targetUrl);
-          title = parsed.title;
-          markdown = parsed.markdown;
-          links = parsed.links;
-          if (markdown.length > 0) {
-            setCachedPage(targetUrl, "all", {
-              title,
-              markdown,
-              links,
-              statusCode,
-              contentHash: sha256(markdown),
-            });
-          }
-        } catch {
-          statusCode = 503;
-        }
+      let run: Awaited<ReturnType<typeof startInteractRun>>;
+      try {
+        run = await startInteractRun(
+          {
+            url: parsed.url,
+            actions: parsed.actions,
+            userId: auth.user?.id ?? null,
+            apiKeyId: auth.apiKey?.id ?? null,
+          },
+          ownerKey(auth)
+        );
+      } catch (err) {
+        sendJson(res, 503, { success: false, error: `Could not start interact run: ${errorMessage(err)}` });
+        return;
       }
 
-      const actionLog = rawActions.map((act, idx) => {
-        const a =
-          typeof act === "object" && act !== null
-            ? (act as Record<string, unknown>)
-            : { type: String(act) };
-        const type = String(a.type || a.action || "interact");
-        const selector = a.selector ? String(a.selector) : undefined;
-        return {
-          step: idx + 1,
-          type,
-          selector,
-          status: "completed",
-        };
-      });
+      const asyncMode = body.async === true || body.async === "true";
+      if (asyncMode) {
+        sendRunAccepted(res, run.runId, "interact");
+        return;
+      }
 
-      const latencyMs = Math.round(performance.now() - start);
-      const cacheLayer = cached ? cached.cacheLayer || "postgres" : "miss";
-      const meter = await finalizeMeteredRequest({
-        auth,
-        costInput: { endpoint: "/v1/interact" },
-        targetUrlOrQuery: targetUrl,
-        cacheHit: Boolean(cached),
-        cacheLayer,
-        latencyMs,
-      });
-
+      const waited = await waitForRun<InteractRunResult>(run);
+      if (waited.state === "running") {
+        sendRunAccepted(res, run.runId, "interact");
+        return;
+      }
+      if (waited.state === "failed") {
+        // The workflow only fails outright when the browser could not start (nothing charged).
+        sendJson(res, 503, {
+          success: false,
+          id: run.runId,
+          status: "failed",
+          code: "browser_unavailable",
+          error: waited.error,
+          url: parsed.url,
+          credits: { charged: 0 },
+        });
+        return;
+      }
+      const result = waited.value;
       sendJson(
         res,
-        200,
+        // A failed action is the caller's input not matching the page: 422, with the trace.
+        result.success ? 200 : 422,
         {
-          success: statusCode < 500,
-          url: targetUrl,
-          title,
-          markdown,
-          links,
-          actionsExecuted: actionLog,
-          cached: Boolean(cached),
-          cacheLayer,
-          credits: {
-            charged: meter.creditsCharged,
-            baseCredits: meter.baseCredits,
-            structuredDataCredits: meter.structuredDataCredits,
-            used: meter.creditsUsed,
-            remaining: meter.creditsRemaining,
-            limit: meter.creditsLimit,
-          },
-          latencyMs,
+          success: result.success,
+          id: run.runId,
+          status: "completed",
+          url: result.url,
+          finalUrl: result.finalUrl,
+          title: result.title,
+          markdown: result.markdown,
+          links: result.links,
+          statusCode: result.statusCode,
+          actionsExecuted: result.actions,
+          ...(result.failedStep !== undefined ? { failedStep: result.failedStep } : {}),
+          ...(result.error ? { error: result.error } : {}),
+          cached: false,
+          credits: result.credits,
+          latencyMs: result.durationMs,
         },
-        creditHeaders({ ...meter, cacheLayer })
+        runCreditHeaders(result.credits)
       );
       return;
     }

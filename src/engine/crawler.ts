@@ -723,15 +723,7 @@ export async function crawlWebsitePages(
   cachedPagesCount: number;
   postgresHits: number;
   latencyMs: number;
-  pages: Array<{
-    url: string;
-    title: string;
-    markdown: string;
-    linksCount: number;
-    cached: boolean;
-    cacheLayer: "memory" | "disk" | "postgres" | "miss";
-    structuredData?: Record<string, unknown> | null;
-  }>;
+  pages: CrawledPage[];
 }> {
   const start = performance.now();
   const maxPages = Math.min(25, Math.max(1, options.maxPages ?? 5));
@@ -757,74 +749,15 @@ export async function crawlWebsitePages(
 
   const pages = await Promise.all(
     targetLinks.map(async (pageUrl) => {
-      if (!bypassCache) {
-        const cached = await getCachedPageAsync(pageUrl, "all");
-        if (cached && cached.markdown.length > 0) {
-          cachedPagesCount += 1;
-          const layer = cached.cacheLayer || "postgres";
-          if (layer === "postgres") {
-            postgresHits += 1;
-          }
-          return {
-            url: pageUrl,
-            title: cached.title,
-            markdown: cached.markdown,
-            linksCount: cached.links.length,
-            cached: true,
-            cacheLayer: layer,
-            structuredData: cached.structuredData ?? null,
-          };
-        }
+      const page = await crawlPage(pageUrl, {
+        bypassCache,
+        extractStructured: options.extractStructured,
+      });
+      if (page.cached) {
+        cachedPagesCount += 1;
+        if (page.cacheLayer === "postgres") postgresHits += 1;
       }
-
-      try {
-        const fetched = await fetchWithTlsImpersonation(pageUrl, 6000);
-        const parsed = fastHtmlToMarkdown(fetched.html, pageUrl, {
-          retainImages: "all",
-        });
-        let structuredData: Record<string, unknown> | null = null;
-        if (options.extractStructured) {
-          const headings = Array.from(
-            parsed.markdown.matchAll(/^#{1,3}\s+([^\n]+)/gm)
-          )
-            .map((m) => m[1].trim())
-            .slice(0, 8);
-          structuredData = {
-            title: parsed.title,
-            headings,
-            wordCount: parsed.markdown.split(/\s+/).filter(Boolean).length,
-          };
-        }
-        if (parsed.markdown.length > 0) {
-          setCachedPage(pageUrl, "all", {
-            title: parsed.title,
-            markdown: parsed.markdown,
-            links: parsed.links,
-            structuredData,
-            statusCode: fetched.status,
-            contentHash: sha256(parsed.markdown),
-          });
-        }
-        return {
-          url: pageUrl,
-          title: parsed.title,
-          markdown: parsed.markdown,
-          linksCount: parsed.links.length,
-          cached: false,
-          cacheLayer: "miss" as const,
-          structuredData,
-        };
-      } catch {
-        return {
-          url: pageUrl,
-          title: pageUrl,
-          markdown: "",
-          linksCount: 0,
-          cached: false,
-          cacheLayer: "miss" as const,
-          structuredData: null,
-        };
-      }
+      return page;
     })
   );
 
@@ -837,4 +770,89 @@ export async function crawlWebsitePages(
     latencyMs: Math.round(performance.now() - start),
     pages,
   };
+}
+
+export interface CrawledPage {
+  url: string;
+  title: string;
+  markdown: string;
+  linksCount: number;
+  cached: boolean;
+  cacheLayer: "memory" | "disk" | "postgres" | "miss";
+  structuredData?: Record<string, unknown> | null;
+  statusCode?: number;
+  error?: string;
+}
+
+/**
+ * Fetches one page for a crawl: cache first (unless bypassed), then a
+ * TLS-impersonated fetch. Never throws; failures come back with `error`.
+ * Used by `crawlWebsitePages` and by the durable crawl workflow (one call per page).
+ */
+export async function crawlPage(
+  pageUrl: string,
+  options: { bypassCache?: boolean; extractStructured?: boolean; timeoutMs?: number } = {}
+): Promise<CrawledPage> {
+  if (!options.bypassCache) {
+    const cached = await getCachedPageAsync(pageUrl, "all");
+    if (cached && cached.markdown.length > 0) {
+      return {
+        url: pageUrl,
+        title: cached.title,
+        markdown: cached.markdown,
+        linksCount: cached.links.length,
+        cached: true,
+        cacheLayer: cached.cacheLayer || "postgres",
+        structuredData: cached.structuredData ?? null,
+      };
+    }
+  }
+
+  try {
+    const fetched = await fetchWithTlsImpersonation(pageUrl, options.timeoutMs ?? 6000);
+    const parsed = fastHtmlToMarkdown(fetched.html, pageUrl, { retainImages: "all" });
+    let structuredData: Record<string, unknown> | null = null;
+    if (options.extractStructured) {
+      const headings = Array.from(parsed.markdown.matchAll(/^#{1,3}\s+([^\n]+)/gm))
+        .map((m) => m[1].trim())
+        .slice(0, 8);
+      structuredData = {
+        title: parsed.title,
+        headings,
+        wordCount: parsed.markdown.split(/\s+/).filter(Boolean).length,
+      };
+    }
+    if (parsed.markdown.length > 0) {
+      setCachedPage(pageUrl, "all", {
+        title: parsed.title,
+        markdown: parsed.markdown,
+        links: parsed.links,
+        structuredData,
+        statusCode: fetched.status,
+        contentHash: sha256(parsed.markdown),
+      });
+    }
+    return {
+      url: pageUrl,
+      title: parsed.title,
+      markdown: parsed.markdown,
+      linksCount: parsed.links.length,
+      cached: false,
+      cacheLayer: "miss",
+      structuredData,
+      statusCode: fetched.status,
+      ...(parsed.markdown.length === 0 ? { error: `Empty page (HTTP ${fetched.status})` } : {}),
+    };
+  } catch (err) {
+    return {
+      url: pageUrl,
+      title: pageUrl,
+      markdown: "",
+      linksCount: 0,
+      cached: false,
+      cacheLayer: "miss",
+      structuredData: null,
+      error: err instanceof Error ? err.message : String(err),
+    };
+  }
 }

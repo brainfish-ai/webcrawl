@@ -5,6 +5,8 @@ import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from
 import { CategoryIcon, Favicon } from "../_landing/Icons";
 import MarkdownView from "../_landing/Markdown";
 import ResultPanel from "./ResultPanel";
+import { RunTrace } from "./RunTrace";
+import { useTraceRun } from "./useTraceRun";
 import { api, fmtNum, fmtWhen, hostOf, type Json, type ViewProps } from "./types";
 import { useRun, type RunState } from "./useRun";
 import ViewHead from "./ViewHead";
@@ -272,7 +274,7 @@ const DEFAULT_STEPS = '[\n  { "type": "wait", "ms": 300 },\n  { "type": "click",
 export function InteractView({ refreshUser }: ViewProps) {
   const [url, setUrl] = useState("https://example.com");
   const [steps, setSteps] = useState(DEFAULT_STEPS);
-  const { state, run } = useRun(refreshUser);
+  const { state, trace, run } = useTraceRun(refreshUser);
   const [actions, stepsError] = parseJson(steps, true);
   const body = { url: url.trim(), actions: Array.isArray(actions) ? actions : [] };
 
@@ -302,41 +304,21 @@ export function InteractView({ refreshUser }: ViewProps) {
           </RunForm>
         }
         result={
-          <ResultPanel state={state} endpoint="/v1/interact" body={body} idle={{ title: "The final page lands here", text: "Run to see each step and the page after the last one." }}>
+          <ResultPanel
+            state={state}
+            endpoint="/v1/interact"
+            body={body}
+            idle={{ title: "The final page lands here", text: "Run to see each step and the page after the last one." }}
+            trace={<RunTrace trace={trace} unit={{ kind: "action", one: "Step", many: "Steps" }} />}
+          >
             {(data) => {
-              const d = data;
-              const log: Json[] = d.actionsExecuted ?? [];
-              return (
-                <>
-                  {log.length > 0 && (
-                    <div className="table-wrap">
-                      <table className="table">
-                        <thead>
-                          <tr>
-                            <th>Step</th>
-                            <th>Action</th>
-                            <th>Target</th>
-                            <th>Outcome</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {log.map((s, k) => (
-                            <tr key={k}>
-                              <td className="muted">{s.step ?? k + 1}</td>
-                              <td>{s.type}</td>
-                              <td className="clip mono">{s.selector || "—"}</td>
-                              <td>
-                                <span className={`pill ${/ok|success|done/i.test(String(s.status)) ? "pill-ok" : "pill-warn"}`}>{s.status}</span>
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
-                  {d.markdown && <MarkdownView markdown={d.markdown} />}
-                </>
-              );
+              const d: Json = data.result ?? data;
+              return d.markdown ? (
+                <div className="trace-page">
+                  {d.title && <h3 className="trace-page-title">{d.title}</h3>}
+                  <MarkdownView markdown={d.markdown} />
+                </div>
+              ) : null;
             }}
           </ResultPanel>
         }
@@ -393,7 +375,7 @@ export function CrawlView({ refreshUser }: ViewProps) {
   const [maxPages, setMaxPages] = useState(5);
   const [concurrency, setConcurrency] = useState(4);
   const [fresh, setFresh] = useState(false);
-  const { state, run } = useRun(refreshUser);
+  const { state, trace, run } = useTraceRun(refreshUser);
   const body = { url: url.trim(), maxPages: maxPages || 5, concurrency: concurrency || 4, bypassCache: fresh };
 
   return (
@@ -420,8 +402,14 @@ export function CrawlView({ refreshUser }: ViewProps) {
           </RunForm>
         }
         result={
-          <ResultPanel state={state} endpoint="/v1/crawl" body={body} idle={{ title: "Crawled pages land here", text: "Run to see each page the crawl reached." }}>
-            {(data) => <CrawlPages data={data} />}
+          <ResultPanel
+            state={state}
+            endpoint="/v1/crawl"
+            body={body}
+            idle={{ title: "Crawled pages land here", text: "Run to see each page the crawl reached." }}
+            trace={<RunTrace trace={trace} unit={{ kind: "page", one: "Page", many: "Pages" }} />}
+          >
+            {(data) => <CrawlPages data={data.result ?? data} />}
           </ResultPanel>
         }
       />

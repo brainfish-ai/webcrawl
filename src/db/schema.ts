@@ -141,6 +141,16 @@ CREATE INDEX IF NOT EXISTS idx_web_monitors_user_id ON web_monitors (user_id, cr
 `;
 
 /**
+ * One ledger row per caller-supplied request id, so a retried charge
+ * (e.g. a workflow step replay) cannot bill twice. Applied lazily because
+ * existing databases skip INIT_SCHEMA_SQL.
+ */
+export const LEDGER_IDEMPOTENCY_SQL = `
+CREATE UNIQUE INDEX IF NOT EXISTS idx_credit_ledger_request_id
+  ON credit_ledger (request_id) WHERE request_id IS NOT NULL;
+`;
+
+/**
  * OAuth 2.1 tables for the hosted MCP server. Created lazily (idempotent) by
  * `ensureOauthTables` because existing databases skip INIT_SCHEMA_SQL.
  */

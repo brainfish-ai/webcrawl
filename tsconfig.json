@@ -25,6 +25,9 @@
     "plugins": [
       {
         "name": "next"
+      },
+      {
+        "name": "workflow"
       }
     ],
     "allowJs": true
@@ -35,6 +38,7 @@
     "app/**/*.tsx",
     "api/**/*.ts",
     "src/**/*.ts",
+    "workflows/**/*.ts",
     ".next/types/**/*.ts"
   ],
   "exclude": [

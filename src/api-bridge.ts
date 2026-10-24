@@ -85,6 +85,15 @@ export async function handleWebRequest(request: Request): Promise<Response> {
         );
         return true;
       },
+      /** Lets the handler answer with a live stream instead of a buffered body. */
+      sendWebStream(
+        status: number,
+        hdrs: Record<string, string>,
+        body: ReadableStream<Uint8Array>
+      ) {
+        for (const [k, v] of Object.entries(hdrs)) responseHeaders.set(k, v);
+        resolve(new Response(body, { status, headers: responseHeaders }));
+      },
       end(chunk?: string | Buffer) {
         if (chunk !== undefined) {
           chunks.push(

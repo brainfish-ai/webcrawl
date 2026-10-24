@@ -425,4 +425,31 @@ describe("WebCrawl Platform: Email OTP Auth, API Keys, 1,000 Credits, L3 Postgre
     const webJson = (await webRes.json()) as Record<string, unknown>;
     assert.equal(webJson.status, "ok");
   });
+
+  it("charges a requestId once even when the charge is retried", async () => {
+    const { user } = await db.findOrCreateUserByEmail(`idem-${Date.now()}@example.com`);
+    const auth = { authenticated: true, isSystemKey: false, isAnonymousAllowed: false, user };
+    const charge = () =>
+      finalizeMeteredRequest({
+        auth,
+        costInput: { endpoint: "/v1/interact" },
+        targetUrlOrQuery: "https://example.com",
+        requestId: `interact:test-run-${user.id}`,
+      });
+
+    const usedBefore = user.creditsUsed;
+    const first = await charge();
+    const second = await charge();
+    const after = await db.getUserById(user.id);
+    const ledger = (await db.listCreditLedger(user.id)).filter(
+      (e) => e.requestId === `interact:test-run-${user.id}`
+    );
+
+    assert.equal(first.creditsCharged, 3);
+    assert.equal(second.creditsCharged, 3);
+    assert.equal(second.creditsUsed, first.creditsUsed);
+    assert.equal(first.creditsUsed, usedBefore + 3);
+    assert.equal(after?.creditsUsed, usedBefore + 3);
+    assert.equal(ledger.length, 1);
+  });
 });

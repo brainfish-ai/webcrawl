@@ -4,6 +4,7 @@ import path from "node:path";
 import pg from "pg";
 import {
   INIT_SCHEMA_SQL,
+  LEDGER_IDEMPOTENCY_SQL,
   OAUTH_SCHEMA_SQL,
   type DbActivityLog,
   type DbApiKey,
@@ -198,6 +199,83 @@ function mapRowToUser(row: Record<string, unknown>): DbUser {
 }
 
 let oauthTablesReady = false;
+let ledgerIdempotencyReady = false;
+
+async function ensureLedgerIdempotency(pool: pg.Pool): Promise<void> {
+  if (ledgerIdempotencyReady) return;
+  // Best effort: if the index can't be built (e.g. legacy duplicate ids), the
+  // advisory lock + lookup in deductOncePg still prevents double charges.
+  await pool.query(LEDGER_IDEMPOTENCY_SQL).catch(() => {});
+  ledgerIdempotencyReady = true;
+}
+
+type DeductResult = {
+  allowed: boolean;
+  creditsUsed: number;
+  creditsLimit: number;
+  creditsRemaining: number;
+  /** True when this requestId was already charged; nothing was deducted this time. */
+  replayed?: boolean;
+};
+
+/**
+ * Charge-once path for a caller-supplied requestId. Lock, look up, deduct and
+ * write the ledger row in one transaction; the unique index is the backstop.
+ */
+async function deductOncePg(
+  pool: pg.Pool,
+  params: { userId: string; apiKeyId?: string | null; cost: number; reason: string; requestId: string; metadata?: Record<string, unknown> }
+): Promise<DeductResult> {
+  await ensureLedgerIdempotency(pool);
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [`ledger:${params.requestId}`]);
+    const existing = await client.query(
+      `SELECT u.credits_used, u.credits_limit
+         FROM credit_ledger l JOIN users u ON u.id = l.user_id
+        WHERE l.request_id = $1 LIMIT 1`,
+      [params.requestId]
+    );
+    if (existing.rows.length > 0) {
+      await client.query("COMMIT");
+      const used = Number(existing.rows[0].credits_used);
+      const limit = Number(existing.rows[0].credits_limit);
+      return { allowed: true, replayed: true, creditsUsed: used, creditsLimit: limit, creditsRemaining: Math.max(0, limit - used) };
+    }
+    const updated = await client.query(
+      `UPDATE users SET credits_used = credits_used + $2
+        WHERE id = $1 AND credits_used + $2 <= credits_limit
+        RETURNING credits_used, credits_limit`,
+      [params.userId, params.cost]
+    );
+    if (updated.rows.length === 0) {
+      await client.query("ROLLBACK");
+      const current = await db.getUserById(params.userId);
+      return {
+        allowed: false,
+        creditsUsed: current?.creditsUsed ?? 0,
+        creditsLimit: current?.creditsLimit ?? 0,
+        creditsRemaining: current ? Math.max(0, current.creditsLimit - current.creditsUsed) : 0,
+      };
+    }
+    const creditsUsed = Number(updated.rows[0].credits_used);
+    const creditsLimit = Number(updated.rows[0].credits_limit);
+    const creditsRemaining = Math.max(0, creditsLimit - creditsUsed);
+    await client.query(
+      `INSERT INTO credit_ledger (user_id, api_key_id, delta, balance_after, reason, request_id, metadata)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+      [params.userId, params.apiKeyId ?? null, -params.cost, creditsRemaining, params.reason, params.requestId, JSON.stringify(params.metadata || {})]
+    );
+    await client.query("COMMIT");
+    return { allowed: true, creditsUsed, creditsLimit, creditsRemaining };
+  } catch (err) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw err;
+  } finally {
+    client.release();
+  }
+}
 
 async function getOauthPool(): Promise<pg.Pool | null> {
   const pool = await getPgPool();
@@ -1144,14 +1222,25 @@ export const db = {
     reason: string;
     requestId?: string;
     metadata?: Record<string, unknown>;
-  }): Promise<{
-    allowed: boolean;
-    creditsUsed: number;
-    creditsLimit: number;
-    creditsRemaining: number;
-  }> {
+  }): Promise<DeductResult> {
     const cost = Math.max(0, Math.round(params.cost));
     const pool = await getPgPool();
+    if (pool && params.requestId) {
+      return deductOncePg(pool, { ...params, cost, requestId: params.requestId });
+    }
+    if (!pool && params.requestId) {
+      const prior = memState.creditLedger.find((e) => e.requestId === params.requestId);
+      const user = prior ? await this.getUserById(prior.userId) : null;
+      if (prior && user) {
+        return {
+          allowed: true,
+          replayed: true,
+          creditsUsed: user.creditsUsed,
+          creditsLimit: user.creditsLimit,
+          creditsRemaining: Math.max(0, user.creditsLimit - user.creditsUsed),
+        };
+      }
+    }
     if (pool) {
       const current = await this.getUserById(params.userId);
       if (!current) {

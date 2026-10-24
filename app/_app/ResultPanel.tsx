@@ -37,12 +37,15 @@ export default function ResultPanel({
   endpoint,
   body,
   idle,
+  trace,
   children,
 }: {
   state: RunState;
   endpoint: string;
   body: Json;
   idle: { title: string; text: string };
+  /** Run trace shown above the result while running, on success and on failure. */
+  trace?: ReactNode;
   /** Readable view of a successful response. */
   children?: (data: Json) => ReactNode;
 }) {
@@ -112,6 +115,17 @@ export default function ResultPanel({
           ) : (
             <Empty state={state} idle={{ title: "No response yet", text: "Run the request to see the raw JSON here." }} />
           )
+        ) : trace && state.status !== "idle" ? (
+          <>
+            {trace}
+            {state.status === "done" && children ? (
+              children(state.data)
+            ) : state.status === "error" ? (
+              <p className="trace-fail" role="alert">
+                {state.message}
+              </p>
+            ) : null}
+          </>
         ) : state.status === "done" && children ? (
           children(state.data)
         ) : state.status === "done" ? (

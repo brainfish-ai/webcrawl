@@ -258,9 +258,11 @@ export async function finalizeMeteredRequest(params: {
   cacheLayer?: "memory" | "disk" | "postgres" | "miss";
   latencyMs?: number;
   metadata?: Record<string, unknown>;
+  /** Stable id (e.g. workflow runId) so a retried charge is not billed twice. */
+  requestId?: string;
 }): Promise<MeteredRequestResult> {
   const breakdown = calculateRequestCredits(params.costInput);
-  const requestId = crypto.randomUUID();
+  const requestId = params.requestId || crypto.randomUUID();
   const statusCode = params.statusCode ?? 200;
   const cacheHit = Boolean(params.cacheHit);
   const cacheLayer = params.cacheLayer ?? (cacheHit ? "postgres" : "miss");
@@ -315,6 +317,19 @@ export async function finalizeMeteredRequest(params: {
       cacheLayer,
     },
   });
+
+  // Same requestId already charged and logged (e.g. a retried workflow step): report, don't re-log.
+  if (deduction.replayed) {
+    return {
+      allowed: true,
+      creditsCharged: breakdown.totalCredits,
+      baseCredits: breakdown.baseCredits,
+      structuredDataCredits: breakdown.structuredDataCredits,
+      creditsUsed: deduction.creditsUsed,
+      creditsLimit: deduction.creditsLimit,
+      creditsRemaining: deduction.creditsRemaining,
+    };
+  }
 
   await db.insertActivityLog({
     userId: params.auth.user.id,

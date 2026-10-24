@@ -125,6 +125,19 @@ npm install
 npx vercel --prod --yes
 ```
 
+### Interact browser snapshot
+
+`/v1/interact` runs Chromium in a Vercel Sandbox. Booting from a prebuilt snapshot takes about 3.5s; without one, every run installs Chromium first (about 32s).
+
+```bash
+vercel env pull /tmp/wc-vercel.env --environment=development --yes
+set -a && . /tmp/wc-vercel.env && set +a
+npx tsx scripts/build-interact-snapshot.ts   # prints WEBCRAWL_INTERACT_SNAPSHOT_ID=snap_...
+vercel env add WEBCRAWL_INTERACT_SNAPSHOT_ID production
+```
+
+Rebuild the snapshot when the system libraries, Playwright version or `SETUP_SCRIPT` in `src/interact/vm.ts` change. The step runner is written fresh on every run, so changes to `STEP_SCRIPT` do not need a rebuild. If the snapshot is missing or deleted, runs fall back to the slow cold setup and log a warning.
+
 ## Live Production URL
 
 - **`https://webcrawl.app`**

@@ -76,6 +76,7 @@ CREATE TABLE IF NOT EXISTS credit_ledger (
 );
 
 CREATE INDEX IF NOT EXISTS idx_credit_ledger_user_created ON credit_ledger (user_id, created_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_credit_ledger_request_id ON credit_ledger (request_id) WHERE request_id IS NOT NULL;
 
 -- 6. Activity Logs (real-time Playground & API usage inspection)
 CREATE TABLE IF NOT EXISTS activity_logs (
