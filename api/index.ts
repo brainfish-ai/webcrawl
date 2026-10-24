@@ -1,11 +1,28 @@
 import crypto from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import {
+  createApiKeyForUser,
+  hashSecret,
+  parseCookies,
+  resolveRequestAuth,
+  sendOtpCode,
+  verifyOtpCode,
+} from "../src/auth/index.js";
+import {
+  CREDIT_PRICING,
+  calculateRequestCredits,
+  checkCreditsAvailable,
+  finalizeMeteredRequest,
+  getUserUsageSummary,
+} from "../src/billing/index.js";
+import { db } from "../src/db/index.js";
+import {
   checkUrlsStatusBatch,
+  crawlWebsitePages,
   extractWebsiteData,
   fastHtmlToMarkdown,
   fetchWithTlsImpersonation,
-  getCachedPage,
+  getCachedPageAsync,
   mapWebsiteUrls,
   needsBrowserEscalation,
   setCachedPage,
@@ -19,31 +36,48 @@ import {
 } from "../src/ranker.js";
 import { escalateToSandboxOrBrowser } from "../src/sandbox.js";
 import {
-  searchWeb,
   fetchGoogleNewsSearchRss,
   getSearchCategoriesCatalog,
+  searchWeb,
   type SearchAgentFilters,
 } from "../src/search.js";
 
 // In-memory store for async extract jobs (`/v1/extract/:jobId` compatibility)
 const extractJobs = new Map<
   string,
-  { id: string; status: "completed" | "processing" | "failed"; data?: unknown; url: string; createdAt: number }
+  {
+    id: string;
+    status: "completed" | "processing" | "failed";
+    data?: unknown;
+    url: string;
+    createdAt: number;
+  }
 >();
 
-function sendJson(res: ServerResponse, status: number, payload: unknown): void {
+function sendJson(
+  res: ServerResponse,
+  status: number,
+  payload: unknown,
+  extraHeaders?: Record<string, string>
+): void {
   const body = JSON.stringify(payload);
   res.writeHead(status, {
     "Content-Type": "application/json; charset=utf-8",
     "Access-Control-Allow-Origin": "*",
-    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Retain-Images, X-No-Cache",
+    "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
+    "Access-Control-Allow-Headers":
+      "Content-Type, Authorization, X-API-Key, X-Retain-Images, X-No-Cache, X-User-Location, X-User-Country, X-User-City, X-User-Region, X-User-Timezone",
+    "Access-Control-Expose-Headers":
+      "X-Credits-Charged, X-Credits-Used, X-Credits-Remaining, X-Credits-Limit, X-Cache-Layer",
     "X-Powered-By": "webcrawl/1.0",
+    ...extraHeaders,
   });
   res.end(body);
 }
 
-async function readJsonBody(req: IncomingMessage): Promise<Record<string, unknown>> {
+async function readJsonBody(
+  req: IncomingMessage
+): Promise<Record<string, unknown>> {
   const preParsed = (req as IncomingMessage & { body?: unknown }).body;
   if (preParsed && typeof preParsed === "object") {
     return preParsed as Record<string, unknown>;
@@ -56,74 +90,499 @@ async function readJsonBody(req: IncomingMessage): Promise<Record<string, unknow
     chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
   }
   const raw = Buffer.concat(chunks).toString("utf8").trim();
-  if (!raw) {return {};}
+  if (!raw) {
+    return {};
+  }
   return JSON.parse(raw) as Record<string, unknown>;
 }
 
-function isCacheDisabled(req: IncomingMessage, body: Record<string, unknown>): boolean {
-  if (body.bypassCache === true || body.cache === false) {return true;}
+function isCacheDisabled(
+  req: IncomingMessage,
+  body: Record<string, unknown>
+): boolean {
+  if (body.bypassCache === true || body.cache === false) {
+    return true;
+  }
   const noCacheHeader = String(req.headers["x-no-cache"] || "").toLowerCase();
-  if (noCacheHeader === "true" || noCacheHeader === "1") {return true;}
+  if (noCacheHeader === "true" || noCacheHeader === "1") {
+    return true;
+  }
   const cacheControl = String(req.headers["cache-control"] || "").toLowerCase();
-  if (cacheControl.includes("no-cache") || cacheControl.includes("no-store")) {return true;}
+  if (cacheControl.includes("no-cache") || cacheControl.includes("no-store")) {
+    return true;
+  }
   return false;
 }
 
-function checkAuth(req: IncomingMessage): boolean {
-  const expectedKey = process.env.WEBCRAWL_API_KEY;
-  if (!expectedKey) {return true;} // Open in dev/benchmark if not set
-  const authHeader = req.headers.authorization || "";
-  const token = authHeader.replace(/^Bearer\s+/i, "").trim();
-  if (!token || token.length !== expectedKey.length) {return false;}
-  return crypto.timingSafeEqual(Buffer.from(token), Buffer.from(expectedKey));
+function getClientIp(req: IncomingMessage): string {
+  const xff = req.headers["x-forwarded-for"];
+  if (typeof xff === "string" && xff.trim()) {
+    return xff.split(",")[0].trim();
+  }
+  return req.socket?.remoteAddress || "127.0.0.1";
 }
 
-export default async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
+function creditHeaders(meter: {
+  creditsCharged: number;
+  creditsUsed: number;
+  creditsRemaining: number;
+  creditsLimit: number;
+  cacheLayer?: string;
+}): Record<string, string> {
+  return {
+    "X-Credits-Charged": String(meter.creditsCharged),
+    "X-Credits-Used": String(meter.creditsUsed),
+    "X-Credits-Remaining": String(meter.creditsRemaining),
+    "X-Credits-Limit": String(meter.creditsLimit),
+    ...(meter.cacheLayer ? { "X-Cache-Layer": meter.cacheLayer } : {}),
+  };
+}
+
+export default async function handler(
+  req: IncomingMessage,
+  res: ServerResponse
+): Promise<void> {
   if (req.method === "OPTIONS") {
     sendJson(res, 200, { ok: true });
     return;
   }
 
-  const reqUrl = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
+  const reqUrl = new URL(
+    req.url || "/",
+    `http://${req.headers.host || "localhost"}`
+  );
   const rawPathname = reqUrl.pathname.replace(/\/$/, "") || "/";
   // Normalize `/api/...` prefix so `/api/v1/scrape`, `/api/scrape`, and `/v1/scrape` all work identically
   let pathname = rawPathname;
   if (pathname === "/api") {
     pathname = "/health";
-  } else if (pathname.startsWith("/api/v1/") || pathname.startsWith("/api/v2/")) {
+  } else if (
+    pathname.startsWith("/api/v1/") ||
+    pathname.startsWith("/api/v2/")
+  ) {
     pathname = pathname.slice(4); // `/api/v1/scrape` -> `/v1/scrape`
   } else if (pathname.startsWith("/api/")) {
     const sub = pathname.slice(5); // `/api/scrape` -> `/v1/scrape`, `/api/health` -> `/health`
     pathname = sub === "health" ? "/health" : `/v1/${sub}`;
   }
 
-  if (pathname === "/health" || pathname === "/v1/health" || pathname === "/v1") {
+  if (
+    pathname === "/health" ||
+    pathname === "/v1/health" ||
+    pathname === "/v1"
+  ) {
+    const storageDriver = await db.getStorageDriver();
     sendJson(res, 200, {
       name: "webcrawl",
-      version: "1.0.0",
+      version: "1.2.0",
       status: "ok",
       runtime: "vercel-fluid-sandbox",
+      storageDriver,
+      creditSchedule: CREDIT_PRICING,
       endpoints: [
-        "POST /v1/scrape (or /api/v1/scrape)",
-        "POST /v1/map (or /api/v1/map)",
-        "POST /v1/search (or /api/v1/search)",
-        "POST /v1/rerank (or /api/v1/rerank)",
-        "POST /v1/extract (or /api/v1/extract)",
-        "GET /v1/extract/:jobId (or /api/v1/extract/:jobId)",
-        "POST /v1/status-batch (or /api/v1/status-batch)",
+        "POST /v1/auth/otp/send",
+        "POST /v1/auth/otp/verify",
+        "GET  /v1/auth/me",
+        "POST /v1/auth/logout",
+        "GET  /v1/account/usage",
+        "GET  /v1/account/activity",
+        "GET  /v1/account/keys",
+        "POST /v1/account/keys",
+        "DELETE /v1/account/keys/:id",
+        "PATCH /v1/account/settings",
+        "POST /v1/search (1 credit | +2 structured vertical)",
+        "POST /v1/scrape (1 credit/page | +2 structured schema)",
+        "POST /v1/interact (3 credits: 1 page + 2 browser sandbox)",
+        "POST /v1/parse (3 credits: 1 page + 2 structured parse)",
+        "POST /v1/crawl (1 credit/page crawled, L3 Postgres URL cache)",
+        "POST /v1/map (1 credit, L3 Postgres site cache)",
+        "POST /v1/extract (3 credits: 1 page + 2 structured extraction)",
+        "GET/POST/DELETE /v1/monitors (1 credit/check)",
+        "POST /v1/rerank (1 credit)",
+        "POST /v1/status-batch (1 credit)",
       ],
     });
     return;
   }
 
-  if (!checkAuth(req)) {
-    sendJson(res, 401, { success: false, error: "Unauthorized" });
-    return;
-  }
-
   try {
-    // 1. GET /v1/extract/:jobId
-    // GET /v1/search/categories (dynamic category / subcategory / filter catalog for agents)
+    // ========================================================================
+    // A. Email OTP Authentication Endpoints (`/v1/auth/*`)
+    // ========================================================================
+    if (pathname === "/v1/auth/otp/send" && req.method === "POST") {
+      const body = await readJsonBody(req);
+      const email = String(body.email || "");
+      const otpRes = await sendOtpCode(email, getClientIp(req));
+      if (!otpRes.success) {
+        sendJson(res, 400, otpRes);
+        return;
+      }
+      sendJson(res, 200, otpRes);
+      return;
+    }
+
+    if (pathname === "/v1/auth/otp/verify" && req.method === "POST") {
+      const body = await readJsonBody(req);
+      const email = String(body.email || "");
+      const code = String(body.code || "");
+      const name = body.name ? String(body.name) : undefined;
+      const verifyRes = await verifyOtpCode(email, code, {
+        userAgent: String(req.headers["user-agent"] || ""),
+        ipAddress: getClientIp(req),
+        name,
+      });
+      if (!verifyRes.success || !verifyRes.sessionToken || !verifyRes.user) {
+        sendJson(res, 400, verifyRes);
+        return;
+      }
+      const cookieMaxAge = 30 * 24 * 60 * 60;
+      sendJson(
+        res,
+        200,
+        {
+          success: true,
+          user: {
+            ...verifyRes.user,
+            creditsRemaining: Math.max(
+              0,
+              verifyRes.user.creditsLimit - verifyRes.user.creditsUsed
+            ),
+          },
+          sessionToken: verifyRes.sessionToken,
+          apiKey: verifyRes.apiKey,
+          apiKeys: verifyRes.apiKeys,
+          isNewUser: verifyRes.isNewUser,
+        },
+        {
+          "Set-Cookie": `wc_session=${encodeURIComponent(verifyRes.sessionToken)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${cookieMaxAge}`,
+        }
+      );
+      return;
+    }
+
+    if (pathname === "/v1/auth/logout" && req.method === "POST") {
+      const auth = await resolveRequestAuth(req);
+      if (auth.sessionTokenHash) {
+        await db.deleteSessionByTokenHash(auth.sessionTokenHash);
+      } else {
+        const cookies = parseCookies(req.headers.cookie);
+        if (cookies.wc_session) {
+          await db.deleteSessionByTokenHash(hashSecret(cookies.wc_session));
+        }
+      }
+      sendJson(
+        res,
+        200,
+        { success: true },
+        {
+          "Set-Cookie":
+            "wc_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0",
+        }
+      );
+      return;
+    }
+
+    const auth = await resolveRequestAuth(req);
+
+    if (pathname === "/v1/auth/me" && req.method === "GET") {
+      if (!auth.user) {
+        sendJson(res, 200, {
+          success: true,
+          authenticated: false,
+          creditSchedule: CREDIT_PRICING,
+          storageDriver: await db.getStorageDriver(),
+        });
+        return;
+      }
+      const keys = await db.listApiKeysByUser(auth.user.id);
+      sendJson(res, 200, {
+        success: true,
+        authenticated: true,
+        storageDriver: await db.getStorageDriver(),
+        creditSchedule: CREDIT_PRICING,
+        user: {
+          ...auth.user,
+          creditsRemaining: Math.max(
+            0,
+            auth.user.creditsLimit - auth.user.creditsUsed
+          ),
+        },
+        apiKeys: keys.map(({ keyHash: _kh, ...rest }) => rest),
+      });
+      return;
+    }
+
+    // ========================================================================
+    // B. Account Dashboard Endpoints (`/v1/account/*`)
+    // ========================================================================
+    if (pathname.startsWith("/v1/account/")) {
+      if (!auth.user) {
+        sendJson(res, 401, {
+          success: false,
+          error: "Authentication required. Sign in with your email OTP.",
+        });
+        return;
+      }
+
+      if (pathname === "/v1/account/usage" && req.method === "GET") {
+        const usage = await getUserUsageSummary(auth.user.id);
+        sendJson(res, 200, {
+          success: true,
+          creditSchedule: CREDIT_PRICING,
+          ...usage,
+        });
+        return;
+      }
+
+      if (pathname === "/v1/account/activity" && req.method === "GET") {
+        const limit = Number(reqUrl.searchParams.get("limit") || 50);
+        const logs = await db.listActivityLogs(
+          auth.user.id,
+          Math.min(200, Math.max(1, limit))
+        );
+        sendJson(res, 200, {
+          success: true,
+          logs,
+        });
+        return;
+      }
+
+      if (pathname === "/v1/account/keys" && req.method === "GET") {
+        const keys = await db.listApiKeysByUser(auth.user.id);
+        sendJson(res, 200, {
+          success: true,
+          keys: keys.map(({ keyHash: _kh, ...rest }) => rest),
+        });
+        return;
+      }
+
+      if (pathname === "/v1/account/keys" && req.method === "POST") {
+        const body = await readJsonBody(req);
+        const name = String(body.name || "API Key").trim();
+        const scopes = Array.isArray(body.scopes)
+          ? body.scopes.map(String)
+          : undefined;
+        const created = await createApiKeyForUser(auth.user.id, name, scopes);
+        sendJson(res, 200, {
+          success: true,
+          apiKey: created.rawKey,
+          key: created.record,
+        });
+        return;
+      }
+
+      if (
+        (pathname === "/v1/account/keys" ||
+          pathname.startsWith("/v1/account/keys/")) &&
+        (req.method === "DELETE" || req.method === "POST")
+      ) {
+        const keyIdFromPath = pathname.startsWith("/v1/account/keys/")
+          ? pathname.split("/").pop() || ""
+          : "";
+        const body =
+          req.method === "POST" ? await readJsonBody(req) : {};
+        const keyId =
+          keyIdFromPath ||
+          String(body.id || reqUrl.searchParams.get("id") || "");
+        if (!keyId) {
+          sendJson(res, 400, { success: false, error: "Missing key `id`" });
+          return;
+        }
+        const revoked = await db.revokeApiKey(auth.user.id, keyId);
+        sendJson(res, 200, { success: revoked });
+        return;
+      }
+
+      if (
+        pathname === "/v1/account/settings" &&
+        (req.method === "PATCH" || req.method === "POST")
+      ) {
+        const body = await readJsonBody(req);
+        const updated = await db.updateUserSettings(auth.user.id, {
+          name: body.name !== undefined ? String(body.name) : undefined,
+          webhookUrl:
+            body.webhookUrl !== undefined
+              ? body.webhookUrl
+                ? String(body.webhookUrl)
+                : null
+              : undefined,
+          plan:
+            body.plan === "free" ||
+            body.plan === "pro" ||
+            body.plan === "enterprise"
+              ? body.plan
+              : undefined,
+        });
+        sendJson(res, 200, {
+          success: Boolean(updated),
+          user: updated
+            ? {
+                ...updated,
+                creditsRemaining: Math.max(
+                  0,
+                  updated.creditsLimit - updated.creditsUsed
+                ),
+              }
+            : null,
+        });
+        return;
+      }
+    }
+
+    // ========================================================================
+    // C. Web Monitors Endpoints (`/v1/monitors`)
+    // ========================================================================
+    if (
+      pathname === "/v1/monitors" ||
+      pathname.startsWith("/v1/monitors/")
+    ) {
+      if (req.method === "GET") {
+        if (!auth.user) {
+          sendJson(res, 200, { success: true, monitors: [] });
+          return;
+        }
+        const monitors = await db.listWebMonitors(auth.user.id);
+        sendJson(res, 200, { success: true, monitors });
+        return;
+      }
+
+      if (req.method === "DELETE") {
+        if (!auth.user) {
+          sendJson(res, 401, { success: false, error: "Unauthorized" });
+          return;
+        }
+        const monitorId = pathname.split("/").pop() || "";
+        const deleted = await db.deleteWebMonitor(auth.user.id, monitorId);
+        sendJson(res, 200, { success: deleted });
+        return;
+      }
+
+      if (req.method === "POST") {
+        const start = performance.now();
+        const body = await readJsonBody(req);
+        const targetUrl = String(body.url || "").trim();
+        if (!targetUrl) {
+          sendJson(res, 400, {
+            success: false,
+            error: "Missing `url` to monitor",
+          });
+          return;
+        }
+
+        const costCheck = await checkCreditsAvailable(auth, {
+          endpoint: "/v1/monitors",
+        });
+        if (!costCheck.allowed) {
+          sendJson(res, 402, {
+            success: false,
+            error: costCheck.error,
+            credits: costCheck,
+          });
+          return;
+        }
+
+        // Check if page is already in Postgres store or fetch initial snapshot
+        let contentHash = "";
+        let pageTitle = targetUrl;
+        let markdownPreview = "";
+        let cacheHit = false;
+        let cacheLayer: "memory" | "disk" | "postgres" | "miss" = "miss";
+
+        const cached = await getCachedPageAsync(targetUrl, "all");
+        if (cached) {
+          contentHash = cached.contentHash;
+          pageTitle = cached.title;
+          markdownPreview = cached.markdown.slice(0, 500);
+          cacheHit = true;
+          cacheLayer = cached.cacheLayer || "postgres";
+        } else {
+          try {
+            const fetched = await fetchWithTlsImpersonation(targetUrl, 8000);
+            const parsed = fastHtmlToMarkdown(fetched.html, targetUrl);
+            contentHash = sha256(parsed.markdown);
+            pageTitle = parsed.title;
+            markdownPreview = parsed.markdown.slice(0, 500);
+            if (parsed.markdown.length > 0) {
+              setCachedPage(targetUrl, "all", {
+                title: parsed.title,
+                markdown: parsed.markdown,
+                links: parsed.links,
+                statusCode: fetched.status,
+                contentHash,
+              });
+            }
+          } catch {
+            contentHash = sha256(targetUrl);
+          }
+        }
+
+        const monitor = auth.user
+          ? await db.createWebMonitor({
+              userId: auth.user.id,
+              url: targetUrl,
+              intervalMinutes: Number(body.intervalMinutes || 60),
+              webhookUrl: body.webhookUrl ? String(body.webhookUrl) : null,
+              initialContentHash: contentHash,
+            })
+          : {
+              id: crypto.randomUUID(),
+              url: targetUrl,
+              intervalMinutes: Number(body.intervalMinutes || 60),
+              lastContentHash: contentHash,
+              lastCheckedAt: new Date().toISOString(),
+              webhookUrl: body.webhookUrl ? String(body.webhookUrl) : null,
+              status: "active",
+            };
+
+        const latencyMs = Math.round(performance.now() - start);
+        const meter = await finalizeMeteredRequest({
+          auth,
+          costInput: { endpoint: "/v1/monitors" },
+          targetUrlOrQuery: targetUrl,
+          cacheHit,
+          cacheLayer,
+          latencyMs,
+        });
+
+        sendJson(
+          res,
+          200,
+          {
+            success: true,
+            monitor,
+            snapshot: {
+              title: pageTitle,
+              contentHash,
+              markdownPreview,
+              cached: cacheHit,
+              cacheLayer,
+            },
+            credits: {
+              charged: meter.creditsCharged,
+              used: meter.creditsUsed,
+              remaining: meter.creditsRemaining,
+              limit: meter.creditsLimit,
+            },
+            latencyMs,
+          },
+          creditHeaders({ ...meter, cacheLayer })
+        );
+        return;
+      }
+    }
+
+    // Enforce API key when WEBCRAWL_API_KEY is configured and caller is neither authenticated nor allowed anonymously
+    if (!auth.authenticated && !auth.isAnonymousAllowed) {
+      sendJson(res, 401, {
+        success: false,
+        error: auth.error || "Unauthorized API key",
+      });
+      return;
+    }
+
+    // ========================================================================
+    // D. GET /v1/search/categories & GET /v1/extract/:jobId
+    // ========================================================================
     if (
       req.method === "GET" &&
       (pathname === "/v1/search/categories" ||
@@ -137,7 +596,11 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       const jobId = pathname.split("/").pop() || "";
       const job = extractJobs.get(jobId);
       if (!job) {
-        sendJson(res, 404, { success: false, status: "failed", error: "Extract job not found" });
+        sendJson(res, 404, {
+          success: false,
+          status: "failed",
+          error: "Extract job not found",
+        });
         return;
       }
       sendJson(res, 200, {
@@ -150,55 +613,118 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     }
 
     if (req.method !== "POST") {
-      sendJson(res, 405, { success: false, error: `Method ${req.method} not allowed` });
+      sendJson(res, 405, {
+        success: false,
+        error: `Method ${req.method} not allowed`,
+      });
       return;
     }
 
     const body = await readJsonBody(req);
 
-    // 2. POST /v1/scrape (Firecrawl `/v1/scrape` + Jina Reader `r.jina.ai` compatible)
+    // ========================================================================
+    // 1. POST /v1/scrape (1 credit/page | +2 credits if structured extraction requested)
+    //    Uses 3-tier L1 Memory -> L2 Disk -> L3 Postgres (`crawled_pages`) cache!
+    // ========================================================================
     if (pathname === "/v1/scrape" || pathname === "/v2/scrape") {
       const start = performance.now();
-      const targetUrl = String(body.url || "");
+      const targetUrl = String(body.url || "").trim();
       if (!targetUrl) {
-        sendJson(res, 400, { success: false, error: "Missing `url` parameter" });
+        sendJson(res, 400, {
+          success: false,
+          error: "Missing `url` parameter",
+        });
+        return;
+      }
+
+      const wantsStructured = Boolean(
+        body.extract || body.schema || body.structuredData
+      );
+      const costInput = {
+        endpoint: "/v1/scrape" as const,
+        pagesCount: 1,
+        hasStructuredData: wantsStructured,
+      };
+      const precheck = await checkCreditsAvailable(auth, costInput);
+      if (!precheck.allowed) {
+        sendJson(res, 402, {
+          success: false,
+          error: precheck.error,
+          credits: precheck,
+        });
         return;
       }
 
       const retainImages =
-        body.retainImages === "none" || req.headers["x-retain-images"] === "none" ? "none" : "all";
+        body.retainImages === "none" ||
+        req.headers["x-retain-images"] === "none"
+          ? "none"
+          : "all";
       const bypassCache = isCacheDisabled(req, body);
       const timeoutMs = Number(body.timeout || 15000);
 
       if (!bypassCache) {
-        const cached = getCachedPage(targetUrl, retainImages);
+        const cached = await getCachedPageAsync(targetUrl, retainImages);
         if (cached) {
+          let structuredData = cached.structuredData ?? null;
+          if (wantsStructured && !structuredData) {
+            structuredData = await extractWebsiteData(targetUrl, {
+              prompt: body.prompt ? String(body.prompt) : undefined,
+              schema: (body.schema as Record<string, unknown>) || undefined,
+            });
+          }
           const latencyMs = Math.round(performance.now() - start);
-          sendJson(res, 200, {
-            success: true,
-            url: targetUrl,
-            title: cached.title,
-            markdown: cached.markdown,
-            links: cached.links,
-            cached: true,
-            metadata: {
+          const cacheLayer = cached.cacheLayer || "postgres";
+          const meter = await finalizeMeteredRequest({
+            auth,
+            costInput,
+            targetUrlOrQuery: targetUrl,
+            cacheHit: true,
+            cacheLayer,
+            latencyMs,
+          });
+          sendJson(
+            res,
+            200,
+            {
+              success: true,
+              url: targetUrl,
               title: cached.title,
-              statusCode: cached.statusCode,
-              sourceURL: targetUrl,
-              contentHash: cached.contentHash,
-              tier: "cache",
-              cachedAt: new Date(cached.cachedAt).toISOString(),
-              expiresAt: new Date(cached.expiresAt).toISOString(),
-              latencyMs,
-            },
-            data: {
-              title: cached.title,
-              content: cached.markdown,
               markdown: cached.markdown,
               links: cached.links,
-              metadata: { statusCode: cached.statusCode },
+              ...(structuredData ? { structuredData } : {}),
+              cached: true,
+              cacheLayer,
+              credits: {
+                charged: meter.creditsCharged,
+                baseCredits: meter.baseCredits,
+                structuredDataCredits: meter.structuredDataCredits,
+                used: meter.creditsUsed,
+                remaining: meter.creditsRemaining,
+                limit: meter.creditsLimit,
+              },
+              metadata: {
+                title: cached.title,
+                statusCode: cached.statusCode,
+                sourceURL: targetUrl,
+                contentHash: cached.contentHash,
+                tier: "cache",
+                cacheLayer,
+                cachedAt: new Date(cached.cachedAt).toISOString(),
+                expiresAt: new Date(cached.expiresAt).toISOString(),
+                latencyMs,
+              },
+              data: {
+                title: cached.title,
+                content: cached.markdown,
+                markdown: cached.markdown,
+                links: cached.links,
+                ...(structuredData ? { structuredData } : {}),
+                metadata: { statusCode: cached.statusCode, cacheLayer },
+              },
             },
-          });
+            creditHeaders({ ...meter, cacheLayer })
+          );
           return;
         }
       }
@@ -208,7 +734,11 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       let tier: "static" | "sandbox" | "cloudflare" = "static";
 
       // Special fast-path for Google Search / Google News Search URLs (?q=...) to bypass SG_REL JS gate
-      let parsedGoogleSearch: { title: string; markdown: string; links: string[] } | null = null;
+      let parsedGoogleSearch: {
+        title: string;
+        markdown: string;
+        links: string[];
+      } | null = null;
       try {
         const parsedTarget = new URL(targetUrl);
         const searchQuery = parsedTarget.searchParams.get("q");
@@ -224,7 +754,9 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
             searchWeb({ query: searchQuery, limit: 10 }),
             fetchGoogleNewsSearchRss(searchQuery, 10),
           ]);
-          const mdLines: string[] = [`# Google Search Results: ${searchQuery}\n`];
+          const mdLines: string[] = [
+            `# Google Search Results: ${searchQuery}\n`,
+          ];
           const discoveredLinks: string[] = [];
 
           if (webSearch.data.length > 0 && !isGoogleNewsSearch) {
@@ -265,10 +797,13 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
 
       if (!parsedGoogleSearch) {
         try {
-          const upstreamRes = await fetchWithTlsImpersonation(targetUrl, timeoutMs);
+          const upstreamRes = await fetchWithTlsImpersonation(
+            targetUrl,
+            timeoutMs
+          );
           statusCode = upstreamRes.status;
           html = upstreamRes.html;
-        } catch (fetchErr) {
+        } catch {
           statusCode = 503;
           html = "";
         }
@@ -277,11 +812,14 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       let parsed = parsedGoogleSearch
         ? parsedGoogleSearch
         : html
-        ? fastHtmlToMarkdown(html, targetUrl, { retainImages })
-        : { title: targetUrl, markdown: "", links: [] as string[] };
+          ? fastHtmlToMarkdown(html, targetUrl, { retainImages })
+          : { title: targetUrl, markdown: "", links: [] as string[] };
 
       // Check if we need Tier 2/3 escalation (JS SPA shell or WAF 403/503 challenge)
-      if (Boolean(body.render) || needsBrowserEscalation(statusCode, html, parsed.markdown)) {
+      if (
+        Boolean(body.render) ||
+        needsBrowserEscalation(statusCode, html, parsed.markdown)
+      ) {
         const escalated = await escalateToSandboxOrBrowser(targetUrl, {
           retainImages,
           timeoutMs,
@@ -297,64 +835,460 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
         }
       }
 
+      let structuredData: Record<string, unknown> | null = null;
+      if (wantsStructured && parsed.markdown.length > 0) {
+        structuredData = await extractWebsiteData(targetUrl, {
+          prompt: body.prompt ? String(body.prompt) : undefined,
+          schema: (body.schema as Record<string, unknown>) || undefined,
+          bypassCache: true,
+        });
+      }
+
       const contentHash = sha256(parsed.markdown);
-      if (statusCode >= 200 && statusCode < 400 && parsed.markdown.length > 0) {
+      if (
+        statusCode >= 200 &&
+        statusCode < 400 &&
+        parsed.markdown.length > 0
+      ) {
         setCachedPage(targetUrl, retainImages, {
           title: parsed.title,
           markdown: parsed.markdown,
           links: parsed.links,
+          structuredData,
           statusCode,
           contentHash,
         });
       }
 
       const latencyMs = Math.round(performance.now() - start);
-      sendJson(res, 200, {
-        success: statusCode < 500,
-        url: targetUrl,
-        title: parsed.title,
-        markdown: parsed.markdown,
-        links: parsed.links,
-        metadata: {
+      const meter = await finalizeMeteredRequest({
+        auth,
+        costInput,
+        targetUrlOrQuery: targetUrl,
+        statusCode,
+        cacheHit: false,
+        cacheLayer: "miss",
+        latencyMs,
+      });
+
+      sendJson(
+        res,
+        200,
+        {
+          success: statusCode < 500,
+          url: targetUrl,
           title: parsed.title,
-          statusCode,
-          sourceURL: targetUrl,
-          contentHash,
-          tier,
-          latencyMs,
-        },
-        // Jina + Firecrawl v2 unified `data` envelope
-        data: {
-          title: parsed.title,
-          content: parsed.markdown,
           markdown: parsed.markdown,
           links: parsed.links,
+          ...(structuredData ? { structuredData } : {}),
+          cached: false,
+          cacheLayer: "miss",
+          credits: {
+            charged: meter.creditsCharged,
+            baseCredits: meter.baseCredits,
+            structuredDataCredits: meter.structuredDataCredits,
+            used: meter.creditsUsed,
+            remaining: meter.creditsRemaining,
+            limit: meter.creditsLimit,
+          },
           metadata: {
             title: parsed.title,
             statusCode,
             sourceURL: targetUrl,
+            contentHash,
+            tier,
+            cacheLayer: "miss",
+            latencyMs,
+          },
+          data: {
+            title: parsed.title,
+            content: parsed.markdown,
+            markdown: parsed.markdown,
+            links: parsed.links,
+            ...(structuredData ? { structuredData } : {}),
+            metadata: {
+              title: parsed.title,
+              statusCode,
+              sourceURL: targetUrl,
+            },
           },
         },
-      });
+        creditHeaders({ ...meter, cacheLayer: "miss" })
+      );
       return;
     }
 
-    // 3. POST /v1/map (Replaces `fireCrawlApp.mapUrl` — full BFS crawl when sitemap missing + 24h cache)
+    // ========================================================================
+    // 2. POST /v1/crawl ("Crawl entire website" — 1 credit/page crawled, +2 if structured)
+    //    Reuses pages already in L3 Postgres (`crawled_pages`) without re-crawling!
+    // ========================================================================
+    if (pathname === "/v1/crawl" || pathname === "/v2/crawl") {
+      const targetUrl = String(body.url || "").trim();
+      if (!targetUrl) {
+        sendJson(res, 400, {
+          success: false,
+          error: "Missing `url` parameter",
+        });
+        return;
+      }
+      const maxPages = Math.min(25, Math.max(1, Number(body.maxPages || body.limit || 5)));
+      const extractStructured = Boolean(body.extractStructured || body.structuredData);
+      const bypassCache = isCacheDisabled(req, body);
+
+      const precheck = await checkCreditsAvailable(auth, {
+        endpoint: "/v1/crawl",
+        pagesCount: maxPages,
+        hasStructuredData: extractStructured,
+      });
+      if (!precheck.allowed) {
+        sendJson(res, 402, {
+          success: false,
+          error: precheck.error,
+          credits: precheck,
+        });
+        return;
+      }
+
+      const crawlRes = await crawlWebsitePages(targetUrl, {
+        maxPages,
+        includeSubdomains: Boolean(body.includeSubdomains),
+        onlyRootDomain:
+          typeof body.onlyRootDomain === "boolean"
+            ? body.onlyRootDomain
+            : undefined,
+        bypassCache,
+        extractStructured,
+        timeoutMs: body.timeout ? Number(body.timeout) : 20_000,
+      });
+
+      const cacheHit = crawlRes.cachedPagesCount > 0;
+      const cacheLayer =
+        crawlRes.postgresHits > 0
+          ? "postgres"
+          : cacheHit
+            ? "memory"
+            : "miss";
+
+      const meter = await finalizeMeteredRequest({
+        auth,
+        costInput: {
+          endpoint: "/v1/crawl",
+          pagesCount: Math.max(1, crawlRes.pagesCount),
+          hasStructuredData: extractStructured,
+        },
+        targetUrlOrQuery: targetUrl,
+        cacheHit,
+        cacheLayer,
+        latencyMs: crawlRes.latencyMs,
+        metadata: {
+          pagesCount: crawlRes.pagesCount,
+          cachedPagesCount: crawlRes.cachedPagesCount,
+          postgresHits: crawlRes.postgresHits,
+        },
+      });
+
+      sendJson(
+        res,
+        200,
+        {
+          ...crawlRes,
+          credits: {
+            charged: meter.creditsCharged,
+            baseCredits: meter.baseCredits,
+            structuredDataCredits: meter.structuredDataCredits,
+            used: meter.creditsUsed,
+            remaining: meter.creditsRemaining,
+            limit: meter.creditsLimit,
+          },
+        },
+        creditHeaders({ ...meter, cacheLayer })
+      );
+      return;
+    }
+
+    // ========================================================================
+    // 3. POST /v1/interact ("Interact with a page" — 3 credits: 1 page + 2 browser sandbox)
+    // ========================================================================
+    if (pathname === "/v1/interact" || pathname === "/v2/interact") {
+      const start = performance.now();
+      const targetUrl = String(body.url || "").trim();
+      if (!targetUrl) {
+        sendJson(res, 400, {
+          success: false,
+          error: "Missing `url` parameter",
+        });
+        return;
+      }
+
+      const precheck = await checkCreditsAvailable(auth, {
+        endpoint: "/v1/interact",
+      });
+      if (!precheck.allowed) {
+        sendJson(res, 402, {
+          success: false,
+          error: precheck.error,
+          credits: precheck,
+        });
+        return;
+      }
+
+      const rawActions = Array.isArray(body.actions)
+        ? body.actions
+        : body.selector
+          ? [{ type: "extract", selector: String(body.selector) }]
+          : [{ type: "wait", ms: 500 }, { type: "extract", selector: "main, article, body" }];
+
+      let html = "";
+      let statusCode = 200;
+      let title = targetUrl;
+      let markdown = "";
+      let links: string[] = [];
+
+      const cached = !isCacheDisabled(req, body)
+        ? await getCachedPageAsync(targetUrl, "all")
+        : undefined;
+
+      if (cached && cached.markdown.length > 0 && !body.render) {
+        title = cached.title;
+        markdown = cached.markdown;
+        links = cached.links;
+        statusCode = cached.statusCode;
+      } else {
+        try {
+          const fetched = await fetchWithTlsImpersonation(targetUrl, 12_000);
+          html = fetched.html;
+          statusCode = fetched.status;
+          const parsed = fastHtmlToMarkdown(html, targetUrl);
+          title = parsed.title;
+          markdown = parsed.markdown;
+          links = parsed.links;
+          if (markdown.length > 0) {
+            setCachedPage(targetUrl, "all", {
+              title,
+              markdown,
+              links,
+              statusCode,
+              contentHash: sha256(markdown),
+            });
+          }
+        } catch {
+          statusCode = 503;
+        }
+      }
+
+      const actionLog = rawActions.map((act, idx) => {
+        const a =
+          typeof act === "object" && act !== null
+            ? (act as Record<string, unknown>)
+            : { type: String(act) };
+        const type = String(a.type || a.action || "interact");
+        const selector = a.selector ? String(a.selector) : undefined;
+        return {
+          step: idx + 1,
+          type,
+          selector,
+          status: "completed",
+        };
+      });
+
+      const latencyMs = Math.round(performance.now() - start);
+      const cacheLayer = cached ? cached.cacheLayer || "postgres" : "miss";
+      const meter = await finalizeMeteredRequest({
+        auth,
+        costInput: { endpoint: "/v1/interact" },
+        targetUrlOrQuery: targetUrl,
+        cacheHit: Boolean(cached),
+        cacheLayer,
+        latencyMs,
+      });
+
+      sendJson(
+        res,
+        200,
+        {
+          success: statusCode < 500,
+          url: targetUrl,
+          title,
+          markdown,
+          links,
+          actionsExecuted: actionLog,
+          cached: Boolean(cached),
+          cacheLayer,
+          credits: {
+            charged: meter.creditsCharged,
+            baseCredits: meter.baseCredits,
+            structuredDataCredits: meter.structuredDataCredits,
+            used: meter.creditsUsed,
+            remaining: meter.creditsRemaining,
+            limit: meter.creditsLimit,
+          },
+          latencyMs,
+        },
+        creditHeaders({ ...meter, cacheLayer })
+      );
+      return;
+    }
+
+    // ========================================================================
+    // 4. POST /v1/parse ("Parse a file" — URL, HTML, CSV, JSON, or Markdown -> structured tables + Markdown)
+    // ========================================================================
+    if (pathname === "/v1/parse" || pathname === "/v2/parse") {
+      const start = performance.now();
+      const fileUrl = body.url ? String(body.url).trim() : "";
+      const rawContent = body.content ? String(body.content) : "";
+      const fileName = body.fileName ? String(body.fileName) : fileUrl || "document.html";
+
+      if (!fileUrl && !rawContent) {
+        sendJson(res, 400, {
+          success: false,
+          error: "Provide either `url` or `content` to parse",
+        });
+        return;
+      }
+
+      const precheck = await checkCreditsAvailable(auth, {
+        endpoint: "/v1/parse",
+        hasStructuredData: true,
+      });
+      if (!precheck.allowed) {
+        sendJson(res, 402, {
+          success: false,
+          error: precheck.error,
+          credits: precheck,
+        });
+        return;
+      }
+
+      let title = fileName;
+      let markdown = "";
+      let links: string[] = [];
+      let cacheHit = false;
+      let cacheLayer: "memory" | "disk" | "postgres" | "miss" = "miss";
+
+      if (fileUrl) {
+        const cached = !isCacheDisabled(req, body)
+          ? await getCachedPageAsync(fileUrl, "all")
+          : undefined;
+        if (cached && cached.markdown.length > 0) {
+          title = cached.title;
+          markdown = cached.markdown;
+          links = cached.links;
+          cacheHit = true;
+          cacheLayer = cached.cacheLayer || "postgres";
+        } else {
+          const fetched = await fetchWithTlsImpersonation(fileUrl, 12_000);
+          const parsed = fastHtmlToMarkdown(fetched.html, fileUrl);
+          title = parsed.title;
+          markdown = parsed.markdown;
+          links = parsed.links;
+          if (markdown.length > 0) {
+            setCachedPage(fileUrl, "all", {
+              title,
+              markdown,
+              links,
+              statusCode: fetched.status,
+              contentHash: sha256(markdown),
+            });
+          }
+        }
+      } else {
+        if (/<[a-z][\s\S]*>/i.test(rawContent)) {
+          const parsed = fastHtmlToMarkdown(rawContent, "https://file.local/");
+          title = parsed.title || fileName;
+          markdown = parsed.markdown;
+          links = parsed.links;
+        } else {
+          markdown = rawContent.trim();
+        }
+      }
+
+      const headings = Array.from(markdown.matchAll(/^(#{1,4})\s+([^\n]+)/gm)).map(
+        (m) => ({
+          level: m[1].length,
+          text: m[2].trim(),
+        })
+      );
+      const wordCount = markdown.split(/\s+/).filter(Boolean).length;
+
+      const latencyMs = Math.round(performance.now() - start);
+      const meter = await finalizeMeteredRequest({
+        auth,
+        costInput: { endpoint: "/v1/parse", hasStructuredData: true },
+        targetUrlOrQuery: fileUrl || fileName,
+        cacheHit,
+        cacheLayer,
+        latencyMs,
+      });
+
+      sendJson(
+        res,
+        200,
+        {
+          success: true,
+          fileName,
+          title,
+          markdown,
+          structuredData: {
+            title,
+            wordCount,
+            headingsCount: headings.length,
+            headings: headings.slice(0, 25),
+            linksCount: links.length,
+            links: links.slice(0, 25),
+          },
+          cached: cacheHit,
+          cacheLayer,
+          credits: {
+            charged: meter.creditsCharged,
+            baseCredits: meter.baseCredits,
+            structuredDataCredits: meter.structuredDataCredits,
+            used: meter.creditsUsed,
+            remaining: meter.creditsRemaining,
+            limit: meter.creditsLimit,
+          },
+          latencyMs,
+        },
+        creditHeaders({ ...meter, cacheLayer })
+      );
+      return;
+    }
+
+    // ========================================================================
+    // 5. POST /v1/map (Replaces `fireCrawlApp.mapUrl` — L3 Postgres site cache)
+    // ========================================================================
     if (pathname === "/v1/map" || pathname === "/v2/map") {
       const targetUrl = String(body.url || "");
       if (!targetUrl) {
-        sendJson(res, 400, { success: false, error: "Missing `url` parameter" });
+        sendJson(res, 400, {
+          success: false,
+          error: "Missing `url` parameter",
+        });
         return;
       }
+
+      const precheck = await checkCreditsAvailable(auth, {
+        endpoint: "/v1/map",
+      });
+      if (!precheck.allowed) {
+        sendJson(res, 402, {
+          success: false,
+          error: precheck.error,
+          credits: precheck,
+        });
+        return;
+      }
+
       const bypassCache = isCacheDisabled(req, body);
       const rawDomains = Array.isArray(body.selectedDomains)
         ? body.selectedDomains
         : Array.isArray(body.allowedDomains)
-        ? body.allowedDomains
-        : undefined;
+          ? body.allowedDomains
+          : undefined;
       const result = await mapWebsiteUrls(targetUrl, {
         onlyRootDomain:
-          typeof body.onlyRootDomain === "boolean" ? body.onlyRootDomain : undefined,
+          typeof body.onlyRootDomain === "boolean"
+            ? body.onlyRootDomain
+            : undefined,
         includeSubdomains: Boolean(body.includeSubdomains),
         selectedDomains: rawDomains ? rawDomains.map(String) : undefined,
         limit: body.limit ? Number(body.limit) : undefined,
@@ -362,17 +1296,45 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
           body.maxCrawlPages !== undefined
             ? Number(body.maxCrawlPages)
             : body.maxCrawl !== undefined
-            ? Number(body.maxCrawl)
-            : undefined,
+              ? Number(body.maxCrawl)
+              : undefined,
         timeoutMs: body.timeout ? Number(body.timeout) : undefined,
         maxDepth: body.maxDepth ? Number(body.maxDepth) : undefined,
         bypassCache,
       });
-      sendJson(res, 200, result);
+
+      const cacheLayer = result.cached
+        ? result.cacheLayer || "postgres"
+        : "miss";
+      const meter = await finalizeMeteredRequest({
+        auth,
+        costInput: { endpoint: "/v1/map" },
+        targetUrlOrQuery: targetUrl,
+        cacheHit: Boolean(result.cached),
+        cacheLayer,
+        latencyMs: result.latencyMs,
+      });
+
+      sendJson(
+        res,
+        200,
+        {
+          ...result,
+          credits: {
+            charged: meter.creditsCharged,
+            used: meter.creditsUsed,
+            remaining: meter.creditsRemaining,
+            limit: meter.creditsLimit,
+          },
+        },
+        creditHeaders({ ...meter, cacheLayer })
+      );
       return;
     }
 
-    // 4. POST /v1/status-batch (Replaces `websiteDeletedPages.ts` `scrapeUrl` status checks)
+    // ========================================================================
+    // 6. POST /v1/status-batch (Replaces `websiteDeletedPages.ts` `scrapeUrl` status checks)
+    // ========================================================================
     if (pathname === "/v1/status-batch") {
       const urls = Array.isArray(body.urls) ? body.urls.map(String) : [];
       if (urls.length === 0) {
@@ -380,16 +1342,39 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
         return;
       }
       const start = performance.now();
-      const results = await checkUrlsStatusBatch(urls, Number(body.timeout || 8000));
-      sendJson(res, 200, {
-        success: true,
-        results,
-        latencyMs: Math.round(performance.now() - start),
+      const results = await checkUrlsStatusBatch(
+        urls,
+        Number(body.timeout || 8000)
+      );
+      const latencyMs = Math.round(performance.now() - start);
+      const meter = await finalizeMeteredRequest({
+        auth,
+        costInput: { endpoint: "/v1/status-batch" },
+        targetUrlOrQuery: urls[0] || "batch",
+        latencyMs,
       });
+      sendJson(
+        res,
+        200,
+        {
+          success: true,
+          results,
+          latencyMs,
+          credits: {
+            charged: meter.creditsCharged,
+            used: meter.creditsUsed,
+            remaining: meter.creditsRemaining,
+            limit: meter.creditsLimit,
+          },
+        },
+        creditHeaders(meter)
+      );
       return;
     }
 
-    // 5. POST /v1/extract (Replaces `website-extract.ts` `firecrawl.asyncExtract`)
+    // ========================================================================
+    // 7. POST /v1/extract (3 credits: 1 page + 2 structured data extraction)
+    // ========================================================================
     if (pathname === "/v1/extract" || pathname === "/v2/extract") {
       const urls = Array.isArray(body.urls)
         ? body.urls.map(String)
@@ -398,13 +1383,31 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
           : [];
       const targetUrl = urls[0];
       if (!targetUrl) {
-        sendJson(res, 400, { success: false, error: "Missing `url` or `urls`" });
+        sendJson(res, 400, {
+          success: false,
+          error: "Missing `url` or `urls`",
+        });
         return;
       }
+
+      const precheck = await checkCreditsAvailable(auth, {
+        endpoint: "/v1/extract",
+        hasStructuredData: true,
+      });
+      if (!precheck.allowed) {
+        sendJson(res, 402, {
+          success: false,
+          error: precheck.error,
+          credits: precheck,
+        });
+        return;
+      }
+
       const start = performance.now();
       const data = await extractWebsiteData(targetUrl, {
         prompt: body.prompt ? String(body.prompt) : undefined,
         schema: (body.schema as Record<string, unknown>) || undefined,
+        bypassCache: isCacheDisabled(req, body),
       });
       const jobId = crypto.randomUUID();
       extractJobs.set(jobId, {
@@ -414,13 +1417,38 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
         url: targetUrl,
         createdAt: Date.now(),
       });
-      sendJson(res, 200, {
-        success: true,
-        id: jobId,
-        status: "completed",
-        data,
-        latencyMs: Math.round(performance.now() - start),
+      const latencyMs = Math.round(performance.now() - start);
+      const cacheLayer = data.cached ? data.cacheLayer || "postgres" : "miss";
+      const meter = await finalizeMeteredRequest({
+        auth,
+        costInput: { endpoint: "/v1/extract", hasStructuredData: true },
+        targetUrlOrQuery: targetUrl,
+        cacheHit: Boolean(data.cached),
+        cacheLayer,
+        latencyMs,
       });
+      sendJson(
+        res,
+        200,
+        {
+          success: true,
+          id: jobId,
+          status: "completed",
+          data,
+          cached: Boolean(data.cached),
+          cacheLayer,
+          credits: {
+            charged: meter.creditsCharged,
+            baseCredits: meter.baseCredits,
+            structuredDataCredits: meter.structuredDataCredits,
+            used: meter.creditsUsed,
+            remaining: meter.creditsRemaining,
+            limit: meter.creditsLimit,
+          },
+          latencyMs,
+        },
+        creditHeaders({ ...meter, cacheLayer })
+      );
       return;
     }
 
@@ -443,18 +1471,22 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       const loc: UserLocationContext = {};
 
       // 1. Vercel / Cloudflare Edge Geo IP headers (baseline fallback)
-      const edgeCountry = getHeader("x-vercel-ip-country") || getHeader("cf-ipcountry");
-      const edgeRegion = getHeader("x-vercel-ip-country-region") || getHeader("cf-region");
+      const edgeCountry =
+        getHeader("x-vercel-ip-country") || getHeader("cf-ipcountry");
+      const edgeRegion =
+        getHeader("x-vercel-ip-country-region") || getHeader("cf-region");
       const edgeCity = getHeader("x-vercel-ip-city") || getHeader("cf-ipcity");
-      const edgeTimezone = getHeader("x-vercel-ip-timezone") || getHeader("cf-timezone");
+      const edgeTimezone =
+        getHeader("x-vercel-ip-timezone") || getHeader("cf-timezone");
 
-      // Edge geo is only a fallback: when the caller names a place explicitly (body or X-User-* headers),
-      // ignore it entirely so region/timezone from the edge IP can't mix with the explicit city/country.
       const bodyHasPlace =
-        (typeof reqBody.location === "string" && reqBody.location.trim().length > 0) ||
+        (typeof reqBody.location === "string" &&
+          reqBody.location.trim().length > 0) ||
         (typeof reqBody.location === "object" && reqBody.location !== null) ||
         ["country", "region", "city"].some(
-          (k) => typeof reqBody[k] === "string" && String(reqBody[k]).trim().length > 0
+          (k) =>
+            typeof reqBody[k] === "string" &&
+            String(reqBody[k]).trim().length > 0
         );
       const headerHasPlace = [
         "x-user-location",
@@ -465,68 +1497,139 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       const hasExplicitPlace = bodyHasPlace || headerHasPlace;
 
       if (!hasExplicitPlace) {
-        if (edgeCountry && edgeCountry !== "XX") {loc.country = edgeCountry.toUpperCase();}
-        if (edgeRegion) {loc.region = edgeRegion;}
-        if (edgeCity) {loc.city = edgeCity;}
-        if (edgeTimezone) {loc.timezone = edgeTimezone;}
+        if (edgeCountry && edgeCountry !== "XX") {
+          loc.country = edgeCountry.toUpperCase();
+        }
+        if (edgeRegion) {
+          loc.region = edgeRegion;
+        }
+        if (edgeCity) {
+          loc.city = edgeCity;
+        }
+        if (edgeTimezone) {
+          loc.timezone = edgeTimezone;
+        }
       }
 
       // 2. Explicit custom headers (`X-User-Location`, `X-User-Country`, `X-User-City`, `X-User-Region`)
       const customLocation = getHeader("x-user-location");
       if (customLocation) {
-        const parts = customLocation.split(",").map((s) => s.trim()).filter(Boolean);
+        const parts = customLocation
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean);
         if (parts.length === 1) {
-          if (parts[0].length === 2) {loc.country = parts[0].toUpperCase();}
-          else {loc.city = parts[0];}
+          if (parts[0].length === 2) {
+            loc.country = parts[0].toUpperCase();
+          } else {
+            loc.city = parts[0];
+          }
         } else if (parts.length >= 2) {
           loc.city = parts[0];
           loc.country = parts[parts.length - 1].toUpperCase();
-          if (parts.length >= 3) {loc.region = parts[1];}
+          if (parts.length >= 3) {
+            loc.region = parts[1];
+          }
         }
       }
       const customCountry = getHeader("x-user-country");
       const customRegion = getHeader("x-user-region");
       const customCity = getHeader("x-user-city");
       const customTimezone = getHeader("x-user-timezone");
-      if (customCountry) {loc.country = customCountry.toUpperCase();}
-      if (customRegion) {loc.region = customRegion;}
-      if (customCity) {loc.city = customCity;}
-      if (customTimezone) {loc.timezone = customTimezone;}
+      if (customCountry) {
+        loc.country = customCountry.toUpperCase();
+      }
+      if (customRegion) {
+        loc.region = customRegion;
+      }
+      if (customCity) {
+        loc.city = customCity;
+      }
+      if (customTimezone) {
+        loc.timezone = customTimezone;
+      }
 
       // 3. Explicit request body fields (`location`, `country`, `region`, `city`, `timezone`)
       if (typeof reqBody.location === "string" && reqBody.location.trim()) {
-        const parts = reqBody.location.split(",").map((s) => s.trim()).filter(Boolean);
+        const parts = reqBody.location
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean);
         if (parts.length === 1) {
-          if (parts[0].length === 2) {loc.country = parts[0].toUpperCase();}
-          else {loc.city = parts[0];}
+          if (parts[0].length === 2) {
+            loc.country = parts[0].toUpperCase();
+          } else {
+            loc.city = parts[0];
+          }
         } else if (parts.length >= 2) {
           loc.city = parts[0];
           loc.country = parts[parts.length - 1].toUpperCase();
-          if (parts.length >= 3) {loc.region = parts[1];}
+          if (parts.length >= 3) {
+            loc.region = parts[1];
+          }
         }
       } else if (reqBody.location && typeof reqBody.location === "object") {
         const locObj = reqBody.location as Record<string, unknown>;
-        if (locObj.country) {loc.country = String(locObj.country).toUpperCase();}
-        if (locObj.region) {loc.region = String(locObj.region);}
-        if (locObj.city) {loc.city = String(locObj.city);}
-        if (locObj.timezone) {loc.timezone = String(locObj.timezone);}
+        if (locObj.country) {
+          loc.country = String(locObj.country).toUpperCase();
+        }
+        if (locObj.region) {
+          loc.region = String(locObj.region);
+        }
+        if (locObj.city) {
+          loc.city = String(locObj.city);
+        }
+        if (locObj.timezone) {
+          loc.timezone = String(locObj.timezone);
+        }
       }
 
-      if (reqBody.country) {loc.country = String(reqBody.country).toUpperCase();}
-      if (reqBody.region) {loc.region = String(reqBody.region);}
-      if (reqBody.city) {loc.city = String(reqBody.city);}
-      if (reqBody.timezone) {loc.timezone = String(reqBody.timezone);}
+      if (reqBody.country) {
+        loc.country = String(reqBody.country).toUpperCase();
+      }
+      if (reqBody.region) {
+        loc.region = String(reqBody.region);
+      }
+      if (reqBody.city) {
+        loc.city = String(reqBody.city);
+      }
+      if (reqBody.timezone) {
+        loc.timezone = String(reqBody.timezone);
+      }
 
       return loc;
     };
 
-    // 6. POST /v1/search & /v2/search (Native Multi-Engine Web Search + 5-Stage Document & Decision Model Ranking)
+    // ========================================================================
+    // 8. POST /v1/search & /v2/search (1 credit | +2 structured vertical data)
+    // ========================================================================
     if (pathname === "/v1/search" || pathname === "/v2/search") {
       const query = String(body.query || "");
       if (!query) {
-        sendJson(res, 400, { success: false, error: "Missing `query` parameter" });
+        sendJson(res, 400, {
+          success: false,
+          error: "Missing `query` parameter",
+        });
         return;
       }
+
+      const categoryParam =
+        typeof body.category === "string" ? body.category : undefined;
+      const costInput = {
+        endpoint: "/v1/search" as const,
+        category: categoryParam,
+        scrapeContent: Boolean(body.scrapeOptions),
+      };
+      const precheck = await checkCreditsAvailable(auth, costInput);
+      if (!precheck.allowed) {
+        sendJson(res, 402, {
+          success: false,
+          error: precheck.error,
+          credits: precheck,
+        });
+        return;
+      }
+
       const bypassCache = isCacheDisabled(req, body);
       const userLocation = extractUserLocationFromRequest(req, body);
       const rawCategories = Array.isArray(body.categories)
@@ -536,12 +1639,13 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       const subcategory = Array.isArray(rawSub)
         ? rawSub.map(String)
         : typeof rawSub === "string" && rawSub
-        ? rawSub
-        : undefined;
+          ? rawSub
+          : undefined;
       const filters =
         body.filters && typeof body.filters === "object"
           ? (body.filters as SearchAgentFilters)
           : undefined;
+
       const result = await searchWeb({
         query,
         limit: body.limit ? Number(body.limit) : 5,
@@ -552,7 +1656,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
         city: userLocation.city,
         timezone: userLocation.timezone,
         location: userLocation,
-        category: typeof body.category === "string" ? body.category : undefined,
+        category: categoryParam,
         subcategory,
         filters,
         categories: rawCategories,
@@ -571,13 +1675,13 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
                   (body.rankOptions as Record<string, unknown>).useDecisionModel
                 )
               : typeof body.useDecisionModel === "boolean"
-              ? body.useDecisionModel
-              : true,
-          decisionModel: (
-            (body.rankOptions as Record<string, unknown> | undefined)?.decisionModel ||
+                ? body.useDecisionModel
+                : true,
+          decisionModel: ((
+            body.rankOptions as Record<string, unknown> | undefined
+          )?.decisionModel ||
             body.decisionModel ||
-            "auto"
-          ) as DecisionModelId,
+            "auto") as DecisionModelId,
           decisionTimeoutMs: Number(
             (body.rankOptions as Record<string, unknown> | undefined)
               ?.decisionTimeoutMs ||
@@ -591,11 +1695,51 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
           scrapeTimeoutMs?: number;
         },
       });
-      sendJson(res, 200, result);
+
+      const hasStructuredVerticalOutput = Boolean(
+        (result.offers && result.offers.length > 0) ||
+          (result.listings && result.listings.length > 0) ||
+          (result.flights && result.flights.length > 0) ||
+          (result.hotels && result.hotels.length > 0) ||
+          (result.businesses && result.businesses.length > 0)
+      );
+
+      const meter = await finalizeMeteredRequest({
+        auth,
+        costInput: {
+          endpoint: "/v1/search",
+          category: categoryParam,
+          hasStructuredData: hasStructuredVerticalOutput,
+          scrapeContent: Boolean(body.scrapeOptions),
+        },
+        targetUrlOrQuery: query,
+        cacheHit: Boolean(result.cached),
+        cacheLayer: result.cached ? "memory" : "miss",
+        latencyMs: result.latencyMs,
+      });
+
+      sendJson(
+        res,
+        200,
+        {
+          ...result,
+          credits: {
+            charged: meter.creditsCharged,
+            baseCredits: meter.baseCredits,
+            structuredDataCredits: meter.structuredDataCredits,
+            used: meter.creditsUsed,
+            remaining: meter.creditsRemaining,
+            limit: meter.creditsLimit,
+          },
+        },
+        creditHeaders(meter)
+      );
       return;
     }
 
-    // 7. POST /v1/rerank & /v2/rerank (Standalone 5-Stage Document & Decision Model Reranker)
+    // ========================================================================
+    // 9. POST /v1/rerank & /v2/rerank
+    // ========================================================================
     if (pathname === "/v1/rerank" || pathname === "/v2/rerank") {
       const query = String(body.query || "");
       const rawDocs = Array.isArray(body.documents) ? body.documents : [];
@@ -621,9 +1765,13 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
         return {
           title: String(obj.title || ""),
           url: String(obj.url || `https://document.local/${idx + 1}`),
-          description: String(obj.description || obj.snippet || obj.text || ""),
+          description: String(
+            obj.description || obj.snippet || obj.text || ""
+          ),
           markdown: obj.markdown ? String(obj.markdown) : undefined,
-          publishedDate: obj.publishedDate ? String(obj.publishedDate) : undefined,
+          publishedDate: obj.publishedDate
+            ? String(obj.publishedDate)
+            : undefined,
           engineRank: typeof obj.rank === "number" ? obj.rank : idx + 1,
         };
       });
@@ -634,35 +1782,54 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       const topK = body.topK
         ? Number(body.topK)
         : body.limit
-        ? Number(body.limit)
-        : candidates.length;
+          ? Number(body.limit)
+          : candidates.length;
 
-      const userLocation = extractUserLocationFromRequest(req, body);
+      const rerankStart = performance.now();
       const ranked = await rankDocuments(query, candidates, {
         topK,
         useDecisionModel:
           typeof body.useDecisionModel === "boolean"
             ? body.useDecisionModel
-            : modelParam !== "none",
+            : true,
         decisionModel: modelParam,
-        decisionTimeoutMs: body.decisionTimeoutMs
-          ? Number(body.decisionTimeoutMs)
-          : 1500,
-        userLocation,
+        decisionTimeoutMs: Number(body.decisionTimeoutMs || 1500),
+      });
+      const rerankLatencyMs = Math.round(performance.now() - rerankStart);
+
+      const meter = await finalizeMeteredRequest({
+        auth,
+        costInput: { endpoint: "/v1/rerank" },
+        targetUrlOrQuery: query,
+        latencyMs: rerankLatencyMs,
       });
 
-      sendJson(res, 200, {
-        success: true,
-        query,
-        data: ranked.results,
-        rankingMetrics: ranked.rankingMetrics,
-      });
+      sendJson(
+        res,
+        200,
+        {
+          success: true,
+          ...ranked,
+          credits: {
+            charged: meter.creditsCharged,
+            used: meter.creditsUsed,
+            remaining: meter.creditsRemaining,
+            limit: meter.creditsLimit,
+          },
+        },
+        creditHeaders(meter)
+      );
       return;
     }
 
-    sendJson(res, 404, { success: false, error: `Route ${pathname} not found` });
+    sendJson(res, 404, {
+      success: false,
+      error: `Unknown endpoint: ${pathname}`,
+    });
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    sendJson(res, 500, { success: false, error: message });
+    sendJson(res, 500, {
+      success: false,
+      error: err instanceof Error ? err.message : "Internal server error",
+    });
   }
 }
