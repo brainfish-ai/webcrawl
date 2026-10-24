@@ -72,12 +72,18 @@ export async function getPgPool(): Promise<pg.Pool | null> {
   }
   if (!schemaInitialized) {
     try {
-      await pgPool.query(INIT_SCHEMA_SQL);
+      await pgPool.query("SELECT 1 FROM users LIMIT 1");
       schemaInitialized = true;
       pgHealthy = true;
     } catch {
-      pgHealthy = false;
-      return null;
+      try {
+        await pgPool.query(INIT_SCHEMA_SQL);
+        schemaInitialized = true;
+        pgHealthy = true;
+      } catch {
+        pgHealthy = false;
+        return null;
+      }
     }
   }
   return pgPool;
