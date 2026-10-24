@@ -1,11 +1,13 @@
 {
   "name": "webcrawl",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "private": true,
-  "description": "High-speed open-source Firecrawl & Jina Reader replacement powered by Vercel Fluid Compute + Vercel Sandbox",
+  "description": "High-speed open-source Firecrawl & Jina Reader replacement powered by Next.js App Router SSR + Vercel Fluid Compute + Supabase Postgres",
   "type": "module",
   "scripts": {
-    "dev": "vercel dev",
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
     "deploy": "vercel --prod --yes",
     "benchmark": "tsx src/benchmark.ts",
     "typecheck": "tsc --noEmit",
@@ -18,13 +20,18 @@
     "@vercel/sandbox": "^1.0.0",
     "ai": "^7.0.150",
     "impit": "^0.14.7",
+    "next": "^15.5.28",
     "nodemailer": "^6.9.16",
-    "pg": "^8.13.1"
+    "pg": "^8.13.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
     "@types/nodemailer": "^6.4.17",
     "@types/pg": "^8.11.10",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
     "tsx": "^4.19.0",
     "typescript": "^5.7.0"
   }
