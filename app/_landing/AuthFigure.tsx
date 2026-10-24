@@ -4,7 +4,7 @@ import { build, Figure, type Fig, type Part } from "./Figures";
 // Isometric figure for sign in / sign up: a vault whose lid lifts out (violet) above a stack of credit tiles.
 // The still frame is the thumbnail: the lid is already lifted and the tiles are staggered.
 
-const AUTH: Fig = (() => {
+export const AUTH: Fig = (() => {
   const parts: Part[] = [];
   parts.push({ solid: box(-10, -10, 150, 100, -4, 0, 10), i: 4, depth: -100 });
   // the vault

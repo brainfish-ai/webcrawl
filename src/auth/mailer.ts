@@ -156,60 +156,113 @@ export class Mailer {
     code: string;
     expiresInMinutes?: number;
   }): Promise<SendMailResult> {
-    const expires = params.expiresInMinutes ?? 10;
-    const subject = `${params.code} is your WebCrawl verification code`;
-    const text = [
-      `Your WebCrawl by Brainfish verification code is: ${params.code}`,
-      ``,
-      `This 6-digit code expires in ${expires} minutes.`,
-      `Every account includes 1,000 free monthly credits (1 credit per page crawl, +2 credits for structured extraction).`,
-      ``,
-      `If you did not request this email, you can safely ignore it.`,
-    ].join("\n");
+    const { subject, previewText, text, html } = renderOtpEmail({
+      code: params.code,
+      expiresInMinutes: params.expiresInMinutes ?? 10,
+    });
+    return this.sendMail({ to: params.to, subject, previewText, text, html });
+  }
+}
 
-    const html = `<!DOCTYPE html>
-<html>
+/** Absolute origin for images in emails (clients cannot resolve relative URLs). */
+function publicOrigin(): string {
+  return (process.env.WEBCRAWL_PUBLIC_URL || "https://webcrawl.app").replace(/\/+$/, "");
+}
+
+/**
+ * Sign-in code email in the WebCrawl isometric style: light ground, hairline card,
+ * ink text, one violet accent, and the sign-in figure as a hosted PNG
+ * (inline SVG is stripped by Gmail and Outlook; regenerate with scripts/render-email-figure.ts).
+ */
+export function renderOtpEmail(params: { code: string; expiresInMinutes: number }) {
+  const { code, expiresInMinutes: expires } = params;
+  const origin = publicOrigin();
+  const subject = `${code} is your WebCrawl sign-in code`;
+  const previewText = `Enter ${code} to sign in. It expires in ${expires} minutes.`;
+  const text = [
+    `Your WebCrawl sign-in code: ${code}`,
+    ``,
+    `Enter it on the sign-in page. It expires in ${expires} minutes.`,
+    ``,
+    `Didn't try to sign in? You can ignore this email. No one can sign in without the code.`,
+    ``,
+    `WebCrawl by Brainfish · ${origin}`,
+  ].join("\n");
+
+  const ink = "#1b1631";
+  const ink2 = "#4a4460";
+  const ink3 = "#5e5873";
+  const line = "#e2ddd5";
+  const violet = "#6236e8";
+  const violetSoft = "#f1ecff";
+  const ground = "#fbfaf8";
+  const sans = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+  const mono = "'SFMono-Regular',Menlo,Consolas,'Liberation Mono',monospace";
+
+  const html = `<!DOCTYPE html>
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light" />
+    <meta name="supported-color-schemes" content="light" />
     <title>${subject}</title>
   </head>
-  <body style="margin:0;padding:32px 16px;background-color:#F5F5F5;font-family:'Satoshi-Medium',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#171717;">
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:480px;margin:0 auto;background:#FFFFFF;border:1px solid #E8EBED;border-radius:12px;overflow:hidden;box-shadow:0 4px 12px rgba(0,0,0,0.05);">
+  <body style="margin:0;padding:0;background:${ground};-webkit-text-size-adjust:100%;">
+    <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${previewText}</div>
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background:${ground};">
       <tr>
-        <td style="padding:24px 28px;background:#171717;color:#FFFFFF;">
-          <span style="display:inline-block;padding:4px 10px;border-radius:999px;background:#A3E635;color:#171717;font-size:11px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;">WebCrawl · Brainfish</span>
-          <h1 style="margin:12px 0 0;font-size:20px;font-weight:700;color:#FFFFFF;">Sign in to WebCrawl</h1>
-        </td>
-      </tr>
-      <tr>
-        <td style="padding:28px;">
-          <p style="margin:0 0 16px;font-size:14px;line-height:1.5;color:#2F3336;">
-            Enter the 6-digit verification code below to sign in to your WebCrawl Playground and API dashboard:
-          </p>
-          <div style="margin:20px 0;padding:18px 24px;background:#F4F7FA;border:1px solid #DAE1E9;border-radius:8px;text-align:center;">
-            <span style="font-family:'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace;font-size:32px;font-weight:700;letter-spacing:0.25em;color:#171717;">${params.code}</span>
-          </div>
-          <p style="margin:0 0 16px;font-size:13px;line-height:1.5;color:#737373;">
-            This code expires in <strong>${expires} minutes</strong>.
-          </p>
-          <div style="padding:12px 14px;background:rgba(163,230,53,0.18);border-radius:8px;font-size:12px;color:#171717;">
-            <strong>1,000 free monthly credits included:</strong> 1 credit per page crawl · +2 credits for structured data extraction.
-          </div>
+        <td align="center" style="padding:40px 16px;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:480px;">
+            <tr>
+              <td style="padding:0 4px 16px;font-family:${sans};font-size:15px;font-weight:700;letter-spacing:-0.01em;color:${ink};">
+                <a href="${origin}" style="color:${ink};text-decoration:none;">webcrawl</a>
+              </td>
+            </tr>
+            <tr>
+              <td style="background:#ffffff;border:1px solid ${line};border-radius:14px;">
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                  <tr>
+                    <td style="padding:28px 24px 4px;border-bottom:1px solid ${line};">
+                      <img src="${origin}/email/otp-figure.png" width="432" alt="" style="display:block;width:100%;max-width:432px;height:auto;border:0;margin:0 auto;" />
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="padding:28px 28px 8px;font-family:${sans};">
+                      <h1 style="margin:0 0 8px;font-size:22px;line-height:1.25;font-weight:700;letter-spacing:-0.015em;color:${ink};">Your sign-in code</h1>
+                      <p style="margin:0;font-size:14px;line-height:1.55;color:${ink2};">Enter this code on the sign-in page to open your dashboard.</p>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="padding:16px 28px 8px;">
+                      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background:${violetSoft};border:1px solid ${violet};border-radius:10px;">
+                        <tr>
+                          <td align="center" style="padding:18px 12px;font-family:${mono};font-size:32px;line-height:1;font-weight:700;letter-spacing:0.28em;color:${ink};">${code}</td>
+                        </tr>
+                      </table>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="padding:8px 28px 28px;font-family:${sans};font-size:13px;line-height:1.55;color:${ink3};">
+                      It expires in ${expires} minutes. Didn't try to sign in? Ignore this email. No one can sign in without the code.
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:16px 4px 0;font-family:${sans};font-size:12px;line-height:1.5;color:${ink3};">
+                WebCrawl by Brainfish. Search, scrape and crawl the web as clean data.
+              </td>
+            </tr>
+          </table>
         </td>
       </tr>
     </table>
   </body>
 </html>`;
 
-    return this.sendMail({
-      to: params.to,
-      subject,
-      previewText: `Your WebCrawl verification code is ${params.code}`,
-      text,
-      html,
-    });
-  }
+  return { subject, previewText, text, html };
 }
 
 export const mailer = new Mailer();
