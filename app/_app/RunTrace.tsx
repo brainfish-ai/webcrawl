@@ -1,6 +1,22 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ComponentType } from "react";
+import {
+  ArrowsVertical,
+  Browser,
+  Code,
+  Coins,
+  Cursor,
+  CursorClick,
+  FileText,
+  Globe,
+  Hourglass,
+  Keyboard,
+  ListChecks,
+  MapTrifold,
+  TextT,
+  Timer,
+} from "@phosphor-icons/react/dist/ssr";
 import { summarizeSpans, type Span, type SpanKind } from "../../src/interact/spans";
 import type { TraceState } from "./useTraceRun";
 
@@ -12,6 +28,38 @@ const STATUS_TEXT: Record<Span["status"], string> = {
   failed: "Failed",
   skipped: "Not run",
 };
+
+type Icon = ComponentType<{ className?: string; size?: number; weight?: "bold"; "aria-hidden"?: boolean | "true" }>;
+
+const KIND_ICON: Record<SpanKind, Icon> = {
+  setup: Browser,
+  open: Globe,
+  action: Cursor,
+  read: FileText,
+  map: MapTrifold,
+  page: FileText,
+  charge: Coins,
+};
+
+/** Action spans carry their verb as the first word of the label ("Click", "Fill", "Wait 300ms"). */
+const ACTION_ICON: Record<string, Icon> = {
+  click: CursorClick,
+  hover: Cursor,
+  fill: TextT,
+  type: Keyboard,
+  press: Keyboard,
+  select: ListChecks,
+  scroll: ArrowsVertical,
+  wait: Timer,
+  extract: Code,
+  run: Code,
+};
+
+function iconFor(s: Span): Icon {
+  if (s.kind !== "action") return KIND_ICON[s.kind];
+  const verb = s.label.trim().split(/\s+/)[0]?.toLowerCase() ?? "";
+  return ACTION_ICON[verb] ?? (s.label.toLowerCase().includes("wait") ? Hourglass : KIND_ICON.action);
+}
 
 /**
  * Trace of an interact or crawl run: a stats row, then one timeline bar per
@@ -81,11 +129,16 @@ export function RunTrace({ trace, unit }: { trace: TraceState; unit: { kind: Spa
         {spans.map((s) => {
           const end = endOf(s);
           const left = s.status === "skipped" ? 100 : (s.startMs / total) * 100;
+          const Glyph = iconFor(s);
           const width = s.status === "skipped" ? 0 : Math.max(0.6, ((end - s.startMs) / total) * 100);
           return (
             <li key={s.id} className={`trace-row ${s.status}`}>
               <div className="trace-name">
-                <span className="trace-dot" aria-hidden="true" />
+                {s.status === "running" ? (
+                  <span className="trace-dot" aria-hidden="true" />
+                ) : (
+                  <Glyph className="trace-icon" size={16} weight="bold" aria-hidden="true" />
+                )}
                 <span className="trace-label">{s.label}</span>
                 {s.detail && <span className="trace-detail">{s.detail}</span>}
               </div>

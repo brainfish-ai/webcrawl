@@ -386,6 +386,9 @@ a.jv-s:hover { text-decoration: underline; }
 .trace-label { white-space: nowrap; color: var(--ink); }
 .trace-detail { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 12px var(--font-mono), monospace; color: var(--ink-3); }
 .trace-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+.trace-icon { flex: none; color: var(--ok); }
+.trace-row.failed .trace-icon { color: var(--bad); }
+.trace-row.skipped .trace-icon { color: var(--ink-3); }
 .trace-row.failed .trace-dot { background: var(--bad); }
 .trace-row.skipped .trace-dot { background: transparent; border: 1px solid var(--ink-3); }
 .trace-row.running .trace-dot { width: 10px; height: 10px; background: transparent; border: 2px solid; animation: app-spin .7s linear infinite; }
