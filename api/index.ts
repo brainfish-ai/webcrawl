@@ -55,6 +55,8 @@ import {
 import { checkDemoRateLimit, runDemo } from "../src/demo.js";
 import { escalateToSandboxOrBrowser } from "../src/sandbox.js";
 import { isAntiBotChallenge } from "../src/engine/fetcher.js";
+import type { MarkdownOptions } from "../src/engine/markdown.js";
+import { assertSafeUrl, UnsafeUrlError } from "../src/engine/safe-url.js";
 import { validateInteractRequest } from "../src/interact/validate.js";
 import { interactBackend } from "../src/interact/driver.js";
 import {
@@ -110,6 +112,23 @@ function sendJson(
     ...extraHeaders,
   });
   res.end(body);
+}
+
+/** 400s the request when the target is not a public http(s) URL. Returns true when it replied. */
+async function rejectUnsafeTarget(
+  res: ServerResponse,
+  rawUrl: string
+): Promise<boolean> {
+  try {
+    await assertSafeUrl(/^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`);
+    return false;
+  } catch (err) {
+    if (err instanceof UnsafeUrlError) {
+      sendJson(res, 400, { success: false, error: err.message });
+      return true;
+    }
+    throw err;
+  }
 }
 
 async function readJsonBody(
@@ -952,6 +971,7 @@ export default async function handler(
         });
         return;
       }
+      if (await rejectUnsafeTarget(res, targetUrl)) return;
 
       const wantsStructured = Boolean(
         body.extract || body.schema || body.structuredData
@@ -979,8 +999,25 @@ export default async function handler(
       const bypassCache = isCacheDisabled(req, body);
       const timeoutMs = Number(body.timeout || 15000);
 
+      const asList = (v: unknown): string[] =>
+        Array.isArray(v) ? v.map(String).map((x) => x.trim()).filter(Boolean).slice(0, 50) : [];
+      const mdOptions: MarkdownOptions = {
+        retainImages: retainImages as "all" | "none",
+        onlyMainContent: body.onlyMainContent === false || body.onlyMainContent === "false" ? false : undefined,
+        includeTags: asList(body.includeTags),
+        excludeTags: asList(body.excludeTags),
+      };
+      const hasCustomMd =
+        mdOptions.onlyMainContent === false ||
+        (mdOptions.includeTags?.length ?? 0) > 0 ||
+        (mdOptions.excludeTags?.length ?? 0) > 0;
+      // Results shaped by custom options must not share cache entries with the default shape.
+      const cacheVariant = hasCustomMd
+        ? `${retainImages}|${sha256(JSON.stringify(mdOptions)).slice(0, 12)}`
+        : retainImages;
+
       if (!bypassCache) {
-        const cached = await getCachedPageAsync(targetUrl, retainImages);
+        const cached = await getCachedPageAsync(targetUrl, cacheVariant);
         if (cached) {
           let structuredData = cached.structuredData ?? null;
           if (wantsStructured && !structuredData) {
@@ -1183,7 +1220,7 @@ export default async function handler(
       let parsed = parsedGoogleSearch
         ? parsedGoogleSearch
         : html
-          ? fastHtmlToMarkdown(html, targetUrl, { retainImages })
+          ? fastHtmlToMarkdown(html, targetUrl, mdOptions)
           : { title: targetUrl, markdown: "", links: [] as string[] };
 
       // Check if we need Tier 2/3 escalation (JS SPA shell or WAF 403/503 challenge)
@@ -1224,7 +1261,7 @@ export default async function handler(
         statusCode < 400 &&
         parsed.markdown.length > 0
       ) {
-        setCachedPage(targetUrl, retainImages, {
+        setCachedPage(targetUrl, cacheVariant, {
           title: parsed.title,
           markdown: parsed.markdown,
           links: parsed.links,
@@ -1305,6 +1342,7 @@ export default async function handler(
         });
         return;
       }
+      if (await rejectUnsafeTarget(res, targetUrl)) return;
       const asyncMode = body.async === true || body.async === "true";
       const maxPages = resolveCrawlPages(body.maxPages ?? body.limit, asyncMode);
       const extractStructured = Boolean(body.extractStructured || body.structuredData);
@@ -1745,6 +1783,7 @@ export default async function handler(
         });
         return;
       }
+      if (await rejectUnsafeTarget(res, targetUrl)) return;
 
       const precheck = await checkCreditsAvailable(auth, {
         endpoint: "/v1/map",

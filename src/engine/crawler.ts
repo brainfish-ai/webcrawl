@@ -1,3 +1,5 @@
+import { followSafely } from "./safe-url.js";
+import { AdaptiveConcurrency, parseRobots, sleep, withRetries, type RobotsRules } from "./crawl-policy.js";
 import { escalateToSandboxOrBrowser } from "../sandbox.js";
 import {
   getCachedMap,
@@ -208,12 +210,18 @@ export async function mapWebsiteUrls(
     }
   };
 
+  let robots: RobotsRules = parseRobots(null);
+  let robotsBlocked = 0;
   const addUrl = (raw: string, baseUrl = origin): string | null => {
     if (discovered.size >= limit) {
       return null;
     }
     const normalized = normalizeUrl(raw, baseUrl);
     if (normalized) {
+      if (!robots.allows(normalized)) {
+        robotsBlocked++;
+        return null;
+      }
       discovered.add(normalized);
       return normalized;
     }
@@ -235,12 +243,14 @@ export async function mapWebsiteUrls(
 
   // Set when the site answers with a bot check instead of content.
   let blockedByBotCheck = false;
+  let sawThrottle = false;
   const fetchTextFast = async (
     url: string,
     maxMs = 4500
   ): Promise<string | null> => {
     try {
-      const res = await fetchWithTlsImpersonation(url, maxMs);
+      const res = await withRetries(() => fetchWithTlsImpersonation(url, maxMs), { retries: 1 });
+      if (res.status === 429 || res.status === 503) sawThrottle = true;
       if (isAntiBotChallenge(res.html, res.status)) {
         blockedByBotCheck = true;
         return null;
@@ -281,6 +291,7 @@ export async function mapWebsiteUrls(
     }
   }
 
+  robots = parseRobots(robotsTxt);
   if (robotsTxt) {
     const matches = robotsTxt.matchAll(/^Sitemap:\s*(.+)$/gim);
     for (const m of matches) {
@@ -444,7 +455,7 @@ export async function mapWebsiteUrls(
   }
 
   // Multi-hop concurrent BFS crawl across the website when sitemap is missing (or yielded < 15 links)
-  const WAVE_CONCURRENCY = 8;
+  const concurrency = new AdaptiveConcurrency(1, 12, 6);
   if (!foundSitemap || discovered.size < 15) {
     while (
       bfsQueue.length > 0 &&
@@ -458,8 +469,9 @@ export async function mapWebsiteUrls(
       }
       const wave = bfsQueue.splice(
         0,
-        Math.min(WAVE_CONCURRENCY, remainingCrawlBudget)
+        Math.min(concurrency.current, remainingCrawlBudget)
       );
+      sawThrottle = false;
       const htmlResults = await Promise.all(
         wave.map(async (item) => {
           // Check if page is already in L1/L2/L3 Postgres 24-hour cache
@@ -471,6 +483,15 @@ export async function mapWebsiteUrls(
           return { item, cachedLinks: null, html };
         })
       );
+
+      concurrency.record({
+        ok: htmlResults.filter((r) => r.cachedLinks || r.html).length,
+        failed: htmlResults.filter((r) => !r.cachedLinks && !r.html).length,
+        throttled: sawThrottle,
+      });
+      if (robots.crawlDelayMs > 0 || sawThrottle) {
+        await sleep(Math.min(robots.crawlDelayMs || 1000, 3000));
+      }
 
       for (const { item, cachedLinks, html } of htmlResults) {
         if (discovered.size >= limit || pagesCrawled >= maxCrawlPages) {
@@ -536,21 +557,22 @@ export async function checkUrlsStatusBatch(
       try {
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), timeoutMs);
-        // Try HEAD first, fallback to GET with immediate stream abort if 405 Method Not Allowed
-        let res = await fetch(url, {
-          method: "HEAD",
-          headers: getBrowserHeaders(url),
-          redirect: "follow",
-          signal: controller.signal,
-        });
-        if (res.status === 405 || res.status === 403) {
-          res = await fetch(url, {
-            method: "GET",
-            headers: getBrowserHeaders(url),
-            redirect: "follow",
+        const hop = (method: "HEAD" | "GET") => (hopUrl: string) =>
+          fetch(hopUrl, {
+            method,
+            headers: getBrowserHeaders(hopUrl),
+            redirect: "manual",
             signal: controller.signal,
-          });
-          // Cancel body stream immediately once status headers arrive
+          }).then((r) => ({
+            status: r.status,
+            headers: { location: r.headers.get("location") ?? "" } as Record<string, string>,
+            ok: r.ok,
+            body: r.body,
+          }));
+        // Try HEAD first, fallback to GET if 405/403; every redirect hop is SSRF-checked
+        let { res } = await followSafely(url, hop("HEAD"));
+        if (res.status === 405 || res.status === 403) {
+          ({ res } = await followSafely(url, hop("GET")));
           await res.body?.cancel().catch(() => undefined);
         }
         clearTimeout(timer);
@@ -621,11 +643,17 @@ export async function extractWebsiteData(
     markdown = existingPage.markdown;
     links = existingPage.links;
   } else {
-    const res = await fetch(url, {
-      headers: getBrowserHeaders(url),
-      redirect: "follow",
-      signal: AbortSignal.timeout(8000),
-    });
+    const { res } = await followSafely(url, (hopUrl) =>
+      fetch(hopUrl, {
+        headers: getBrowserHeaders(hopUrl),
+        redirect: "manual",
+        signal: AbortSignal.timeout(8000),
+      }).then((r) => ({
+        status: r.status,
+        headers: { location: r.headers.get("location") ?? "" } as Record<string, string>,
+        text: () => r.text(),
+      }))
+    );
     const html = await res.text();
     const parsed = fastHtmlToMarkdown(html, url);
     title = parsed.title;

@@ -16,6 +16,7 @@ import {
   setCachedPage,
   sha256,
 } from "./engine.js";
+import { isPrivateAddress } from "./engine/safe-url.js";
 import { searchWeb, type SearchResponse } from "./search.js";
 import { canonicalResultUrl } from "./extract/dedupe-key.js";
 
@@ -121,38 +122,7 @@ export function resetDemoRateLimit(): void {
 // ---------------------------------------------------------------------------
 // SSRF guard
 // ---------------------------------------------------------------------------
-export function isPrivateAddress(ip: string): boolean {
-  const v = isIP(ip);
-  if (v === 4) {
-    const [a, b] = ip.split(".").map(Number);
-    return (
-      a === 0 ||
-      a === 10 ||
-      a === 127 ||
-      (a === 100 && b >= 64 && b <= 127) ||
-      (a === 169 && b === 254) ||
-      (a === 172 && b >= 16 && b <= 31) ||
-      (a === 192 && b === 168) ||
-      (a === 198 && (b === 18 || b === 19)) ||
-      a >= 224
-    );
-  }
-  if (v === 6) {
-    const s = ip.toLowerCase();
-    if (s.startsWith("::ffff:")) return isPrivateAddress(s.slice(7));
-    return (
-      s === "::" ||
-      s === "::1" ||
-      s.startsWith("fc") ||
-      s.startsWith("fd") ||
-      s.startsWith("fe8") ||
-      s.startsWith("fe9") ||
-      s.startsWith("fea") ||
-      s.startsWith("feb")
-    );
-  }
-  return true;
-}
+export { isPrivateAddress };
 
 export async function assertPublicUrl(
   raw: string,

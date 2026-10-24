@@ -1,3 +1,5 @@
+import { followSafely, UnsafeUrlError } from "./safe-url.js";
+
 export interface ScrapeOptions {
   url: string;
   formats?: Array<"markdown" | "html" | "links">;
@@ -102,16 +104,28 @@ export function isAntiBotChallenge(html: string, status: number): boolean {
 
 let sharedImpit: any = null;
 
-/**
- * Fetches a URL using `impit` (BoringSSL Chrome 136 TLS JA3/JA4 + HTTP/2 fingerprint impersonation)
- * so Cloudflare Bot Management and Vercel Security Checkpoint treat requests as real Chrome.
- * Falls back to standard `fetch` if `impit` is unavailable on the current platform.
- */
-export async function fetchWithTlsImpersonation(
+interface RawHop {
+  status: number;
+  headers: Record<string, string>;
+  body: ArrayBuffer;
+}
+
+/** One request, redirects NOT followed (callers validate each hop via followSafely). */
+async function rawGet(
   url: string,
-  timeoutMs = 12_000
-): Promise<{ status: number; html: string; headers: Record<string, string> }> {
-  const reqHeaders = getBrowserHeaders(url);
+  reqHeaders: Record<string, string>,
+  timeoutMs: number,
+  maxBytes?: number
+): Promise<RawHop> {
+  const read = async (
+    status: number,
+    headers: Record<string, string>,
+    getBuf: () => Promise<ArrayBuffer>
+  ): Promise<RawHop> => {
+    const isRedirect = status >= 300 && status < 400 && !!headers["location"];
+    if (!isRedirect && maxBytes !== undefined) checkDeclaredLength(headers, maxBytes);
+    return { status, headers, body: isRedirect ? new ArrayBuffer(0) : await getBuf() };
+  };
   try {
     if (!sharedImpit) {
       const impitMod = await import("impit");
@@ -125,42 +139,45 @@ export async function fetchWithTlsImpersonation(
       method: "GET",
       headers: reqHeaders,
       timeout: timeoutMs,
+      redirect: "manual",
     });
-    const headersObj: Record<string, string> = {};
-    if (res.headers && typeof res.headers.forEach === "function") {
-      res.headers.forEach((v: string, k: string) => {
-        headersObj[k.toLowerCase()] = v;
-      });
-    } else if (res.headers && typeof res.headers.entries === "function") {
-      for (const [k, v] of res.headers.entries()) {
-        headersObj[String(k).toLowerCase()] = String(v);
-      }
-    }
-    if (headersObj["set-cookie"]) {
-      try {
-        setDomainCookie(
-          new URL(url).hostname,
-          headersObj["set-cookie"].split(";")[0]
-        );
-      } catch {
-        // ignore
-      }
-    }
-    const html = await res.text();
-    return { status: res.status, html, headers: headersObj };
-  } catch {
+    return await read(res.status, headersToObject(res.headers), () => res.arrayBuffer());
+  } catch (err) {
+    if (err instanceof ResourceTooLargeError || err instanceof UnsafeUrlError) throw err;
     const res = await fetch(url, {
       headers: reqHeaders,
-      redirect: "follow",
+      redirect: "manual",
       signal: AbortSignal.timeout(timeoutMs),
     });
-    const headersObj: Record<string, string> = {};
-    res.headers.forEach((v, k) => {
-      headersObj[k.toLowerCase()] = v;
-    });
-    const html = await res.text();
-    return { status: res.status, html, headers: headersObj };
+    return await read(res.status, headersToObject(res.headers), () => res.arrayBuffer());
   }
+}
+
+/**
+ * Fetches a URL using `impit` (BoringSSL Chrome 136 TLS JA3/JA4 + HTTP/2 fingerprint impersonation)
+ * so Cloudflare Bot Management and Vercel Security Checkpoint treat requests as real Chrome.
+ * Falls back to standard `fetch` if `impit` is unavailable on the current platform.
+ * Every redirect hop is checked against the SSRF guard.
+ */
+export async function fetchWithTlsImpersonation(
+  url: string,
+  timeoutMs = 12_000
+): Promise<{ status: number; html: string; headers: Record<string, string> }> {
+  const { res, finalUrl } = await followSafely(url, (hop) =>
+    rawGet(hop, getBrowserHeaders(hop), timeoutMs)
+  );
+  if (res.headers["set-cookie"]) {
+    try {
+      setDomainCookie(new URL(finalUrl).hostname, res.headers["set-cookie"].split(";")[0]);
+    } catch {
+      // ignore
+    }
+  }
+  return {
+    status: res.status,
+    html: new TextDecoder().decode(res.body),
+    headers: res.headers,
+  };
 }
 
 export interface FetchedResource {
@@ -211,35 +228,17 @@ export async function fetchResource(
 ): Promise<FetchedResource> {
   const timeoutMs = options.timeoutMs ?? 30_000;
   const maxBytes = options.maxBytes ?? MAX_RESOURCE_BYTES;
-  const reqHeaders = { ...getBrowserHeaders(url), Accept: "*/*" };
-
-  const finish = (status: number, headers: Record<string, string>, buf: ArrayBuffer, finalUrl: string) => {
-    if (buf.byteLength > maxBytes) throw new ResourceTooLargeError(buf.byteLength, maxBytes);
-    return {
-      status,
-      headers,
-      contentType: (headers["content-type"] || "").split(";")[0].trim().toLowerCase(),
-      body: new Uint8Array(buf),
-      url: finalUrl || url,
-    };
+  const { res, finalUrl } = await followSafely(url, (hop) =>
+    rawGet(hop, { ...getBrowserHeaders(hop), Accept: "*/*" }, timeoutMs, maxBytes)
+  );
+  if (res.body.byteLength > maxBytes) throw new ResourceTooLargeError(res.body.byteLength, maxBytes);
+  return {
+    status: res.status,
+    headers: res.headers,
+    contentType: (res.headers["content-type"] || "").split(";")[0].trim().toLowerCase(),
+    body: new Uint8Array(res.body),
+    url: finalUrl,
   };
-
-  try {
-    if (!sharedImpit) {
-      const impitMod = await import("impit");
-      sharedImpit = new impitMod.Impit({ browser: "chrome", ignoreTlsErrors: true, timeout: timeoutMs });
-    }
-    const res = await sharedImpit.fetch(url, { method: "GET", headers: reqHeaders, timeout: timeoutMs });
-    const headers = headersToObject(res.headers);
-    checkDeclaredLength(headers, maxBytes);
-    return finish(res.status, headers, await res.arrayBuffer(), (res as { url?: string }).url ?? url);
-  } catch (err) {
-    if (err instanceof ResourceTooLargeError) throw err;
-    const res = await fetch(url, { headers: reqHeaders, redirect: "follow", signal: AbortSignal.timeout(timeoutMs) });
-    const headers = headersToObject(res.headers);
-    checkDeclaredLength(headers, maxBytes);
-    return finish(res.status, headers, await res.arrayBuffer(), res.url);
-  }
 }
 
 /**

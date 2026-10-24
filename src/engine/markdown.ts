@@ -31,6 +31,103 @@ export function decodeHtmlEntities(text: string): string {
   });
 }
 
+
+export interface MarkdownOptions {
+  retainImages?: "all" | "none";
+  /** Default true: prefer <main>/<article> and drop header/footer/nav/aside. */
+  onlyMainContent?: boolean;
+  /** Simple selectors (`tag`, `.class`, `#id`, `tag.class`). Keep only matching elements. */
+  includeTags?: string[];
+  /** Same selector syntax. Matching elements are removed. */
+  excludeTags?: string[];
+}
+
+const VOID_TAGS = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"]);
+
+interface SimpleSelector {
+  tag?: string;
+  id?: string;
+  classes: string[];
+}
+
+function parseSelector(raw: string): SimpleSelector | null {
+  const m = raw.trim().match(/^([a-z][a-z0-9-]*)?((?:[.#][\w-]+)*)$/i);
+  if (!m || (!m[1] && !m[2])) return null;
+  const sel: SimpleSelector = { tag: m[1]?.toLowerCase(), classes: [] };
+  for (const part of m[2].match(/[.#][\w-]+/g) ?? []) {
+    if (part[0] === "#") sel.id = part.slice(1);
+    else sel.classes.push(part.slice(1));
+  }
+  return sel;
+}
+
+function openTagMatches(tagName: string, attrs: string, sel: SimpleSelector): boolean {
+  if (sel.tag && sel.tag !== tagName) return false;
+  if (sel.id) {
+    const id = attrs.match(/\bid=["']([^"']*)["']/i)?.[1];
+    if (id !== sel.id) return false;
+  }
+  if (sel.classes.length) {
+    const cls = (attrs.match(/\bclass=["']([^"']*)["']/i)?.[1] ?? "").split(/\s+/);
+    if (!sel.classes.every((c) => cls.includes(c))) return false;
+  }
+  return true;
+}
+
+/** Finds balanced `[start, end)` ranges of elements matching any selector (outermost only). */
+function findElementRanges(html: string, selectors: SimpleSelector[]): Array<[number, number]> {
+  const ranges: Array<[number, number]> = [];
+  const openRe = /<([a-z][a-z0-9-]*)((?:[^>"']|"[^"]*"|'[^']*')*)>/gi;
+  let m: RegExpExecArray | null;
+  let skipUntil = 0;
+  while ((m = openRe.exec(html)) !== null) {
+    if (m.index < skipUntil) continue;
+    const tag = m[1].toLowerCase();
+    if (!selectors.some((sel) => openTagMatches(tag, m![2], sel))) continue;
+    if (VOID_TAGS.has(tag) || m[2].trimEnd().endsWith("/")) {
+      ranges.push([m.index, m.index + m[0].length]);
+      skipUntil = m.index + m[0].length;
+      continue;
+    }
+    const re = new RegExp(`<(/?)${tag}(?=[\\s>/])(?:[^>"']|"[^"]*"|'[^']*')*>`, "gi");
+    re.lastIndex = m.index + m[0].length;
+    let depth = 1;
+    let end = html.length;
+    let t: RegExpExecArray | null;
+    while ((t = re.exec(html)) !== null) {
+      depth += t[1] ? -1 : 1;
+      if (depth === 0) {
+        end = t.index + t[0].length;
+        break;
+      }
+    }
+    ranges.push([m.index, end]);
+    skipUntil = end;
+  }
+  return ranges;
+}
+
+export function removeElements(html: string, rawSelectors: string[]): string {
+  const sels = rawSelectors.map(parseSelector).filter((x): x is SimpleSelector => !!x);
+  if (!sels.length) return html;
+  const ranges = findElementRanges(html, sels);
+  let out = "";
+  let pos = 0;
+  for (const [a, b] of ranges) {
+    out += html.slice(pos, a);
+    pos = b;
+  }
+  return out + html.slice(pos);
+}
+
+export function keepElements(html: string, rawSelectors: string[]): string {
+  const sels = rawSelectors.map(parseSelector).filter((x): x is SimpleSelector => !!x);
+  if (!sels.length) return html;
+  const ranges = findElementRanges(html, sels);
+  if (!ranges.length) return html;
+  return ranges.map(([a, b]) => html.slice(a, b)).join("\n");
+}
+
 /**
  * Ultra-fast zero-DOM streaming regex/state-machine HTML-to-Markdown converter.
  * Processes a 200KB HTML document in ~1.2ms (vs 45-120ms for JSDOM + Turndown).
@@ -38,7 +135,7 @@ export function decodeHtmlEntities(text: string): string {
 export function fastHtmlToMarkdown(
   html: string,
   baseUrl: string,
-  options: { retainImages?: "all" | "none" } = {}
+  options: MarkdownOptions = {}
 ): { title: string; markdown: string; links: string[] } {
   // 1. Extract <title> or og:title, plus meta description
   const titleMatch =
@@ -89,35 +186,46 @@ export function fastHtmlToMarkdown(
     }
   }
 
-  // 3. Focus on <main> or <article> if present and substantial, otherwise <body>
+  // 3. Focus on <main>/<article> (unless onlyMainContent is false), else <body>
+  const onlyMain = options.onlyMainContent !== false;
   let bodyHtml = html;
-  const mainMatch =
-    html.match(/<main[^>]*>([\s\S]*?)<\/main>/i) ||
-    html.match(/<article[^>]*>([\s\S]*?)<\/article>/i);
-  if (mainMatch && mainMatch[1].length > 400) {
-    bodyHtml = mainMatch[1];
+  if (options.includeTags?.length) {
+    bodyHtml = keepElements(html, options.includeTags);
   } else {
-    const bodyMatch = html.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
-    if (bodyMatch) {
-      bodyHtml = bodyMatch[1];
+    const mainMatch = onlyMain
+      ? html.match(/<main[^>]*>([\s\S]*?)<\/main>/i) ||
+        html.match(/<article[^>]*>([\s\S]*?)<\/article>/i)
+      : null;
+    if (mainMatch && mainMatch[1].length > 400) {
+      bodyHtml = mainMatch[1];
+    } else {
+      const bodyMatch = html.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
+      if (bodyMatch) {
+        bodyHtml = bodyMatch[1];
+      }
     }
   }
+  if (options.excludeTags?.length) {
+    bodyHtml = removeElements(bodyHtml, options.excludeTags);
+  }
 
-  // 4. Strip noise tags: script, style, noscript, svg, nav, header, footer, aside, iframe, dialog, form, aria-hidden
+  // 4. Strip noise tags: script, style, noscript, svg, iframe, dialog, form, aria-hidden (+ nav chrome when onlyMainContent)
   let cleaned = bodyHtml
     .replace(/<!--[\s\S]*?-->/g, "")
     .replace(
       /<(script|style|noscript|svg|canvas|template|iframe|dialog|form)(?:[^>"']|"[^"]*"|'[^']*')*>[\s\S]*?<\/\1>/gi,
       ""
-    )
-    .replace(
+    );
+  if (onlyMain) {
+    cleaned = cleaned.replace(
       /<(header|footer|nav|aside)(?:[^>"']|"[^"]*"|'[^']*')*>[\s\S]*?<\/\1>/gi,
       ""
-    )
-    .replace(
-      /<([a-z0-9]+)\b(?:[^>"']|"[^"]*"|'[^']*')*\baria-hidden=["']true["'](?:[^>"']|"[^"]*"|'[^']*')*>[\s\S]*?<\/\1>/gi,
-      ""
     );
+  }
+  cleaned = cleaned.replace(
+    /<([a-z0-9]+)\b(?:[^>"']|"[^"]*"|'[^']*')*\baria-hidden=["']true["'](?:[^>"']|"[^"]*"|'[^']*')*>[\s\S]*?<\/\1>/gi,
+    ""
+  );
 
   // 5. Preserve <pre><code> blocks via placeholders so whitespace isn't collapsed
   const codeBlocks: string[] = [];
