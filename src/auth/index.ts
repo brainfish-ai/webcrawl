@@ -264,20 +264,9 @@ export async function resolveRequestAuth(
   // 2. Check user API key (`wc_live_...`)
   if (token.startsWith("wc_live_")) {
     const tokenHash = hashSecret(token);
-    const cached = apiKeyAuthCache.get(tokenHash);
-    if (cached && cached.expiresAt > Date.now()) {
-      const freshUser = (await db.getUserById(cached.user.id)) || cached.user;
-      return {
-        authenticated: true,
-        isSystemKey: false,
-        isAnonymousAllowed: false,
-        user: freshUser,
-        apiKey: cached.apiKey,
-      };
-    }
-
     const found = await db.findActiveApiKeyByHash(tokenHash);
-    if (!found) {
+    if (!found || found.apiKey.revokedAt) {
+      apiKeyAuthCache.delete(tokenHash);
       return {
         authenticated: false,
         isSystemKey: false,
