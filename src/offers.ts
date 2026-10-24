@@ -699,7 +699,12 @@ export interface PropertyListing {
   image?: string;
   latitude?: number;
   longitude?: number;
-  extractedVia: "next-data" | "rsc-payload" | "json-ld" | "serp-snippet";
+  extractedVia:
+    | "json-state"
+    | "rsc-payload"
+    | "json-ld"
+    | "scaledown-extract-1"
+    | "serp-snippet";
 }
 
 function inferListingType(
@@ -817,10 +822,492 @@ function resolveAbsoluteUrl(href: string | undefined, baseUrl: string): string {
 }
 
 /**
- * Extract structured real-estate property listings from a portal HTML page via:
- * 1. Next.js `__NEXT_DATA__` (View.com.au, Rightmove.co.uk, Trulia.com, Zillow/Redfin/OnTheMarket)
- * 2. Next.js App Router RSC payload `self.__next_f.push` (Homely.com.au)
- * 3. Schema.org JSON-LD (`RealEstateListing`, `Residence`, `SingleFamilyResidence`, `Apartment`, `House`, `Place`)
+ * Generic recursive JSON-tree walker that discovers property listing objects inside any
+ * SSR hydration state (`__NEXT_DATA__`, `<script type="application/json">`, Apollo/Relay state)
+ * without hardcoding any portal domain or site-specific JSON path.
+ */
+function extractPropertyListingsFromJsonTree(
+  root: unknown,
+  pageUrl: string,
+  portal: string,
+  countryCode?: string
+): PropertyListing[] {
+  const results: PropertyListing[] = [];
+  const visited = new Set<object>();
+
+  const pickString = (
+    obj: Record<string, unknown>,
+    keys: string[]
+  ): string | undefined => {
+    for (const k of keys) {
+      const val = obj[k];
+      if (typeof val === "string" && val.trim().length > 0) {
+        return val.trim();
+      }
+      if (typeof val === "number" && Number.isFinite(val)) {
+        return String(val);
+      }
+      if (val && typeof val === "object" && !Array.isArray(val)) {
+        const nested =
+          (val as Record<string, unknown>).value ??
+          (val as Record<string, unknown>).formattedValue;
+        if (typeof nested === "string" && nested.trim().length > 0) {
+          return nested.trim();
+        }
+      }
+    }
+    return undefined;
+  };
+
+  const pickNumber = (
+    obj: Record<string, unknown>,
+    keys: string[]
+  ): number | undefined => {
+    for (const k of keys) {
+      const val = obj[k];
+      if (typeof val === "number" && Number.isFinite(val) && val >= 0) {
+        return val;
+      }
+      if (typeof val === "string" && /^\d+(?:\.\d+)?$/.test(val.trim())) {
+        return Number.parseFloat(val.trim());
+      }
+      if (val && typeof val === "object" && !Array.isArray(val)) {
+        const nestedVal = (val as Record<string, unknown>).value;
+        if (
+          typeof nestedVal === "number" &&
+          Number.isFinite(nestedVal) &&
+          nestedVal >= 0
+        ) {
+          return nestedVal;
+        }
+        const fmt = (val as Record<string, unknown>).formattedValue;
+        if (typeof fmt === "string") {
+          const m = fmt.match(/(\d+)/);
+          if (m) {
+            return Number.parseInt(m[1], 10);
+          }
+        }
+      }
+    }
+    return undefined;
+  };
+
+  const tryConvertCandidateObject = (
+    node: Record<string, unknown>
+  ): PropertyListing | null => {
+    const locObj =
+      typeof node.location === "object" && node.location !== null
+        ? (node.location as Record<string, unknown>)
+        : typeof node.address === "object" && node.address !== null
+          ? (node.address as Record<string, unknown>)
+          : undefined;
+    const priceObj =
+      typeof node.price === "object" && node.price !== null
+        ? (node.price as Record<string, unknown>)
+        : undefined;
+    const featuresObj =
+      typeof node.features === "object" && node.features !== null
+        ? (node.features as Record<string, unknown>)
+        : undefined;
+
+    const beds =
+      pickNumber(node, [
+        "bedrooms",
+        "beds",
+        "bedroomCount",
+        "numberOfBedrooms",
+        "bed",
+      ]) ?? (featuresObj ? pickNumber(featuresObj, ["bedrooms", "beds", "bed"]) : undefined);
+    const baths =
+      pickNumber(node, [
+        "bathrooms",
+        "baths",
+        "bathroomCount",
+        "numberOfBathroomsTotal",
+        "bath",
+      ]) ?? (featuresObj ? pickNumber(featuresObj, ["bathrooms", "baths", "bath"]) : undefined);
+    const parking =
+      pickNumber(node, [
+        "carparks",
+        "parking",
+        "carSpaces",
+        "garages",
+        "cars",
+        "parkingSpaces",
+      ]) ??
+      (featuresObj
+        ? pickNumber(featuresObj, ["carparks", "parking", "cars", "garages"])
+        : undefined);
+
+    const hasPriceSignal =
+      node.price !== undefined ||
+      node.priceText !== undefined ||
+      node.priceFrom !== undefined ||
+      node.rentPerWeek !== undefined ||
+      node.listPrice !== undefined ||
+      node.markerPrice !== undefined ||
+      node.displayPrice !== undefined;
+
+    if (beds === undefined && baths === undefined && !hasPriceSignal) {
+      return null;
+    }
+
+    const directAddress =
+      pickString(node, [
+        "displayAddress",
+        "propertyAddress",
+        "fullAddress",
+        "formattedAddress",
+        "streetAddress",
+        "addressText",
+      ]) ||
+      (typeof node.address === "string" ? node.address.trim() : undefined) ||
+      (locObj
+        ? pickString(locObj, [
+            "displayAddress",
+            "fullLocation",
+            "formattedLocation",
+            "formattedAddress",
+            "streetAddress",
+            "address",
+          ])
+        : undefined);
+
+    const unitNum = pickString(node, ["unitNumber", "aptNumber", "flatNumber"]);
+    const streetNum = pickString(node, ["streetNumber", "houseNumber"]);
+    const streetName =
+      pickString(node, ["streetName", "street", "thoroughfare"]) ||
+      (locObj ? pickString(locObj, ["streetName", "street"]) : undefined);
+    const composedStreet = [
+      unitNum ? `${unitNum}/${streetNum || ""}`.replace(/\/$/, "") : streetNum,
+      streetName,
+    ]
+      .filter(Boolean)
+      .join(" ")
+      .trim();
+
+    const suburb =
+      pickString(node, [
+        "suburbName",
+        "suburb",
+        "city",
+        "locality",
+        "addressLocality",
+        "town",
+      ]) ||
+      (locObj
+        ? pickString(locObj, [
+            "suburbName",
+            "suburb",
+            "city",
+            "locality",
+            "addressLocality",
+            "neighborhood",
+          ])
+        : undefined);
+    const state =
+      pickString(node, [
+        "state",
+        "stateCode",
+        "region",
+        "addressRegion",
+        "province",
+      ]) ||
+      (locObj
+        ? pickString(locObj, ["state", "stateCode", "region", "addressRegion"])
+        : undefined);
+    const postcode =
+      pickString(node, ["postcode", "postalCode", "zipCode", "zip"]) ||
+      (locObj
+        ? pickString(locObj, ["postcode", "postalCode", "zipCode", "zip"])
+        : undefined);
+
+    const addressParts = [
+      directAddress || composedStreet,
+      suburb &&
+      (!directAddress ||
+        !directAddress.toLowerCase().includes(suburb.toLowerCase()))
+        ? suburb
+        : undefined,
+      [
+        state &&
+        (!directAddress ||
+          !directAddress.toLowerCase().includes(state.toLowerCase()))
+          ? state
+          : undefined,
+        postcode && (!directAddress || !directAddress.includes(postcode))
+          ? postcode
+          : undefined,
+      ]
+        .filter(Boolean)
+        .join(" "),
+    ].filter(Boolean);
+
+    const address = addressParts.join(", ").replace(/\s+/g, " ").trim();
+    if (!address || address.length < 5 || /^https?:\/\//i.test(address)) {
+      return null;
+    }
+    if (beds === undefined && baths === undefined && !/\d/.test(address)) {
+      return null;
+    }
+
+    const displayPrices = Array.isArray(priceObj?.displayPrices)
+      ? (priceObj.displayPrices as Array<Record<string, unknown>>)
+      : [];
+    const rawPriceText =
+      pickString(node, [
+        "priceText",
+        "displayPrice",
+        "formattedPrice",
+        "priceLabel",
+      ]) ||
+      (priceObj
+        ? pickString(priceObj, [
+            "formattedPrice",
+            "displayPrice",
+            "text",
+            "label",
+          ])
+        : undefined) ||
+      (displayPrices[0]
+        ? pickString(displayPrices[0], ["displayPrice"])
+        : undefined) ||
+      (typeof node.price === "string" ? node.price.trim() : undefined);
+
+    const rawPriceNum =
+      pickNumber(node, [
+        "price",
+        "priceFrom",
+        "markerPrice",
+        "listPrice",
+        "rentPerWeek",
+        "amount",
+      ]) ??
+      (priceObj
+        ? pickNumber(priceObj, ["amount", "price", "value", "minPrice"])
+        : undefined);
+
+    const explicitCurrency =
+      pickString(node, ["currency", "currencyCode", "priceCurrency"]) ||
+      (priceObj
+        ? pickString(priceObj, ["currencyCode", "currency"])
+        : undefined);
+
+    const parsedPrice = parsePropertyPrice(
+      rawPriceText ?? rawPriceNum,
+      countryCode,
+      explicitCurrency
+    );
+
+    const rawHref =
+      pickString(node, [
+        "url",
+        "propertyUrl",
+        "listingDetailLink",
+        "propertyDetailsRoutePath",
+        "detailUrl",
+        "canonicalUrl",
+        "permalink",
+        "slug",
+      ]) ||
+      (locObj ? pickString(locObj, ["url", "propertyUrl"]) : undefined);
+    const detailUrl = resolveAbsoluteUrl(
+      rawHref && !rawHref.startsWith("http") && !rawHref.startsWith("/")
+        ? `/${rawHref}`
+        : rawHref,
+      pageUrl
+    );
+
+    const statusHint = pickString(node, [
+      "saleMethod",
+      "status",
+      "standardStatus",
+      "displayStatus",
+      "currentStatus",
+      "transactionType",
+      "listingType",
+      "channel",
+    ]);
+    const listingType = inferListingType(
+      `${detailUrl} ${pageUrl}`,
+      statusHint,
+      parsedPrice.priceText
+    );
+
+    const propTypesArr = Array.isArray(node.propertyTypes)
+      ? (node.propertyTypes as unknown[]).map((x) => String(x))
+      : [];
+    const rawPropType =
+      propTypesArr[0] ||
+      pickString(node, [
+        "propertyType",
+        "propertySubType",
+        "primaryPropertyType",
+        "propertyTypeValue",
+        "homeType",
+        "buildingType",
+      ]);
+    const propertyType = rawPropType
+      ? rawPropType.replace(/_/g, " ")
+      : undefined;
+
+    const agencyObj =
+      typeof node.agency === "object" && node.agency !== null
+        ? (node.agency as Record<string, unknown>)
+        : typeof node.customer === "object" && node.customer !== null
+          ? (node.customer as Record<string, unknown>)
+          : typeof node.broker === "object" && node.broker !== null
+            ? (node.broker as Record<string, unknown>)
+            : undefined;
+    const agency =
+      pickString(node, ["agencyName", "brokerName", "officeName"]) ||
+      (agencyObj
+        ? pickString(agencyObj, ["name", "brandTradingName", "companyName"])
+        : undefined);
+
+    const mediaObj =
+      typeof node.media === "object" && node.media !== null
+        ? (node.media as Record<string, unknown>)
+        : typeof node.propertyImages === "object" &&
+            node.propertyImages !== null
+          ? (node.propertyImages as Record<string, unknown>)
+          : undefined;
+    const photosArr = Array.isArray(node.photos)
+      ? (node.photos as Array<Record<string, unknown>>)
+      : [];
+    const image =
+      pickString(node, [
+        "heroImageUrl",
+        "imageUrl",
+        "mainImageSrc",
+        "thumbnailUrl",
+        "photoUrl",
+      ]) ||
+      (typeof node.image === "string" ? node.image : undefined) ||
+      (mediaObj
+        ? pickString(mediaObj, [
+            "mainImageSrc",
+            "heroImageUrl",
+            "medium",
+            "small",
+            "url",
+          ])
+        : undefined) ||
+      (photosArr[0]
+        ? pickString(photosArr[0], ["mediaUrl", "url", "src"])
+        : undefined);
+
+    const coordsObj =
+      typeof locObj?.coordinates === "object" && locObj.coordinates !== null
+        ? (locObj.coordinates as Record<string, unknown>)
+        : typeof node.gis === "object" && node.gis !== null
+          ? (node.gis as Record<string, unknown>)
+          : undefined;
+    const latitude =
+      pickNumber(node, ["latitude", "lat"]) ??
+      (locObj ? pickNumber(locObj, ["latitude", "lat"]) : undefined) ??
+      (coordsObj ? pickNumber(coordsObj, ["latitude", "lat"]) : undefined);
+    const longitude =
+      pickNumber(node, ["longitude", "lon", "lng"]) ??
+      (locObj ? pickNumber(locObj, ["longitude", "lon", "lng"]) : undefined) ??
+      (coordsObj ? pickNumber(coordsObj, ["longitude", "lon", "lng"]) : undefined);
+
+    const landSqm = pickNumber(node, ["landSizeInSqm", "landArea", "lotSize"]);
+    const landSize =
+      pickString(node, ["landSize", "formattedLandSize"]) ||
+      (landSqm && landSqm > 0 ? `${landSqm} sqm` : undefined);
+    const sqft = pickNumber(node, ["squareFeet", "floorArea", "buildingArea"]);
+    const floorObj =
+      typeof node.floorSpace === "object" && node.floorSpace !== null
+        ? (node.floorSpace as Record<string, unknown>)
+        : undefined;
+    const buildingSize =
+      (floorObj ? pickString(floorObj, ["formattedDimension"]) : undefined) ||
+      (sqft && sqft > 0 ? `${sqft} sqft` : undefined);
+
+    return {
+      title:
+        pickString(node, ["title", "headline"]) ||
+        `${beds ? `${beds} bed ` : ""}${propertyType ? `${propertyType} ` : ""}at ${address}`
+          .replace(/\s+/g, " ")
+          .trim(),
+      address,
+      suburb,
+      state,
+      postcode,
+      country: countryCode,
+      price: parsedPrice.price ?? rawPriceNum,
+      priceText: parsedPrice.priceText,
+      currency: parsedPrice.currency,
+      pricePeriod:
+        typeof node.rentPerWeek === "number" && node.rentPerWeek > 0
+          ? "week"
+          : priceObj?.frequency === "monthly"
+            ? "month"
+            : priceObj?.frequency === "weekly"
+              ? "week"
+              : inferPricePeriod(parsedPrice.priceText, listingType),
+      listingType,
+      propertyType,
+      bedrooms: beds,
+      bathrooms: baths,
+      parking,
+      landSize,
+      buildingSize,
+      url: detailUrl,
+      portal,
+      agency,
+      image,
+      latitude,
+      longitude,
+      extractedVia: "json-state",
+    };
+  };
+
+  const walk = (node: unknown, depth: number): void => {
+    if (
+      depth > 9 ||
+      results.length >= 40 ||
+      !node ||
+      typeof node !== "object"
+    ) {
+      return;
+    }
+    if (visited.has(node as object)) {
+      return;
+    }
+    visited.add(node as object);
+
+    if (Array.isArray(node)) {
+      for (const el of node) {
+        walk(el, depth + 1);
+      }
+      return;
+    }
+
+    const record = node as Record<string, unknown>;
+    const candidate = tryConvertCandidateObject(record);
+    if (candidate) {
+      results.push(candidate);
+      return;
+    }
+
+    for (const val of Object.values(record)) {
+      if (val && typeof val === "object") {
+        walk(val, depth + 1);
+      }
+    }
+  };
+
+  walk(root, 0);
+  return results;
+}
+
+/**
+ * Extract structured real-estate property listings from any HTML page via:
+ * 1. Generic recursive JSON-tree discovery over `<script id="__NEXT_DATA__">` and `<script type="application/json">`
+ * 2. Next.js App Router Flight RSC payload (`self.__next_f.push`)
+ * 3. Schema.org JSON-LD (`RealEstateListing`, `Residence`, `SingleFamilyResidence`, `Apartment`, `House`)
  */
 export function extractPropertyListingsFromHtml(
   html: string,
@@ -830,329 +1317,28 @@ export function extractPropertyListingsFromHtml(
   const listings: PropertyListing[] = [];
   const portal = extractDomainHost(pageUrl) || "unknown";
 
-  // 1. Next.js __NEXT_DATA__ extraction
-  const nextDataMatch = html.match(
-    /<script[^>]+id=["']__NEXT_DATA__["'][^>]*>([\s\S]*?)<\/script>/i
-  );
-  if (nextDataMatch?.[1]) {
+  // 1. Generic SSR JSON state extraction (`__NEXT_DATA__` or any `<script type="application/json">`)
+  const jsonScriptRegex =
+    /<script[^>]+(?:id=["']__NEXT_DATA__["']|type=["']application\/json["'])[^>]*>([\s\S]*?)<\/script>/gi;
+  let scriptMatch: RegExpExecArray | null;
+  while ((scriptMatch = jsonScriptRegex.exec(html)) !== null) {
+    const rawJson = scriptMatch[1]?.trim();
+    if (!rawJson || rawJson.length < 50) {
+      continue;
+    }
     try {
-      const nextJson = JSON.parse(nextDataMatch[1]) as Record<string, unknown>;
-      const props = (nextJson.props as Record<string, unknown>) || {};
-      const pageProps = (props.pageProps as Record<string, unknown>) || {};
-
-      // 1a. View.com.au: props.pageProps.data.listings[]
-      const viewData = pageProps.data as Record<string, unknown> | undefined;
-      const viewListings = Array.isArray(viewData?.listings)
-        ? (viewData.listings as Array<Record<string, unknown>>)
-        : [];
-      for (const item of viewListings) {
-        const unit = item.unitNumber ? `${String(item.unitNumber)}/` : "";
-        const street = [
-           `${unit}${item.streetNumber ? String(item.streetNumber) : ""}`.trim(),
-          item.streetName ? String(item.streetName) : "",
-        ]
-          .filter(Boolean)
-          .join(" ")
-          .trim();
-        const suburb = item.suburbName ? String(item.suburbName) : undefined;
-        const state = item.state ? String(item.state) : undefined;
-        const postcode = item.postcode ? String(item.postcode) : undefined;
-        const addressParts = [
-          street || (item.streetAddress ? String(item.streetAddress) : ""),
-          suburb,
-          [state, postcode].filter(Boolean).join(" "),
-        ].filter(Boolean);
-        const address = addressParts.join(", ");
-        if (!address) {
-          continue;
-        }
-        const rawPriceVal =
-          typeof item.priceFrom === "number" && item.priceFrom > 0
-            ? item.priceFrom
-            : typeof item.rentPerWeek === "number" && item.rentPerWeek > 0
-              ? item.rentPerWeek
-              : undefined;
-        const rawPriceText = item.priceText
-          ? String(item.priceText)
-          : rawPriceVal
-            ? `$${rawPriceVal.toLocaleString("en-US")}`
-            : "Contact Agent";
-        const parsedPrice = parsePropertyPrice(
-          rawPriceText || rawPriceVal,
-          countryCode || "AU",
-          "AUD"
-        );
-        const detailUrl = resolveAbsoluteUrl(
-          item.listingDetailLink ? String(item.listingDetailLink) : undefined,
-          pageUrl
-        );
-        const listingType = inferListingType(
-          detailUrl || pageUrl,
-          item.saleMethod ? String(item.saleMethod) : item.status ? String(item.status) : undefined,
-          rawPriceText
-        );
-        const propTypes = Array.isArray(item.propertyTypes)
-          ? (item.propertyTypes as string[])
-          : [];
-        const agencyObj = item.agency as Record<string, unknown> | undefined;
-        const locObj = item.location as Record<string, unknown> | undefined;
-
-        listings.push({
-          title: `${address}${propTypes[0] ? ` - ${propTypes[0]}` : ""}`,
-          address,
-          suburb,
-          state,
-          postcode,
-          country: "AU",
-          price: parsedPrice.price ?? rawPriceVal,
-          priceText: parsedPrice.priceText,
-          currency: parsedPrice.currency,
-          pricePeriod:
-            typeof item.rentPerWeek === "number" && item.rentPerWeek > 0
-              ? "week"
-              : inferPricePeriod(rawPriceText, listingType),
-          listingType,
-          propertyType: propTypes[0] || (item.primaryPropertyType ? String(item.primaryPropertyType) : undefined),
-          bedrooms: typeof item.bedrooms === "number" ? item.bedrooms : undefined,
-          bathrooms: typeof item.bathrooms === "number" ? item.bathrooms : undefined,
-          parking: typeof item.carparks === "number" ? item.carparks : undefined,
-          landSize:
-            typeof item.landSizeInSqm === "number" && item.landSizeInSqm > 0
-              ? `${item.landSizeInSqm} sqm`
-              : undefined,
-          url: detailUrl,
-          portal,
-          agency: agencyObj?.name ? String(agencyObj.name) : undefined,
-          image: item.heroImageUrl ? String(item.heroImageUrl) : undefined,
-          latitude: typeof locObj?.lat === "number" ? locObj.lat : undefined,
-          longitude: typeof locObj?.lon === "number" ? locObj.lon : undefined,
-          extractedVia: "next-data",
-        });
-      }
-
-      // 1b. Rightmove.co.uk: props.pageProps.searchResults.properties[]
-      const rmSearchResults = pageProps.searchResults as Record<string, unknown> | undefined;
-      const rmProperties = Array.isArray(rmSearchResults?.properties)
-        ? (rmSearchResults.properties as Array<Record<string, unknown>>)
-        : [];
-      for (const prop of rmProperties) {
-        const address = prop.displayAddress
-          ? String(prop.displayAddress).replace(/\s+/g, " ").trim()
-          : "";
-        if (!address) {
-          continue;
-        }
-        const priceObj = prop.price as Record<string, unknown> | undefined;
-        const displayPrices = Array.isArray(priceObj?.displayPrices)
-          ? (priceObj.displayPrices as Array<Record<string, unknown>>)
-          : [];
-        const displayPriceStr = displayPrices[0]?.displayPrice
-          ? String(displayPrices[0].displayPrice)
-          : priceObj?.amount
-            ? `£${Number(priceObj.amount).toLocaleString("en-GB")}`
-            : "POA";
-        const amount =
-          typeof priceObj?.amount === "number" && priceObj.amount > 0
-            ? priceObj.amount
-            : undefined;
-        const currency = priceObj?.currencyCode
-          ? String(priceObj.currencyCode)
-          : "GBP";
-        const detailUrl = resolveAbsoluteUrl(
-          prop.propertyUrl ? String(prop.propertyUrl) : undefined,
-          pageUrl
-        );
-        const listingType = inferListingType(
-          detailUrl || pageUrl,
-          prop.transactionType ? String(prop.transactionType) : undefined,
-          displayPriceStr
-        );
-        const customer = prop.customer as Record<string, unknown> | undefined;
-        const propImages = prop.propertyImages as Record<string, unknown> | undefined;
-        const loc = prop.location as Record<string, unknown> | undefined;
-
-        listings.push({
-          title: `${prop.bedrooms ? `${prop.bedrooms} bed ` : ""}${prop.propertySubType ? `${prop.propertySubType} ` : "Property "}at ${address}`,
-          address,
-          country: "GB",
-          price: amount,
-          priceText: displayPriceStr,
-          currency,
-          pricePeriod:
-            priceObj?.frequency === "monthly"
-              ? "month"
-              : priceObj?.frequency === "weekly"
-                ? "week"
-                : inferPricePeriod(displayPriceStr, listingType),
-          listingType,
-          propertyType: prop.propertySubType ? String(prop.propertySubType) : undefined,
-          bedrooms: typeof prop.bedrooms === "number" ? prop.bedrooms : undefined,
-          bathrooms: typeof prop.bathrooms === "number" ? prop.bathrooms : undefined,
-          url: detailUrl,
-          portal,
-          agency: customer?.brandTradingName ? String(customer.brandTradingName) : undefined,
-          image: propImages?.mainImageSrc ? String(propImages.mainImageSrc) : undefined,
-          latitude: typeof loc?.latitude === "number" ? loc.latitude : undefined,
-          longitude: typeof loc?.longitude === "number" ? loc.longitude : undefined,
-          extractedVia: "next-data",
-        });
-      }
-
-      // 1c. Trulia.com: props.searchData.homes[]
-      const truliaSearch =
-        (props.searchData as Record<string, unknown> | undefined) ||
-        (pageProps.searchData as Record<string, unknown> | undefined);
-      const truliaHomes = Array.isArray(truliaSearch?.homes)
-        ? (truliaSearch.homes as Array<Record<string, unknown>>)
-        : [];
-      for (const home of truliaHomes) {
-        const loc = home.location as Record<string, unknown> | undefined;
-        const address = loc?.fullLocation
-          ? String(loc.fullLocation)
-          : loc?.formattedLocation
-            ? String(loc.formattedLocation)
-            : "";
-        if (!address) {
-          continue;
-        }
-        const priceObj = home.price as Record<string, unknown> | undefined;
-        const rawFormatted = priceObj?.formattedPrice
-          ? String(priceObj.formattedPrice)
-          : "";
-        const parsedPrice = parsePropertyPrice(
-          rawFormatted || (typeof priceObj?.price === "number" ? priceObj.price : undefined),
-          countryCode || "US",
-          priceObj?.currencyCode ? String(priceObj.currencyCode) : "USD"
-        );
-        const bedsObj = home.bedrooms as Record<string, unknown> | undefined;
-        const bathsObj = home.bathrooms as Record<string, unknown> | undefined;
-        const floorObj = home.floorSpace as Record<string, unknown> | undefined;
-        const propTypeObj = home.propertyType as Record<string, unknown> | undefined;
-        const mediaObj = home.media as Record<string, unknown> | undefined;
-        const coords = loc?.coordinates as Record<string, unknown> | undefined;
-        const detailUrl = resolveAbsoluteUrl(
-          home.url ? String(home.url) : undefined,
-          pageUrl
-        );
-        const listingType = inferListingType(
-          `${detailUrl} ${pageUrl}`,
-          home.currentStatus ? String(home.currentStatus) : undefined,
-          rawFormatted
-        );
-
-        listings.push({
-          title: address,
-          address,
-          suburb: loc?.city ? String(loc.city) : undefined,
-          state: loc?.stateCode ? String(loc.stateCode) : undefined,
-          postcode: loc?.zipCode ? String(loc.zipCode) : undefined,
-          country: "US",
-          price:
-            typeof priceObj?.price === "number" && priceObj.price > 0
-              ? priceObj.price
-              : parsedPrice.price,
-          priceText: parsedPrice.priceText,
-          currency: parsedPrice.currency,
-          pricePeriod: inferPricePeriod(parsedPrice.priceText, listingType),
-          listingType,
-          propertyType: propTypeObj?.value
-            ? String(propTypeObj.value).replace(/_/g, " ")
-            : undefined,
-          bedrooms: typeof bedsObj?.value === "number" ? bedsObj.value : undefined,
-          bathrooms: typeof bathsObj?.value === "number" ? bathsObj.value : undefined,
-          buildingSize: floorObj?.formattedDimension
-            ? String(floorObj.formattedDimension)
-            : undefined,
-          url: detailUrl,
-          portal,
-          image: mediaObj?.medium
-            ? String(mediaObj.medium)
-            : mediaObj?.small
-              ? String(mediaObj.small)
-              : undefined,
-          latitude: typeof coords?.latitude === "number" ? coords.latitude : undefined,
-          longitude: typeof coords?.longitude === "number" ? coords.longitude : undefined,
-          extractedVia: "next-data",
-        });
-      }
-
-      // 1d. ColdwellBanker.com: pageProps.propertiesData.properties[]
-      const cbPropsData = pageProps.propertiesData as
-        | Record<string, unknown>
-        | undefined;
-      const cbProperties = Array.isArray(cbPropsData?.properties)
-        ? (cbPropsData.properties as Array<Record<string, unknown>>)
-        : [];
-      for (const prop of cbProperties) {
-        const address = prop.propertyAddress
-          ? String(prop.propertyAddress).trim()
-          : "";
-        if (!address) {
-          continue;
-        }
-        const rawPriceText = prop.price ? String(prop.price) : "";
-        const markerPrice =
-          typeof prop.markerPrice === "number" && prop.markerPrice > 0
-            ? prop.markerPrice
-            : undefined;
-        const parsedPrice = parsePropertyPrice(
-          rawPriceText || markerPrice,
-          countryCode || "US",
-          "USD"
-        );
-        const detailUrl = resolveAbsoluteUrl(
-          prop.propertyDetailsRoutePath
-            ? String(prop.propertyDetailsRoutePath)
-            : undefined,
-          pageUrl
-        );
-        const statusStr = prop.standardStatus
-          ? String(prop.standardStatus)
-          : prop.displayStatus
-            ? String(prop.displayStatus)
-            : undefined;
-        const listingType = inferListingType(
-          `${detailUrl} ${pageUrl}`,
-          statusStr,
-          rawPriceText
-        );
-        const gis = prop.gis as Record<string, unknown> | undefined;
-        const photos = Array.isArray(prop.photos)
-          ? (prop.photos as Array<Record<string, unknown>>)
-          : [];
-        const addrParts = address.split(",").map((s) => s.trim());
-        const stateZip = addrParts[addrParts.length - 1] || "";
-        const stateZipMatch = stateZip.match(/^([A-Z]{2})\s+(\d{5})/);
-
-        listings.push({
-          title: address,
-          address,
-          suburb: addrParts.length >= 2 ? addrParts[addrParts.length - 2] : undefined,
-          state: stateZipMatch?.[1],
-          postcode: stateZipMatch?.[2],
-          country: "US",
-          price: markerPrice ?? parsedPrice.price,
-          priceText: rawPriceText || parsedPrice.priceText,
-          currency: "USD",
-          pricePeriod: inferPricePeriod(rawPriceText || parsedPrice.priceText, listingType),
-          listingType: listingType === "unknown" ? "sale" : listingType,
-          propertyType: prop.propertyTypeValue
-            ? String(prop.propertyTypeValue)
-            : undefined,
-          bedrooms: typeof prop.beds === "number" ? prop.beds : undefined,
-          bathrooms: typeof prop.baths === "number" ? prop.baths : undefined,
-          buildingSize: prop.squareFeet ? `${prop.squareFeet} sqft` : undefined,
-          url: detailUrl,
-          portal,
-          agency: prop.isCbrListing ? "Coldwell Banker Realty" : undefined,
-          image: photos[0]?.mediaUrl ? String(photos[0].mediaUrl) : undefined,
-          latitude: typeof gis?.latitude === "number" ? gis.latitude : undefined,
-          longitude: typeof gis?.longitude === "number" ? gis.longitude : undefined,
-          extractedVia: "next-data",
-        });
+      const parsedJson = JSON.parse(rawJson);
+      const discovered = extractPropertyListingsFromJsonTree(
+        parsedJson,
+        pageUrl,
+        portal,
+        countryCode
+      );
+      if (discovered.length > 0) {
+        listings.push(...discovered);
       }
     } catch {
-      // Ignore malformed __NEXT_DATA__
+      // Ignore non-JSON script blocks
     }
   }
 
@@ -1211,6 +1397,22 @@ export function extractPropertyListingsFromHtml(
         return [];
       }
       if (Array.isArray(item)) {
+        // When a JSON-LD block is a small tuple array pairing a Residence/RealEstateListing
+        // with a sibling Product/Offer object (e.g. `[{ "@type": "SingleFamilyResidence", ... }, { "@type": "Product", "offers": { "price": ... } }]`),
+        // propagate the sibling's `offers` / `price` onto the residence object.
+        const objs = item.filter(
+          (x): x is Record<string, unknown> => Boolean(x && typeof x === "object" && !Array.isArray(x))
+        );
+        const offerHolder = objs.find((x) => x.offers !== undefined || x.price !== undefined);
+        if (offerHolder && objs.length <= 4) {
+          return objs.flatMap((x) =>
+            flattenLd({
+              ...x,
+              offers: x.offers ?? offerHolder.offers,
+              price: x.price ?? offerHolder.price,
+            })
+          );
+        }
         return item.flatMap(flattenLd);
       }
       const obj = item as Record<string, unknown>;
@@ -1226,7 +1428,24 @@ export function extractPropertyListingsFromHtml(
           }
         }
       }
-      if (obj.mainEntity && typeof obj.mainEntity === "object") {
+      if (obj.mainEntity && typeof obj.mainEntity === "object" && !Array.isArray(obj.mainEntity)) {
+        const mergedChild: Record<string, unknown> = {
+          ...(obj.mainEntity as Record<string, unknown>),
+        };
+        if (mergedChild.offers === undefined && obj.offers !== undefined) {
+          mergedChild.offers = obj.offers;
+        }
+        if (mergedChild.price === undefined && obj.price !== undefined) {
+          mergedChild.price = obj.price;
+        }
+        if (mergedChild.url === undefined && obj.url !== undefined) {
+          mergedChild.url = obj.url;
+        }
+        if (mergedChild.image === undefined && obj.image !== undefined) {
+          mergedChild.image = obj.image;
+        }
+        out.push(...flattenLd(mergedChild));
+      } else if (obj.mainEntity && typeof obj.mainEntity === "object") {
         out.push(...flattenLd(obj.mainEntity));
       }
       return out;
@@ -1272,9 +1491,11 @@ export function extractPropertyListingsFromHtml(
         }
         const itemUrl =
           typeof node.url === "string" ? resolveAbsoluteUrl(node.url, pageUrl) : pageUrl;
-        const offersNode =
-          typeof node.offers === "object" && node.offers !== null
-            ? (node.offers as Record<string, unknown>)
+        const rawOffers = node.offers;
+        const offersNode = Array.isArray(rawOffers)
+          ? (rawOffers[0] as Record<string, unknown> | undefined)
+          : typeof rawOffers === "object" && rawOffers !== null
+            ? (rawOffers as Record<string, unknown>)
             : undefined;
         const parsedPrice = parsePropertyPrice(
           (offersNode?.price as string | number | undefined) ||
@@ -1367,7 +1588,7 @@ export function extractPropertyListingFromSerpResult(
 
   return {
     title: title.trim(),
-    address: title.replace(/\s*[|-]\s*(?:Domain|realestate\.com\.au|Zillow|Redfin|Realtor\.com|Trulia|Rightmove|Zoopla|Homely|View\.com\.au).*$/i, "").trim(),
+    address: title.replace(/\s*[|-]\s*[^|-]+$/, "").trim(),
     country: countryCode,
     price: parsedPrice.price,
     priceText: parsedPrice.priceText,
@@ -1384,15 +1605,202 @@ export function extractPropertyListingFromSerpResult(
   };
 }
 
+/**
+ * Tier-2 ultra-cheap RLCD-class structured extraction using `scaledown/scaledown-extract-1`
+ * via Vercel AI Gateway ($0.05 / 1M input tokens, $0.00 / 1M output tokens).
+ * Extracts structured `PropertyListing[]` from clean page markdown or SERP snippets when
+ * deterministic JSON-state / JSON-LD extraction yields insufficient results.
+ */
+export async function extractPropertyListingsWithScaleDown(
+  text: string,
+  pageUrl: string,
+  countryCode?: string,
+  timeoutMs = 3000
+): Promise<PropertyListing[]> {
+  const apiKey =
+    process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN || "";
+  const trimmed = text.trim().slice(0, 6_000);
+  if (!apiKey || trimmed.length < 40) {
+    return [];
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const portal = extractDomainHost(pageUrl) || "unknown";
+
+  try {
+    const res = await fetch("https://ai-gateway.vercel.sh/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model: "scaledown/scaledown-extract-1",
+        messages: [
+          {
+            role: "system",
+            content:
+              "Extract distinct residential or commercial property listings with street or suburb addresses, prices, bedrooms, bathrooms, parking, and property types.",
+          },
+          {
+            role: "user",
+            content: trimmed,
+          },
+        ],
+        response_format: {
+          type: "json_schema",
+          json_schema: {
+            name: "property_listings",
+            schema: {
+              type: "object",
+              properties: {
+                listings: {
+                  type: "array",
+                  items: {
+                    type: "object",
+                    properties: {
+                      address: {
+                        type: "string",
+                        description:
+                          "street address, suburb, city, state, and postcode of the property",
+                      },
+                      price: {
+                        type: "string",
+                        description:
+                          "property price, price guide, or weekly/monthly rent amount",
+                      },
+                      bedrooms: {
+                        type: "string",
+                        description: "number of bedrooms",
+                      },
+                      bathrooms: {
+                        type: "string",
+                        description: "number of bathrooms",
+                      },
+                      parking: {
+                        type: "string",
+                        description: "number of car spaces or garages",
+                      },
+                      property_type: {
+                        type: "string",
+                        description:
+                          "property type such as House, Apartment, Townhouse, Unit, Villa, or Land",
+                      },
+                      listing_url: {
+                        type: "string",
+                        description: "URL or path to the property listing if present",
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      }),
+      signal: controller.signal,
+    });
+
+    if (!res.ok) {
+      return [];
+    }
+
+    const payload = (await res.json()) as {
+      choices?: Array<{ message?: { content?: string } }>;
+    };
+    const rawContent = payload.choices?.[0]?.message?.content;
+    if (!rawContent) {
+      return [];
+    }
+
+    const parsed = JSON.parse(rawContent) as {
+      structured_result?: {
+        listings?: Array<Record<string, unknown>>;
+      };
+      listings?: Array<Record<string, unknown>>;
+    };
+    const items =
+      parsed.structured_result?.listings ??
+      (Array.isArray(parsed.listings) ? parsed.listings : []);
+    if (!Array.isArray(items) || items.length === 0) {
+      return [];
+    }
+
+    const out: PropertyListing[] = [];
+    for (const item of items) {
+      const address =
+        typeof item.address === "string" ? item.address.trim() : "";
+      if (!address || address.length < 5) {
+        continue;
+      }
+      const rawPrice =
+        typeof item.price === "string" ? item.price.trim() : undefined;
+      const parsedPrice = parsePropertyPrice(rawPrice, countryCode);
+      const rawUrl =
+        typeof item.listing_url === "string" && item.listing_url.trim()
+          ? resolveAbsoluteUrl(item.listing_url.trim(), pageUrl)
+          : pageUrl;
+      const listingType = inferListingType(
+        rawUrl,
+        undefined,
+        parsedPrice.priceText
+      );
+      const bedsMatch =
+        typeof item.bedrooms === "string" || typeof item.bedrooms === "number"
+          ? String(item.bedrooms).match(/(\d+)/)
+          : null;
+      const bathsMatch =
+        typeof item.bathrooms === "string" || typeof item.bathrooms === "number"
+          ? String(item.bathrooms).match(/(\d+)/)
+          : null;
+      const carsMatch =
+        typeof item.parking === "string" || typeof item.parking === "number"
+          ? String(item.parking).match(/(\d+)/)
+          : null;
+      const propType =
+        typeof item.property_type === "string" && item.property_type.trim()
+          ? item.property_type.trim()
+          : undefined;
+
+      out.push({
+        title: `${bedsMatch ? `${bedsMatch[1]} bed ` : ""}${propType ? `${propType} ` : ""}at ${address}`
+          .replace(/\s+/g, " ")
+          .trim(),
+        address,
+        country: countryCode,
+        price: parsedPrice.price,
+        priceText: parsedPrice.priceText,
+        currency: parsedPrice.currency,
+        pricePeriod: inferPricePeriod(parsedPrice.priceText, listingType),
+        listingType,
+        propertyType: propType,
+        bedrooms: bedsMatch ? Number.parseInt(bedsMatch[1], 10) : undefined,
+        bathrooms: bathsMatch ? Number.parseInt(bathsMatch[1], 10) : undefined,
+        parking: carsMatch ? Number.parseInt(carsMatch[1], 10) : undefined,
+        url: rawUrl,
+        portal: extractDomainHost(rawUrl) || portal,
+        extractedVia: "scaledown-extract-1",
+      });
+    }
+    return out;
+  } catch {
+    return [];
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export function dedupePropertyListings(
   listings: PropertyListing[],
   maxListings = 30
 ): PropertyListing[] {
   const sourceOrder: Record<PropertyListing["extractedVia"], number> = {
-    "next-data": 0,
+    "json-state": 0,
     "rsc-payload": 1,
     "json-ld": 2,
-    "serp-snippet": 3,
+    "scaledown-extract-1": 3,
+    "serp-snippet": 4,
   };
   const sorted = [...listings].sort(
     (a, b) => sourceOrder[a.extractedVia] - sourceOrder[b.extractedVia]

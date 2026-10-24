@@ -13,6 +13,7 @@ import {
   extractOffersFromHtml,
   extractPropertyListingFromSerpResult,
   extractPropertyListingsFromHtml,
+  extractPropertyListingsWithScaleDown,
   groupOffersIntoProducts,
   parseBingShoppingHtml,
   parsePriceString,
@@ -218,7 +219,7 @@ export const SEARCH_CATEGORY_CATALOG: Record<string, CategoryDefinition> = {
 };
 
 export function resolveCategory(req: SearchRequest): string {
-  const raw = (req.category || req.categories?.[0] || "general")
+  const raw = (req.category || req.categories?.[0] || "")
     .trim()
     .toLowerCase();
   if (
@@ -232,7 +233,22 @@ export function resolveCategory(req: SearchRequest): string {
   ) {
     return "real-estate";
   }
-  return raw;
+  if (raw && raw !== "general") {
+    return raw;
+  }
+  // Auto-detect real-estate intent when category is omitted or "general"
+  const q = (req.query || "").toLowerCase();
+  if (
+    /\b(houses?|homes?|apartments?|flats?|townhouses?|units?|villas?|condos?|duplex(?:es)?|land|property|properties|real\s+estate)\b/.test(
+      q
+    ) &&
+    /\b(for\s+sale|for\s+rent|to\s+rent|for\s+lease|sold|recently\s+sold|buy|rent|rental|auction|bedroom|bed)\b/.test(
+      q
+    )
+  ) {
+    return "real-estate";
+  }
+  return raw || "general";
 }
 
 function planEngines(
@@ -728,6 +744,7 @@ export async function searchWeb(req: SearchRequest): Promise<SearchResponse> {
 
   if (isRealEstate) {
     const seenPortalUrls = new Set<string>();
+    const seenDomains = new Set<string>();
     const portalCandidates: Array<{
       url: string;
       title: string;
@@ -735,22 +752,26 @@ export async function searchWeb(req: SearchRequest): Promise<SearchResponse> {
     }> = [];
     for (const doc of ranked.results.slice(0, Math.min(limit, 8))) {
       seenPortalUrls.add(doc.url);
+      const dom = extractDomainHost(doc.url);
+      if (dom) {
+        seenDomains.add(dom);
+      }
       portalCandidates.push(doc);
     }
+    // Include additional organic SERP candidates from distinct domains so if 1-2 top domains
+    // return 403/CAPTCHA on cloud datacenter IPs, other organic results still yield listings.
     for (const cand of rankCandidates) {
       if (portalCandidates.length >= 10) {
         break;
       }
-      if (
-        !seenPortalUrls.has(cand.url) &&
-        /\b(view\.com\.au|homely\.com\.au|coldwellbanker\.com|trulia\.com|rightmove\.co\.uk|zillow\.com|zoopla\.co\.uk)\b/i.test(
-          cand.url
-        )
-      ) {
+      const dom = extractDomainHost(cand.url);
+      if (!seenPortalUrls.has(cand.url) && dom && !seenDomains.has(dom)) {
         seenPortalUrls.add(cand.url);
+        seenDomains.add(dom);
         portalCandidates.push(cand);
       }
     }
+    const scrapedMarkdowns: Array<{ url: string; markdown: string }> = [];
     await Promise.all(
       portalCandidates.map(async (doc) => {
         const pageListings: PropertyListing[] = [];
@@ -767,6 +788,14 @@ export async function searchWeb(req: SearchRequest): Promise<SearchResponse> {
               userLocation.country
             );
             pageListings.push(...extracted);
+            if (extracted.length === 0) {
+              const md = fastHtmlToMarkdown(fetched.html, doc.url, {
+                retainImages: "none",
+              }).markdown;
+              if (md && md.length > 120) {
+                scrapedMarkdowns.push({ url: doc.url, markdown: md });
+              }
+            }
           }
         } catch {
           // Best-effort extraction
@@ -790,6 +819,32 @@ export async function searchWeb(req: SearchRequest): Promise<SearchResponse> {
         }
       })
     );
+
+    // Tier-2 fallback: if deterministic JSON-state / JSON-LD extraction yielded fewer than 3 listings,
+    // run `scaledown/scaledown-extract-1` ($0.05/1M input, $0 output) over scraped page markdown + SERP snippets.
+    if (collectedListings.length < 3) {
+      const combinedContext = [
+        ...scrapedMarkdowns
+          .slice(0, 3)
+          .map((m) => `Source URL: ${m.url}\n${m.markdown.slice(0, 3500)}`),
+        ...rankCandidates
+          .slice(0, 10)
+          .map((c) => `Result: ${c.title} | ${c.url}\n${c.description}`),
+      ].join("\n\n");
+      const primaryUrl =
+        scrapedMarkdowns[0]?.url ||
+        ranked.results[0]?.url ||
+        "https://webcrawl.app";
+      const scaledownListings = await extractPropertyListingsWithScaleDown(
+        combinedContext,
+        primaryUrl,
+        userLocation.country,
+        3000
+      );
+      if (scaledownListings.length > 0) {
+        collectedListings.push(...scaledownListings);
+      }
+    }
   }
 
   const dedupedListings = isRealEstate
@@ -956,44 +1011,6 @@ async function fetchHedgedNativeFederation(
     }
   }
 
-  // For real-estate queries, run a parallel SSR portal discovery query against portals that serve
-  // rich SSR JSON (`__NEXT_DATA__` / Flight RSC / JSON-LD) from cloud datacenter IPs without CAPTCHA.
-  let completedPortalDiscovery = true;
-  if (category === "real-estate" && targetSites.length === 0) {
-    const cc = (userLocation.country || "").toUpperCase();
-    const ssrPortalsByCountry: Record<string, string> = {
-      AU: "site:view.com.au",
-      US: "site:coldwellbanker.com",
-      GB: "site:rightmove.co.uk",
-      UK: "site:rightmove.co.uk",
-    };
-    const portalSiteClause = ssrPortalsByCountry[cc];
-    if (portalSiteClause) {
-      completedPortalDiscovery = false;
-      tasks.push({
-        name: "brave-native",
-        primary: true,
-        promise: (async () => {
-          const braveHits = await fetchBraveNativeSerp(
-            `${localizedQuery} ${portalSiteClause}`,
-            perEngineLimit,
-            userLocation
-          );
-          if (braveHits.length > 0) {
-            return braveHits;
-          }
-          return fetchDuckDuckGoLiteOnly(
-            `${localizedQuery} ${portalSiteClause}`,
-            perEngineLimit,
-            userLocation
-          );
-        })().finally(() => {
-          completedPortalDiscovery = true;
-        }),
-      });
-    }
-  }
-
   if (process.env.SERPER_API_KEY) {
     tasks.push({
       name: "serper",
@@ -1036,7 +1053,6 @@ async function fetchHedgedNativeFederation(
       // Early-exit quorum: at least 1 primary web engine + 2 total engines + enough candidates (and shopping engine finished when in shopping plan)
       if (
         completedShoppingEngine &&
-        completedPortalDiscovery &&
         completedPrimaryEngines >= 1 &&
         totalCompletedEngines >= 2 &&
         collected.length >= perEngineLimit &&
