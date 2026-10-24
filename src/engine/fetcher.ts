@@ -1,0 +1,170 @@
+export interface ScrapeOptions {
+  url: string;
+  formats?: Array<"markdown" | "html" | "links">;
+  retainImages?: "all" | "none";
+  removeSelectors?: string[];
+  render?: boolean;
+  timeout?: number;
+  bypassCache?: boolean;
+  cache?: boolean;
+}
+
+export interface ScrapeResult {
+  success: boolean;
+  url: string;
+  title: string;
+  markdown: string;
+  html?: string;
+  links?: string[];
+  statusCode: number;
+  contentHash: string;
+  tier: "cache" | "static" | "sandbox" | "cloudflare";
+  latencyMs: number;
+  error?: string;
+}
+
+const domainCookies = new Map<string, string>();
+
+const BROWSER_USER_AGENTS = [
+  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36",
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36",
+  "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36",
+];
+
+export function getBrowserHeaders(targetUrl: string, extraHeaders?: Record<string, string>): Record<string, string> {
+  const ua = BROWSER_USER_AGENTS[Math.abs(hashCode(targetUrl)) % BROWSER_USER_AGENTS.length];
+  let hostCookie: string | undefined;
+  try {
+    const parsed = new URL(targetUrl);
+    hostCookie = domainCookies.get(parsed.hostname);
+  } catch {
+    // ignore invalid URL
+  }
+
+  return {
+    "User-Agent": ua,
+    Accept:
+      "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8",
+    "Accept-Language": "en-US,en;q=0.9",
+    "Accept-Encoding": "gzip, deflate, br",
+    "Cache-Control": "no-cache",
+    Pragma: "no-cache",
+    "Sec-Ch-Ua": '"Chromium";v="136", "Google Chrome";v="136", "Not.A/Brand";v="99"',
+    "Sec-Ch-Ua-Mobile": "?0",
+    "Sec-Ch-Ua-Platform": '"macOS"',
+    "Sec-Fetch-Dest": "document",
+    "Sec-Fetch-Mode": "navigate",
+    "Sec-Fetch-Site": "none",
+    "Sec-Fetch-User": "?1",
+    "Upgrade-Insecure-Requests": "1",
+    ...(hostCookie ? { Cookie: hostCookie } : {}),
+    ...extraHeaders,
+  };
+}
+
+export function setDomainCookie(hostname: string, cookieHeader: string): void {
+  if (hostname && cookieHeader) {
+    domainCookies.set(hostname, cookieHeader);
+  }
+}
+
+function hashCode(str: string): number {
+  let hash = 0;
+  for (let i = 0; i < str.length; i++) {
+    hash = (hash << 5) - hash + str.charCodeAt(i);
+    hash |= 0;
+  }
+  return hash;
+}
+
+export function isAntiBotChallenge(html: string, status: number): boolean {
+  if (status === 403 || status === 429 || status === 503) {
+    return true;
+  }
+  const lower = html.slice(0, 6000).toLowerCase();
+  return (
+    lower.includes("cf-browser-verification") ||
+    lower.includes("challenge-platform") ||
+    lower.includes("just a moment...") ||
+    lower.includes("vercel security checkpoint") ||
+    lower.includes("_vercel/security") ||
+    lower.includes("enable javascript and cookies to continue") ||
+    lower.includes("_cf_chl_opt")
+  );
+}
+
+let sharedImpit: any = null;
+
+/**
+ * Fetches a URL using `impit` (BoringSSL Chrome 136 TLS JA3/JA4 + HTTP/2 fingerprint impersonation)
+ * so Cloudflare Bot Management and Vercel Security Checkpoint treat requests as real Chrome.
+ * Falls back to standard `fetch` if `impit` is unavailable on the current platform.
+ */
+export async function fetchWithTlsImpersonation(
+  url: string,
+  timeoutMs = 12_000
+): Promise<{ status: number; html: string; headers: Record<string, string> }> {
+  const reqHeaders = getBrowserHeaders(url);
+  try {
+    if (!sharedImpit) {
+      const impitMod = await import("impit");
+      sharedImpit = new impitMod.Impit({
+        browser: "chrome",
+        ignoreTlsErrors: true,
+        timeout: timeoutMs,
+      });
+    }
+    const res = await sharedImpit.fetch(url, {
+      method: "GET",
+      headers: reqHeaders,
+      timeout: timeoutMs,
+    });
+    const headersObj: Record<string, string> = {};
+    if (res.headers && typeof res.headers.forEach === "function") {
+      res.headers.forEach((v: string, k: string) => {
+        headersObj[k.toLowerCase()] = v;
+      });
+    } else if (res.headers && typeof res.headers.entries === "function") {
+      for (const [k, v] of res.headers.entries()) {
+        headersObj[String(k).toLowerCase()] = String(v);
+      }
+    }
+    if (headersObj["set-cookie"]) {
+      try {
+        setDomainCookie(new URL(url).hostname, headersObj["set-cookie"].split(";")[0]);
+      } catch {
+        // ignore
+      }
+    }
+    const html = await res.text();
+    return { status: res.status, html, headers: headersObj };
+  } catch {
+    const res = await fetch(url, {
+      headers: reqHeaders,
+      redirect: "follow",
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    const headersObj: Record<string, string> = {};
+    res.headers.forEach((v, k) => {
+      headersObj[k.toLowerCase()] = v;
+    });
+    const html = await res.text();
+    return { status: res.status, html, headers: headersObj };
+  }
+}
+
+/**
+ * Detects whether an HTML response is an empty SPA shell or a Cloudflare/WAF challenge page
+ * that requires headless browser / Vercel Sandbox escalation.
+ */
+export function needsBrowserEscalation(status: number, html: string, markdown: string): boolean {
+  if (isAntiBotChallenge(html, status)) {
+    return true;
+  }
+  const lower = html.slice(0, 6000).toLowerCase();
+  // Empty SPA shell check (<div id="root"></div> or <div id="app"></div> with almost no text)
+  if (markdown.length < 120 && (lower.includes('id="root"') || lower.includes('id="app"') || lower.includes('id="__next"'))) {
+    return true;
+  }
+  return false;
+}
