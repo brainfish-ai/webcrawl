@@ -1,0 +1,1769 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WebCrawl by Brainfish — Web Search, Crawl &amp; Structured Extraction Platform</title>
+  <link rel="preconnect" href="https://api.fontshare.com" />
+  <link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap" rel="stylesheet" />
+  <style>
+    /* ==========================================================================
+       Brainfish Platform Design System Tokens (ported from shared/styles/theme.ts
+       & app/styles/global.css & @brainfish-ai/components)
+       ========================================================================== */
+    :root {
+      --bf-lime: #A3E635;
+      --bf-lime-hover: #8FD124;
+      --bf-lime-subtle: rgba(163, 230, 53, 0.18);
+      --bf-lime-text: #348019;
+      --bf-almost-black: #171717;
+      --bf-charcoal: #2F3336;
+      --bf-slate-dark: #394351;
+      --bf-slate: #737373;
+      --bf-slate-light: #9BA6B2;
+      --bf-warm-grey: #F5F5F5;
+      --bf-smoke: #F4F7FA;
+      --bf-smoke-light: #F9FBFC;
+      --bf-smoke-dark: #E8EBED;
+      --bf-smoke-darker: #DAE1E9;
+      --bf-white: #FFFFFF;
+      --bf-danger: #F5365C;
+      --bf-warning: #F08A24;
+      --bf-success: #2BCA31;
+
+      --bfc-background: var(--bf-warm-grey);
+      --bfc-surface: var(--bf-white);
+      --bfc-surface-subtle: var(--bf-smoke);
+      --bfc-border: var(--bf-smoke-dark);
+      --bfc-border-strong: var(--bf-smoke-darker);
+      --bfc-text: var(--bf-almost-black);
+      --bfc-text-secondary: var(--bf-charcoal);
+      --bfc-text-muted: var(--bf-slate);
+      --bfc-primary: var(--bf-lime);
+      --bfc-primary-fg: var(--bf-almost-black);
+      --bfc-accent-text: var(--bf-lime-text);
+      --bfc-sidebar-active-bg: rgba(163, 230, 53, 0.22);
+      --bfc-sidebar-hover-bg: #F4F7FA;
+      --bfc-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.08), 0 1px 2px -1px rgba(0, 0, 0, 0.06);
+      --bfc-font-sans: 'Satoshi', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      --bfc-font-mono: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, Courier, monospace;
+    }
+
+    html.dark {
+      --bfc-background: #08090C;
+      --bfc-surface: #131A2B;
+      --bfc-surface-subtle: #1F2128;
+      --bfc-border: #2F3336;
+      --bfc-border-strong: #394351;
+      --bfc-text: #FFFFFF;
+      --bfc-text-secondary: #E6E6E6;
+      --bfc-text-muted: #9BA6B2;
+      --bfc-primary: #A3E635;
+      --bfc-primary-fg: #171717;
+      --bfc-accent-text: #A3E635;
+      --bfc-sidebar-active-bg: rgba(163, 230, 53, 0.16);
+      --bfc-sidebar-hover-bg: #1F2128;
+      --bfc-shadow: 0 2px 8px 0 rgba(0, 0, 0, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--bfc-font-sans);
+      background-color: var(--bfc-background);
+      color: var(--bfc-text);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ==========================================================================
+       Top Header Bar
+       ========================================================================== */
+    .bf-topbar {
+      height: 56px;
+      background: var(--bfc-surface);
+      border-bottom: 1px solid var(--bfc-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+
+    .bf-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--bfc-text);
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: -0.01em;
+    }
+
+    .bf-brand-logo {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      background: var(--bf-almost-black);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--bf-lime);
+      font-weight: 700;
+      font-size: 15px;
+      border: 1px solid rgba(163, 230, 53, 0.35);
+    }
+
+    .bf-brand-badge {
+      background: var(--bf-lime);
+      color: var(--bf-almost-black);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      letter-spacing: 0.02em;
+    }
+
+    .bf-topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .bf-credit-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--bfc-surface-subtle);
+      border: 1px solid var(--bfc-border);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--bfc-text);
+      cursor: pointer;
+    }
+
+    .bf-credit-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--bf-lime);
+      box-shadow: 0 0 0 3px rgba(163, 230, 53, 0.25);
+    }
+
+    /* ==========================================================================
+       Buttons & Inputs (Brainfish Component Style)
+       ========================================================================== */
+    .bf-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-family: var(--bfc-font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+
+    .bf-btn-primary {
+      background: var(--bf-lime);
+      color: var(--bf-almost-black);
+      border-color: rgba(23, 23, 23, 0.08);
+    }
+
+    .bf-btn-primary:hover {
+      background: var(--bf-lime-hover);
+    }
+
+    .bf-btn-primary:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .bf-btn-secondary {
+      background: var(--bfc-surface);
+      color: var(--bfc-text);
+      border-color: var(--bfc-border-strong);
+    }
+
+    .bf-btn-secondary:hover {
+      background: var(--bfc-surface-subtle);
+    }
+
+    .bf-btn-danger {
+      background: rgba(245, 54, 92, 0.1);
+      color: var(--bf-danger);
+      border-color: rgba(245, 54, 92, 0.25);
+    }
+
+    .bf-btn-sm {
+      padding: 5px 10px;
+      font-size: 12px;
+      border-radius: 6px;
+    }
+
+    .bf-input, .bf-select, .bf-textarea {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--bfc-border-strong);
+      background: var(--bfc-surface);
+      color: var(--bfc-text);
+      font-family: var(--bfc-font-sans);
+      font-size: 13.5px;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .bf-input:focus, .bf-select:focus, .bf-textarea:focus {
+      border-color: var(--bf-lime);
+      box-shadow: 0 0 0 3px rgba(163, 230, 53, 0.22);
+    }
+
+    .bf-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--bfc-text-secondary);
+      margin-bottom: 5px;
+    }
+
+    /* Brainfish custom radio from app/styles/global.css */
+    .bf-radio {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 16px;
+      height: 16px;
+      border: 2px solid #d1d5db;
+      border-radius: 50%;
+      background: var(--bfc-surface);
+      cursor: pointer;
+      position: relative;
+      transition: all 0.2s ease;
+    }
+    .bf-radio:checked {
+      border-color: #a3e635;
+    }
+    .bf-radio:checked::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #a3e635;
+    }
+
+    /* ==========================================================================
+       App Shell: Left Sidebar + Main Workspace
+       ========================================================================== */
+    .bf-shell {
+      display: flex;
+      flex: 1;
+      min-height: calc(100vh - 56px);
+    }
+
+    .bf-sidebar {
+      width: 248px;
+      background: var(--bfc-surface);
+      border-right: 1px solid var(--bfc-border);
+      padding: 18px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+      flex-shrink: 0;
+    }
+
+    .bf-nav-section-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--bfc-text-muted);
+      padding: 0 10px;
+      margin-bottom: 6px;
+    }
+
+    .bf-nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      list-style: none;
+    }
+
+    .bf-nav-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: var(--bfc-text-secondary);
+      font-family: var(--bfc-font-sans);
+      font-size: 13.5px;
+      font-weight: 500;
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.12s ease, color 0.12s ease;
+    }
+
+    .bf-nav-item-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .bf-nav-item:hover {
+      background: var(--bfc-sidebar-hover-bg);
+      color: var(--bfc-text);
+    }
+
+    .bf-nav-item.active {
+      background: var(--bfc-sidebar-active-bg);
+      color: var(--bfc-text);
+      font-weight: 700;
+    }
+
+    .bf-nav-icon {
+      width: 16px;
+      height: 16px;
+      opacity: 0.85;
+      flex-shrink: 0;
+    }
+
+    .bf-nav-credit-tag {
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--bfc-surface-subtle);
+      color: var(--bfc-text-muted);
+      border: 1px solid var(--bfc-border);
+    }
+
+    .bf-sidebar-footer {
+      margin-top: auto;
+      padding: 12px;
+      border-radius: 10px;
+      background: var(--bfc-surface-subtle);
+      border: 1px solid var(--bfc-border);
+      font-size: 12px;
+    }
+
+    /* ==========================================================================
+       Main Content Area & Tremor-style Cards
+       ========================================================================== */
+    .bf-main {
+      flex: 1;
+      padding: 24px 28px;
+      max-width: 1280px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .bf-page-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .bf-page-title {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--bfc-text);
+    }
+
+    .bf-page-subtitle {
+      font-size: 13.5px;
+      color: var(--bfc-text-muted);
+      margin-top: 3px;
+    }
+
+    .tremor-card {
+      background: var(--bfc-surface);
+      border: 1px solid var(--bfc-border);
+      border-radius: 10px;
+      box-shadow: var(--bfc-shadow);
+      padding: 18px 20px;
+      margin-bottom: 18px;
+    }
+
+    .bf-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .bf-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .bf-grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    /* Category Pills */
+    .bf-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .bf-pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--bfc-border-strong);
+      background: var(--bfc-surface);
+      color: var(--bfc-text-secondary);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .bf-pill:hover {
+      background: var(--bfc-surface-subtle);
+    }
+
+    .bf-pill.active {
+      background: var(--bf-lime);
+      color: var(--bf-almost-black);
+      border-color: var(--bf-lime);
+    }
+
+    /* Badges */
+    .bf-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .bf-badge-lime {
+      background: var(--bf-lime-subtle);
+      color: var(--bfc-accent-text);
+    }
+
+    .bf-badge-postgres {
+      background: rgba(43, 202, 49, 0.14);
+      color: #1c8820;
+    }
+
+    .bf-badge-neutral {
+      background: var(--bfc-surface-subtle);
+      color: var(--bfc-text-muted);
+      border: 1px solid var(--bfc-border);
+    }
+
+    /* Code & JSON Previews */
+    .bf-code {
+      font-family: var(--bfc-font-mono);
+      font-size: 12.5px;
+      background: #0F1420;
+      color: #E6EDF3;
+      padding: 14px 16px;
+      border-radius: 8px;
+      overflow-x: auto;
+      line-height: 1.55;
+      max-height: 480px;
+      overflow-y: auto;
+    }
+
+    /* Tables */
+    .bf-table-wrap {
+      overflow-x: auto;
+    }
+
+    .bf-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    .bf-table th {
+      text-align: left;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--bfc-text-muted);
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--bfc-border);
+    }
+
+    .bf-table td {
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--bfc-border);
+      color: var(--bfc-text);
+      vertical-align: middle;
+    }
+
+    /* Progress bar */
+    .bf-progress-track {
+      width: 100%;
+      height: 10px;
+      background: var(--bfc-surface-subtle);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--bfc-border);
+    }
+
+    .bf-progress-fill {
+      height: 100%;
+      background: var(--bf-lime);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    /* Modal (Email OTP Login) */
+    .bf-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 9, 12, 0.55);
+      backdrop-filter: blur(3px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+
+    .bf-modal-backdrop.open {
+      display: flex;
+    }
+
+    .bf-modal {
+      background: var(--bfc-surface);
+      border: 1px solid var(--bfc-border);
+      border-radius: 12px;
+      width: 100%;
+      max-width: 420px;
+      padding: 24px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+    }
+
+    .bf-otp-input {
+      font-family: var(--bfc-font-mono);
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: 0.3em;
+      text-align: center;
+      padding: 12px;
+    }
+
+    .bf-view {
+      display: none;
+    }
+
+    .bf-view.active {
+      display: block;
+    }
+
+    .bf-result-card {
+      padding: 14px;
+      border-radius: 8px;
+      border: 1px solid var(--bfc-border);
+      background: var(--bfc-surface-subtle);
+      margin-bottom: 10px;
+    }
+
+    .bf-result-title {
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--bfc-text);
+      text-decoration: none;
+    }
+
+    .bf-result-title:hover {
+      color: var(--bfc-accent-text);
+      text-decoration: underline;
+    }
+
+    @media (max-width: 900px) {
+      .bf-shell {
+        flex-direction: column;
+      }
+      .bf-sidebar {
+        width: 100%;
+        border-right: none;
+        border-bottom: 1px solid var(--bfc-border);
+      }
+      .bf-grid-2, .bf-grid-3, .bf-grid-4 {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- ========================================================================
+       Top Header Bar (Brainfish Platform Style)
+       ======================================================================== -->
+  <header class="bf-topbar">
+    <a href="/" class="bf-brand">
+      <div class="bf-brand-logo">W</div>
+      <span>WebCrawl</span>
+      <span class="bf-brand-badge">by Brainfish</span>
+    </a>
+
+    <div class="bf-topbar-right">
+      <div class="bf-credit-pill" onclick="switchView('account-usage')" title="1 credit per page crawl · +2 credits for structured data">
+        <span class="bf-credit-dot"></span>
+        <span id="headerCreditsText">1,000 / 1,000 free monthly credits</span>
+      </div>
+
+      <button class="bf-btn bf-btn-secondary bf-btn-sm" onclick="toggleTheme()" id="themeToggleBtn">
+        Dark mode
+      </button>
+
+      <div id="authHeaderActions">
+        <button class="bf-btn bf-btn-primary bf-btn-sm" onclick="openOtpModal()">
+          Sign in with Email OTP
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================================================
+       Main Shell: PLAYGROUND & ACCOUNT Sidebar + Active View
+       ======================================================================== -->
+  <div class="bf-shell">
+    <aside class="bf-sidebar">
+      <div>
+        <div class="bf-nav-section-title">PLAYGROUND</div>
+        <ul class="bf-nav-list">
+          <li>
+            <button class="bf-nav-item active" data-view="pg-search" onclick="switchView('pg-search')">
+              <span class="bf-nav-item-left">
+                <svg class="bf-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <span>Search the web</span>
+              </span>
+              <span class="bf-nav-credit-tag">1–3 cr</span>
+            </button>
+          </li>
+          <li>
+            <button class="bf-nav-item" data-view="pg-scrape" onclick="switchView('pg-scrape')">
+              <span class="bf-nav-item-left">
+                <svg class="bf-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                <span>Scrape a web page</span>
+              </span>
+              <span class="bf-nav-credit-tag">1 cr</span>
+            </button>
+          </li>
+          <li>
+            <button class="bf-nav-item" data-view="pg-interact" onclick="switchView('pg-interact')">
+              <span class="bf-nav-item-left">
+                <svg class="bf-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 9 5 12 1.8-5.2L21 14Z"/><path d="M7.2 2.2 8 5.1"/><path d="m5.1 8-2.9-.8"/><path d="M14 4.1 12 6"/><path d="m6 12-1.9 2"/></svg>
+                <span>Interact with a page</span>
+              </span>
+              <span class="bf-nav-credit-tag">3 cr</span>
+            </button>
+          </li>
+          <li>
+            <button class="bf-nav-item" data-view="pg-parse" onclick="switchView('pg-parse')">
+              <span class="bf-nav-item-left">
+                <svg class="bf-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 22h14a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v4"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="m3 15 2 2 4-4"/></svg>
+                <span>Parse a file</span>
+              </span>
+              <span class="bf-nav-credit-tag">3 cr</span>
+            </button>
+          </li>
+          <li>
+            <button class="bf-nav-item" data-view="pg-crawl" onclick="switchView('pg-crawl')">
+              <span class="bf-nav-item-left">
+                <svg class="bf-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                <span>Crawl entire website</span>
+              </span>
+              <span class="bf-nav-credit-tag">1 cr/pg</span>
+            </button>
+          </li>
+          <li>
+            <button class="bf-nav-item" data-view="pg-monitor" onclick="switchView('pg-monitor')">
+              <span class="bf-nav-item-left">
+                <svg class="bf-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                <span>Monitor the web</span>
+              </span>
+              <span class="bf-nav-credit-tag">1 cr</span>
+            </button>
+          </li>
+        </ul>
+      </div>
+
+      <div>
+        <div class="bf-nav-section-title">ACCOUNT</div>
+        <ul class="bf-nav-list">
+          <li>
+            <button class="bf-nav-item" data-view="account-activity" onclick="switchView('account-activity')">
+              <span class="bf-nav-item-left">
+                <svg class="bf-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                <span>Activity Logs</span>
+              </span>
+            </button>
+          </li>
+          <li>
+            <button class="bf-nav-item" data-view="account-usage" onclick="switchView('account-usage')">
+              <span class="bf-nav-item-left">
+                <svg class="bf-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                <span>Usage</span>
+              </span>
+            </button>
+          </li>
+          <li>
+            <button class="bf-nav-item" data-view="account-keys" onclick="switchView('account-keys')">
+              <span class="bf-nav-item-left">
+                <svg class="bf-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21 2-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+                <span>API Keys</span>
+              </span>
+            </button>
+          </li>
+          <li>
+            <button class="bf-nav-item" data-view="account-settings" onclick="switchView('account-settings')">
+              <span class="bf-nav-item-left">
+                <svg class="bf-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                <span>Settings</span>
+              </span>
+            </button>
+          </li>
+        </ul>
+      </div>
+
+      <div class="bf-sidebar-footer">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <strong style="font-size:12px;">Shared URL Store</strong>
+          <span class="bf-badge bf-badge-postgres" id="storageDriverBadge">postgres</span>
+        </div>
+        <div style="color:var(--bfc-text-muted);font-size:11.5px;line-height:1.4;">
+          Repeat URLs &amp; websites serve from L3 Postgres in &lt;8ms without re-crawling.
+        </div>
+      </div>
+    </aside>
+
+    <!-- ======================================================================
+         Active Workspace Views
+         ====================================================================== -->
+    <main class="bf-main">
+      <!-- 1. PLAYGROUND: Search the web -->
+      <section class="bf-view active" id="view-pg-search">
+        <div class="bf-page-header">
+          <div>
+            <h1 class="bf-page-title">Search the web</h1>
+            <p class="bf-page-subtitle">Multi-engine quorum web search with sub-millisecond BM25F + Decision Model ranking &amp; structured vertical extraction.</p>
+          </div>
+          <span class="bf-badge bf-badge-lime">1 credit · +2 credits for structured vertical data</span>
+        </div>
+
+        <div class="tremor-card">
+          <label class="bf-label">Category</label>
+          <div class="bf-pills" id="searchCategoryPills">
+            <button class="bf-pill active" data-cat="general" onclick="selectSearchCategory('general')">General (1 cr)</button>
+            <button class="bf-pill" data-cat="news" onclick="selectSearchCategory('news')">News (1 cr)</button>
+            <button class="bf-pill" data-cat="shopping" onclick="selectSearchCategory('shopping')">Shopping Offers (3 cr)</button>
+            <button class="bf-pill" data-cat="real-estate" onclick="selectSearchCategory('real-estate')">Real Estate (3 cr)</button>
+            <button class="bf-pill" data-cat="flights" onclick="selectSearchCategory('flights')">Flights (3 cr)</button>
+            <button class="bf-pill" data-cat="hotels" onclick="selectSearchCategory('hotels')">Hotels (3 cr)</button>
+            <button class="bf-pill" data-cat="business" onclick="selectSearchCategory('business')">Local Business (3 cr)</button>
+            <button class="bf-pill" data-cat="academic" onclick="selectSearchCategory('academic')">Academic (1 cr)</button>
+            <button class="bf-pill" data-cat="code" onclick="selectSearchCategory('code')">Code (1 cr)</button>
+          </div>
+
+          <div class="bf-grid-3" style="margin-bottom:14px;">
+            <div style="grid-column: span 2;">
+              <label class="bf-label" for="searchQueryInput">Search Query</label>
+              <input id="searchQueryInput" class="bf-input" value="Sony WH-1000XM5 wireless headphones" placeholder="Enter search query..." />
+            </div>
+            <div>
+              <label class="bf-label" for="searchLocationInput">User Location (City, Country or Region)</label>
+              <input id="searchLocationInput" class="bf-input" value="Sydney, AU" placeholder="e.g. Sydney, AU or Europe or Tokyo, JP" />
+            </div>
+          </div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div style="font-size:12px;color:var(--bfc-text-muted);">
+              Endpoint: <code>POST /v1/search</code> · Decision Model: <code>scaledown-extract-1</code> + 5-Stage Ranker
+            </div>
+            <button class="bf-btn bf-btn-primary" id="runSearchBtn" onclick="runPlaygroundSearch()">
+              Run Search
+            </button>
+          </div>
+        </div>
+
+        <div id="searchResultsContainer"></div>
+      </section>
+
+      <!-- 2. PLAYGROUND: Scrape a web page -->
+      <section class="bf-view" id="view-pg-scrape">
+        <div class="bf-page-header">
+          <div>
+            <h1 class="bf-page-title">Scrape a web page</h1>
+            <p class="bf-page-subtitle">Convert any URL into clean LLM-ready Markdown + links, backed by the shared L3 Postgres URL store.</p>
+          </div>
+          <span class="bf-badge bf-badge-lime">1 credit / page · +2 credits with structured extraction</span>
+        </div>
+
+        <div class="tremor-card">
+          <div class="bf-grid-3" style="margin-bottom:14px;">
+            <div style="grid-column: span 2;">
+              <label class="bf-label" for="scrapeUrlInput">Target URL</label>
+              <input id="scrapeUrlInput" class="bf-input" value="https://www.brainfish.ai" placeholder="https://example.com" />
+            </div>
+            <div>
+              <label class="bf-label">Options</label>
+              <div style="display:flex;gap:14px;padding-top:8px;">
+                <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;">
+                  <input type="checkbox" id="scrapeStructuredCheck" />
+                  <span>Extract Structured Data (+2 cr)</span>
+                </label>
+                <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;">
+                  <input type="checkbox" id="scrapeBypassCacheCheck" />
+                  <span>Bypass Cache</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div style="font-size:12px;color:var(--bfc-text-muted);">
+              Endpoint: <code>POST /v1/scrape</code> · Repeat URLs serve from L3 Postgres (<code>crawled_pages</code>)
+            </div>
+            <button class="bf-btn bf-btn-primary" id="runScrapeBtn" onclick="runPlaygroundScrape()">
+              Scrape Page
+            </button>
+          </div>
+        </div>
+
+        <div id="scrapeResultsContainer"></div>
+      </section>
+
+      <!-- 3. PLAYGROUND: Interact with a page -->
+      <section class="bf-view" id="view-pg-interact">
+        <div class="bf-page-header">
+          <div>
+            <h1 class="bf-page-title">Interact with a page</h1>
+            <p class="bf-page-subtitle">Execute browser actions (wait, click, scroll, selector extraction) on dynamic pages.</p>
+          </div>
+          <span class="bf-badge bf-badge-lime">3 credits (1 page + 2 browser sandbox)</span>
+        </div>
+
+        <div class="tremor-card">
+          <div class="bf-grid-2" style="margin-bottom:14px;">
+            <div>
+              <label class="bf-label" for="interactUrlInput">Page URL</label>
+              <input id="interactUrlInput" class="bf-input" value="https://www.brainfish.ai" />
+            </div>
+            <div>
+              <label class="bf-label" for="interactSelectorInput">Target CSS Selector / Action</label>
+              <input id="interactSelectorInput" class="bf-input" value="main, article, h1, h2" placeholder="main, article, .pricing-card" />
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div style="font-size:12px;color:var(--bfc-text-muted);">Endpoint: <code>POST /v1/interact</code></div>
+            <button class="bf-btn bf-btn-primary" onclick="runPlaygroundInteract()">Run Page Interaction</button>
+          </div>
+        </div>
+
+        <div id="interactResultsContainer"></div>
+      </section>
+
+      <!-- 4. PLAYGROUND: Parse a file -->
+      <section class="bf-view" id="view-pg-parse">
+        <div class="bf-page-header">
+          <div>
+            <h1 class="bf-page-title">Parse a file</h1>
+            <p class="bf-page-subtitle">Parse a document URL or raw HTML/Markdown/CSV into structured headings, links, and clean Markdown.</p>
+          </div>
+          <span class="bf-badge bf-badge-lime">3 credits (1 base + 2 structured parse)</span>
+        </div>
+
+        <div class="tremor-card">
+          <div style="margin-bottom:12px;">
+            <label class="bf-label" for="parseUrlInput">Document URL (optional if pasting raw content below)</label>
+            <input id="parseUrlInput" class="bf-input" value="https://www.brainfish.ai" placeholder="https://example.com/docs" />
+          </div>
+          <div style="margin-bottom:14px;">
+            <label class="bf-label" for="parseContentInput">Or Paste Raw HTML / Markdown / CSV</label>
+            <textarea id="parseContentInput" class="bf-textarea" rows="4" placeholder="Paste raw HTML or document content here..."></textarea>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div style="font-size:12px;color:var(--bfc-text-muted);">Endpoint: <code>POST /v1/parse</code></div>
+            <button class="bf-btn bf-btn-primary" onclick="runPlaygroundParse()">Parse Document</button>
+          </div>
+        </div>
+
+        <div id="parseResultsContainer"></div>
+      </section>
+
+      <!-- 5. PLAYGROUND: Crawl entire website -->
+      <section class="bf-view" id="view-pg-crawl">
+        <div class="bf-page-header">
+          <div>
+            <h1 class="bf-page-title">Crawl entire website</h1>
+            <p class="bf-page-subtitle">Discover sitemaps &amp; internal links via BFS and extract Markdown across pages. Pages already in Postgres serve immediately.</p>
+          </div>
+          <span class="bf-badge bf-badge-lime">1 credit / page crawled · +2 structured</span>
+        </div>
+
+        <div class="tremor-card">
+          <div class="bf-grid-3" style="margin-bottom:14px;">
+            <div>
+              <label class="bf-label" for="crawlUrlInput">Website Root URL</label>
+              <input id="crawlUrlInput" class="bf-input" value="https://www.brainfish.ai" />
+            </div>
+            <div>
+              <label class="bf-label" for="crawlMaxPagesInput">Max Pages to Crawl</label>
+              <input id="crawlMaxPagesInput" type="number" min="1" max="25" class="bf-input" value="3" />
+            </div>
+            <div>
+              <label class="bf-label">Crawl Options</label>
+              <div style="display:flex;gap:12px;padding-top:8px;">
+                <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;">
+                  <input type="checkbox" id="crawlSubdomainsCheck" />
+                  <span>Subdomains</span>
+                </label>
+                <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;">
+                  <input type="checkbox" id="crawlStructuredCheck" checked />
+                  <span>Structured (+2 cr)</span>
+                </label>
+              </div>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div style="font-size:12px;color:var(--bfc-text-muted);">Endpoint: <code>POST /v1/crawl</code> · Backed by <code>crawled_sites</code> &amp; <code>crawled_pages</code> in Postgres</div>
+            <button class="bf-btn bf-btn-primary" onclick="runPlaygroundCrawl()">Start Website Crawl</button>
+          </div>
+        </div>
+
+        <div id="crawlResultsContainer"></div>
+      </section>
+
+      <!-- 6. PLAYGROUND: Monitor the web -->
+      <section class="bf-view" id="view-pg-monitor">
+        <div class="bf-page-header">
+          <div>
+            <h1 class="bf-page-title">Monitor the web</h1>
+            <p class="bf-page-subtitle">Track content hash changes on any URL and trigger webhooks when pages update.</p>
+          </div>
+          <span class="bf-badge bf-badge-lime">1 credit / check</span>
+        </div>
+
+        <div class="tremor-card">
+          <div class="bf-grid-3" style="margin-bottom:14px;">
+            <div>
+              <label class="bf-label" for="monitorUrlInput">URL to Monitor</label>
+              <input id="monitorUrlInput" class="bf-input" value="https://www.brainfish.ai" />
+            </div>
+            <div>
+              <label class="bf-label" for="monitorIntervalInput">Interval (minutes)</label>
+              <input id="monitorIntervalInput" type="number" min="5" class="bf-input" value="60" />
+            </div>
+            <div>
+              <label class="bf-label" for="monitorWebhookInput">Webhook URL (optional)</label>
+              <input id="monitorWebhookInput" class="bf-input" placeholder="https://api.yourapp.com/webhook" />
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div style="font-size:12px;color:var(--bfc-text-muted);">Endpoint: <code>POST /v1/monitors</code></div>
+            <button class="bf-btn bf-btn-primary" onclick="runCreateMonitor()">Create Web Monitor</button>
+          </div>
+        </div>
+
+        <div id="monitorResultsContainer"></div>
+      </section>
+
+      <!-- ====================================================================
+           ACCOUNT VIEWS: Activity Logs, Usage, API Keys, Settings
+           ==================================================================== -->
+
+      <!-- 7. ACCOUNT: Activity Logs -->
+      <section class="bf-view" id="view-account-activity">
+        <div class="bf-page-header">
+          <div>
+            <h1 class="bf-page-title">Activity Logs</h1>
+            <p class="bf-page-subtitle">Real-time audit trail of API &amp; Playground requests, Postgres cache hits, latency, and credits charged.</p>
+          </div>
+          <button class="bf-btn bf-btn-secondary bf-btn-sm" onclick="loadAccountData()">Refresh Logs</button>
+        </div>
+
+        <div class="tremor-card bf-table-wrap">
+          <table class="bf-table">
+            <thead>
+              <tr>
+                <th>Endpoint</th>
+                <th>Target URL / Query</th>
+                <th>Cache Layer</th>
+                <th>Credits</th>
+                <th>Latency</th>
+                <th>Status</th>
+                <th>Time</th>
+              </tr>
+            </thead>
+            <tbody id="activityLogsTableBody">
+              <tr><td colspan="7" style="color:var(--bfc-text-muted);">Sign in with Email OTP or run a Playground request to view live activity logs.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 8. ACCOUNT: Usage (1,000 Monthly Credits Meter) -->
+      <section class="bf-view" id="view-account-usage">
+        <div class="bf-page-header">
+          <div>
+            <h1 class="bf-page-title">Usage &amp; Credits</h1>
+            <p class="bf-page-subtitle">Every account includes 1,000 free monthly credits: 1 credit per page crawl, +2 additional credits for structured data.</p>
+          </div>
+          <button class="bf-btn bf-btn-secondary bf-btn-sm" onclick="loadAccountData()">Refresh Usage</button>
+        </div>
+
+        <div class="bf-grid-4" style="margin-bottom:18px;">
+          <div class="tremor-card" style="margin-bottom:0;">
+            <div style="font-size:12px;color:var(--bfc-text-muted);font-weight:600;">Monthly Credits Remaining</div>
+            <div style="font-size:26px;font-weight:700;margin-top:4px;" id="usageRemainingMetric">1,000</div>
+            <div style="font-size:11.5px;color:var(--bfc-accent-text);margin-top:2px;">of <span id="usageLimitMetric">1,000</span> monthly credits</div>
+          </div>
+          <div class="tremor-card" style="margin-bottom:0;">
+            <div style="font-size:12px;color:var(--bfc-text-muted);font-weight:600;">Credits Used This Cycle</div>
+            <div style="font-size:26px;font-weight:700;margin-top:4px;" id="usageUsedMetric">0</div>
+            <div style="font-size:11.5px;color:var(--bfc-text-muted);margin-top:2px;" id="usagePercentMetric">0% of monthly quota</div>
+          </div>
+          <div class="tremor-card" style="margin-bottom:0;">
+            <div style="font-size:12px;color:var(--bfc-text-muted);font-weight:600;">Postgres URL Cache Hit Rate</div>
+            <div style="font-size:26px;font-weight:700;margin-top:4px;" id="usageCacheRateMetric">0%</div>
+            <div style="font-size:11.5px;color:var(--bfc-text-muted);margin-top:2px;"><span id="usagePgHitsMetric">0</span> L3 Postgres hits</div>
+          </div>
+          <div class="tremor-card" style="margin-bottom:0;">
+            <div style="font-size:12px;color:var(--bfc-text-muted);font-weight:600;">Credit Pricing Schedule</div>
+            <div style="font-size:12.5px;font-weight:600;margin-top:6px;">Page Crawl / Scrape: <strong>1 cr</strong></div>
+            <div style="font-size:12.5px;font-weight:600;color:var(--bfc-accent-text);">Structured Data: <strong>+2 cr</strong></div>
+          </div>
+        </div>
+
+        <div class="tremor-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <strong>Monthly Credit Quota Progress</strong>
+            <span style="font-size:12px;color:var(--bfc-text-muted);" id="usageResetDateText">Resets monthly</span>
+          </div>
+          <div class="bf-progress-track">
+            <div class="bf-progress-fill" id="usageProgressBar" style="width: 0%;"></div>
+          </div>
+        </div>
+
+        <div class="tremor-card bf-table-wrap">
+          <h3 style="font-size:15px;font-weight:700;margin-bottom:12px;">Credit Ledger</h3>
+          <table class="bf-table">
+            <thead>
+              <tr>
+                <th>Reason</th>
+                <th>Delta</th>
+                <th>Balance After</th>
+                <th>Timestamp</th>
+              </tr>
+            </thead>
+            <tbody id="creditLedgerTableBody">
+              <tr><td colspan="4" style="color:var(--bfc-text-muted);">Sign in with Email OTP to inspect your credit ledger.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 9. ACCOUNT: API Keys -->
+      <section class="bf-view" id="view-account-keys">
+        <div class="bf-page-header">
+          <div>
+            <h1 class="bf-page-title">API Keys</h1>
+            <p class="bf-page-subtitle">Authenticate requests with <code>Authorization: Bearer wc_live_...</code></p>
+          </div>
+        </div>
+
+        <div class="tremor-card">
+          <div style="display:flex;gap:10px;align-items:flex-end;">
+            <div style="flex:1;">
+              <label class="bf-label" for="newKeyNameInput">New API Key Name</label>
+              <input id="newKeyNameInput" class="bf-input" placeholder="e.g. Production Agent Key" value="Production Key" />
+            </div>
+            <button class="bf-btn bf-btn-primary" onclick="createNewApiKey()">Create API Key</button>
+          </div>
+          <div id="newlyCreatedKeyBanner" style="display:none;margin-top:14px;padding:12px 14px;border-radius:8px;background:var(--bf-lime-subtle);border:1px solid var(--bf-lime);">
+            <div style="font-size:12px;font-weight:700;margin-bottom:4px;">Copy your new API key now (shown once):</div>
+            <div style="display:flex;gap:10px;align-items:center;">
+              <code id="newlyCreatedKeyValue" style="font-family:var(--bfc-font-mono);font-size:13px;font-weight:700;padding:6px 10px;background:var(--bfc-surface);border-radius:6px;flex:1;"></code>
+              <button class="bf-btn bf-btn-secondary bf-btn-sm" onclick="copyText(document.getElementById('newlyCreatedKeyValue').textContent)">Copy Key</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="tremor-card bf-table-wrap">
+          <table class="bf-table">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Key Prefix</th>
+                <th>Scopes</th>
+                <th>Created</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="apiKeysTableBody">
+              <tr><td colspan="6" style="color:var(--bfc-text-muted);">Sign in with Email OTP to manage your API keys.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 10. ACCOUNT: Settings -->
+      <section class="bf-view" id="view-account-settings">
+        <div class="bf-page-header">
+          <div>
+            <h1 class="bf-page-title">Settings</h1>
+            <p class="bf-page-subtitle">Manage your Brainfish WebCrawl profile, webhook notifications, and monthly credit tier.</p>
+          </div>
+        </div>
+
+        <div class="tremor-card">
+          <div class="bf-grid-2" style="margin-bottom:16px;">
+            <div>
+              <label class="bf-label" for="settingsNameInput">Display Name</label>
+              <input id="settingsNameInput" class="bf-input" placeholder="Your name" />
+            </div>
+            <div>
+              <label class="bf-label" for="settingsEmailInput">Email Address (Verified via OTP)</label>
+              <input id="settingsEmailInput" class="bf-input" disabled />
+            </div>
+          </div>
+
+          <div style="margin-bottom:16px;">
+            <label class="bf-label" for="settingsWebhookInput">Default Monitor &amp; Crawl Webhook URL</label>
+            <input id="settingsWebhookInput" class="bf-input" placeholder="https://api.yourcompany.com/webhooks/webcrawl" />
+          </div>
+
+          <div style="margin-bottom:18px;">
+            <label class="bf-label">Monthly Credit Plan</label>
+            <div class="bf-grid-3" style="margin-top:6px;">
+              <label class="bf-result-card" style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;margin-bottom:0;">
+                <input type="radio" name="settingsPlanRadio" value="free" class="bf-radio" checked />
+                <div>
+                  <div style="font-weight:700;">Free Developer</div>
+                  <div style="font-size:12px;color:var(--bfc-text-muted);">1,000 credits / month · $0</div>
+                </div>
+              </label>
+              <label class="bf-result-card" style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;margin-bottom:0;">
+                <input type="radio" name="settingsPlanRadio" value="pro" class="bf-radio" />
+                <div>
+                  <div style="font-weight:700;">Pro Growth</div>
+                  <div style="font-size:12px;color:var(--bfc-text-muted);">50,000 credits / month · $29/mo</div>
+                </div>
+              </label>
+              <label class="bf-result-card" style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;margin-bottom:0;">
+                <input type="radio" name="settingsPlanRadio" value="enterprise" class="bf-radio" />
+                <div>
+                  <div style="font-weight:700;">Brainfish Enterprise</div>
+                  <div style="font-size:12px;color:var(--bfc-text-muted);">500,000 credits / month</div>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span id="settingsSaveStatus" style="font-size:12.5px;color:var(--bfc-accent-text);"></span>
+            <button class="bf-btn bf-btn-primary" onclick="saveAccountSettings()">Save Settings</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ========================================================================
+       Email OTP Sign-In Modal (Ported from Brainfish SMTP OTP Flow)
+       ======================================================================== -->
+  <div class="bf-modal-backdrop" id="otpModalBackdrop">
+    <div class="bf-modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div class="bf-brand-logo" style="width:24px;height:24px;font-size:13px;">W</div>
+          <strong style="font-size:16px;">Sign in to WebCrawl</strong>
+        </div>
+        <button class="bf-btn bf-btn-secondary bf-btn-sm" onclick="closeOtpModal()">Close</button>
+      </div>
+
+      <div style="padding:10px 12px;border-radius:8px;background:var(--bf-lime-subtle);font-size:12px;margin-bottom:16px;">
+        <strong>1,000 free monthly credits</strong> included on signup · 1 credit/page crawl · +2 credits for structured data.
+      </div>
+
+      <!-- Step 1: Enter Email -->
+      <div id="otpStepEmail">
+        <label class="bf-label" for="otpEmailInput">Work or Developer Email</label>
+        <input id="otpEmailInput" type="email" class="bf-input" placeholder="you@company.com" style="margin-bottom:14px;" />
+        <button class="bf-btn bf-btn-primary" style="width:100%;" onclick="requestEmailOtp()">
+          Send 6-Digit Verification Code
+        </button>
+      </div>
+
+      <!-- Step 2: Enter 6-Digit Code -->
+      <div id="otpStepVerify" style="display:none;">
+        <div id="otpDevPreviewBanner" style="display:none;margin-bottom:12px;padding:10px;border-radius:8px;background:var(--bfc-surface-subtle);border:1px solid var(--bfc-border);font-size:12px;"></div>
+        <label class="bf-label" for="otpCodeInput">6-Digit Verification Code</label>
+        <input id="otpCodeInput" type="text" maxlength="6" class="bf-input bf-otp-input" placeholder="000000" style="margin-bottom:14px;" />
+        <button class="bf-btn bf-btn-primary" style="width:100%;margin-bottom:8px;" onclick="verifyEmailOtp()">
+          Verify &amp; Claim 1,000 Credits
+        </button>
+        <button class="bf-btn bf-btn-secondary bf-btn-sm" style="width:100%;" onclick="resetOtpModal()">
+          Use a different email
+        </button>
+      </div>
+
+      <div id="otpErrorText" style="margin-top:10px;font-size:12.5px;color:var(--bf-danger);"></div>
+    </div>
+  </div>
+
+  <script>
+    let currentCategory = 'general';
+    let sessionToken = localStorage.getItem('wc_session_token') || '';
+    let activeApiKey = localStorage.getItem('wc_active_api_key') || '';
+    let currentUser = null;
+
+    function getAuthHeaders() {
+      const headers = { 'Content-Type': 'application/json' };
+      const token = activeApiKey || sessionToken;
+      if (token) {
+        headers['Authorization'] = 'Bearer ' + token;
+      }
+      return headers;
+    }
+
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      document.getElementById('themeToggleBtn').textContent = isDark ? 'Light mode' : 'Dark mode';
+      localStorage.setItem('wc_theme', isDark ? 'dark' : 'light');
+    }
+
+    if (localStorage.getItem('wc_theme') === 'dark') {
+      document.documentElement.classList.add('dark');
+      document.getElementById('themeToggleBtn').textContent = 'Light mode';
+    }
+
+    function switchView(viewId) {
+      document.querySelectorAll('.bf-view').forEach(el => el.classList.remove('active'));
+      const target = document.getElementById('view-' + viewId);
+      if (target) target.classList.add('active');
+
+      document.querySelectorAll('.bf-nav-item').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-view') === viewId);
+      });
+
+      if (viewId.startsWith('account-')) {
+        loadAccountData();
+      }
+      if (viewId === 'pg-monitor') {
+        loadMonitors();
+      }
+    }
+
+    function selectSearchCategory(cat) {
+      currentCategory = cat;
+      document.querySelectorAll('#searchCategoryPills .bf-pill').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-cat') === cat);
+      });
+      const sampleQueries = {
+        'general': 'Brainfish AI customer service platform',
+        'news': 'latest AI agent breakthroughs',
+        'shopping': 'Sony WH-1000XM5 wireless headphones',
+        'real-estate': '2 bedroom apartment for sale',
+        'flights': 'flights from Sydney to Tokyo',
+        'hotels': 'luxury hotel in Tokyo Shinjuku',
+        'business': 'best specialty coffee roasters',
+        'academic': 'retrieval augmented generation transformer papers',
+        'code': 'typescript fast html to markdown converter'
+      };
+      if (sampleQueries[cat]) {
+        document.getElementById('searchQueryInput').value = sampleQueries[cat];
+      }
+    }
+
+    function updateCreditsUI(creditsObj) {
+      if (!creditsObj) return;
+      const remaining = creditsObj.remaining ?? creditsObj.creditsRemaining ?? 1000;
+      const limit = creditsObj.limit ?? creditsObj.creditsLimit ?? 1000;
+      document.getElementById('headerCreditsText').textContent =
+        remaining.toLocaleString() + ' / ' + limit.toLocaleString() + ' credits';
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function copyText(text) {
+      navigator.clipboard.writeText(text || '');
+    }
+
+    // ========================================================================
+    // Email OTP Modal Functions
+    // ========================================================================
+    function openOtpModal() {
+      document.getElementById('otpErrorText').textContent = '';
+      document.getElementById('otpModalBackdrop').classList.add('open');
+    }
+
+    function closeOtpModal() {
+      document.getElementById('otpModalBackdrop').classList.remove('open');
+    }
+
+    function resetOtpModal() {
+      document.getElementById('otpStepEmail').style.display = 'block';
+      document.getElementById('otpStepVerify').style.display = 'none';
+      document.getElementById('otpErrorText').textContent = '';
+    }
+
+    async function requestEmailOtp() {
+      const email = document.getElementById('otpEmailInput').value.trim();
+      const errEl = document.getElementById('otpErrorText');
+      errEl.textContent = '';
+      if (!email) {
+        errEl.textContent = 'Please enter your email address.';
+        return;
+      }
+      const res = await fetch('/v1/auth/otp/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email })
+      });
+      const data = await res.json();
+      if (!data.success) {
+        errEl.textContent = data.error || 'Failed to send verification code.';
+        return;
+      }
+      document.getElementById('otpStepEmail').style.display = 'none';
+      document.getElementById('otpStepVerify').style.display = 'block';
+      const banner = document.getElementById('otpDevPreviewBanner');
+      if (data.devCode) {
+        banner.style.display = 'block';
+        banner.innerHTML = '<strong>Instant Verification Code:</strong> <code>' + escapeHtml(data.devCode) + '</code> (auto-filled below)';
+        document.getElementById('otpCodeInput').value = data.devCode;
+      } else {
+        banner.style.display = 'block';
+        banner.textContent = 'We sent a 6-digit code to ' + email + '.';
+      }
+    }
+
+    async function verifyEmailOtp() {
+      const email = document.getElementById('otpEmailInput').value.trim();
+      const code = document.getElementById('otpCodeInput').value.trim();
+      const errEl = document.getElementById('otpErrorText');
+      errEl.textContent = '';
+      const res = await fetch('/v1/auth/otp/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, code })
+      });
+      const data = await res.json();
+      if (!data.success) {
+        errEl.textContent = data.error || 'Verification failed.';
+        return;
+      }
+      sessionToken = data.sessionToken;
+      localStorage.setItem('wc_session_token', sessionToken);
+      if (data.apiKey) {
+        activeApiKey = data.apiKey;
+        localStorage.setItem('wc_active_api_key', activeApiKey);
+        document.getElementById('newlyCreatedKeyBanner').style.display = 'block';
+        document.getElementById('newlyCreatedKeyValue').textContent = data.apiKey;
+      }
+      closeOtpModal();
+      await checkSession();
+      loadAccountData();
+    }
+
+    async function logoutUser() {
+      await fetch('/v1/auth/logout', { method: 'POST', headers: getAuthHeaders() });
+      sessionToken = '';
+      activeApiKey = '';
+      currentUser = null;
+      localStorage.removeItem('wc_session_token');
+      localStorage.removeItem('wc_active_api_key');
+      document.getElementById('authHeaderActions').innerHTML =
+        '<button class="bf-btn bf-btn-primary bf-btn-sm" onclick="openOtpModal()">Sign in with Email OTP</button>';
+      document.getElementById('headerCreditsText').textContent = '1,000 / 1,000 free monthly credits';
+    }
+
+    async function checkSession() {
+      try {
+        const res = await fetch('/v1/auth/me', { headers: getAuthHeaders() });
+        const data = await res.json();
+        if (data.storageDriver) {
+          document.getElementById('storageDriverBadge').textContent = data.storageDriver;
+        }
+        if (data.authenticated && data.user) {
+          currentUser = data.user;
+          updateCreditsUI(data.user);
+          document.getElementById('authHeaderActions').innerHTML =
+            '<span style="font-size:12.5px;font-weight:600;margin-right:6px;">' + escapeHtml(data.user.email) + '</span>' +
+            '<button class="bf-btn bf-btn-secondary bf-btn-sm" onclick="logoutUser()">Sign out</button>';
+        }
+      } catch (e) {
+        // ignore
+      }
+    }
+
+    // ========================================================================
+    // Playground Runners
+    // ========================================================================
+    async function runPlaygroundSearch() {
+      const query = document.getElementById('searchQueryInput').value.trim();
+      const location = document.getElementById('searchLocationInput').value.trim();
+      const container = document.getElementById('searchResultsContainer');
+      container.innerHTML = '<div class="tremor-card">Searching across hedged engines &amp; ranking candidates...</div>';
+
+      const res = await fetch('/v1/search', {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ query, category: currentCategory, location, limit: 6 })
+      });
+      const data = await res.json();
+      if (data.credits) updateCreditsUI(data.credits);
+
+      let html = '<div class="tremor-card">';
+      html += '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">';
+      html += '<div><strong>Results (' + (data.data ? data.data.length : 0) + ')</strong> · Category: <span class="bf-badge bf-badge-lime">' + escapeHtml(currentCategory) + '</span></div>';
+      html += '<div style="font-size:12px;color:var(--bfc-text-muted);">Latency: <strong>' + (data.latencyMs || 0) + 'ms</strong> · Credits Charged: <strong>' + (data.credits ? data.credits.charged : 1) + '</strong></div>';
+      html += '</div>';
+
+      const structuredItems = data.offers || data.listings || data.flights || data.hotels || data.businesses || [];
+      if (structuredItems.length > 0) {
+        html += '<div style="margin-bottom:14px;"><div class="bf-label">Structured Vertical Entities (' + structuredItems.length + ')</div><div class="bf-grid-2">';
+        structuredItems.slice(0, 6).forEach(item => {
+          const title = item.title || item.name || ((item.origin || '') + ' → ' + (item.destination || '')) || 'Item';
+          const price = item.price !== undefined ? (item.currency || '') + ' ' + item.price : (item.priceText || item.priceNightly || '');
+          const link = item.url || item.bookingUrl || '#';
+          html += '<div class="bf-result-card" style="margin-bottom:0;">';
+          html += '<div style="display:flex;justify-content:space-between;gap:8px;"><a class="bf-result-title" href="' + escapeHtml(link) + '" target="_blank" rel="noopener">' + escapeHtml(title) + '</a>';
+          if (price) html += '<span class="bf-badge bf-badge-lime">' + escapeHtml(String(price)) + '</span>';
+          html += '</div>';
+          html += '<div style="font-size:12px;color:var(--bfc-text-muted);margin-top:4px;">' + escapeHtml(item.merchant || item.airline || item.address || item.location || link) + '</div>';
+          html += '</div>';
+        });
+        html += '</div></div>';
+      }
+
+      (data.data || []).forEach(r => {
+        html += '<div class="bf-result-card">';
+        html += '<a class="bf-result-title" href="' + escapeHtml(r.url) + '" target="_blank" rel="noopener">' + escapeHtml(r.title) + '</a>';
+        html += '<div style="font-size:11.5px;color:var(--bfc-accent-text);margin:2px 0 6px;">' + escapeHtml(r.url) + '</div>';
+        html += '<div style="font-size:13px;color:var(--bfc-text-secondary);">' + escapeHtml(r.description || '') + '</div>';
+        html += '</div>';
+      });
+
+      html += '<details style="margin-top:10px;"><summary style="cursor:pointer;font-size:12px;font-weight:600;color:var(--bfc-text-muted);">View Raw JSON Response</summary><pre class="bf-code" style="margin-top:8px;">' + escapeHtml(JSON.stringify(data, null, 2)) + '</pre></details>';
+      html += '</div>';
+      container.innerHTML = html;
+    }
+
+    async function runPlaygroundScrape() {
+      const url = document.getElementById('scrapeUrlInput').value.trim();
+      const structuredData = document.getElementById('scrapeStructuredCheck').checked;
+      const bypassCache = document.getElementById('scrapeBypassCacheCheck').checked;
+      const container = document.getElementById('scrapeResultsContainer');
+      container.innerHTML = '<div class="tremor-card">Scraping ' + escapeHtml(url) + '...</div>';
+
+      const res = await fetch('/v1/scrape', {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ url, structuredData, bypassCache })
+      });
+      const data = await res.json();
+      if (data.credits) updateCreditsUI(data.credits);
+
+      let html = '<div class="tremor-card">';
+      html += '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">';
+      html += '<div><strong>' + escapeHtml(data.title || url) + '</strong> · <span class="bf-badge bf-badge-postgres">Cache Layer: ' + escapeHtml(data.cacheLayer || 'miss') + '</span></div>';
+      html += '<div style="font-size:12px;color:var(--bfc-text-muted);">Latency: <strong>' + (data.metadata?.latencyMs || 0) + 'ms</strong> · Credits: <strong>' + (data.credits?.charged || 1) + '</strong></div>';
+      html += '</div>';
+      if (data.structuredData) {
+        html += '<div style="margin-bottom:12px;"><div class="bf-label">Extracted Structured Data (+2 credits)</div><pre class="bf-code">' + escapeHtml(JSON.stringify(data.structuredData, null, 2)) + '</pre></div>';
+      }
+      html += '<div class="bf-label">Clean Markdown (' + (data.markdown ? data.markdown.length : 0) + ' chars · ' + (data.links ? data.links.length : 0) + ' links)</div>';
+      html += '<pre class="bf-code">' + escapeHtml((data.markdown || '').slice(0, 6000)) + '</pre>';
+      html += '</div>';
+      container.innerHTML = html;
+    }
+
+    async function runPlaygroundInteract() {
+      const url = document.getElementById('interactUrlInput').value.trim();
+      const selector = document.getElementById('interactSelectorInput').value.trim();
+      const container = document.getElementById('interactResultsContainer');
+      container.innerHTML = '<div class="tremor-card">Executing interactive steps on ' + escapeHtml(url) + '...</div>';
+
+      const res = await fetch('/v1/interact', {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({
+          url,
+          actions: [
+            { type: 'wait', ms: 400 },
+            { type: 'extract', selector }
+          ]
+        })
+      });
+      const data = await res.json();
+      if (data.credits) updateCreditsUI(data.credits);
+
+      container.innerHTML = '<div class="tremor-card">' +
+        '<div style="display:flex;justify-content:space-between;margin-bottom:10px;"><strong>' + escapeHtml(data.title || url) + '</strong><span>Credits Charged: <strong>' + (data.credits?.charged || 3) + '</strong> · Cache: <code>' + escapeHtml(data.cacheLayer || 'miss') + '</code></span></div>' +
+        '<pre class="bf-code">' + escapeHtml(JSON.stringify({ actionsExecuted: data.actionsExecuted, markdownPreview: (data.markdown || '').slice(0, 2000) }, null, 2)) + '</pre>' +
+        '</div>';
+    }
+
+    async function runPlaygroundParse() {
+      const url = document.getElementById('parseUrlInput').value.trim();
+      const content = document.getElementById('parseContentInput').value;
+      const container = document.getElementById('parseResultsContainer');
+      container.innerHTML = '<div class="tremor-card">Parsing document into structured Markdown &amp; headings...</div>';
+
+      const res = await fetch('/v1/parse', {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ url: content ? undefined : url, content: content || undefined })
+      });
+      const data = await res.json();
+      if (data.credits) updateCreditsUI(data.credits);
+
+      container.innerHTML = '<div class="tremor-card">' +
+        '<div style="display:flex;justify-content:space-between;margin-bottom:10px;"><strong>' + escapeHtml(data.title || 'Parsed Document') + '</strong><span>Credits Charged: <strong>' + (data.credits?.charged || 3) + '</strong></span></div>' +
+        '<pre class="bf-code">' + escapeHtml(JSON.stringify(data.structuredData, null, 2)) + '</pre>' +
+        '</div>';
+    }
+
+    async function runPlaygroundCrawl() {
+      const url = document.getElementById('crawlUrlInput').value.trim();
+      const maxPages = Number(document.getElementById('crawlMaxPagesInput').value || 3);
+      const includeSubdomains = document.getElementById('crawlSubdomainsCheck').checked;
+      const extractStructured = document.getElementById('crawlStructuredCheck').checked;
+      const container = document.getElementById('crawlResultsContainer');
+      container.innerHTML = '<div class="tremor-card">Crawling ' + escapeHtml(url) + ' (checking L3 Postgres URL store first)...</div>';
+
+      const res = await fetch('/v1/crawl', {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ url, maxPages, includeSubdomains, extractStructured })
+      });
+      const data = await res.json();
+      if (data.credits) updateCreditsUI(data.credits);
+
+      let html = '<div class="tremor-card">';
+      html += '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">';
+      html += '<div><strong>Crawled ' + (data.pagesCount || 0) + ' pages</strong> · <span class="bf-badge bf-badge-postgres">' + (data.cachedPagesCount || 0) + ' served from Cache (' + (data.postgresHits || 0) + ' L3 Postgres hits)</span></div>';
+      html += '<div style="font-size:12px;color:var(--bfc-text-muted);">Latency: <strong>' + (data.latencyMs || 0) + 'ms</strong> · Credits Charged: <strong>' + (data.credits?.charged || 1) + '</strong></div>';
+      html += '</div>';
+      (data.pages || []).forEach(p => {
+        html += '<div class="bf-result-card">';
+        html += '<div style="display:flex;justify-content:space-between;"><a class="bf-result-title" href="' + escapeHtml(p.url) + '" target="_blank">' + escapeHtml(p.title || p.url) + '</a><span class="bf-badge bf-badge-postgres">' + escapeHtml(p.cacheLayer) + '</span></div>';
+        html += '<div style="font-size:12px;color:var(--bfc-text-muted);margin-top:4px;">' + escapeHtml((p.markdown || '').slice(0, 260)) + '...</div>';
+        html += '</div>';
+      });
+      html += '</div>';
+      container.innerHTML = html;
+    }
+
+    async function runCreateMonitor() {
+      const url = document.getElementById('monitorUrlInput').value.trim();
+      const intervalMinutes = Number(document.getElementById('monitorIntervalInput').value || 60);
+      const webhookUrl = document.getElementById('monitorWebhookInput').value.trim();
+      const res = await fetch('/v1/monitors', {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ url, intervalMinutes, webhookUrl })
+      });
+      const data = await res.json();
+      if (data.credits) updateCreditsUI(data.credits);
+      await loadMonitors(data);
+    }
+
+    async function loadMonitors(latestCreated) {
+      const container = document.getElementById('monitorResultsContainer');
+      const res = await fetch('/v1/monitors', { headers: getAuthHeaders() });
+      const data = await res.json();
+      const monitors = data.monitors || (latestCreated?.monitor ? [latestCreated.monitor] : []);
+      if (monitors.length === 0) {
+        container.innerHTML = '<div class="tremor-card" style="color:var(--bfc-text-muted);">No active monitors yet. Create one above to track page changes.</div>';
+        return;
+      }
+      let html = '<div class="tremor-card"><h3 style="font-size:15px;font-weight:700;margin-bottom:10px;">Active Web Monitors</h3>';
+      monitors.forEach(m => {
+        html += '<div class="bf-result-card" style="display:flex;justify-content:space-between;align-items:center;">';
+        html += '<div><strong>' + escapeHtml(m.url) + '</strong><div style="font-size:12px;color:var(--bfc-text-muted);">Every ' + m.intervalMinutes + ' mins · Hash: <code>' + escapeHtml((m.lastContentHash || '').slice(0, 16)) + '</code></div></div>';
+        html += '<span class="bf-badge bf-badge-lime">' + escapeHtml(m.status) + '</span>';
+        html += '</div>';
+      });
+      html += '</div>';
+      container.innerHTML = html;
+    }
+
+    // ========================================================================
+    // Account Data Loader (Activity Logs, Usage, API Keys, Settings)
+    // ========================================================================
+    async function loadAccountData() {
+      const meRes = await fetch('/v1/auth/me', { headers: getAuthHeaders() });
+      const meData = await meRes.json();
+      if (!meData.authenticated) {
+        return;
+      }
+      currentUser = meData.user;
+      updateCreditsUI(currentUser);
+
+      document.getElementById('settingsNameInput').value = currentUser.name || '';
+      document.getElementById('settingsEmailInput').value = currentUser.email || '';
+      document.getElementById('settingsWebhookInput').value = currentUser.webhookUrl || '';
+      document.querySelectorAll('input[name="settingsPlanRadio"]').forEach(r => {
+        r.checked = r.value === (currentUser.plan || 'free');
+      });
+
+      const [usageRes, keysRes] = await Promise.all([
+        fetch('/v1/account/usage', { headers: getAuthHeaders() }),
+        fetch('/v1/account/keys', { headers: getAuthHeaders() })
+      ]);
+      const usage = await usageRes.json();
+      const keysData = await keysRes.json();
+
+      if (usage.success) {
+        document.getElementById('usageRemainingMetric').textContent = (usage.creditsRemaining ?? 1000).toLocaleString();
+        document.getElementById('usageLimitMetric').textContent = (usage.creditsLimit ?? 1000).toLocaleString();
+        document.getElementById('usageUsedMetric').textContent = (usage.creditsUsed ?? 0).toLocaleString();
+        document.getElementById('usagePercentMetric').textContent = (usage.usagePercent ?? 0) + '% of monthly quota';
+        document.getElementById('usageCacheRateMetric').textContent = (usage.cacheHitRate ?? 0) + '%';
+        document.getElementById('usagePgHitsMetric').textContent = (usage.postgresCacheHits ?? 0).toLocaleString();
+        document.getElementById('usageProgressBar').style.width = (usage.usagePercent ?? 0) + '%';
+
+        const logsBody = document.getElementById('activityLogsTableBody');
+        const logs = usage.recentActivity || [];
+        if (logs.length === 0) {
+          logsBody.innerHTML = '<tr><td colspan="7" style="color:var(--bfc-text-muted);">No activity logs yet. Run a query in the Playground!</td></tr>';
+        } else {
+          logsBody.innerHTML = logs.map(l => (
+            '<tr>' +
+              '<td><code>' + escapeHtml(l.endpoint) + '</code></td>' +
+              '<td style="max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + escapeHtml(l.targetUrlOrQuery) + '</td>' +
+              '<td><span class="bf-badge ' + (l.cacheLayer === 'postgres' ? 'bf-badge-postgres' : 'bf-badge-neutral') + '">' + escapeHtml(l.cacheLayer) + '</span></td>' +
+              '<td><strong>' + l.creditsCharged + ' cr</strong></td>' +
+              '<td>' + l.latencyMs + 'ms</td>' +
+              '<td>' + l.statusCode + '</td>' +
+              '<td style="color:var(--bfc-text-muted);font-size:12px;">' + new Date(l.createdAt).toLocaleTimeString() + '</td>' +
+            '</tr>'
+          )).join('');
+        }
+
+        const ledgerBody = document.getElementById('creditLedgerTableBody');
+        const ledger = usage.ledger || [];
+        ledgerBody.innerHTML = ledger.map(entry => (
+          '<tr>' +
+            '<td><code>' + escapeHtml(entry.reason) + '</code></td>' +
+            '<td style="font-weight:700;color:' + (entry.delta >= 0 ? 'var(--bfc-accent-text)' : 'var(--bfc-text)') + ';">' + (entry.delta >= 0 ? '+' : '') + entry.delta + ' cr</td>' +
+            '<td>' + entry.balanceAfter.toLocaleString() + ' cr</td>' +
+            '<td style="color:var(--bfc-text-muted);font-size:12px;">' + new Date(entry.createdAt).toLocaleString() + '</td>' +
+          '</tr>'
+        )).join('');
+      }
+
+      if (keysData.success) {
+        const keysBody = document.getElementById('apiKeysTableBody');
+        const keys = keysData.keys || [];
+        keysBody.innerHTML = keys.map(k => (
+          '<tr>' +
+            '<td><strong>' + escapeHtml(k.name) + '</strong></td>' +
+            '<td><code>' + escapeHtml(k.keyPrefix) + '</code></td>' +
+            '<td><span class="bf-badge bf-badge-neutral">' + escapeHtml((k.scopes || []).slice(0, 4).join(', ')) + '</span></td>' +
+            '<td style="font-size:12px;color:var(--bfc-text-muted);">' + new Date(k.createdAt).toLocaleDateString() + '</td>' +
+            '<td>' + (k.revokedAt ? '<span style="color:var(--bf-danger);">Revoked</span>' : '<span class="bf-badge bf-badge-lime">Active</span>') + '</td>' +
+            '<td>' + (k.revokedAt ? '' : '<button class="bf-btn bf-btn-danger bf-btn-sm" onclick="revokeKey(\'' + k.id + '\')">Revoke</button>') + '</td>' +
+          '</tr>'
+        )).join('');
+      }
+    }
+
+    async function createNewApiKey() {
+      if (!currentUser) {
+        openOtpModal();
+        return;
+      }
+      const name = document.getElementById('newKeyNameInput').value.trim() || 'API Key';
+      const res = await fetch('/v1/account/keys', {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ name })
+      });
+      const data = await res.json();
+      if (data.success && data.apiKey) {
+        activeApiKey = data.apiKey;
+        localStorage.setItem('wc_active_api_key', activeApiKey);
+        document.getElementById('newlyCreatedKeyBanner').style.display = 'block';
+        document.getElementById('newlyCreatedKeyValue').textContent = data.apiKey;
+        loadAccountData();
+      }
+    }
+
+    async function revokeKey(keyId) {
+      await fetch('/v1/account/keys/' + encodeURIComponent(keyId), {
+        method: 'DELETE',
+        headers: getAuthHeaders()
+      });
+      loadAccountData();
+    }
+
+    async function saveAccountSettings() {
+      if (!currentUser) {
+        openOtpModal();
+        return;
+      }
+      const name = document.getElementById('settingsNameInput').value.trim();
+      const webhookUrl = document.getElementById('settingsWebhookInput').value.trim();
+      const planEl = document.querySelector('input[name="settingsPlanRadio"]:checked');
+      const plan = planEl ? planEl.value : 'free';
+      const res = await fetch('/v1/account/settings', {
+        method: 'PATCH',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ name, webhookUrl, plan })
+      });
+      const data = await res.json();
+      if (data.success) {
+        document.getElementById('settingsSaveStatus').textContent = 'Settings saved!';
+        if (data.user) updateCreditsUI(data.user);
+        setTimeout(() => { document.getElementById('settingsSaveStatus').textContent = ''; }, 2500);
+      }
+    }
+
+    checkSession();
+  </script>
+</body>
+</html>
