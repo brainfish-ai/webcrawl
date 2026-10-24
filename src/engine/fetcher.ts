@@ -18,7 +18,7 @@ export interface ScrapeResult {
   links?: string[];
   statusCode: number;
   contentHash: string;
-  tier: "cache" | "static" | "sandbox" | "cloudflare";
+  tier: "cache" | "static" | "sandbox" | "cloudflare" | "browser";
   latencyMs: number;
   error?: string;
 }
@@ -160,6 +160,85 @@ export async function fetchWithTlsImpersonation(
     });
     const html = await res.text();
     return { status: res.status, html, headers: headersObj };
+  }
+}
+
+export interface FetchedResource {
+  status: number;
+  headers: Record<string, string>;
+  /** Declared content type without parameters, lower-cased ("" when missing). */
+  contentType: string;
+  body: Uint8Array;
+  /** Final URL after redirects when the transport reports it. */
+  url: string;
+}
+
+export class ResourceTooLargeError extends Error {
+  constructor(public readonly bytes: number, public readonly maxBytes: number) {
+    super(`File is ${(bytes / 1e6).toFixed(1)} MB; the limit is ${(maxBytes / 1e6).toFixed(0)} MB`);
+    this.name = "ResourceTooLargeError";
+  }
+}
+
+/** Largest download accepted for any file (the per-type caps in src/parse/limits.ts are tighter). */
+export const MAX_RESOURCE_BYTES = 100 * 1024 * 1024;
+
+function headersToObject(headers: unknown): Record<string, string> {
+  const out: Record<string, string> = {};
+  const h = headers as { forEach?: (cb: (v: string, k: string) => void) => void };
+  if (h && typeof h.forEach === "function") {
+    h.forEach((v, k) => {
+      out[String(k).toLowerCase()] = String(v);
+    });
+  }
+  return out;
+}
+
+function checkDeclaredLength(headers: Record<string, string>, maxBytes: number): void {
+  const declared = Number(headers["content-length"]);
+  if (Number.isFinite(declared) && declared > maxBytes) {
+    throw new ResourceTooLargeError(declared, maxBytes);
+  }
+}
+
+/**
+ * Binary-safe GET. Same TLS impersonation as `fetchWithTlsImpersonation`, but keeps
+ * the body as bytes so PDFs, Office files, images and media survive intact.
+ */
+export async function fetchResource(
+  url: string,
+  options: { timeoutMs?: number; maxBytes?: number } = {}
+): Promise<FetchedResource> {
+  const timeoutMs = options.timeoutMs ?? 30_000;
+  const maxBytes = options.maxBytes ?? MAX_RESOURCE_BYTES;
+  const reqHeaders = { ...getBrowserHeaders(url), Accept: "*/*" };
+
+  const finish = (status: number, headers: Record<string, string>, buf: ArrayBuffer, finalUrl: string) => {
+    if (buf.byteLength > maxBytes) throw new ResourceTooLargeError(buf.byteLength, maxBytes);
+    return {
+      status,
+      headers,
+      contentType: (headers["content-type"] || "").split(";")[0].trim().toLowerCase(),
+      body: new Uint8Array(buf),
+      url: finalUrl || url,
+    };
+  };
+
+  try {
+    if (!sharedImpit) {
+      const impitMod = await import("impit");
+      sharedImpit = new impitMod.Impit({ browser: "chrome", ignoreTlsErrors: true, timeout: timeoutMs });
+    }
+    const res = await sharedImpit.fetch(url, { method: "GET", headers: reqHeaders, timeout: timeoutMs });
+    const headers = headersToObject(res.headers);
+    checkDeclaredLength(headers, maxBytes);
+    return finish(res.status, headers, await res.arrayBuffer(), (res as { url?: string }).url ?? url);
+  } catch (err) {
+    if (err instanceof ResourceTooLargeError) throw err;
+    const res = await fetch(url, { headers: reqHeaders, redirect: "follow", signal: AbortSignal.timeout(timeoutMs) });
+    const headers = headersToObject(res.headers);
+    checkDeclaredLength(headers, maxBytes);
+    return finish(res.status, headers, await res.arrayBuffer(), res.url);
   }
 }
 

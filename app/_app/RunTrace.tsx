@@ -8,14 +8,17 @@ import {
   Coins,
   Cursor,
   CursorClick,
+  DownloadSimple,
   FileText,
   Globe,
   Hourglass,
   Keyboard,
   ListChecks,
   MapTrifold,
+  Scan,
   TextT,
   Timer,
+  Waveform,
 } from "@phosphor-icons/react/dist/ssr";
 import { summarizeSpans, type Span, type SpanKind } from "../../src/interact/spans";
 import type { TraceState } from "./useTraceRun";
@@ -39,6 +42,9 @@ const KIND_ICON: Record<SpanKind, Icon> = {
   map: MapTrifold,
   page: FileText,
   charge: Coins,
+  fetch: DownloadSimple,
+  ocr: Scan,
+  transcribe: Waveform,
 };
 
 /** Action spans carry their verb as the first word of the label ("Click", "Fill", "Wait 300ms"). */

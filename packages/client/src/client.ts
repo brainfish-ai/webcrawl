@@ -5,6 +5,8 @@ import type {
   CrawlParams,
   ExtractParams,
   MapParams,
+  ParseParams,
+  ParseResponse,
   RerankParams,
   ScrapeParams,
   SearchParams,
@@ -28,6 +30,13 @@ function localTimezone(): string | undefined {
   } catch {
     return undefined;
   }
+}
+
+function bytesToBase64(bytes: Uint8Array): string {
+  if (typeof Buffer !== "undefined") {return Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString("base64");}
+  let s = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) {s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));}
+  return btoa(s);
 }
 
 const compact = <T extends Record<string, unknown>>(o: T): Partial<T> =>
@@ -106,6 +115,21 @@ export class WebcrawlClient {
 
   scrape(p: ScrapeParams): Promise<ApiResponse> {
     return this.request("POST", "/v1/scrape", compact({ url: p.url, formats: p.formats, noCache: p.noCache }));
+  }
+
+  /** PDF, DOCX/XLSX/PPTX, image or audio/video to Markdown. Long files: pass `async: true` and poll `run()`. */
+  parse(p: ParseParams): Promise<ParseResponse> {
+    const { bytes, noCache, ...rest } = p;
+    if (!p.url && !bytes && !p.base64) {
+      throw new WebcrawlError("bad_request", "parse needs `url`, `bytes` or `base64`");
+    }
+    const base64 = bytes ? bytesToBase64(bytes) : p.base64;
+    return this.request("POST", "/v1/parse", compact({ ...rest, base64, ...(noCache ? { noCache: true } : {}) }));
+  }
+
+  /** Status, trace and (when finished) result of an async run. */
+  run(id: string): Promise<ApiResponse> {
+    return this.request("GET", `/v1/runs/${encodeURIComponent(id)}`);
   }
 
   map(p: MapParams): Promise<ApiResponse> {

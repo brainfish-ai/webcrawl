@@ -6,14 +6,64 @@ import handler from "../api/index.js";
  * Bridges a Next.js App Router Web `Request` to the existing Node `(req, res)`
  * handler in `api/index.ts`, preserving headers, cookies, status codes, and body.
  */
+/** A file sent as multipart/form-data or as a raw binary body (for /v1/parse). */
+export interface UploadedFile {
+  bytes: Uint8Array;
+  contentType: string;
+  fileName?: string;
+}
+
+const TEXT_BODY = /^(application\/(json|x-www-form-urlencoded|.*\+json)|text\/)/i;
+
+async function readUpload(
+  request: Request
+): Promise<{ upload: UploadedFile; fields: Record<string, unknown> } | null> {
+  const ct = (request.headers.get("content-type") || "").toLowerCase();
+  if (ct.startsWith("multipart/form-data")) {
+    const form = await request.formData();
+    const fields: Record<string, unknown> = {};
+    let upload: UploadedFile | null = null;
+    for (const [key, value] of form.entries()) {
+      if (typeof value === "string") {
+        // Allow JSON-encoded option values (e.g. pages=[1,2] or options={...}).
+        try {
+          fields[key] = /^[[{]|^(true|false|\d+)$/.test(value.trim()) ? JSON.parse(value) : value;
+        } catch {
+          fields[key] = value;
+        }
+      } else if (!upload) {
+        upload = {
+          bytes: new Uint8Array(await value.arrayBuffer()),
+          contentType: (value.type || "").split(";")[0].trim().toLowerCase(),
+          fileName: value.name || undefined,
+        };
+      }
+    }
+    if (fields.options && typeof fields.options === "object") Object.assign(fields, fields.options);
+    return upload ? { upload, fields } : { upload: { bytes: new Uint8Array(), contentType: "" }, fields };
+  }
+  if (ct && !TEXT_BODY.test(ct)) {
+    const url = new URL(request.url);
+    return {
+      upload: {
+        bytes: new Uint8Array(await request.arrayBuffer()),
+        contentType: ct.split(";")[0].trim(),
+        fileName: url.searchParams.get("fileName") || request.headers.get("x-file-name") || undefined,
+      },
+      fields: Object.fromEntries(url.searchParams.entries()),
+    };
+  }
+  return null;
+}
+
 export async function handleWebRequest(request: Request): Promise<Response> {
   const url = new URL(request.url);
-  const rawBody =
+  const hasBody =
     request.method !== "GET" &&
     request.method !== "HEAD" &&
-    request.method !== "OPTIONS"
-      ? await request.text()
-      : "";
+    request.method !== "OPTIONS";
+  const binary = hasBody ? await readUpload(request) : null;
+  const rawBody = hasBody && !binary ? await request.text() : "";
 
   const headersObj: Record<string, string> = {};
   request.headers.forEach((value, key) => {
@@ -23,7 +73,9 @@ export async function handleWebRequest(request: Request): Promise<Response> {
     headersObj.host = url.host || "webcrawl.app";
   }
 
-  let parsedBody: unknown = undefined;
+  let parsedBody: unknown = binary
+    ? { ...binary.fields, ...(binary.upload.bytes.byteLength ? { __upload: true } : {}) }
+    : undefined;
   if (rawBody) {
     try {
       parsedBody = JSON.parse(rawBody);
@@ -37,6 +89,7 @@ export async function handleWebRequest(request: Request): Promise<Response> {
     url: url.pathname + url.search,
     headers: headersObj,
     body: parsedBody,
+    upload: binary?.upload.bytes.byteLength ? binary.upload : undefined,
     socket: {
       remoteAddress:
         headersObj["x-forwarded-for"]?.split(",")[0]?.trim() || "127.0.0.1",

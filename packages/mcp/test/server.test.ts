@@ -26,10 +26,20 @@ async function connect(handler: Handler) {
 const text = (r: unknown) => ((r as { content: Array<{ text: string }> }).content[0]?.text ?? "");
 
 describe("webcrawl MCP server", () => {
-  it("lists all seven tools with instructions", async () => {
+  it("lists all tools with instructions", async () => {
     const { client } = await connect(() => ({ json: {} }));
     const { tools } = await client.listTools();
-    assert.deepEqual(tools.map((t) => t.name).sort(), ["search_categories", "web_crawl", "web_extract", "web_map", "web_rerank", "web_scrape", "web_search"]);
+    assert.deepEqual(tools.map((t) => t.name).sort(), [
+      "search_categories",
+      "web_crawl",
+      "web_extract",
+      "web_map",
+      "web_parse",
+      "web_parse_status",
+      "web_rerank",
+      "web_scrape",
+      "web_search",
+    ]);
     assert.match(client.getInstructions() ?? "", /web_search/);
   });
 
@@ -80,5 +90,34 @@ describe("webcrawl MCP server", () => {
     assert.equal(calls[0].body?.topK, 1);
     const c = await client.callTool({ name: "search_categories", arguments: {} });
     assert.match(text(c), /general/);
+  });
+
+  it("web_parse shows OCR and skipped pages honestly", async () => {
+    const { client, calls } = await connect(() => ({
+      json: {
+        title: "Report",
+        markdown: "Body",
+        metadata: { parse: { kind: "pdf", pages: 3, pagesOcr: [2], pagesSkipped: [{ page: 3, reason: "ocr_failed" }], warnings: [] } },
+        credits: { charged: 2, remaining: 10 },
+      },
+    }));
+    const r = await client.callTool({ name: "web_parse", arguments: { url: "https://a.com/r.pdf", ocr: "auto", pages: [1, 2, 3] } });
+    assert.match(text(r), /OCR on pages 2/);
+    assert.match(text(r), /not read: p3 \(ocr_failed\)/);
+    assert.match(text(r), /# Report\n\nBody/);
+    assert.deepEqual(calls[0].body, { url: "https://a.com/r.pdf", ocr: "auto", pages: [1, 2, 3] });
+  });
+
+  it("web_parse in background returns a run id, web_parse_status returns the result", async () => {
+    const { client } = await connect((url) =>
+      url.includes("/v1/runs/")
+        ? { json: { status: "completed", result: { title: "T", markdown: "Done", metadata: { parse: { kind: "audio", durationSeconds: 61 } } } } }
+        : { status: 202, json: { success: true, id: "wrun_1", status: "running" } }
+    );
+    const r = await client.callTool({ name: "web_parse", arguments: { url: "https://a.com/a.mp3", background: true } });
+    assert.match(text(r), /run wrun_1/);
+    const s = await client.callTool({ name: "web_parse_status", arguments: { id: "wrun_1" } });
+    assert.match(text(s), /61s of audio/);
+    assert.match(text(s), /Done/);
   });
 });

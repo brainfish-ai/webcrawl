@@ -566,6 +566,7 @@ export async function runDemo(
       maxCrawlPages: 2,
       maxDepth: 1,
       timeoutMs: 8000,
+      stealth: false,
     });
     const links = (m.links ?? []).slice(0, 50);
     return {

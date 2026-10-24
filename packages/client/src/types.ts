@@ -50,6 +50,50 @@ export interface ScrapeParams {
   noCache?: boolean;
 }
 
+/** Parse a file (PDF, Office, image, audio/video) from a URL, raw bytes or base64. */
+export interface ParseParams {
+  /** File URL. Provide one of `url`, `bytes` or `base64`. */
+  url?: string;
+  /** Raw file bytes (sent as base64 JSON). */
+  bytes?: Uint8Array;
+  base64?: string;
+  fileName?: string;
+  contentType?: string;
+  /** `auto` OCRs only scanned pages; `force` OCRs every page; `off` never OCRs. */
+  ocr?: "auto" | "force" | "off";
+  /** 1-indexed PDF pages to read. */
+  pages?: number[];
+  maxOcrPages?: number;
+  /** ISO-639-1 hint for transcription. */
+  language?: string;
+  /** WebVTT/SRT captions to use instead of transcribing. */
+  captions?: string;
+  describeVideo?: boolean;
+  /** Run as a durable job (returns a run id) — for big PDFs and long media. */
+  async?: boolean;
+  noCache?: boolean;
+}
+
+export interface ParseMetadata {
+  kind?: string;
+  method?: "native" | "ocr" | "vision" | "transcript";
+  pages?: number;
+  pagesOcr?: number[];
+  pagesSkipped?: Array<{ page: number; reason: string }>;
+  durationSeconds?: number;
+  warnings?: string[];
+}
+
+export interface ParseResponse extends ApiResponse {
+  title?: string;
+  markdown?: string;
+  /** Present when the parse runs as a durable job. */
+  id?: string;
+  status?: string;
+  statusUrl?: string;
+  metadata?: { parse?: ParseMetadata; [key: string]: unknown };
+}
+
 export interface MapParams {
   url: string;
   limit?: number;

@@ -13,8 +13,9 @@ import { start, getRun } from "workflow/api";
 import { getWorld } from "workflow/runtime";
 import { interactWorkflow, type InteractRunInput, type InteractRunResult } from "../../workflows/interact.js";
 import { crawlWorkflow, type CrawlRunInput, type CrawlRunResult } from "../../workflows/crawl.js";
+import { parseWorkflow, type ParseRunInput, type ParseRunResult } from "../../workflows/parse.js";
 
-export type RunKind = "interact" | "crawl";
+export type RunKind = "interact" | "crawl" | "parse";
 export type RunStatus = "pending" | "running" | "completed" | "failed" | "cancelled";
 
 /** Sync requests wait this long before handing back a run id (route maxDuration is 60s). */
@@ -41,6 +42,7 @@ export function ownerKey(auth: { user?: { id: string } | null; isSystemKey?: boo
 export function kindFromWorkflowName(name: string): RunKind | undefined {
   if (/interact/i.test(name)) return "interact";
   if (/crawl/i.test(name)) return "crawl";
+  if (/parse/i.test(name)) return "parse";
   return undefined;
 }
 
@@ -52,6 +54,10 @@ export async function startInteractRun(input: InteractRunInput, owner: string): 
 
 export async function startCrawlRun(input: CrawlRunInput, owner: string): Promise<AnyRun> {
   return (await start(crawlWorkflow, [input], { attributes: { owner, kind: "crawl" } })) as AnyRun;
+}
+
+export async function startParseRun(input: ParseRunInput, owner: string): Promise<AnyRun> {
+  return (await start(parseWorkflow, [input], { attributes: { owner, kind: "parse" } })) as AnyRun;
 }
 
 export type WaitResult<T> =
@@ -140,7 +146,7 @@ export interface RunView {
   createdAt?: string;
   completedAt?: string;
   spans: Span[];
-  result?: InteractRunResult | CrawlRunResult;
+  result?: InteractRunResult | CrawlRunResult | ParseRunResult;
   error?: string;
 }
 

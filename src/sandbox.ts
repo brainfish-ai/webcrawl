@@ -1,4 +1,5 @@
 import { fastHtmlToMarkdown, setDomainCookie } from "./engine.js";
+import { isAntiBotChallenge } from "./engine/fetcher.js";
 
 export interface BrowserEscalationResult {
   html: string;
@@ -6,7 +7,24 @@ export interface BrowserEscalationResult {
   title: string;
   links: string[];
   statusCode: number;
-  tier: "sandbox" | "cloudflare";
+  tier: "sandbox" | "cloudflare" | "browser";
+}
+
+/** Bot-check copy that survives HTML → markdown conversion (Cloudflare `/markdown`). */
+const CHALLENGE_MARKDOWN = [
+  "just a moment",
+  "vercel security checkpoint",
+  "verify you are human",
+  "checking your browser",
+  "enable javascript and cookies to continue",
+];
+
+/** True when an escalation result is still the bot check, not the page. */
+export function isChallengeResult(html: string, markdown: string, status = 200): boolean {
+  if (html && isAntiBotChallenge(html, status)) return true;
+  const head = markdown.slice(0, 1500).toLowerCase();
+  // Short pages only: a long article that mentions "just a moment" is real content.
+  return markdown.length < 1500 && CHALLENGE_MARKDOWN.some((s) => head.includes(s));
 }
 
 /**
@@ -35,7 +53,17 @@ export function browserEscalationAvailable(): boolean {
  */
 export async function escalateToSandboxOrBrowser(
   url: string,
-  options: { retainImages?: "all" | "none"; timeoutMs?: number } = {}
+  options: {
+    retainImages?: "all" | "none";
+    timeoutMs?: number;
+    /**
+     * Last resort: open the page in a real browser and wait out the bot check.
+     * Slow (cold start plus up to 20s solving), so only callers with a large
+     * time budget should opt in.
+     */
+    browser?: boolean;
+    browserBudgetMs?: number;
+  } = {}
 ): Promise<BrowserEscalationResult | null> {
   // Option A: Cloudflare Browser Rendering Quick Action (/markdown) if configured
   const cfAccountId = process.env.CF_ACCOUNT_ID;
@@ -64,7 +92,7 @@ export async function escalateToSandboxOrBrowser(
 
       if (cfRes.ok) {
         const payload = (await cfRes.json()) as { success?: boolean; result?: string };
-        if (payload.success && payload.result) {
+        if (payload.success && payload.result && !isChallengeResult("", payload.result)) {
           const titleMatch = payload.result.match(/^#\s+([^\n]+)/m);
           return {
             html: "",
@@ -129,7 +157,8 @@ export async function escalateToSandboxOrBrowser(
           // ignore cookie extraction failure
         }
 
-        if (html && html.length > 100) {
+        // A challenge page is not content: never return it as a successful escalation.
+        if (html && html.length > 100 && !isAntiBotChallenge(html, 200)) {
           const parsed = fastHtmlToMarkdown(html, url, {
             retainImages: options.retainImages,
           });
@@ -150,5 +179,40 @@ export async function escalateToSandboxOrBrowser(
     }
   }
 
+  // Option C: real browser that waits out the bot check (opt-in, slow).
+  if (options.browser) {
+    const viaBrowser = await escalateViaStealthBrowser(url, options);
+    if (viaBrowser) return viaBrowser;
+  }
+
   return null;
+}
+
+async function escalateViaStealthBrowser(
+  url: string,
+  options: { retainImages?: "all" | "none"; browserBudgetMs?: number }
+): Promise<BrowserEscalationResult | null> {
+  try {
+    const { stealthAvailable, stealthFetch } = await import("./engine/stealth.js");
+    if (!(await stealthAvailable())) return null;
+    const res = await stealthFetch(url, [], { budgetMs: options.browserBudgetMs ?? 30_000 });
+    const entry = res.entry;
+    if (!entry?.body || entry.blocked || isAntiBotChallenge(entry.body, entry.status ?? 200)) {
+      return null;
+    }
+    const parsed = fastHtmlToMarkdown(entry.body, entry.finalUrl || entry.url || url, {
+      retainImages: options.retainImages,
+    });
+    if (!parsed.markdown.trim()) return null;
+    return {
+      html: entry.body,
+      markdown: parsed.markdown,
+      title: entry.title || parsed.title,
+      links: parsed.links,
+      statusCode: entry.status ?? 200,
+      tier: "browser",
+    };
+  } catch {
+    return null;
+  }
 }

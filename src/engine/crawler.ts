@@ -38,6 +38,10 @@ export interface MapWebsiteOptions {
   timeoutMs?: number;
   /** Bypass 24-hour map cache (default: false) */
   bypassCache?: boolean;
+  /** When a bot check blocks plain requests, find pages through a real browser (default: true) */
+  stealth?: boolean;
+  /** Time budget for the stealth browser session (default: 75000) */
+  stealthBudgetMs?: number;
 }
 
 export async function mapWebsiteUrls(
@@ -51,6 +55,10 @@ export async function mapWebsiteUrls(
   cached?: boolean;
   cacheLayer?: "memory" | "disk" | "postgres" | "miss";
   pagesCrawled?: number;
+  /** The site answered plain requests with a bot check. */
+  blocked?: boolean;
+  /** Pages were found through the stealth browser. */
+  stealth?: boolean;
   scope?: {
     onlyRootDomain: boolean;
     includeSubdomains: boolean;
@@ -225,16 +233,19 @@ export async function mapWebsiteUrls(
     sitemapCandidates.add(`${origin}${cleanSubpath}/sitemap.xml`);
   }
 
+  // Set when the site answers with a bot check instead of content.
+  let blockedByBotCheck = false;
   const fetchTextFast = async (
     url: string,
     maxMs = 4500
   ): Promise<string | null> => {
     try {
       const res = await fetchWithTlsImpersonation(url, maxMs);
-      if (res.status < 200 || res.status >= 400) {
+      if (isAntiBotChallenge(res.html, res.status)) {
+        blockedByBotCheck = true;
         return null;
       }
-      if (isAntiBotChallenge(res.html, res.status)) {
+      if (res.status < 200 || res.status >= 400) {
         return null;
       }
       return res.html;
@@ -374,14 +385,46 @@ export async function mapWebsiteUrls(
     ingestHtmlPage(normalizedTarget, rootHtml, 0);
   }
 
+  // Bot check in the way (e.g. Vercel Security Checkpoint, Cloudflare): pass it
+  // once in a real browser and read robots.txt + sitemaps through that session.
+  let stealthUsed = false;
+  if (blockedByBotCheck && !foundSitemap && options.stealth !== false) {
+    const { stealthAvailable, stealthDiscover } = await import("./stealth.js");
+    if (await stealthAvailable()) {
+      stealthUsed = true;
+      const found = await stealthDiscover(targetUrl, {
+        budgetMs: Math.max(30_000, options.stealthBudgetMs ?? 75_000),
+      });
+      for (const u of found.sitemapPages) addUrl(u);
+      if (found.sitemapPages.length > 0) foundSitemap = true;
+      const entry = found.entry;
+      if (entry?.body && !entry.blocked) {
+        // Links from the rendered entry page count when there is no sitemap.
+        for (const rawLink of extractLinksFromHtml(entry.body, entry.finalUrl || targetUrl)) {
+          addUrl(rawLink, entry.finalUrl || targetUrl);
+        }
+      }
+      console.info("[map] stealth discovery", {
+        url: targetUrl,
+        solved: found.solved,
+        sitemapsRead: found.sitemapsRead.length,
+        sitemapPages: found.sitemapPages.length,
+        discovered: discovered.size,
+        durationMs: found.durationMs,
+        error: found.error,
+      });
+    }
+  }
+
   // If sitemap is missing and static HTML on root page found < 2 internal links (e.g. client-rendered SPA or WAF),
   // escalate the root page to @vercel/sandbox / headless browser to hydrate the DOM links!
-  if (!foundSitemap && discovered.size <= 2) {
+  // Skipped after stealth ran: it already tried a real browser on this site.
+  if (!foundSitemap && discovered.size <= 2 && !stealthUsed) {
     const escalated = await escalateToSandboxOrBrowser(targetUrl, {
       retainImages: "all",
       timeoutMs: Math.min(12_000, timeoutMs),
     });
-    if (escalated && escalated.links.length > 0) {
+    if (escalated && escalated.links.length > 0 && !isAntiBotChallenge(escalated.html, 200)) {
       pagesCrawled++;
       setCachedPage(normalizedTarget, "all", {
         title: escalated.title,
@@ -450,9 +493,10 @@ export async function mapWebsiteUrls(
   }
 
   const finalLinks = Array.from(discovered).slice(0, limit);
-  const source = foundSitemap ? "sitemap+html" : "bfs-full-crawl";
+  const source = `${foundSitemap ? "sitemap+html" : "bfs-full-crawl"}${stealthUsed ? "+stealth" : ""}`;
 
-  if (finalLinks.length > 1 || pagesCrawled > 0) {
+  // A blocked map that found nothing is not cached, so the next run tries again.
+  if (finalLinks.length > 1 || (pagesCrawled > 0 && !blockedByBotCheck)) {
     setCachedMap(scopeSignature, {
       links: finalLinks,
       source,
@@ -467,6 +511,8 @@ export async function mapWebsiteUrls(
     source,
     cached: false,
     pagesCrawled,
+    blocked: blockedByBotCheck,
+    stealth: stealthUsed,
     scope: {
       onlyRootDomain,
       includeSubdomains,
@@ -535,6 +581,8 @@ export async function extractWebsiteData(
     schema?: Record<string, unknown>;
     openaiApiKey?: string;
     bypassCache?: boolean;
+    /** Already-extracted content (e.g. a parsed PDF); skips the HTML fetch and cache. */
+    markdown?: string;
   } = {}
 ): Promise<{
   app_name: string;
@@ -542,7 +590,7 @@ export async function extractWebsiteData(
   cached?: boolean;
   cacheLayer?: "memory" | "disk" | "postgres" | "miss";
 }> {
-  if (!options.bypassCache) {
+  if (!options.bypassCache && !options.markdown) {
     const cachedPage = await getCachedPageAsync(url, "all");
     if (
       cachedPage?.structuredData &&
@@ -561,11 +609,14 @@ export async function extractWebsiteData(
   let title = "";
   let markdown = "";
   let links: string[] = [];
-  const existingPage = !options.bypassCache
+  const existingPage = !options.bypassCache && !options.markdown
     ? await getCachedPageAsync(url, "all")
     : undefined;
 
-  if (existingPage && existingPage.markdown.length > 0) {
+  if (options.markdown) {
+    markdown = options.markdown;
+    title = url.split("/").pop() || url;
+  } else if (existingPage && existingPage.markdown.length > 0) {
     title = existingPage.title;
     markdown = existingPage.markdown;
     links = existingPage.links;
@@ -737,6 +788,8 @@ export async function crawlWebsitePages(
     onlyRootDomain: options.onlyRootDomain,
     bypassCache,
     timeoutMs: Math.min(12_000, timeoutMs),
+    // Sync crawl: the durable workflow handles stealth; this path must stay fast.
+    stealth: false,
   });
 
   const targetLinks = mapRes.links.slice(0, maxPages);
@@ -782,6 +835,92 @@ export interface CrawledPage {
   structuredData?: Record<string, unknown> | null;
   statusCode?: number;
   error?: string;
+  /** The site served a bot check instead of this page. */
+  blocked?: boolean;
+  /** Read through the stealth browser. */
+  stealth?: boolean;
+}
+
+/** True for markdown converted from a bot-check page (old cache entries). */
+export function isChallengeMarkdown(title: string, markdown: string): boolean {
+  const t = `${title}\n${markdown.slice(0, 600)}`.toLowerCase();
+  return (
+    t.includes("vercel security checkpoint") ||
+    t.includes("we're verifying your browser") ||
+    t.includes("just a moment...") ||
+    t.includes("attention required! | cloudflare") ||
+    t.includes("checking your browser before accessing")
+  );
+}
+
+/**
+ * Re-reads blocked pages through one stealth browser session. Pages that come
+ * back clean are cached and returned as content; pages still blocked keep
+ * `blocked: true` and an honest error.
+ */
+export async function crawlPagesStealth(
+  entryUrl: string,
+  urls: string[],
+  options: { extractStructured?: boolean; budgetMs?: number } = {}
+): Promise<{ pages: CrawledPage[]; solved: boolean; durationMs: number; error?: string }> {
+  const { stealthFetch } = await import("./stealth.js");
+  const res = await stealthFetch(
+    entryUrl,
+    urls.map((url) => ({ url })),
+    { budgetMs: options.budgetMs ?? 120_000 }
+  );
+  const byUrl = new Map(res.docs.map((d) => [d.url, d]));
+  const pages = urls.map((url): CrawledPage => {
+    const doc = byUrl.get(url);
+    const fail = (error: string, blocked = true): CrawledPage => ({
+      url,
+      title: url,
+      markdown: "",
+      linksCount: 0,
+      cached: false,
+      cacheLayer: "miss",
+      structuredData: null,
+      statusCode: doc?.status ?? undefined,
+      blocked,
+      stealth: true,
+      error,
+    });
+    if (!doc) return fail(res.error ? `Stealth mode failed: ${res.error}` : "Stealth mode did not reach this page");
+    if (!doc.ok) return fail(doc.error || "Stealth mode could not open this page");
+    if (doc.blocked || isAntiBotChallenge(doc.body ?? "", doc.status ?? 200)) {
+      return fail("Still blocked by the site's bot check in stealth mode");
+    }
+    const parsed = fastHtmlToMarkdown(doc.body ?? "", doc.finalUrl || url, { retainImages: "all" });
+    if (parsed.markdown.length === 0) return fail(`Empty page (HTTP ${doc.status ?? "?"})`, false);
+    const title = parsed.title || doc.title || url;
+    let structuredData: Record<string, unknown> | null = null;
+    if (options.extractStructured) {
+      const headings = Array.from(parsed.markdown.matchAll(/^#{1,3}\s+([^\n]+)/gm))
+        .map((m) => m[1].trim())
+        .slice(0, 8);
+      structuredData = { title, headings, wordCount: parsed.markdown.split(/\s+/).filter(Boolean).length };
+    }
+    setCachedPage(url, "all", {
+      title,
+      markdown: parsed.markdown,
+      links: parsed.links,
+      structuredData,
+      statusCode: doc.status ?? 200,
+      contentHash: sha256(parsed.markdown),
+    });
+    return {
+      url,
+      title,
+      markdown: parsed.markdown,
+      linksCount: parsed.links.length,
+      cached: false,
+      cacheLayer: "miss",
+      structuredData,
+      statusCode: doc.status ?? 200,
+      stealth: true,
+    };
+  });
+  return { pages, solved: res.solved, durationMs: res.durationMs, ...(res.error ? { error: res.error } : {}) };
 }
 
 /**
@@ -795,7 +934,8 @@ export async function crawlPage(
 ): Promise<CrawledPage> {
   if (!options.bypassCache) {
     const cached = await getCachedPageAsync(pageUrl, "all");
-    if (cached && cached.markdown.length > 0) {
+    // Older entries may hold a bot-check page; treat those as a miss.
+    if (cached && cached.markdown.length > 0 && !isChallengeMarkdown(cached.title, cached.markdown)) {
       return {
         url: pageUrl,
         title: cached.title,
@@ -809,7 +949,47 @@ export async function crawlPage(
   }
 
   try {
+    const { looksLikeBinaryUrl, fetchAndParse } = await import("../parse/fetch.js");
+    if (looksLikeBinaryUrl(pageUrl)) {
+      const file = await fetchAndParse(pageUrl, {
+        timeoutMs: Math.max(options.timeoutMs ?? 6000, 30_000),
+        bypassCache: options.bypassCache,
+        // Crawls are bulk: keep OCR bounded per file.
+        maxOcrPages: 20,
+      });
+      if (file) {
+        const { result } = file;
+        return {
+          url: pageUrl,
+          title: result.title || pageUrl,
+          markdown: result.markdown,
+          linksCount: 0,
+          cached: result.cached,
+          cacheLayer: result.cacheLayer,
+          structuredData: { parse: { ...result.meta, contentHash: result.contentHash } },
+          statusCode: file.resource.status,
+          ...(result.markdown.length === 0
+            ? { error: result.meta.warnings[0] || "No content extracted from file" }
+            : {}),
+        };
+      }
+    }
     const fetched = await fetchWithTlsImpersonation(pageUrl, options.timeoutMs ?? 6000);
+    if (isAntiBotChallenge(fetched.html, fetched.status)) {
+      // Never return, cache or bill the bot-check page as content.
+      return {
+        url: pageUrl,
+        title: pageUrl,
+        markdown: "",
+        linksCount: 0,
+        cached: false,
+        cacheLayer: "miss",
+        structuredData: null,
+        statusCode: fetched.status,
+        blocked: true,
+        error: `Blocked by the site's bot check (HTTP ${fetched.status})`,
+      };
+    }
     const parsed = fastHtmlToMarkdown(fetched.html, pageUrl, { retainImages: "all" });
     let structuredData: Record<string, unknown> | null = null;
     if (options.extractStructured) {

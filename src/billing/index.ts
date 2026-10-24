@@ -15,7 +15,69 @@ export const CREDIT_PRICING = {
   INTERACT_ADDITIONAL_CREDITS: 2,
   PARSE_STRUCTURED_ADDITIONAL_CREDITS: 2,
   MONITOR_CHECK_CREDIT: 1,
+  /** Text PDFs and Office files: pages (or sheets/slides) covered by one credit. */
+  PARSE_NATIVE_PAGES_PER_CREDIT: 10,
+  /** Each page that needed OCR. */
+  PARSE_OCR_PAGE_CREDIT: 1,
+  /** Image description + text. */
+  PARSE_IMAGE_CREDIT: 2,
+  /** Audio/video transcription, per started minute. */
+  PARSE_TRANSCRIPT_MINUTE_CREDIT: 1,
+  /** Video on-screen description. */
+  PARSE_VIDEO_DESCRIBE_CREDIT: 2,
 } as const;
+
+/** What a binary parse actually used; drives usage-based pricing. */
+export interface ParseUsage {
+  kind: string;
+  method: "native" | "ocr" | "vision" | "transcript";
+  /** Pages (PDF), sheets (XLSX) or slides (PPTX) parsed natively. */
+  pagesNative?: number;
+  pagesOcr?: number;
+  durationSeconds?: number;
+  /** True when a model actually produced the transcript (captions are free to read). */
+  transcribed?: boolean;
+  videoDescribed?: boolean;
+  /** Image described by a model. */
+  imageDescribed?: boolean;
+}
+
+export function calculateParseCredits(u: ParseUsage): { credits: number; reason: string } {
+  const P = CREDIT_PRICING;
+  let credits = 0;
+  if (u.pagesNative) credits += Math.ceil(u.pagesNative / P.PARSE_NATIVE_PAGES_PER_CREDIT);
+  if (u.pagesOcr) credits += u.pagesOcr * P.PARSE_OCR_PAGE_CREDIT;
+  if (u.imageDescribed) credits += P.PARSE_IMAGE_CREDIT;
+  if (u.transcribed && u.durationSeconds) {
+    credits += Math.ceil(u.durationSeconds / 60) * P.PARSE_TRANSCRIPT_MINUTE_CREDIT;
+  }
+  if (u.videoDescribed) credits += P.PARSE_VIDEO_DESCRIBE_CREDIT;
+  return { credits: Math.max(1, credits), reason: `parse_${u.kind}` };
+}
+
+/** Upper-bound estimate before parsing, from what is known up front. */
+export function estimateParseCredits(input: {
+  kind: string;
+  bytes: number;
+  ocr?: "auto" | "force" | "off";
+  hasCaptions?: boolean;
+  describeVideo?: boolean;
+}): number {
+  const P = CREDIT_PRICING;
+  switch (input.kind) {
+    case "image":
+      return P.PARSE_IMAGE_CREDIT;
+    case "audio":
+    case "video": {
+      if (input.hasCaptions) return 1 + (input.describeVideo ? P.PARSE_VIDEO_DESCRIBE_CREDIT : 0);
+      // ~128 kbps audio is ~1 MB/min; video is far denser, so this over-estimates audio only.
+      const minutes = Math.max(1, Math.ceil(input.bytes / (input.kind === "audio" ? 960_000 : 8_000_000)));
+      return minutes * P.PARSE_TRANSCRIPT_MINUTE_CREDIT + (input.describeVideo ? P.PARSE_VIDEO_DESCRIBE_CREDIT : 0);
+    }
+    default:
+      return 1;
+  }
+}
 
 const STRUCTURED_SEARCH_CATEGORIES = new Set([
   "shopping",
@@ -53,6 +115,10 @@ export interface CreditCostInput {
   category?: string;
   hasStructuredData?: boolean;
   scrapeContent?: boolean;
+  /** Binary file parse (scrape of a PDF link, /v1/parse upload): usage-based base cost. */
+  parse?: ParseUsage;
+  /** Pre-parse estimate used for the credit precheck when usage is not known yet. */
+  parseEstimate?: number;
 }
 
 export interface CreditCostBreakdown {
@@ -74,6 +140,22 @@ export function calculateRequestCredits(
   const pages = Math.max(1, Math.round(input.pagesCount ?? 1));
   const cat = (input.category || "").trim().toLowerCase();
   const isStructuredCategory = STRUCTURED_SEARCH_CATEGORIES.has(cat);
+
+  if ((input.parse || input.parseEstimate) && (input.endpoint === "/v1/scrape" || input.endpoint === "/v1/parse")) {
+    const { credits, reason } = input.parse
+      ? calculateParseCredits(input.parse)
+      : { credits: Math.max(1, input.parseEstimate ?? 1), reason: "parse_estimate" };
+    const structuredDataCredits =
+      input.endpoint === "/v1/scrape" && input.hasStructuredData
+        ? CREDIT_PRICING.STRUCTURED_DATA_ADDITIONAL_CREDITS
+        : 0;
+    return {
+      baseCredits: credits,
+      structuredDataCredits,
+      totalCredits: credits + structuredDataCredits,
+      reason,
+    };
+  }
 
   switch (input.endpoint) {
     case "/v1/scrape": {

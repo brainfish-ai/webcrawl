@@ -7,14 +7,33 @@ import {
   resolveRequestAuth,
   sendOtpCode,
   verifyOtpCode,
+  type RequestAuthContext,
 } from "../src/auth/index.js";
 import {
   CREDIT_PRICING,
   calculateRequestCredits,
   checkCreditsAvailable,
+  estimateParseCredits,
   finalizeMeteredRequest,
   getUserUsageSummary,
 } from "../src/billing/index.js";
+import {
+  fetchResource,
+  ResourceTooLargeError,
+  type FetchedResource,
+} from "../src/engine/fetcher.js";
+import {
+  detectFileKind,
+  FileTooLargeError,
+  isBinaryKind,
+  parseFile,
+  parseUsageFromMeta,
+  publicParseMeta,
+  type ParseFileOptions,
+  type ParseFileResult,
+} from "../src/parse/index.js";
+import { isBinaryContentType, looksLikeBinaryUrl } from "../src/parse/fetch.js";
+import { maxDownloadBytes } from "../src/parse/limits.js";
 import { db } from "../src/db/index.js";
 import {
   checkUrlsStatusBatch,
@@ -35,6 +54,7 @@ import {
 } from "../src/ranker.js";
 import { checkDemoRateLimit, runDemo } from "../src/demo.js";
 import { escalateToSandboxOrBrowser } from "../src/sandbox.js";
+import { isAntiBotChallenge } from "../src/engine/fetcher.js";
 import { validateInteractRequest } from "../src/interact/validate.js";
 import { interactBackend } from "../src/interact/driver.js";
 import {
@@ -45,9 +65,11 @@ import {
   runEventsAsNdjson,
   startCrawlRun,
   startInteractRun,
+  startParseRun,
   waitForRun,
   errorMessage,
 } from "../src/runs/service.js";
+import type { ParseRunResult } from "../workflows/parse.js";
 import type { InteractRunResult } from "../workflows/interact.js";
 import type { CrawlRunResult } from "../workflows/crawl.js";
 import {
@@ -115,7 +137,7 @@ function isCacheDisabled(
   req: IncomingMessage,
   body: Record<string, unknown>
 ): boolean {
-  if (body.bypassCache === true || body.cache === false) {
+  if (body.bypassCache === true || body.noCache === true || body.cache === false) {
     return true;
   }
   const noCacheHeader = String(req.headers["x-no-cache"] || "").toLowerCase();
@@ -153,8 +175,171 @@ function creditHeaders(meter: {
   };
 }
 
+/** Reads file-parse options from a request body (shared by /v1/scrape and /v1/parse). */
+function readParseOptions(body: Record<string, unknown>): ParseFileOptions {
+  const src = (body.parse && typeof body.parse === "object" ? body.parse : body) as Record<string, unknown>;
+  const ocr = src.ocr === "force" || src.ocr === "off" || src.ocr === "auto" ? src.ocr : src.ocr === false ? "off" : undefined;
+  const pages = Array.isArray(src.pages)
+    ? src.pages.map(Number).filter((n) => Number.isInteger(n) && n > 0).slice(0, 2000)
+    : undefined;
+  const maxOcrPages = Number(src.maxOcrPages);
+  return {
+    ocr,
+    pages: pages?.length ? pages : undefined,
+    maxOcrPages: Number.isFinite(maxOcrPages) && maxOcrPages > 0 ? Math.min(500, Math.floor(maxOcrPages)) : undefined,
+    language: typeof src.language === "string" ? src.language.slice(0, 8) : undefined,
+    captions: typeof src.captions === "string" ? src.captions.slice(0, 2_000_000) : undefined,
+    describeVideo: src.describeVideo === true,
+  };
+}
+
+/**
+ * Parses a binary file and sends the scrape/parse response. Returns false when the bytes are
+ * not a binary kind (caller falls back to HTML). Precheck uses a size-based estimate; the
+ * final charge uses what the parse actually did.
+ */
+async function respondWithParsedFile(p: {
+  req: IncomingMessage;
+  res: ServerResponse;
+  auth: RequestAuthContext;
+  body: Record<string, unknown>;
+  start: number;
+  endpoint: "/v1/scrape" | "/v1/parse";
+  resource: { body: Uint8Array; contentType: string; status?: number; url?: string };
+  target: string;
+  fileName?: string;
+  hasStructuredData?: boolean;
+}): Promise<boolean> {
+  const fileName =
+    p.fileName ||
+    (() => {
+      try {
+        return new URL(p.resource.url || p.target).pathname.split("/").pop() || undefined;
+      } catch {
+        return undefined;
+      }
+    })();
+  const { kind } = detectFileKind({ bytes: p.resource.body, contentType: p.resource.contentType, fileName });
+  if (!isBinaryKind(kind)) return false;
+  if ((p.resource.status ?? 200) >= 400) {
+    sendJson(p.res, 502, { success: false, error: `File request failed with HTTP ${p.resource.status}` });
+    return true;
+  }
+
+  const options = { ...readParseOptions(p.body), bypassCache: isCacheDisabled(p.req, p.body) };
+  const estimate = estimateParseCredits({
+    kind,
+    bytes: p.resource.body.byteLength,
+    ocr: options.ocr,
+    hasCaptions: Boolean(options.captions),
+    describeVideo: options.describeVideo,
+  });
+  const precheck = await checkCreditsAvailable(p.auth, {
+    endpoint: p.endpoint,
+    parseEstimate: estimate,
+    hasStructuredData: p.hasStructuredData,
+  });
+  if (!precheck.allowed) {
+    sendJson(p.res, 402, { success: false, error: precheck.error, credits: precheck });
+    return true;
+  }
+
+  let result: ParseFileResult;
+  try {
+    result = await parseFile({ bytes: p.resource.body, contentType: p.resource.contentType, fileName }, options);
+  } catch (err) {
+    const status = err instanceof FileTooLargeError ? 413 : 422;
+    sendJson(p.res, status, { success: false, error: errorMessage(err), kind });
+    return true;
+  }
+
+  let structuredData: Record<string, unknown> | null = null;
+  if (p.hasStructuredData && result.markdown.length > 0) {
+    structuredData = await extractWebsiteData(p.target, {
+      prompt: p.body.prompt ? String(p.body.prompt) : undefined,
+      schema: (p.body.schema as Record<string, unknown>) || undefined,
+      markdown: result.markdown,
+    }).catch(() => null);
+  }
+
+  const latencyMs = Math.round(performance.now() - p.start);
+  // A cache hit cost us nothing upstream, so it is billed as a native parse (1 credit).
+  const usage = result.cached
+    ? { kind, method: "native" as const }
+    : parseUsageFromMeta(result.meta);
+  const meter = await finalizeMeteredRequest({
+    auth: p.auth,
+    costInput: { endpoint: p.endpoint, parse: usage, hasStructuredData: p.hasStructuredData },
+    targetUrlOrQuery: p.target,
+    cacheHit: result.cached,
+    cacheLayer: result.cacheLayer,
+    latencyMs,
+    metadata: { parse: { kind, method: result.meta.method, pagesOcr: result.meta.pagesOcr?.length ?? 0 } },
+  });
+  const parseMeta = publicParseMeta(result);
+  const credits = {
+    charged: meter.creditsCharged,
+    baseCredits: meter.baseCredits,
+    structuredDataCredits: meter.structuredDataCredits,
+    used: meter.creditsUsed,
+    remaining: meter.creditsRemaining,
+    limit: meter.creditsLimit,
+  };
+  const title = result.title || fileName || p.target;
+  const payload =
+    p.endpoint === "/v1/scrape"
+      ? {
+          success: true,
+          url: p.target,
+          title,
+          markdown: result.markdown,
+          links: [] as string[],
+          ...(structuredData ? { structuredData } : {}),
+          cached: result.cached,
+          cacheLayer: result.cacheLayer,
+          credits,
+          metadata: {
+            title,
+            statusCode: p.resource.status ?? 200,
+            sourceURL: p.target,
+            contentType: p.resource.contentType,
+            contentHash: result.contentHash,
+            tier: "file",
+            cacheLayer: result.cacheLayer,
+            latencyMs,
+            parse: parseMeta,
+          },
+          data: {
+            title,
+            content: result.markdown,
+            markdown: result.markdown,
+            links: [] as string[],
+            ...(structuredData ? { structuredData } : {}),
+            metadata: { title, statusCode: p.resource.status ?? 200, sourceURL: p.target, parse: parseMeta },
+          },
+        }
+      : {
+          success: true,
+          fileName: fileName || p.target,
+          title,
+          markdown: result.markdown,
+          structuredData: {
+            title,
+            wordCount: result.markdown.split(/\s+/).filter(Boolean).length,
+            ...structuredData,
+          },
+          metadata: { parse: parseMeta, contentType: p.resource.contentType },
+          cached: result.cached,
+          cacheLayer: result.cacheLayer,
+          credits,
+          latencyMs,
+        };
+  sendJson(p.res, 200, payload, creditHeaders({ ...meter, cacheLayer: result.cacheLayer }));
+  return true;
+}
+
 /** 202 for a run that is still going (async mode, or sync past the wait budget). */
-function sendRunAccepted(res: ServerResponse, id: string, kind: "interact" | "crawl"): void {
+function sendRunAccepted(res: ServerResponse, id: string, kind: "interact" | "crawl" | "parse"): void {
   sendJson(
     res,
     202,
@@ -862,7 +1047,7 @@ export default async function handler(
 
       let statusCode = 200;
       let html = "";
-      let tier: "static" | "sandbox" | "cloudflare" = "static";
+      let tier: "static" | "sandbox" | "cloudflare" | "browser" = "static";
 
       // Special fast-path for Google Search / Google News Search URLs (?q=...) to bypass SG_REL JS gate
       let parsedGoogleSearch: {
@@ -927,16 +1112,71 @@ export default async function handler(
       }
 
       if (!parsedGoogleSearch) {
-        try {
-          const upstreamRes = await fetchWithTlsImpersonation(
-            targetUrl,
-            timeoutMs
-          );
-          statusCode = upstreamRes.status;
-          html = upstreamRes.html;
-        } catch {
-          statusCode = 503;
-          html = "";
+        // Binary files (PDF, Office, images, audio/video): parse instead of HTML conversion.
+        let fileResource: FetchedResource | undefined;
+        if (looksLikeBinaryUrl(targetUrl)) {
+          try {
+            fileResource = await fetchResource(targetUrl, {
+              timeoutMs: Math.max(timeoutMs, 30_000),
+              maxBytes: maxDownloadBytes(),
+            });
+          } catch (err) {
+            if (err instanceof ResourceTooLargeError) {
+              sendJson(res, 413, { success: false, error: err.message });
+              return;
+            }
+          }
+        }
+        if (fileResource) {
+          const handled = await respondWithParsedFile({
+            req,
+            res,
+            auth,
+            body,
+            start,
+            endpoint: "/v1/scrape",
+            resource: fileResource,
+            target: targetUrl,
+            hasStructuredData: wantsStructured,
+          });
+          if (handled) return;
+          html = new TextDecoder().decode(fileResource.body);
+          statusCode = fileResource.status;
+        } else {
+          try {
+            const upstreamRes = await fetchWithTlsImpersonation(
+              targetUrl,
+              timeoutMs
+            );
+            statusCode = upstreamRes.status;
+            html = upstreamRes.html;
+            // Extensionless file links (e.g. /download?id=1) are detected by content type.
+            if (isBinaryContentType(upstreamRes.headers["content-type"])) {
+              const resource = await fetchResource(targetUrl, {
+                timeoutMs: Math.max(timeoutMs, 30_000),
+                maxBytes: maxDownloadBytes(),
+              });
+              const handled = await respondWithParsedFile({
+                req,
+                res,
+                auth,
+                body,
+                start,
+                endpoint: "/v1/scrape",
+                resource,
+                target: targetUrl,
+                hasStructuredData: wantsStructured,
+              });
+              if (handled) return;
+            }
+          } catch (err) {
+            if (err instanceof ResourceTooLargeError) {
+              sendJson(res, 413, { success: false, error: err.message });
+              return;
+            }
+            statusCode = 503;
+            html = "";
+          }
         }
       }
 
@@ -954,6 +1194,9 @@ export default async function handler(
         const escalated = await escalateToSandboxOrBrowser(targetUrl, {
           retainImages,
           timeoutMs,
+          // Only a bot check (not a thin JS shell) is worth a real-browser cold start.
+          browser: body.stealth !== false && isAntiBotChallenge(html, statusCode),
+          browserBudgetMs: 30_000,
         });
         if (escalated && escalated.markdown.length > parsed.markdown.length) {
           parsed = {
@@ -1094,6 +1337,7 @@ export default async function handler(
             bypassCache,
             extractStructured,
             timeoutMs: body.timeout ? Number(body.timeout) : 20_000,
+            stealth: body.stealth !== false,
             userId: auth.user?.id ?? null,
             apiKeyId: auth.apiKey?.id ?? null,
           },
@@ -1240,15 +1484,146 @@ export default async function handler(
     if (pathname === "/v1/parse" || pathname === "/v2/parse") {
       const start = performance.now();
       const fileUrl = body.url ? String(body.url).trim() : "";
-      const rawContent = body.content ? String(body.content) : "";
-      const fileName = body.fileName ? String(body.fileName) : fileUrl || "document.html";
+      let rawContent = body.content ? String(body.content) : "";
+      let fileName = body.fileName ? String(body.fileName) : fileUrl || "document.html";
+
+      // Binary inputs: multipart/raw upload (via the bridge) or base64 in JSON.
+      const upload = (req as IncomingMessage & { upload?: { bytes: Uint8Array; contentType: string; fileName?: string } }).upload;
+      const b64Source =
+        typeof body.base64 === "string"
+          ? body.base64
+          : body.file && typeof body.file === "object" && typeof (body.file as Record<string, unknown>).data === "string"
+            ? String((body.file as Record<string, unknown>).data)
+            : "";
+      if (upload || b64Source) {
+        let bytes: Uint8Array;
+        let contentType = upload?.contentType || String(body.contentType || (body.file as Record<string, unknown> | undefined)?.contentType || "");
+        if (upload) {
+          bytes = upload.bytes;
+        } else {
+          const m = /^data:([^;,]+)?(;base64)?,/.exec(b64Source);
+          if (m?.[1] && !contentType) contentType = m[1];
+          const b64 = m ? b64Source.slice(m[0].length) : b64Source;
+          bytes = new Uint8Array(Buffer.from(b64.replace(/\s+/g, ""), "base64"));
+        }
+        if (bytes.byteLength === 0) {
+          sendJson(res, 400, { success: false, error: "The uploaded file is empty" });
+          return;
+        }
+        if (bytes.byteLength > maxDownloadBytes()) {
+          sendJson(res, 413, { success: false, error: `File is ${(bytes.byteLength / 1e6).toFixed(1)} MB; the limit is ${(maxDownloadBytes() / 1e6).toFixed(0)} MB` });
+          return;
+        }
+        const name =
+          upload?.fileName ||
+          (body.fileName ? String(body.fileName) : undefined) ||
+          ((body.file as Record<string, unknown> | undefined)?.fileName as string | undefined);
+        const handled = await respondWithParsedFile({
+          req,
+          res,
+          auth,
+          body,
+          start,
+          endpoint: "/v1/parse",
+          resource: { body: bytes, contentType: contentType.split(";")[0].trim().toLowerCase() },
+          target: name || "upload",
+          fileName: name,
+        });
+        if (handled) return;
+        // Not a binary kind (e.g. an uploaded .html/.csv): fall through to the text path.
+        if (!rawContent) {
+          rawContent = new TextDecoder().decode(bytes);
+          if (name) fileName = name;
+        }
+      }
 
       if (!fileUrl && !rawContent) {
         sendJson(res, 400, {
           success: false,
-          error: "Provide either `url` or `content` to parse",
+          error: "Provide `url`, `content`, `base64`, or upload a file (multipart/form-data `file`)",
         });
         return;
+      }
+
+      // Durable run for big PDFs / long media: `async: true` returns 202 + run id; sync waits
+      // up to the route budget then hands back the run id if it is still going.
+      if (fileUrl && (body.async === true || body.async === "true")) {
+        const opts = readParseOptions(body);
+        const precheck = await checkCreditsAvailable(auth, { endpoint: "/v1/parse", parseEstimate: 1 });
+        if (!precheck.allowed) {
+          sendJson(res, 402, { success: false, error: precheck.error, credits: precheck });
+          return;
+        }
+        let run: Awaited<ReturnType<typeof startParseRun>>;
+        try {
+          run = await startParseRun(
+            {
+              url: fileUrl,
+              ...opts,
+              bypassCache: isCacheDisabled(req, body),
+              userId: auth.user?.id ?? null,
+              apiKeyId: auth.apiKey?.id ?? null,
+            },
+            ownerKey(auth)
+          );
+        } catch (err) {
+          sendJson(res, 503, { success: false, error: `Could not start parse: ${errorMessage(err)}` });
+          return;
+        }
+        if (body.wait !== true) {
+          sendRunAccepted(res, run.runId, "parse");
+          return;
+        }
+        const waited = await waitForRun<ParseRunResult>(run);
+        if (waited.state === "running") {
+          sendRunAccepted(res, run.runId, "parse");
+          return;
+        }
+        if (waited.state === "failed") {
+          sendJson(res, 502, { success: false, id: run.runId, status: "failed", error: waited.error });
+          return;
+        }
+        sendJson(
+          res,
+          waited.value.success ? 200 : 422,
+          { ...waited.value, id: run.runId, status: "completed" },
+          runCreditHeaders(waited.value.credits)
+        );
+        return;
+      }
+
+      // File URLs (PDF, Office, image, audio/video) go to the file parser.
+      if (fileUrl) {
+        try {
+          let resource: FetchedResource | undefined;
+          if (looksLikeBinaryUrl(fileUrl)) {
+            resource = await fetchResource(fileUrl, { timeoutMs: 30_000, maxBytes: maxDownloadBytes() });
+          } else {
+            const probe = await fetchWithTlsImpersonation(fileUrl, 12_000);
+            if (isBinaryContentType(probe.headers["content-type"])) {
+              resource = await fetchResource(fileUrl, { timeoutMs: 30_000, maxBytes: maxDownloadBytes() });
+            }
+          }
+          if (resource) {
+            const handled = await respondWithParsedFile({
+              req,
+              res,
+              auth,
+              body,
+              start,
+              endpoint: "/v1/parse",
+              resource,
+              target: fileUrl,
+            });
+            if (handled) return;
+          }
+        } catch (err) {
+          if (err instanceof ResourceTooLargeError) {
+            sendJson(res, 413, { success: false, error: err.message });
+            return;
+          }
+          // Fall through to the HTML path, which reports its own errors.
+        }
       }
 
       const precheck = await checkCreditsAvailable(auth, {
@@ -1406,6 +1781,9 @@ export default async function handler(
         timeoutMs: body.timeout ? Number(body.timeout) : undefined,
         maxDepth: body.maxDepth ? Number(body.maxDepth) : undefined,
         bypassCache,
+        // Sync route caps at 60s: keep the stealth browser well inside that.
+        stealth: body.stealth !== false,
+        stealthBudgetMs: 30_000,
       });
 
       const cacheLayer = result.cached

@@ -143,14 +143,15 @@ async function startLocalBrowser(opts: { userAgent?: string }): Promise<BrowserH
   const child = spawn(chrome, args, { detached: true, stdio: "ignore" });
   child.unref();
   const cdp = `http://127.0.0.1:${port}`;
-  for (let i = 0; i < 50; i++) {
+  // A cold first launch (new profile) can take over 10s on macOS.
+  for (let i = 0; i < 75; i++) {
     try {
       const r = await fetch(`${cdp}/json/version`);
       if (r.ok) break;
     } catch {
       /* not up yet */
     }
-    if (i === 49) {
+    if (i === 74) {
       try { process.kill(child.pid!); } catch { /* gone */ }
       throw new Error("Local browser did not start");
     }
@@ -178,7 +179,8 @@ export async function runBrowserStep(handle: BrowserHandle, action: StepAction):
         [handle.scriptPath, json],
         {
           env: { ...process.env, WC_PLAYWRIGHT: handle.playwright, WC_CDP: handle.cdp },
-          timeout: 45_000,
+          // A stealth fetchMany reads many documents in one step.
+          timeout: action.type === "fetchMany" ? 300_000 : 45_000,
           maxBuffer: 16 * 1024 * 1024,
         },
         (_err, stdout, stderr) => resolve(parseStepOutput(String(stdout ?? ""), String(stderr ?? "")))

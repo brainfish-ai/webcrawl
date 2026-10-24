@@ -1,11 +1,12 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebcrawlClient, describeError } from "@webcrawl/client";
 import { z } from "zod";
-import { formatCredits, formatCrawl, formatMap, formatScrape, formatSearch, truncate } from "./format.js";
+import { formatCredits, formatCrawl, formatMap, formatParse, formatScrape, formatSearch, truncate } from "./format.js";
 
 const INSTRUCTIONS = `webcrawl gives you live web access.
 - web_search: find pages or structured results. Set category for flights, hotels, real-estate, shopping, news, local business, academic or tech. Results are localised to the user.
 - web_scrape: read one URL as clean markdown.
+- web_parse: read a PDF, Office file, image, or audio/video at a URL as markdown (OCR and transcripts included). For long files set background and poll web_parse_status.
 - web_map: list the URLs on a site before deciding what to scrape.
 - web_crawl: read several pages of one site (max 25).
 - web_extract: pull structured JSON from one URL with a prompt or schema.
@@ -68,6 +69,45 @@ export function createWebcrawlMcpServer(client: WebcrawlClient, version = "0.1.0
       run(async () => {
         const res = await client.scrape({ url, formats: ["markdown"], noCache: no_cache });
         return formatScrape(res) + formatCredits(res);
+      })
+  );
+
+  server.registerTool(
+    "web_parse",
+    {
+      title: "Read a file",
+      description:
+        "Read a PDF, Word/Excel/PowerPoint file, image, or audio/video file at a URL and return Markdown. Scanned PDF pages are OCR'd; audio/video is transcribed with timestamps. Pages it could not read are listed, never guessed.",
+      inputSchema: {
+        url: z.string().url(),
+        ocr: z.enum(["auto", "force", "off"]).optional().describe("auto (default) OCRs only scanned pages"),
+        pages: z.array(z.number().int().min(1)).max(2000).optional().describe("1-indexed PDF pages to read"),
+        language: z.string().max(8).optional().describe("Spoken language hint, e.g. en"),
+        background: z.boolean().optional().describe("Run as a background job for long files; returns a run id"),
+      },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    ({ url, ocr, pages, language, background }) =>
+      run(async () => {
+        const res = await client.parse({ url, ocr, pages, language, async: background });
+        return formatParse(res) + formatCredits(res);
+      })
+  );
+
+  server.registerTool(
+    "web_parse_status",
+    {
+      title: "Check a file read",
+      description: "Check a background web_parse run and return its Markdown when it has finished.",
+      inputSchema: { id: z.string().min(1) },
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    ({ id }) =>
+      run(async () => {
+        const res = await client.run(id);
+        const result = res.result && typeof res.result === "object" ? (res.result as Record<string, unknown>) : null;
+        if (!result) {return `Run ${id} is ${String(res.status ?? "running")}.`;}
+        return formatParse(result) + formatCredits(result);
       })
   );
 

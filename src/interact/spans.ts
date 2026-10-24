@@ -5,7 +5,17 @@
  */
 
 export type SpanStatus = "running" | "ok" | "failed" | "skipped";
-export type SpanKind = "setup" | "open" | "action" | "read" | "map" | "page" | "charge";
+export type SpanKind =
+  | "setup"
+  | "open"
+  | "action"
+  | "read"
+  | "map"
+  | "page"
+  | "charge"
+  | "fetch"
+  | "ocr"
+  | "transcribe";
 
 export interface Span {
   /** Stable id within a run, e.g. `action-3`. Later events with the same id replace earlier ones. */
@@ -21,7 +31,7 @@ export interface Span {
 }
 
 export type RunEvent =
-  | { type: "run"; runId: string; kind: "interact" | "crawl"; url: string; startedAt: number }
+  | { type: "run"; runId: string; kind: "interact" | "crawl" | "parse"; url: string; startedAt: number }
   | { type: "span"; span: Span }
   | { type: "done"; status: "completed" | "failed"; error?: string };
 

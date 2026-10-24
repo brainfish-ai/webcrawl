@@ -15,6 +15,7 @@ Root `/` on `https://webcrawl.app` is reserved for the website. All API endpoint
 | `POST /v1/rerank`           | `POST /api/v1/rerank`           | Cohere / Jina Rerank                   | 5-Stage Document & Passage Reranker (W-RRF + Fielded BM25F+ + ColBERT Subword MaxSim + Vercel AI Gateway Decision Models `baseten/mammoth-1` & `convaiinnovations/laya`)                                                                              |
 | `POST /v1/extract`          | `POST /api/v1/extract`          | `firecrawl.asyncExtract`               | Extracts structured JSON (`{ app_name, product_features }` or custom schema) from a URL                                                                                                                                                               |
 | `GET /v1/extract/:jobId`    | `GET /api/v1/extract/:jobId`    | `firecrawl.getExtractStatus`           | Retrieves completed extraction job status                                                                                                                                                                                                             |
+| `POST /v1/parse`            | `POST /api/v1/parse`            | Firecrawl / Jina PDF parsing           | PDF, DOCX/XLSX/PPTX, image or audio/video (URL, base64 or upload) to Markdown, with OCR only on scanned pages and timestamped transcripts. See [Files](#files-pdf-office-images-audiovideo)                                                     |
 | `POST /v1/status-batch`     | `POST /api/v1/status-batch`     | `websiteDeletedPages.ts` `scrapeUrl`   | Verifies HTTP status codes (200 vs 404/410) for batches of URLs in ~100ms without paying scrape credits                                                                                                                                               |
 | `GET /api/health`           | `GET /v1/health`                | Health check                           | Returns service health and active runtime info                                                                                                                                                                                                        |
 
@@ -67,7 +68,7 @@ For clients that can't open a browser, send an API key instead:
 }
 ```
 
-Same seven tools as the stdio package. Usage counts against your account credits. OAuth access tokens last 1 hour; refresh tokens last 30 days and rotate on use. Reusing an old refresh token revokes the whole connection.
+Same tools as the stdio package. Usage counts against your account credits. OAuth access tokens last 1 hour; refresh tokens last 30 days and rotate on use. Reusing an old refresh token revokes the whole connection.
 
 Endpoints: `/mcp`, `/oauth/register`, `/oauth/authorize`, `/oauth/token`, `/oauth/revoke`, `/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server`. Set `WEBCRAWL_PUBLIC_URL` if the app runs behind a proxy that hides its public origin, and `WEBCRAWL_INTERNAL_URL` to route the tools' API calls to a different base URL.
 
@@ -87,7 +88,7 @@ Claude Desktop (`claude_desktop_config.json`) or Cursor (`.cursor/mcp.json`):
 }
 ```
 
-Tools: `web_search`, `web_scrape`, `web_map`, `web_crawl` (max 25 pages), `web_extract`, `web_rerank`, `search_categories`. Output is capped at ~24k characters per call. API errors come back as tool errors with a next step (bad key, out of credits, rate limit with retry time).
+Tools: `web_search`, `web_scrape`, `web_parse` (PDF, Office, image, audio/video), `web_parse_status`, `web_map`, `web_crawl` (max 25 pages), `web_extract`, `web_rerank`, `search_categories`. Output is capped at ~24k characters per call. API errors come back as tool errors with a next step (bad key, out of credits, rate limit with retry time).
 
 The key sits in the host app's config, so anything that can read that file can read the key. Use a key with a low credit limit.
 
@@ -116,6 +117,48 @@ npm run test:packages      # node --test, no network
 ```
 
 `@webcrawl/*` is a placeholder scope; nothing here is published yet.
+
+## Files: PDF, Office, images, audio/video
+
+`POST /v1/scrape` reads file URLs automatically (the type is detected from the bytes, not the extension). `POST /v1/parse` takes a file directly:
+
+```bash
+# by URL
+curl -X POST https://webcrawl.app/v1/parse -H "Authorization: Bearer $KEY" \
+  -H "Content-Type: application/json" -d '{"url":"https://arxiv.org/pdf/1706.03762","ocr":"auto"}'
+
+# upload
+curl -X POST https://webcrawl.app/v1/parse -H "Authorization: Bearer $KEY" -F file=@deck.pptx
+```
+
+Body fields: `url` | `base64` (+ `fileName`, `contentType`) | multipart `file`; `ocr` (`auto` default: only scanned pages, `force`, `off`); `pages` (1-indexed); `maxOcrPages`; `language`; `captions` (WebVTT/SRT, skips transcription); `describeVideo`; `async` (returns a run id; poll `GET /v1/runs/:id`). Large PDFs and long recordings run as a background job automatically.
+
+| Input | How it's read | `metadata.parse.method` |
+| --- | --- | --- |
+| Text PDF | Locally, page by page | `native` |
+| Scanned PDF pages | OCR on those pages only | `ocr` |
+| DOCX / XLSX / PPTX | Locally | `native` |
+| Image | Description + any text in it | `vision` |
+| Audio / video | Timestamped transcript; video uses its captions when present | `transcript` |
+
+Pages that could not be read are listed in `metadata.parse.pagesSkipped` with a reason (`ocr_disabled`, `ocr_unavailable`, `ocr_failed`, `page_limit`). Nothing is filled in for them.
+
+**Credits.** Text pages: 1 per 10 pages (sheets/slides count as pages). Scanned pages: 1 each. Image: 2. Audio/video: 1 per started minute; reading existing captions costs 1. Video description: +2. Minimum 1 per file. A request is checked against an upper estimate first and charged for what was actually used.
+
+**Environment.**
+
+| Variable | Purpose |
+| --- | --- |
+| `MISTRAL_API_KEY` | OCR for scanned pages (primary) |
+| `AI_GATEWAY_API_KEY` or `VERCEL_OIDC_TOKEN` | OCR fallback and image/video description via AI Gateway |
+| `GROQ_API_KEY` | Audio/video transcription |
+| `WEBCRAWL_OCR_MODEL` | Override the OCR model |
+| `WEBCRAWL_VISION_MODEL` | Override the vision model (default Gemini 2.5 Flash-Lite) |
+| `WEBCRAWL_TRANSCRIBE_MODEL` | Override the transcription model (default `whisper-large-v3-turbo`) |
+| `WEBCRAWL_PARSE_MAX_OCR_PAGES` | Cap OCR pages per file |
+| `WEBCRAWL_PARSE_ASYNC_PAGES` / `WEBCRAWL_PARSE_ASYNC_SECONDS` | Page count / duration above which a parse runs in the background |
+
+Without a provider key the matching step is skipped and reported in `warnings` / `pagesSkipped`. Text PDFs and Office files need no keys.
 
 ## Deploy to Vercel
 

@@ -312,7 +312,7 @@ describe("/mcp endpoint", () => {
     assert.equal(res.status, 401);
   });
 
-  it("lists the seven tools for an OAuth token and for a wc_live_ key", async () => {
+  it("lists every tool for an OAuth token and for a wc_live_ key", async () => {
     const clientId = await register();
     const { user, cookie } = await makeUserSession();
     const { verifier, challenge } = pkce();
@@ -329,6 +329,8 @@ describe("/mcp endpoint", () => {
         "web_crawl",
         "web_extract",
         "web_map",
+        "web_parse",
+        "web_parse_status",
         "web_rerank",
         "web_scrape",
         "web_search",

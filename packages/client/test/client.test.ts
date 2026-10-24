@@ -34,6 +34,30 @@ describe("WebcrawlClient", () => {
     assert.equal(calls[0].init.method, "GET");
   });
 
+  it("parse sends bytes as base64 with options and maps noCache", async () => {
+    const { f, calls } = fakeFetch(200, { markdown: "x" });
+    await new WebcrawlClient({ fetch: f }).parse({
+      bytes: new Uint8Array([37, 80, 68, 70]),
+      fileName: "a.pdf",
+      ocr: "off",
+      pages: [1],
+      noCache: true,
+    });
+    assert.equal(calls[0].url.endsWith("/v1/parse"), true);
+    assert.deepEqual(JSON.parse(String(calls[0].init.body)), {
+      fileName: "a.pdf",
+      ocr: "off",
+      pages: [1],
+      base64: "JVBERg==",
+      noCache: true,
+    });
+  });
+
+  it("parse rejects calls with no input", () => {
+    const { f } = fakeFetch(200, {});
+    assert.throws(() => new WebcrawlClient({ fetch: f }).parse({}), (e: unknown) => e instanceof WebcrawlError && e.kind === "bad_request");
+  });
+
   it("caps crawl maxPages at 25", async () => {
     const { f, calls } = fakeFetch(200, {});
     await new WebcrawlClient({ fetch: f }).crawl({ url: "https://a.com", maxPages: 500 });

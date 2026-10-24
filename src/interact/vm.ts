@@ -56,6 +56,8 @@ export function chromeArgs(opts: { userAgent?: string; width?: number; height?: 
     `--remote-debugging-port=${CDP_PORT}`,
     "--remote-debugging-address=127.0.0.1",
     "--user-data-dir=/tmp/wc-profile",
+    // Hide the automation flag (navigator.webdriver) that bot checks look for.
+    "--disable-blink-features=AutomationControlled",
     `--window-size=${opts.width ?? 1280},${opts.height ?? 800}`,
   ];
   if (opts.userAgent) args.push(`--user-agent=${opts.userAgent}`);
@@ -146,6 +148,117 @@ try {
     case "snapshot": {
       try { await page.waitForLoadState("networkidle", { timeout: 3000 }); } catch {}
       data = { html: (await page.content()).slice(0, 4000000) };
+      break;
+    }
+    case "fetchMany": {
+      // Stealth fetch: pass the bot check once on the entry page in a real browser,
+      // then read every item with the cleared session (same IP, cookies, TLS).
+      const items = Array.isArray(action.items) ? action.items.slice(0, 40) : [];
+      const budget = Math.max(5000, Math.min(Number(action.budgetMs) || 60000, 240000));
+      const solveMs = Math.max(2000, Math.min(Number(action.solveMs) || 20000, 45000));
+      const PER_DOC = 1500000;
+      const TOTAL = 10000000;
+      const started = Date.now();
+      const markers = ["vercel security checkpoint", "just a moment...", "cf-browser-verification", "challenge-platform", "_cf_chl_opt", "enable javascript and cookies to continue", "_vercel/security", "attention required! | cloudflare"];
+      const looksBlocked = (s) => { const l = String(s || "").slice(0, 8000).toLowerCase(); return markers.some((m) => l.includes(m)); };
+      let ua = "";
+      try {
+        const cdp = await ctx.newCDPSession(page);
+        const ver = await cdp.send("Browser.getVersion");
+        ua = String(ver.userAgent || "").replace(/HeadlessChrome/g, "Chrome");
+        const major = (ua.match(/Chrome\/(\d+)/) || [])[1] || "140";
+        const full = (ua.match(/Chrome\/([\d.]+)/) || [])[1] || major + ".0.0.0";
+        await cdp.send("Emulation.setUserAgentOverride", {
+          userAgent: ua,
+          acceptLanguage: "en-US,en;q=0.9",
+          platform: "Linux x86_64",
+          userAgentMetadata: {
+            brands: [{ brand: "Chromium", version: major }, { brand: "Google Chrome", version: major }, { brand: "Not.A/Brand", version: "99" }],
+            fullVersion: full, platform: "Linux", platformVersion: "6.1.0", architecture: "x86", model: "", mobile: false,
+          },
+        });
+        await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: "Object.defineProperty(Navigator.prototype,'webdriver',{get:()=>false});" });
+      } catch {}
+      let navStatus = null;
+      page.on("response", (r) => { try { if (r.request().isNavigationRequest() && r.frame() === page.mainFrame()) navStatus = r.status(); } catch {} });
+      const render = async (url, wait) => {
+        navStatus = null;
+        try { await page.goto(url, { waitUntil: "domcontentloaded", timeout: Math.min(30000, wait + 10000) }); } catch (e) { if (navStatus === null) throw e; }
+        const deadline = Date.now() + wait;
+        let html = "";
+        for (;;) {
+          html = await page.content().catch(() => "");
+          if ((html && !looksBlocked(html)) || Date.now() > deadline) break;
+          await page.waitForLoadState("load", { timeout: 2000 }).catch(() => {});
+          await page.waitForTimeout(700);
+        }
+        try { await page.waitForLoadState("networkidle", { timeout: 2500 }); } catch {}
+        html = await page.content().catch(() => html);
+        const blocked = looksBlocked(html);
+        return { status: blocked ? navStatus : (navStatus && navStatus < 400 ? navStatus : 200), contentType: "text/html", body: html, finalUrl: page.url(), title: await page.title().catch(() => ""), blocked };
+      };
+      const raw = async (url) => {
+        let sameOrigin = false;
+        try { sameOrigin = new URL(url).origin === new URL(page.url()).origin; } catch {}
+        if (sameOrigin) {
+          const r = await page.evaluate(async (u) => {
+            const res = await fetch(u, { credentials: "include", redirect: "follow" });
+            return { status: res.status, contentType: res.headers.get("content-type") || "", body: await res.text(), finalUrl: res.url };
+          }, url);
+          return { ...r, title: "", blocked: r.status === 429 || looksBlocked(r.body) };
+        }
+        const res = await ctx.request.get(url, { timeout: 15000 });
+        const body = await res.text();
+        return { status: res.status(), contentType: res.headers()["content-type"] || "", body, finalUrl: res.url(), title: "", blocked: res.status() === 429 || looksBlocked(body) };
+      };
+      let total = 0;
+      const clip = (d) => {
+        const room = Math.max(0, Math.min(PER_DOC, TOTAL - total));
+        const body = String(d.body || "").slice(0, room);
+        total += body.length;
+        return { ...d, body };
+      };
+      let entry = null;
+      if (action.entry) {
+        try { entry = clip(await render(String(action.entry), solveMs)); } catch (e) { entry = { blocked: true, error: String(e && e.message || e).split("\n")[0].slice(0, 300) }; }
+      }
+      const docs = [];
+      const queue = items.slice();
+      const seen = new Set(queue.map((it) => String(it && it.url || "")));
+      const maxFollow = Math.max(0, Math.min(Number(action.followSitemaps) || 0, 20));
+      let followed = 0;
+      // Queue sitemaps named in robots.txt or a sitemap index, read in this same session.
+      const follow = (d) => {
+        if (!maxFollow || !d.body || d.blocked || (d.status || 200) >= 400) return;
+        const found = [];
+        if (/\/robots\.txt(\?|$)/i.test(d.url)) {
+          for (const m of String(d.body).matchAll(/^\s*Sitemap:\s*(\S+)/gim)) found.push(m[1].trim());
+        } else if (/<sitemapindex[\s>]/i.test(d.body)) {
+          for (const m of String(d.body).matchAll(/<loc>\s*(?:<!\[CDATA\[)?([^<\]]+?)(?:\]\]>)?\s*<\/loc>/gi)) found.push(m[1].trim().replace(/&amp;/g, "&"));
+        }
+        for (const u of found) {
+          if (followed >= maxFollow || seen.has(u)) continue;
+          seen.add(u); followed++;
+          queue.push({ url: u, raw: true });
+        }
+      };
+      while (queue.length) {
+        const it = queue.shift();
+        const url = String(it && it.url || "");
+        if (!url) continue;
+        if (Date.now() - started > budget) { docs.push({ url, ok: false, error: "Ran out of time" }); continue; }
+        try {
+          let d = it.raw ? await raw(url) : await render(url, Math.min(solveMs, 10000));
+          // A raw read that still hits the check gets one rendered attempt.
+          if (d.blocked && it.raw) d = await render(url, Math.min(solveMs, 10000));
+          const doc = { url, ok: true, ...clip(d) };
+          docs.push(doc);
+          follow(doc);
+        } catch (e) {
+          docs.push({ url, ok: false, error: String(e && e.message || e).split("\n")[0].slice(0, 300) });
+        }
+      }
+      data = { value: { entry, docs, solved: entry ? !entry.blocked : true, userAgent: ua } };
       break;
     }
     default:

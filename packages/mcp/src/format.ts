@@ -69,6 +69,26 @@ export function formatScrape(res: Rec): string {
   return `${title ? `# ${title}\n\n` : ""}${md || "(no content returned)"}`;
 }
 
+/** Markdown plus a one-line note on how the file was read (and what was not). */
+export function formatParse(res: Rec): string {
+  if (typeof res.id === "string" && res.status === "running") {
+    return `Parsing in the background (run ${res.id}). Check it with web_parse_status.`;
+  }
+  const meta = isRec(res.metadata) && isRec(res.metadata.parse) ? res.metadata.parse : {};
+  const notes: string[] = [];
+  if (typeof meta.kind === "string") {notes.push(meta.kind);}
+  if (typeof meta.pages === "number") {notes.push(`${meta.pages} pages`);}
+  if (Array.isArray(meta.pagesOcr) && meta.pagesOcr.length) {notes.push(`OCR on pages ${meta.pagesOcr.join(", ")}`);}
+  if (Array.isArray(meta.pagesSkipped) && meta.pagesSkipped.length) {
+    notes.push(`not read: ${meta.pagesSkipped.filter(isRec).map((s) => `p${s.page} (${str(s.reason)})`).join(", ")}`);
+  }
+  if (typeof meta.durationSeconds === "number") {notes.push(`${Math.round(meta.durationSeconds)}s of audio`);}
+  const warnings = Array.isArray(meta.warnings) ? meta.warnings.filter((w): w is string => typeof w === "string") : [];
+  const head = notes.length ? `[${notes.join("; ")}]\n\n` : "";
+  const tail = warnings.length ? `\n\n[warnings: ${warnings.join(" | ")}]` : "";
+  return head + formatScrape(res) + tail;
+}
+
 export function formatMap(res: Rec): string {
   const links = Array.isArray(res.links) ? res.links : Array.isArray(res.urls) ? res.urls : [];
   const urls = links.map((l) => (isRec(l) ? str(l.url) : str(l))).filter(Boolean);
