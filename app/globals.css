@@ -43,6 +43,8 @@ button {
 .wc-mark .mk-dim { stroke: var(--mk-dim); }
 .wc-mark .mk-hi { stroke: var(--mk-hi); }
 .wc-mark .dash { stroke-dasharray: 2 2.5; }
+.wc-mark .soft { opacity: .45; }
+.wc-isoword { display: block; overflow: visible; }
 
 .wc-word { font-family: var(--font-sans), system-ui, sans-serif; font-weight: 600; letter-spacing: -0.035em; line-height: 1; color: var(--ink, #1b1631); }
 .wc-logo { display: inline-flex; align-items: center; gap: .5em; color: var(--ink, #1b1631); }

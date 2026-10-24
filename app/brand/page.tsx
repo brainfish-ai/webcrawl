@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import SiteFooter from "../_landing/SiteFooter";
 import SiteHeader from "../_landing/SiteHeader";
 import { Logo, LogoMark, MARK_NAMES, Wordmark, type MarkId } from "../_landing/Logo";
+import { IsoWordmark } from "../_landing/IsoWordmark";
 import { getSsrUser } from "../session";
 import "../landing.css";
 import "./brand.css";
@@ -85,6 +86,29 @@ export default async function BrandPage() {
           </p>
           <div className="br-word-sample">
             <Wordmark size={72} />
+          </div>
+        </section>
+
+        <section className="br-word" aria-labelledby="br-isoword">
+          <h2 id="br-isoword">Isometric wordmark</h2>
+          <p className="br-idea">
+            The word drawn in the same hairlines as the marks, standing on its line with a little depth.
+            The last letter is pulled forward: one page taken out of the web, clean. Use it large, on
+            covers, social cards and the hero. Below 160px wide, use the flat wordmark.
+          </p>
+          <div className="br-iso-sample">
+            <IsoWordmark width={560} />
+          </div>
+          <div className="br-row br-grounds">
+            <div className="br-tile br-tile-wide">
+              <IsoWordmark width={200} />
+            </div>
+            <div className="br-tile br-tile-wide ink">
+              <IsoWordmark width={200} />
+            </div>
+            <div className="br-tile br-tile-wide violet">
+              <IsoWordmark width={200} />
+            </div>
           </div>
         </section>
       </main>
