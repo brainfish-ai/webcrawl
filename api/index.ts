@@ -34,6 +34,7 @@ import {
 } from "../src/parse/index.js";
 import { isBinaryContentType, looksLikeBinaryUrl } from "../src/parse/fetch.js";
 import { maxDownloadBytes } from "../src/parse/limits.js";
+import { parseYouTubeCached, youtubeVideoId, YouTubeError } from "../src/parse/youtube.js";
 import { db } from "../src/db/index.js";
 import {
   checkUrlsStatusBatch,
@@ -234,6 +235,8 @@ async function respondWithParsedFile(p: {
   target: string;
   fileName?: string;
   hasStructuredData?: boolean;
+  /** Set for YouTube links: read the video's captions instead of fetching a file. */
+  youtubeId?: string;
 }): Promise<boolean> {
   const fileName =
     p.fileName ||
@@ -244,9 +247,11 @@ async function respondWithParsedFile(p: {
         return undefined;
       }
     })();
-  const { kind } = detectFileKind({ bytes: p.resource.body, contentType: p.resource.contentType, fileName });
+  const { kind } = p.youtubeId
+    ? { kind: "video" as const }
+    : detectFileKind({ bytes: p.resource.body, contentType: p.resource.contentType, fileName });
   if (!isBinaryKind(kind)) return false;
-  if ((p.resource.status ?? 200) >= 400) {
+  if (!p.youtubeId && (p.resource.status ?? 200) >= 400) {
     sendJson(p.res, 502, { success: false, error: `File request failed with HTTP ${p.resource.status}` });
     return true;
   }
@@ -256,7 +261,7 @@ async function respondWithParsedFile(p: {
     kind,
     bytes: p.resource.body.byteLength,
     ocr: options.ocr,
-    hasCaptions: Boolean(options.captions),
+    hasCaptions: Boolean(options.captions) || Boolean(p.youtubeId),
     describeVideo: options.describeVideo,
   });
   const precheck = await checkCreditsAvailable(p.auth, {
@@ -271,9 +276,13 @@ async function respondWithParsedFile(p: {
 
   let result: ParseFileResult;
   try {
-    result = await parseFile({ bytes: p.resource.body, contentType: p.resource.contentType, fileName }, options);
+    if (p.youtubeId) {
+      result = await parseYouTubeCached(p.youtubeId, { language: options.language, bypassCache: options.bypassCache });
+    } else {
+      result = await parseFile({ bytes: p.resource.body, contentType: p.resource.contentType, fileName }, options);
+    }
   } catch (err) {
-    const status = err instanceof FileTooLargeError ? 413 : 422;
+    const status = err instanceof YouTubeError ? err.status : err instanceof FileTooLargeError ? 413 : 422;
     sendJson(p.res, status, { success: false, error: errorMessage(err), kind });
     return true;
   }
@@ -1155,6 +1164,23 @@ export default async function handler(
       }
 
       if (!parsedGoogleSearch) {
+        // YouTube links: read the captions as a transcript.
+        const scrapeYtId = youtubeVideoId(targetUrl);
+        if (scrapeYtId) {
+          const handled = await respondWithParsedFile({
+            req,
+            res,
+            auth,
+            body,
+            start,
+            endpoint: "/v1/scrape",
+            resource: { body: new Uint8Array(0), contentType: "video/youtube" },
+            target: targetUrl,
+            fileName: targetUrl,
+            youtubeId: scrapeYtId,
+          });
+          if (handled) return;
+        }
         // Binary files (PDF, Office, images, audio/video): parse instead of HTML conversion.
         let fileResource: FetchedResource | undefined;
         if (looksLikeBinaryUrl(targetUrl)) {
@@ -1637,6 +1663,24 @@ export default async function handler(
           runCreditHeaders(waited.value.credits)
         );
         return;
+      }
+
+      // YouTube links: read the captions as a transcript.
+      const ytId = fileUrl ? youtubeVideoId(fileUrl) : undefined;
+      if (ytId) {
+        const handled = await respondWithParsedFile({
+          req,
+          res,
+          auth,
+          body,
+          start,
+          endpoint: "/v1/parse",
+          resource: { body: new Uint8Array(0), contentType: "video/youtube" },
+          target: fileUrl,
+          fileName: fileUrl,
+          youtubeId: ytId,
+        });
+        if (handled) return;
       }
 
       // File URLs (PDF, Office, image, audio/video) go to the file parser.

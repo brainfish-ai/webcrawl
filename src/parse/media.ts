@@ -1,12 +1,13 @@
 /**
  * Audio / video -> timestamped transcript.
  * 1. Captions first: if the caller passes captions (WebVTT or SRT), use them. No model call.
- * 2. Otherwise Groq `whisper-large-v3-turbo` (GROQ_API_KEY), verbose_json segments.
+ * 2. Otherwise Groq `whisper-large-v3-turbo` if GROQ_API_KEY is set, else the AI Gateway
+ *    (`openai/whisper-1` by default) with the existing AI_GATEWAY_API_KEY.
  * 3. Optional visual description for video via Gemini Flash-Lite (AI Gateway).
  * Nothing is invented: without a provider the transcript is empty with a warning.
  */
 import { createGateway } from "@ai-sdk/gateway";
-import { generateText } from "ai";
+import { experimental_transcribe, generateText } from "ai";
 import type { ParsedFile } from "./types.js";
 
 const GROQ_URL = "https://api.groq.com/openai/v1/audio/transcriptions";
@@ -33,11 +34,34 @@ export interface MediaParseOptions {
 }
 
 export function transcriptionAvailable(): boolean {
-  return Boolean(process.env.GROQ_API_KEY);
+  return Boolean(process.env.GROQ_API_KEY || gatewayKey());
 }
 
 function gatewayKey(): string | undefined {
   return process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN;
+}
+
+const DEFAULT_GATEWAY_TRANSCRIBE_MODEL = "openai/whisper-1";
+
+/** Transcribes through the Vercel AI Gateway (no extra provider key needed). */
+export async function gatewayTranscribe(
+  bytes: Uint8Array,
+  options: { language?: string; signal?: AbortSignal } = {}
+): Promise<{ segments: Segment[]; duration: number; language?: string }> {
+  const key = gatewayKey();
+  if (!key) throw new Error("no transcription provider configured");
+  const gw = createGateway({ apiKey: key });
+  const r = await experimental_transcribe({
+    model: gw.transcription(process.env.WEBCRAWL_GATEWAY_TRANSCRIBE_MODEL || DEFAULT_GATEWAY_TRANSCRIBE_MODEL),
+    audio: bytes,
+    abortSignal: options.signal ?? AbortSignal.timeout(300_000),
+    ...(options.language ? { providerOptions: { openai: { language: options.language } } } : {}),
+  });
+  const segments = r.segments
+    .map((s) => ({ start: s.startSecond, end: s.endSecond, text: s.text.trim() }))
+    .filter((s) => s.text);
+  if (!segments.length && r.text.trim()) segments.push({ start: 0, end: r.durationInSeconds ?? 0, text: r.text.trim() });
+  return { segments, duration: r.durationInSeconds ?? segments[segments.length - 1]?.end ?? 0, language: r.language };
 }
 
 /** 3725.4 -> "1:02:05"; 65 -> "1:05". */
@@ -193,10 +217,11 @@ export async function parseMedia(
       warnings.push("Transcript unavailable: no transcription provider configured");
     } else {
       try {
-        const r = await groqTranscribe(bytes, mime, options);
+        const useGroq = Boolean(process.env.GROQ_API_KEY);
+        const r = useGroq ? await groqTranscribe(bytes, mime, options) : await gatewayTranscribe(bytes, options);
         segments = r.segments;
         duration = r.duration;
-        provider = "groq-whisper-turbo";
+        provider = useGroq ? "groq-whisper-turbo" : "gateway-whisper";
         if (!segments.length) warnings.push("No speech detected");
       } catch (err) {
         warnings.push(`Transcription failed: ${err instanceof Error ? err.message : String(err)}`);
