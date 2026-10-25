@@ -1,0 +1,33 @@
+# Credits and usage
+
+Every request uses credits. Free accounts start with 1,000 credits each month.
+
+## What things cost
+
+| Action | Credits |
+| --- | --- |
+| Scrape a page | 1 |
+| Extract structured data | 3 |
+| Crawl | 1 per page read |
+| Map a site | 1 |
+| Search | 1 (+2 for structured category results) |
+| Parse a file | Depends on the file. See [What files cost](../05-read-files/file-costs.md) |
+| Interact with a page | 3 |
+| Monitor check | 1 |
+
+## See what you've used
+
+- The dashboard shows credits used and left, plus recent requests.
+- Every API response includes a `credits` object and `X-Credits-Charged` and `X-Credits-Remaining` headers.
+- `GET /v1/account/usage` returns your totals and the current price list.
+- `GET /v1/account/activity` lists recent requests. Use `limit` and `offset` to page through.
+
+## Running out
+
+If you don't have enough credits, the request returns `402` and nothing is done or charged. Wait for your monthly credits to renew, or contact us about a larger plan.
+
+## Saving credits
+
+- Cached pages are quicker, and repeated requests for the same page are cheap.
+- Use [map](../03-crawl-and-map-a-site/map-a-site.md) before crawling, and set `maxPages`.
+- Use path rules to avoid pages you don't need.

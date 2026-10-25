@@ -329,6 +329,15 @@ export function InteractView({ refreshUser }: ViewProps) {
 
 /* ---------- Parse ---------- */
 
+const PARSE_SAMPLES: ReadonlyArray<{ label: string; url: string }> = [
+  { label: "Web page", url: "https://example.com" },
+  { label: "PDF", url: "https://arxiv.org/pdf/1706.03762" },
+  { label: "JSON", url: "https://jsonplaceholder.typicode.com/posts" },
+  { label: "XML", url: "https://www.w3schools.com/xml/note.xml" },
+  { label: "CSV", url: "https://people.sc.fsu.edu/~jburkardt/data/csv/airtravel.csv" },
+  { label: "Plain text", url: "https://www.rfc-editor.org/rfc/rfc2616.txt" },
+];
+
 export function ParseView({ refreshUser }: ViewProps) {
   const [url, setUrl] = useState("https://example.com");
   const { state, run } = useRun(refreshUser);
@@ -340,9 +349,16 @@ export function ParseView({ refreshUser }: ViewProps) {
       <Work
         form={
           <RunForm title="File" cost="3 credits per file." busy={state.status === "busy"} disabled={!isUrl(url)} onRun={() => run("/v1/parse", body)}>
-            <Field id="purl" label="File address" help="HTML, XML, JSON, sitemaps and plain documents." error={url && !isUrl(url) ? "Start with https:// and include the domain." : undefined}>
+            <Field id="purl" label="File address" help="Web pages, PDFs, JSON, XML, CSV and plain text. Pick a sample below or paste your own." error={url && !isUrl(url) ? "Start with https:// and include the domain." : undefined}>
               <input id="purl" className="input" inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} />
             </Field>
+            <div role="group" aria-label="Try a sample file" style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 10 }}>
+              {PARSE_SAMPLES.map((s) => (
+                <button key={s.label} type="button" className="pill" aria-pressed={url === s.url} onClick={() => setUrl(s.url)}>
+                  {s.label}
+                </button>
+              ))}
+            </div>
           </RunForm>
         }
         result={
