@@ -16,6 +16,9 @@ export interface CrawlRunInput {
   maxPages: number;
   includeSubdomains?: boolean;
   onlyRootDomain?: boolean;
+  includePaths?: string[];
+  excludePaths?: string[];
+  restrictToSubpath?: boolean;
   bypassCache?: boolean;
   extractStructured?: boolean;
   timeoutMs?: number;
@@ -81,6 +84,9 @@ async function mapStep(input: CrawlRunInput, t0: number): Promise<{ links: strin
       maxCrawlPages: input.maxPages,
       includeSubdomains: input.includeSubdomains,
       onlyRootDomain: input.onlyRootDomain,
+      includePaths: input.includePaths,
+      excludePaths: input.excludePaths,
+      restrictToSubpath: input.restrictToSubpath,
       bypassCache: input.bypassCache,
       timeoutMs: Math.min(12_000, input.timeoutMs ?? 20_000),
       stealth: input.stealth !== false,

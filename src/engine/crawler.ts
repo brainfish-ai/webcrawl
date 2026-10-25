@@ -1,3 +1,4 @@
+import { buildPathScope } from "./path-scope.js";
 import { followSafely } from "./safe-url.js";
 import { AdaptiveConcurrency, parseRobots, sleep, withRetries, type RobotsRules } from "./crawl-policy.js";
 import { escalateToSandboxOrBrowser } from "../sandbox.js";
@@ -36,6 +37,12 @@ export interface MapWebsiteOptions {
   maxCrawl?: number;
   /** Maximum BFS hop depth from the entry URL (default: 8) */
   maxDepth?: number;
+  /** Only keep URLs whose path matches one of these (prefix, `*` wildcards, trailing `$`). */
+  includePaths?: string[];
+  /** Drop URLs whose path matches any of these. Wins over includePaths. */
+  excludePaths?: string[];
+  /** Stay under the start URL's path when no includePaths are given (default: true). */
+  restrictToSubpath?: boolean;
   /** Overall map timeout in milliseconds (default: 25000) */
   timeoutMs?: number;
   /** Bypass 24-hour map cache (default: false) */
@@ -67,6 +74,8 @@ export async function mapWebsiteUrls(
     selectedDomains: string[];
     maxCrawlPages: number;
     maxDepth: number;
+    includePaths: string[];
+    excludePaths: string[];
   };
 }> {
   const start = performance.now();
@@ -102,7 +111,13 @@ export async function mapWebsiteUrls(
   const normalizedTarget = base.toString().replace(/\/$/, "") || base.origin;
   const baseHost = base.hostname.toLowerCase().replace(/^www\./, "");
 
-  const scopeSignature = `${normalizedTarget}::root=${onlyRootDomain}::sub=${includeSubdomains}::sel=${rawSelectedDomains.slice().sort().join(",")}::lim=${limit}::maxCrawl=${maxCrawlPages}::depth=${maxDepth}`;
+  const pathScope = buildPathScope(targetUrl, {
+    includePaths: options.includePaths,
+    excludePaths: options.excludePaths,
+    restrictToSubpath: options.restrictToSubpath,
+  });
+
+  const scopeSignature = `${normalizedTarget}::${pathScope.signature}::root=${onlyRootDomain}::sub=${includeSubdomains}::sel=${rawSelectedDomains.slice().sort().join(",")}::lim=${limit}::maxCrawl=${maxCrawlPages}::depth=${maxDepth}`;
 
   if (!bypassCache) {
     const cached = await getCachedMapAsync(scopeSignature);
@@ -121,6 +136,8 @@ export async function mapWebsiteUrls(
           selectedDomains: rawSelectedDomains,
           maxCrawlPages,
           maxDepth,
+          includePaths: pathScope.includes,
+          excludePaths: pathScope.excludes,
         },
       };
     }
@@ -187,7 +204,7 @@ export async function mapWebsiteUrls(
       ) {
         return false;
       }
-      return true;
+      return pathScope.allows(u.toString());
     } catch {
       return false;
     }
@@ -540,6 +557,8 @@ export async function mapWebsiteUrls(
       selectedDomains: rawSelectedDomains,
       maxCrawlPages,
       maxDepth,
+      includePaths: pathScope.includes,
+      excludePaths: pathScope.excludes,
     },
   };
 }

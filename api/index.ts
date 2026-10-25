@@ -115,6 +115,12 @@ function sendJson(
 }
 
 /** 400s the request when the target is not a public http(s) URL. Returns true when it replied. */
+function pathList(v: unknown): string[] | undefined {
+  if (!Array.isArray(v)) return undefined;
+  const out = v.map((x) => String(x).trim()).filter(Boolean).slice(0, 100);
+  return out.length ? out : undefined;
+}
+
 async function rejectUnsafeTarget(
   res: ServerResponse,
   rawUrl: string
@@ -1372,6 +1378,9 @@ export default async function handler(
             includeSubdomains: Boolean(body.includeSubdomains),
             onlyRootDomain:
               typeof body.onlyRootDomain === "boolean" ? body.onlyRootDomain : undefined,
+            includePaths: pathList(body.includePaths),
+            excludePaths: pathList(body.excludePaths),
+            restrictToSubpath: body.restrictToSubpath === false ? false : undefined,
             bypassCache,
             extractStructured,
             timeoutMs: body.timeout ? Number(body.timeout) : 20_000,
@@ -1819,6 +1828,9 @@ export default async function handler(
               : undefined,
         timeoutMs: body.timeout ? Number(body.timeout) : undefined,
         maxDepth: body.maxDepth ? Number(body.maxDepth) : undefined,
+        includePaths: pathList(body.includePaths),
+        excludePaths: pathList(body.excludePaths),
+        restrictToSubpath: body.restrictToSubpath === false ? false : undefined,
         bypassCache,
         // Sync route caps at 60s: keep the stealth browser well inside that.
         stealth: body.stealth !== false,
