@@ -1,4 +1,4 @@
-import { FREE_MONTHLY_CREDITS } from "../../src/billing/plans";
+import { FREE_MONTHLY_CREDITS, LARGEST_TIER_CREDITS } from "../../src/billing/plans";
 import ProPlan from "./ProPlan";
 
 const fmt = (n: number) => n.toLocaleString("en");
@@ -37,7 +37,7 @@ export default function PlanCells({ cta, proHref, proAvailable, tier, onTier }: 
         <h3>Custom</h3>
         <p className="price">Let&apos;s talk</p>
         <ul>
-          <li>More than 250,000 credits a month</li>
+          <li>More than {fmt(LARGEST_TIER_CREDITS)} credits a month</li>
           <li>Higher rate limits</li>
           <li>Invoicing and priority support</li>
         </ul>

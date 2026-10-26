@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { FREE_MONTHLY_CREDITS, PRO_TIERS } from "../../src/billing/plans";
+import { FREE_MONTHLY_CREDITS, LARGEST_TIER_CREDITS, PRO_TIERS, tierRatePer1k } from "../../src/billing/plans";
 import CreditStacks from "../_landing/CreditStacks";
 import PlanCells from "../_landing/PlanCells";
 
@@ -39,8 +39,8 @@ export default function PricingExplorer({
             <p className="eyebrow">Pricing</p>
             <h1>Start free. Pay as you grow.</h1>
             <p className="muted-p">
-              One credit is one page or one search. Every Pro size costs the same $2 per 1,000 credits, so picking a
-              plan is only about how much you need each month.
+              One credit is one page or one search. Pro is $2 per 1,000 credits, and bigger plans include up to 40%
+              more credits, which brings the price down to {tierRatePer1k(PRO_TIERS[PRO_TIERS.length - 1])} per 1,000.
             </p>
             <dl className="pr-readout" aria-live="polite">
               <div>
@@ -53,7 +53,7 @@ export default function PricingExplorer({
               </div>
               <div>
                 <dt>Credits</dt>
-                <dd>{r.credits === null ? "250,000+" : fmt(r.credits)}</dd>
+                <dd>{r.credits === null ? `${fmt(LARGEST_TIER_CREDITS)}+` : fmt(r.credits)}</dd>
               </div>
               <div>
                 <dt>Structured answers</dt>
@@ -64,7 +64,7 @@ export default function PricingExplorer({
           <div className="pr-art">
             <CreditStacks selected={sel} onPick={setSel} />
             <p className="pr-art-cap">
-              Each stack is a plan. Taller means more credits, and the price per credit stays the same.
+              Each stack is a plan. Taller means more credits, and bigger plans include bonus credits.
             </p>
           </div>
         </div>

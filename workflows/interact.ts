@@ -22,6 +22,8 @@ export interface InteractRunInput {
   userId?: string | null;
   apiKeyId?: string | null;
   userAgent?: string;
+  /** Sandbox lifetime cap; billing is per started minute actually used. Default 120. */
+  sessionSeconds?: number;
 }
 
 export interface InteractActionResult {
@@ -68,17 +70,18 @@ async function closeStream() {
   await getWritable<RunEvent>().close();
 }
 
-async function startBrowserStep(t0: number, userAgent?: string): Promise<{ handle?: Handle; span: Span }> {
+async function startBrowserStep(t0: number, userAgent?: string, sessionSeconds = 120): Promise<{ handle?: Handle; span: Span; startedAt?: number }> {
   "use step";
   const { startBrowser } = await import("../src/interact/driver.js");
   const startMs = Date.now() - t0;
   const writer = getWritable<RunEvent>().getWriter();
   await writer.write({ type: "span", span: { id: "setup", kind: "setup", label: "Start browser", status: "running", startMs } });
   try {
-    const handle = await startBrowser({ userAgent, timeoutMs: 10 * 60_000 });
-    const span: Span = { id: "setup", kind: "setup", label: "Start browser", status: "ok", startMs, durationMs: Date.now() - t0 - startMs };
+    const handle = await startBrowser({ userAgent, timeoutMs: sessionSeconds * 1000 });
+    const startedAt = Date.now();
+    const span: Span = { id: "setup", kind: "setup", label: "Start browser", status: "ok", startMs, durationMs: startedAt - t0 - startMs };
     await writer.write({ type: "span", span });
-    return { handle, span };
+    return { handle, span, startedAt };
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     const span: Span = {
@@ -150,6 +153,7 @@ async function chargeStep(input: {
   latencyMs: number;
   actionsRun: number;
   failed: boolean;
+  sessionMs: number;
 }): Promise<InteractRunResult["credits"]> {
   "use step";
   if (input.actionsRun === 0) return { charged: 0 };
@@ -164,14 +168,14 @@ async function chargeStep(input: {
       user: user ?? undefined,
       apiKey: input.apiKeyId ? ({ id: input.apiKeyId } as never) : undefined,
     },
-    costInput: { endpoint: "/v1/interact" },
+    costInput: { endpoint: "/v1/interact", sessionMs: input.sessionMs },
     targetUrlOrQuery: input.url,
     statusCode: input.failed ? 422 : 200,
     cacheHit: false,
     cacheLayer: "miss",
     latencyMs: input.latencyMs,
     requestId: `interact:${input.runId}`,
-    metadata: { runId: input.runId, actionsRun: input.actionsRun, failed: input.failed },
+    metadata: { runId: input.runId, actionsRun: input.actionsRun, failed: input.failed, sessionMs: input.sessionMs },
   });
   return { charged: meter.creditsCharged, remaining: meter.creditsRemaining, used: meter.creditsUsed, limit: meter.creditsLimit };
 }
@@ -218,7 +222,7 @@ export async function interactWorkflow(input: InteractRunInput): Promise<Interac
     if (spans.length) await emit(spans);
   };
 
-  const setup = await startBrowserStep(t0, input.userAgent);
+  const setup = await startBrowserStep(t0, input.userAgent, input.sessionSeconds ?? 120);
   if (!setup.handle) {
     await emit([{ type: "span", span: { id: "open", kind: "open", label: "Open page", detail: input.url, status: "skipped", startMs: 0 } }]);
     await skipAll(0, "Browser did not start");
@@ -288,7 +292,13 @@ export async function interactWorkflow(input: InteractRunInput): Promise<Interac
     await stopBrowserStep(handle);
   }
 
-  const latencyMs = (await now()) - t0;
+  const stoppedAt = await now();
+  const latencyMs = stoppedAt - t0;
+  // Bill the time the sandbox was actually alive (start → stop), capped at the session limit.
+  const sessionMs = Math.min(
+    Math.max(0, stoppedAt - (setup.startedAt ?? t0)),
+    (input.sessionSeconds ?? 120) * 1000
+  );
   const chargeStart = latencyMs;
   const credits = await chargeStep({
     runId,
@@ -298,6 +308,7 @@ export async function interactWorkflow(input: InteractRunInput): Promise<Interac
     latencyMs,
     actionsRun,
     failed: Boolean(error),
+    sessionMs,
   });
   const durationMs = (await now()) - t0;
   await emit([

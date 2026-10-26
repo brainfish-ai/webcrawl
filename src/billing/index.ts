@@ -19,6 +19,11 @@ export const CREDIT_PRICING = {
   SEARCH_FALLBACK_ADDITIONAL_CREDITS: 1,
   STRUCTURED_DATA_ADDITIONAL_CREDITS: 2,
   INTERACT_ADDITIONAL_CREDITS: 2,
+  /** Each started sandbox minute after the first (the first is in the 3-credit base). */
+  INTERACT_EXTRA_MINUTE_CREDIT: 2,
+  /** Default and maximum browser session length for /v1/interact. */
+  INTERACT_DEFAULT_SESSION_SECONDS: 120,
+  INTERACT_MAX_SESSION_SECONDS: 600,
   PARSE_STRUCTURED_ADDITIONAL_CREDITS: 2,
   MONITOR_CHECK_CREDIT: 1,
   /** Text PDFs and Office files: pages (or sheets/slides) covered by one credit. */
@@ -27,11 +32,24 @@ export const CREDIT_PRICING = {
   PARSE_OCR_PAGE_CREDIT: 1,
   /** Image description + text. */
   PARSE_IMAGE_CREDIT: 2,
-  /** Audio/video transcription, per started minute. */
+  /** Audio/video transcription via Groq Whisper turbo, per started minute. */
   PARSE_TRANSCRIPT_MINUTE_CREDIT: 1,
-  /** Video on-screen description. */
+  /** Transcription via the AI Gateway fallback (openai/whisper-1 costs ~5x Groq), per started minute. */
+  PARSE_TRANSCRIPT_GATEWAY_MINUTE_CREDIT: 4,
+  /** Video on-screen description, per started minute of video. */
   PARSE_VIDEO_DESCRIBE_CREDIT: 2,
 } as const;
+
+/** Credits for an interact session that kept a sandbox for `sessionMs`. */
+export function interactCredits(sessionMs?: number): number {
+  const P = CREDIT_PRICING;
+  const minutes = Math.max(1, Math.ceil((sessionMs ?? 0) / 60_000));
+  return P.PAGE_CRAWL_CREDIT + P.INTERACT_ADDITIONAL_CREDITS + (minutes - 1) * P.INTERACT_EXTRA_MINUTE_CREDIT;
+}
+
+function startedMinutes(seconds?: number): number {
+  return Math.max(1, Math.ceil((seconds ?? 0) / 60));
+}
 
 /** What a binary parse actually used; drives usage-based pricing. */
 export interface ParseUsage {
@@ -43,6 +61,8 @@ export interface ParseUsage {
   durationSeconds?: number;
   /** True when a model actually produced the transcript (captions are free to read). */
   transcribed?: boolean;
+  /** Which model produced the transcript; the gateway fallback is priced higher. */
+  transcriptProvider?: string;
   videoDescribed?: boolean;
   /** Image described by a model. */
   imageDescribed?: boolean;
@@ -55,9 +75,12 @@ export function calculateParseCredits(u: ParseUsage): { credits: number; reason:
   if (u.pagesOcr) credits += u.pagesOcr * P.PARSE_OCR_PAGE_CREDIT;
   if (u.imageDescribed) credits += P.PARSE_IMAGE_CREDIT;
   if (u.transcribed && u.durationSeconds) {
-    credits += Math.ceil(u.durationSeconds / 60) * P.PARSE_TRANSCRIPT_MINUTE_CREDIT;
+    const perMinute = u.transcriptProvider?.startsWith("gateway")
+      ? P.PARSE_TRANSCRIPT_GATEWAY_MINUTE_CREDIT
+      : P.PARSE_TRANSCRIPT_MINUTE_CREDIT;
+    credits += Math.ceil(u.durationSeconds / 60) * perMinute;
   }
-  if (u.videoDescribed) credits += P.PARSE_VIDEO_DESCRIBE_CREDIT;
+  if (u.videoDescribed) credits += startedMinutes(u.durationSeconds) * P.PARSE_VIDEO_DESCRIBE_CREDIT;
   return { credits: Math.max(1, credits), reason: `parse_${u.kind}` };
 }
 
@@ -68,17 +91,24 @@ export function estimateParseCredits(input: {
   ocr?: "auto" | "force" | "off";
   hasCaptions?: boolean;
   describeVideo?: boolean;
+  /** False when only the pricier gateway transcriber is configured. Defaults to process env. */
+  groqAvailable?: boolean;
 }): number {
+  input = { ...input, groqAvailable: input.groqAvailable ?? Boolean(process.env.GROQ_API_KEY) };
   const P = CREDIT_PRICING;
   switch (input.kind) {
     case "image":
       return P.PARSE_IMAGE_CREDIT;
     case "audio":
     case "video": {
-      if (input.hasCaptions) return 1 + (input.describeVideo ? P.PARSE_VIDEO_DESCRIBE_CREDIT : 0);
       // ~128 kbps audio is ~1 MB/min; video is far denser, so this over-estimates audio only.
       const minutes = Math.max(1, Math.ceil(input.bytes / (input.kind === "audio" ? 960_000 : 8_000_000)));
-      return minutes * P.PARSE_TRANSCRIPT_MINUTE_CREDIT + (input.describeVideo ? P.PARSE_VIDEO_DESCRIBE_CREDIT : 0);
+      const describe = input.kind === "video" && input.describeVideo ? minutes * P.PARSE_VIDEO_DESCRIBE_CREDIT : 0;
+      if (input.hasCaptions) return 1 + describe;
+      const perMinute = input.groqAvailable === false
+        ? P.PARSE_TRANSCRIPT_GATEWAY_MINUTE_CREDIT
+        : P.PARSE_TRANSCRIPT_MINUTE_CREDIT;
+      return minutes * perMinute + describe;
     }
     default:
       return 1;
@@ -127,6 +157,8 @@ export interface CreditCostInput {
   parse?: ParseUsage;
   /** Pre-parse estimate used for the credit precheck when usage is not known yet. */
   parseEstimate?: number;
+  /** /v1/interact: how long the browser sandbox ran (or may run, for the precheck). */
+  sessionMs?: number;
 }
 
 export interface CreditCostBreakdown {
@@ -234,12 +266,11 @@ export function calculateRequestCredits(
     }
 
     case "/v1/interact": {
+      const totalCredits = interactCredits(input.sessionMs);
       return {
         baseCredits: CREDIT_PRICING.PAGE_CRAWL_CREDIT,
-        structuredDataCredits: CREDIT_PRICING.INTERACT_ADDITIONAL_CREDITS,
-        totalCredits:
-          CREDIT_PRICING.PAGE_CRAWL_CREDIT +
-          CREDIT_PRICING.INTERACT_ADDITIONAL_CREDITS,
+        structuredDataCredits: totalCredits - CREDIT_PRICING.PAGE_CRAWL_CREDIT,
+        totalCredits,
         reason: "interact",
       };
     }

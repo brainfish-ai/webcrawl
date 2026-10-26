@@ -139,8 +139,10 @@ const PRICES: Array<[string, string]> = [
   ["Search with structured fields (shopping, travel, property)", "+2 credits"],
   ["Scrape or crawl, per page", "1 credit"],
   ["Extract fields with a schema", "+2 credits"],
-  ["Interact with a page", "3 credits"],
-  ["Parse a file", "3 credits"],
+  ["Interact with a page", "3 credits, +2 per extra minute"],
+  ["Parse a file", "1 per 10 pages, 1 per scanned page"],
+  ["Transcribe audio or video", "1 credit per minute"],
+  ["Describe a video", "+2 credits per minute"],
   ["Watch check", "1 credit"],
 ];
 

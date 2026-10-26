@@ -505,7 +505,7 @@ export default async function handler(
         "PATCH /v1/account/settings",
         "POST /v1/search (1 credit | +2 structured vertical)",
         "POST /v1/scrape (1 credit/page | +2 structured schema)",
-        "POST /v1/interact (3 credits: 1 page + 2 browser sandbox; async: true returns a run id)",
+        "POST /v1/interact (3 credits for the first browser minute, +2 per extra minute; sessionSeconds default 120, max 600; async: true returns a run id)",
         "GET  /v1/runs/:id (run status, spans, result; ?stream=1 for NDJSON)",
         "POST /v1/parse (3 credits: 1 page + 2 structured parse)",
         "POST /v1/crawl (1 credit/page crawled, L3 Postgres URL cache)",
@@ -1576,7 +1576,7 @@ export default async function handler(
     }
 
     // ========================================================================
-    // 3. POST /v1/interact ("Interact with a page" — 3 credits: 1 page + 2 browser sandbox)
+    // 3. POST /v1/interact ("Interact with a page" — 3 credits for the first sandbox minute, +2 per extra minute)
     // ========================================================================
     if (pathname === "/v1/interact" || pathname === "/v2/interact") {
       const parsed = validateInteractRequest(body);
@@ -1602,8 +1602,10 @@ export default async function handler(
         return;
       }
 
+      // Precheck against the longest the session may run; the charge uses actual sandbox time.
       const precheck = await checkCreditsAvailable(auth, {
         endpoint: "/v1/interact",
+        sessionMs: parsed.sessionSeconds * 1000,
       });
       if (!precheck.allowed) {
         sendJson(res, 402, {
@@ -1620,6 +1622,7 @@ export default async function handler(
           {
             url: parsed.url,
             actions: parsed.actions,
+            sessionSeconds: parsed.sessionSeconds,
             userId: auth.user?.id ?? null,
             apiKeyId: auth.apiKey?.id ?? null,
           },

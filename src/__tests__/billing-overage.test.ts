@@ -109,7 +109,7 @@ describe("subscription sync", () => {
     const cus = u.stripeCustomerId!;
     let r = await syncSubscription(fakeSub(cus, "wc_pro_250", "active"));
     assert.equal(r?.plan, "pro");
-    assert.equal(r?.creditsLimit, 125_000);
+    assert.equal(r?.creditsLimit, 162_500);
     assert.equal(r?.proTier, "pro_250");
     r = await syncSubscription(fakeSub(cus, "wc_pro_250", "past_due"));
     assert.equal(r?.plan, "pro");
@@ -129,6 +129,6 @@ describe("subscription sync", () => {
     } as unknown as Stripe.Event;
     assert.deepEqual(await handleStripeEvent(event), { handled: true });
     assert.deepEqual(await handleStripeEvent(event), { handled: true, duplicate: true });
-    assert.equal((await db.getUserById(u.id))?.creditsLimit, 25_000);
+    assert.equal((await db.getUserById(u.id))?.creditsLimit, 27_500);
   });
 });

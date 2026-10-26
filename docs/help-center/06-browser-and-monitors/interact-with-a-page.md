@@ -1,6 +1,6 @@
 # Interact with a page
 
-Use a real browser to click, type and scroll, then read the page. It costs 3 credits. If a browser can't start, you aren't charged.
+Use a real browser to click, type and scroll, then read the page. It costs 3 credits for the first minute the browser runs and 2 credits for each extra minute. Sessions stop after 2 minutes unless you set `sessionSeconds` (up to 600). If a browser can't start, you aren't charged.
 
 ```bash
 curl -X POST https://webcrawl.app/v1/interact \

@@ -56,6 +56,7 @@ export function parseUsageFromMeta(meta: ParseMeta) {
     pagesOcr: meta.pagesOcr?.length,
     durationSeconds: meta.durationSeconds,
     transcribed: Boolean(meta.transcriptProvider && meta.transcriptProvider !== "captions"),
+    transcriptProvider: meta.transcriptProvider,
     videoDescribed: meta.kind === "video" && Boolean(meta.visionProvider),
     imageDescribed: meta.kind === "image" && Boolean(meta.visionProvider),
   };

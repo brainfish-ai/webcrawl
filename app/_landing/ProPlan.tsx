@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { PRO_TIERS } from "../../src/billing/plans";
+import { PRO_TIERS, tierBonusPercent, tierRatePer1k } from "../../src/billing/plans";
 
 const fmt = (n: number) => n.toLocaleString("en");
 
@@ -32,6 +32,7 @@ export default function ProPlan({
       <div className="tier-pick">
         <label htmlFor={id}>
           <b>{fmt(t.includedCredits)}</b> credits a month
+          {tierBonusPercent(t) > 0 && <span className="tier-bonus"> includes {tierBonusPercent(t)}% bonus</span>}
         </label>
         <input
           id={id}
@@ -50,8 +51,8 @@ export default function ProPlan({
         </div>
       </div>
       <ul>
-        <li>$2 per 1,000 credits at every size</li>
-        <li>Keep going past your credits at the same rate</li>
+        <li>{tierRatePer1k(t)} per 1,000 credits on this plan</li>
+        <li>Keep going past your credits at $2 per 1,000</li>
         <li>Set a spending cap, or turn extra usage off</li>
         <li>Change or cancel anytime</li>
       </ul>

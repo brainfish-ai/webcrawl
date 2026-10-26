@@ -7,6 +7,19 @@ import type {
   UserLocationContext,
 } from "./types.js";
 
+const DECISION_MODELS: readonly DecisionModelId[] = [
+  "baseten/mammoth-1",
+  "baseten/elephant-1",
+  "convaiinnovations/laya",
+  "none",
+];
+
+/** What `decisionModel: "auto"` resolves to. Set WEBCRAWL_DECISION_MODEL to change it in prod. */
+export function defaultDecisionModel(): DecisionModelId {
+  const env = process.env.WEBCRAWL_DECISION_MODEL?.trim() as DecisionModelId | undefined;
+  return env && DECISION_MODELS.includes(env) ? env : "baseten/mammoth-1";
+}
+
 /**
  * Stage 5: Vercel AI Gateway Decision Model Reranker (`baseten/mammoth-1` & `convaiinnovations/laya`).
  * Scores all top-N candidates in ONE shared-prefix round-trip via `experimental_decide`.
@@ -30,6 +43,9 @@ export async function runDecisionModelReranker(
   >;
   modelUsed: string | null;
 } | null> {
+  // Operator switch: WEBCRAWL_DECISION_MODEL picks what "auto" means (or "none" for lexical-only),
+  // so a model price change can be absorbed without a deploy of new code.
+  if (modelOption === "auto") modelOption = defaultDecisionModel();
   if (modelOption === "none" || candidates.length === 0) {
     return null;
   }
@@ -42,8 +58,7 @@ export async function runDecisionModelReranker(
 
   // Primary model selection: `baseten/mammoth-1` (#1 on Jev Decision Index 71.24, ~350ms)
   // or user-specified `convaiinnovations/laya` / `baseten/elephant-1`.
-  const primaryModel =
-    modelOption === "auto" ? "baseten/mammoth-1" : modelOption;
+  const primaryModel = modelOption === "auto" ? "baseten/mammoth-1" : modelOption;
   const fallbackModels =
     primaryModel === "baseten/mammoth-1"
       ? ["baseten/elephant-1", "convaiinnovations/laya"]

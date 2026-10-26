@@ -32,8 +32,12 @@ export interface InteractAction {
   timeoutMs?: number;
 }
 
+/** Browser session length: 2 min by default (first minute in the base price), 10 min max. */
+export const DEFAULT_SESSION_SECONDS = 120;
+export const MAX_SESSION_SECONDS = 600;
+
 export type ValidateResult =
-  | { ok: true; url: string; actions: InteractAction[] }
+  | { ok: true; url: string; actions: InteractAction[]; sessionSeconds: number }
   | { ok: false; error: string };
 
 const NEEDS_SELECTOR = new Set<InteractActionType>(["click", "fill", "type", "hover", "select", "extract"]);
@@ -145,5 +149,10 @@ export function validateInteractRequest(body: Record<string, unknown>): Validate
     actions.push(action);
   }
 
-  return { ok: true, url, actions };
+  const rawSession = num(body.sessionSeconds ?? body.timeoutSeconds);
+  const sessionSeconds = Math.round(
+    Math.max(30, Math.min(rawSession ?? DEFAULT_SESSION_SECONDS, MAX_SESSION_SECONDS))
+  );
+
+  return { ok: true, url, actions, sessionSeconds };
 }

@@ -46,7 +46,7 @@ const FAQ = [
   ["How do I add it to ChatGPT, Cursor or Claude?", "Add the URL https://webcrawl.app/mcp as an MCP server and sign in with your email when asked. Cursor also has a one-click button above. The CLI is coming soon; the REST API works today."],
   ["Do you respect robots.txt?", "Yes. We follow robots.txt and only read publicly available pages."],
   ["Can it read PDFs, slides and recordings?", "Yes. Give it a link to a PDF, Word, Excel or PowerPoint file, an image, or audio and video, and you get Markdown back. Scanned pages are read with OCR, and recordings come back as a timestamped transcript. Any page it couldn't read is listed in the response, never guessed."],
-  ["What does it cost?", "Free gives you 1,000 credits a month with no card. Pro starts at $20 a month for 10,000 credits, at $2 per 1,000 credits; if you run past them, extra credits cost the same and show up on your next bill, up to a cap you control. One page or search is 1 credit; structured answers like prices and fares are 3. Files are charged by what they need: 1 credit per 10 text pages, per scanned page, or per minute of audio."],
+  ["What does it cost?", "Free gives you 1,000 credits a month with no card. Pro starts at $20 a month for 10,000 credits, at $2 per 1,000 credits, and bigger plans include up to 40% bonus credits. If you run past your credits, extra ones cost $2 per 1,000 and show up on your next bill, up to a cap you control. One page or search is 1 credit; structured answers like prices and fares are 3. Files are charged by what they need: 1 credit per 10 text pages, per scanned page, or per minute of audio."],
 ];
 
 export default async function HomePage() {

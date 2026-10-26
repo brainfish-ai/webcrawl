@@ -1,8 +1,8 @@
 /**
  * Audio / video -> timestamped transcript.
  * 1. Captions first: if the caller passes captions (WebVTT or SRT), use them. No model call.
- * 2. Otherwise Groq `whisper-large-v3-turbo` if GROQ_API_KEY is set, else the AI Gateway
- *    (`openai/whisper-1` by default) with the existing AI_GATEWAY_API_KEY.
+ * 2. Otherwise Groq `whisper-large-v3-turbo` if GROQ_API_KEY is set, falling back to the AI Gateway
+ *    (`openai/whisper-1` by default, billed at a higher per-minute rate) when Groq is missing or fails.
  * 3. Optional visual description for video via Gemini Flash-Lite (AI Gateway).
  * Nothing is invented: without a provider the transcript is empty with a warning.
  */
@@ -173,6 +173,8 @@ async function describeVideo(bytes: Uint8Array, mime: string, signal?: AbortSign
     model: gw(process.env.WEBCRAWL_VISION_MODEL || DEFAULT_VISION_MODEL),
     maxOutputTokens: 1_500,
     abortSignal: signal ?? AbortSignal.timeout(120_000),
+    // Low resolution is ~66 tokens/frame instead of ~258: plenty for a scene summary, ~4x cheaper.
+    providerOptions: { google: { mediaResolution: "MEDIA_RESOLUTION_LOW" } },
     messages: [
       {
         role: "user",
@@ -216,16 +218,24 @@ export async function parseMedia(
     if (!transcriptionAvailable()) {
       warnings.push("Transcript unavailable: no transcription provider configured");
     } else {
-      try {
-        const useGroq = Boolean(process.env.GROQ_API_KEY);
-        const r = useGroq ? await groqTranscribe(bytes, mime, options) : await gatewayTranscribe(bytes, options);
-        segments = r.segments;
-        duration = r.duration;
-        provider = useGroq ? "groq-whisper-turbo" : "gateway-whisper";
-        if (!segments.length) warnings.push("No speech detected");
-      } catch (err) {
-        warnings.push(`Transcription failed: ${err instanceof Error ? err.message : String(err)}`);
+      // Groq turbo is ~5x cheaper than the gateway's whisper-1; the gateway is a priced-up fallback.
+      const attempts: Array<{ name: string; run: () => ReturnType<typeof gatewayTranscribe> }> = [];
+      if (process.env.GROQ_API_KEY) attempts.push({ name: "groq-whisper-turbo", run: () => groqTranscribe(bytes, mime, options) });
+      if (gatewayKey()) attempts.push({ name: "gateway-whisper", run: () => gatewayTranscribe(bytes, options) });
+      const errors: string[] = [];
+      for (const a of attempts) {
+        try {
+          const r = await a.run();
+          segments = r.segments;
+          duration = r.duration;
+          provider = a.name;
+          if (!segments.length) warnings.push("No speech detected");
+          break;
+        } catch (err) {
+          errors.push(`${a.name}: ${err instanceof Error ? err.message : String(err)}`);
+        }
       }
+      if (!provider) warnings.push(`Transcription failed: ${errors.join("; ")}`);
     }
   }
 

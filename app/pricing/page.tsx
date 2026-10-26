@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Pricing — webcrawl",
-  description: `Start free with ${FREE_MONTHLY_CREDITS.toLocaleString("en")} credits a month. Pro is $2 per 1,000 credits at every size.`,
+  description: `Start free with ${FREE_MONTHLY_CREDITS.toLocaleString("en")} credits a month. Pro is $2 per 1,000 credits, with up to 40% bonus credits on bigger plans.`,
 };
 
 const RATES = [
@@ -26,7 +26,11 @@ const RATES = [
 const FAQ = [
   [
     "What happens when I run out of credits?",
-    `On Free, requests stop until next month. On Pro, you keep going at the same $2 per 1,000 credits, and the extra shows up on your next bill. The default limit on extra usage is ${DEFAULT_OVERAGE_CAP_MULTIPLIER}× your plan, and you can lower it or turn it off.`,
+    `On Free, requests stop until next month. On Pro, you keep going at $2 per 1,000 credits, and the extra shows up on your next bill. The default limit on extra usage is ${DEFAULT_OVERAGE_CAP_MULTIPLIER}× your plan, and you can lower it or turn it off.`,
+  ],
+  [
+    "Why do bigger plans get more credits?",
+    "Pro starts at $2 per 1,000 credits. The $50 plan adds 10% bonus credits, $100 adds 20%, $250 adds 30% and $500 adds 40%, so the more you commit to, the less each credit costs. Extra usage past your plan is always $2 per 1,000.",
   ],
   ["Do unused credits roll over?", "No. Your credits reset at the start of each billing month."],
   [

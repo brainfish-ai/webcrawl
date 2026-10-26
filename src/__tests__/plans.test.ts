@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  LARGEST_TIER_CREDITS,
   PRO_TIERS,
   effectiveOverageCap,
+  tierBonusPercent,
+  tierRatePer1k,
   getProTier,
   overageEnabled,
   spendableCredits,
@@ -23,13 +26,27 @@ const pro: PlanState = {
 };
 
 describe("plan catalog", () => {
-  it("prices every tier at $2 per 1,000 credits", () => {
+  it("bonus credits lower the effective rate as tiers grow, never below $1.40/1k", () => {
+    const bonuses = PRO_TIERS.map(tierBonusPercent);
+    assert.deepEqual(bonuses, [0, 10, 20, 30, 40]);
+    for (let k = 1; k < PRO_TIERS.length; k++) {
+      const prev = PRO_TIERS[k - 1].priceCents / PRO_TIERS[k - 1].includedCredits;
+      const cur = PRO_TIERS[k].priceCents / PRO_TIERS[k].includedCredits;
+      assert.ok(cur < prev, PRO_TIERS[k].id);
+      assert.ok(cur * 1000 >= 140, PRO_TIERS[k].id);
+    }
+    assert.equal(tierRatePer1k(PRO_TIERS[0]), "$2");
+    assert.equal(tierRatePer1k(PRO_TIERS[4]), "$1.43");
+    assert.equal(LARGEST_TIER_CREDITS, 350_000);
+  });
+
+  it("prices every tier's base at $2 per 1,000 credits", () => {
     for (const t of PRO_TIERS) {
-      assert.equal(t.priceCents / (t.includedCredits / 1000), 200, t.id);
+      assert.equal(t.priceCents / (t.baseCredits / 1000), 200, t.id);
     }
   });
   it("looks tiers up by id and lookup key", () => {
-    assert.equal(getProTier("pro_50")?.includedCredits, 25_000);
+    assert.equal(getProTier("pro_50")?.includedCredits, 27_500);
     assert.equal(tierFromLookupKey("wc_pro_500")?.id, "pro_500");
     assert.equal(getProTier("nope"), undefined);
   });

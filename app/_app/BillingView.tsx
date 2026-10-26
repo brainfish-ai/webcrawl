@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useState, type FormEvent } from "react";
-import { PRO_TIERS, type ProTier } from "../../src/billing/plans";
+import { PRO_TIERS, tierBonusPercent, tierRatePer1k, type ProTier } from "../../src/billing/plans";
 import { api, fmtNum, type Json } from "./types";
 import ViewHead from "./ViewHead";
 
@@ -163,7 +163,9 @@ function UpgradeCard({ onPick, busy, disabled }: { onPick: (t: ProTier) => void;
             aria-valuetext={`${usd(t.priceCents)} a month for ${fmtNum(t.includedCredits)} credits`}
           />
           <span className="help">
-            $2 per 1,000 credits at every size. Past your credits, extra usage costs the same and is billed next month, up to a cap you set.
+            {tierRatePer1k(t)} per 1,000 credits on this plan
+            {tierBonusPercent(t) > 0 ? `, including ${tierBonusPercent(t)}% bonus credits` : ""}. Past your credits, extra usage
+            is $2 per 1,000 and is billed next month, up to a cap you set.
           </span>
         </div>
       </div>

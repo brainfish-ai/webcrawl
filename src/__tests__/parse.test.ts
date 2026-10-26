@@ -6,7 +6,8 @@ import { runOcr, splitPageMarkers } from "../parse/ocr.js";
 import { formatTimestamp, parseCaptions, transcriptMarkdown } from "../parse/media.js";
 import { mergePdfChunks, pdfBatches, type Chunk } from "../parse/merge.js";
 import { parseUsageFromMeta } from "../parse/index.js";
-import { calculateParseCredits, calculateRequestCredits, estimateParseCredits } from "../billing/index.js";
+import { calculateParseCredits, calculateRequestCredits, estimateParseCredits, interactCredits } from "../billing/index.js";
+import { defaultDecisionModel } from "../ranker/decision.js";
 import type { ParseMeta } from "../parse/types.js";
 
 const bytes = (...parts: Array<string | number[]>) =>
@@ -215,8 +216,46 @@ describe("parse billing", () => {
 
   it("estimates media cost from size before parsing", () => {
     assert.equal(estimateParseCredits({ kind: "image", bytes: 1 }), 2);
-    assert.equal(estimateParseCredits({ kind: "audio", bytes: 960_000 * 5 }), 5);
+    assert.equal(estimateParseCredits({ kind: "audio", bytes: 960_000 * 5, groqAvailable: true }), 5);
+    assert.equal(estimateParseCredits({ kind: "audio", bytes: 960_000 * 5, groqAvailable: false }), 20);
     assert.equal(estimateParseCredits({ kind: "video", bytes: 1, hasCaptions: true }), 1);
+    // 3 min of video with description: 3 transcript + 3×2 describe
+    assert.equal(estimateParseCredits({ kind: "video", bytes: 8_000_000 * 3, describeVideo: true, groqAvailable: true }), 9);
+  });
+
+  it("prices gateway transcription at 4/min and video description per minute", () => {
+    assert.equal(
+      calculateParseCredits({ kind: "audio", method: "transcript", durationSeconds: 120, transcribed: true, transcriptProvider: "gateway-whisper" }).credits,
+      8
+    );
+    assert.equal(
+      calculateParseCredits({ kind: "audio", method: "transcript", durationSeconds: 120, transcribed: true, transcriptProvider: "groq-whisper-turbo" }).credits,
+      2
+    );
+    // 5 min captioned video with description: 5 × 2
+    assert.equal(
+      calculateParseCredits({ kind: "video", method: "transcript", durationSeconds: 300, transcribed: false, videoDescribed: true }).credits,
+      10
+    );
+  });
+
+  it("charges interact per started sandbox minute", () => {
+    assert.equal(interactCredits(0), 3);
+    assert.equal(interactCredits(45_000), 3);
+    assert.equal(interactCredits(61_000), 5);
+    assert.equal(interactCredits(120_000), 5);
+    assert.equal(calculateRequestCredits({ endpoint: "/v1/interact", sessionMs: 600_000 }).totalCredits, 21);
+    assert.equal(calculateRequestCredits({ endpoint: "/v1/interact" }).totalCredits, 3);
+  });
+
+  it("decision model env switch resolves auto", () => {
+    const prev = process.env.WEBCRAWL_DECISION_MODEL;
+    process.env.WEBCRAWL_DECISION_MODEL = "baseten/elephant-1";
+    assert.equal(defaultDecisionModel(), "baseten/elephant-1");
+    process.env.WEBCRAWL_DECISION_MODEL = "bogus";
+    assert.equal(defaultDecisionModel(), "baseten/mammoth-1");
+    if (prev === undefined) delete process.env.WEBCRAWL_DECISION_MODEL;
+    else process.env.WEBCRAWL_DECISION_MODEL = prev;
   });
 });
 
