@@ -315,6 +315,10 @@ a.jv-s:hover { text-decoration: underline; }
 .stat + .stat { border-left: 1px solid var(--line-2); }
 .stat span { font-size: 12.5px; color: var(--ink-3); }
 .stat b { display: block; margin-top: 4px; font-size: 26px; font-weight: 600; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.stat b small.muted { font-size: 14px; font-weight: 400; letter-spacing: 0; color: var(--ink-3); }
+.stat b.stat-sm { font-size: 18px; margin-top: 10px; }
+.billing-overage { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; font-size: 13px; }
+.range { width: 100%; accent-color: var(--violet); cursor: pointer; }
 .price-list { list-style: none; margin: 0; padding: 0; }
 .price-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 18px; font-size: 13px; }
 .price-list li + li { border-top: 1px solid var(--line-2); }

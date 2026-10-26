@@ -8,7 +8,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const nextConfig = {
   outputFileTracingRoot: __dirname,
   transpilePackages: ["@webcrawl/mcp", "@webcrawl/client"],
-  serverExternalPackages: ["impit", "@vercel/sandbox", "pg", "nodemailer", "@firecrawl/pdf-inspector", "officeparser"],
+  serverExternalPackages: ["impit", "@vercel/sandbox", "pg", "nodemailer", "@firecrawl/pdf-inspector", "officeparser", "stripe"],
   eslint: {
     ignoreDuringBuilds: true,
   },

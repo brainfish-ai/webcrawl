@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import pg from "pg";
 import {
+  BILLING_SCHEMA_SQL,
   INIT_SCHEMA_SQL,
   LEDGER_IDEMPOTENCY_SQL,
   OAUTH_SCHEMA_SQL,
@@ -19,6 +20,7 @@ import {
   type DbUserSession,
   type DbWebMonitor,
 } from "./schema.js";
+import { splitDeduction } from "../billing/plans.js";
 
 const { Pool } = pg;
 
@@ -31,6 +33,7 @@ const FALLBACK_STORE_PATH = "/tmp/webcrawl-db-fallback-v1.json";
 let pgPool: pg.Pool | null = null;
 let schemaInitialized = false;
 let pgHealthy: boolean | null = null;
+let billingSchemaReady = false;
 
 export function getDatabaseUrl(): string | undefined {
   return (
@@ -91,6 +94,15 @@ export async function getPgPool(): Promise<pg.Pool | null> {
       }
     }
   }
+  if (!billingSchemaReady) {
+    // Idempotent ALTER/CREATE IF NOT EXISTS; a failure just retries next call.
+    try {
+      await pgPool.query(BILLING_SCHEMA_SQL);
+      billingSchemaReady = true;
+    } catch {
+      // ignore: billing columns read as defaults until the migration lands
+    }
+  }
   return pgPool;
 }
 
@@ -115,14 +127,20 @@ interface FallbackState {
 }
 
 const memState: FallbackState = loadFallbackState();
+const memStripeEvents = new Set<string>();
+const memBillingEmails = new Set<string>();
 
 function loadFallbackState(): FallbackState {
   try {
     if (fs.existsSync(FALLBACK_STORE_PATH)) {
       const raw = fs.readFileSync(FALLBACK_STORE_PATH, "utf8");
       const parsed = JSON.parse(raw) as Partial<FallbackState>;
+      const users: Record<string, DbUser> = {};
+      for (const [id, u] of Object.entries(parsed.users || {})) {
+        users[id] = { ...EMPTY_BILLING, ...u };
+      }
       return {
-        users: parsed.users || {},
+        users,
         otpCodes: parsed.otpCodes || [],
         sessions: parsed.sessions || {},
         apiKeys: parsed.apiKeys || {},
@@ -195,8 +213,50 @@ function mapRowToUser(row: Record<string, unknown>): DbUser {
     lastLoginAt: new Date(
       String(row.last_login_at || Date.now())
     ).toISOString(),
+    ...mapBillingColumns(row),
   };
 }
+
+/** Billing columns; `prefix` handles aliased joins (e.g. "u_"). */
+function mapBillingColumns(
+  row: Record<string, unknown>,
+  prefix = ""
+): Pick<
+  DbUser,
+  | "stripeCustomerId"
+  | "stripeSubscriptionId"
+  | "subscriptionStatus"
+  | "proTier"
+  | "currentPeriodEnd"
+  | "overageUsed"
+  | "overageCap"
+> {
+  const str = (k: string) => {
+    const v = row[prefix + k];
+    return v === null || v === undefined ? null : String(v);
+  };
+  const periodEnd = row[prefix + "current_period_end"];
+  const cap = row[prefix + "overage_cap"];
+  return {
+    stripeCustomerId: str("stripe_customer_id"),
+    stripeSubscriptionId: str("stripe_subscription_id"),
+    subscriptionStatus: str("subscription_status"),
+    proTier: str("pro_tier"),
+    currentPeriodEnd: periodEnd ? new Date(String(periodEnd)).toISOString() : null,
+    overageUsed: Number(row[prefix + "overage_used"] ?? 0),
+    overageCap: cap === null || cap === undefined ? null : Number(cap),
+  };
+}
+
+const EMPTY_BILLING = {
+  stripeCustomerId: null,
+  stripeSubscriptionId: null,
+  subscriptionStatus: null,
+  proTier: null,
+  currentPeriodEnd: null,
+  overageUsed: 0,
+  overageCap: null,
+} as const;
 
 let oauthTablesReady = false;
 let ledgerIdempotencyReady = false;
@@ -204,7 +264,7 @@ let ledgerIdempotencyReady = false;
 async function ensureLedgerIdempotency(pool: pg.Pool): Promise<void> {
   if (ledgerIdempotencyReady) return;
   // Best effort: if the index can't be built (e.g. legacy duplicate ids), the
-  // advisory lock + lookup in deductOncePg still prevents double charges.
+  // advisory lock + lookup in deductPg still prevents double charges.
   await pool.query(LEDGER_IDEMPOTENCY_SQL).catch(() => {});
   ledgerIdempotencyReady = true;
 }
@@ -216,59 +276,82 @@ type DeductResult = {
   creditsRemaining: number;
   /** True when this requestId was already charged; nothing was deducted this time. */
   replayed?: boolean;
+  /** Credits from this request billed as Pro overage (0 when all came from the allowance). */
+  overageCharged?: number;
+  overageUsed?: number;
+  stripeCustomerId?: string | null;
 };
 
+function deductResultFor(u: Pick<DbUser, "creditsUsed" | "creditsLimit" | "overageUsed" | "stripeCustomerId">, allowed: boolean, overageCharged = 0): DeductResult {
+  return {
+    allowed,
+    creditsUsed: u.creditsUsed,
+    creditsLimit: u.creditsLimit,
+    creditsRemaining: Math.max(0, u.creditsLimit - u.creditsUsed),
+    overageCharged,
+    overageUsed: u.overageUsed,
+    stripeCustomerId: u.stripeCustomerId,
+  };
+}
+
 /**
- * Charge-once path for a caller-supplied requestId. Lock, look up, deduct and
- * write the ledger row in one transaction; the unique index is the backstop.
+ * Lock the user row, split the cost into included + overage (see
+ * billing/plans.ts), and write both counters plus the ledger row in one
+ * transaction. With a requestId, a prior ledger row makes this a no-op replay.
  */
-async function deductOncePg(
+async function deductPg(
   pool: pg.Pool,
-  params: { userId: string; apiKeyId?: string | null; cost: number; reason: string; requestId: string; metadata?: Record<string, unknown> }
+  params: { userId: string; apiKeyId?: string | null; cost: number; reason: string; requestId?: string; metadata?: Record<string, unknown> }
 ): Promise<DeductResult> {
-  await ensureLedgerIdempotency(pool);
+  if (params.requestId) await ensureLedgerIdempotency(pool);
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
-    await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [`ledger:${params.requestId}`]);
-    const existing = await client.query(
-      `SELECT u.credits_used, u.credits_limit
-         FROM credit_ledger l JOIN users u ON u.id = l.user_id
-        WHERE l.request_id = $1 LIMIT 1`,
-      [params.requestId]
-    );
-    if (existing.rows.length > 0) {
-      await client.query("COMMIT");
-      const used = Number(existing.rows[0].credits_used);
-      const limit = Number(existing.rows[0].credits_limit);
-      return { allowed: true, replayed: true, creditsUsed: used, creditsLimit: limit, creditsRemaining: Math.max(0, limit - used) };
+    if (params.requestId) {
+      await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [`ledger:${params.requestId}`]);
+      const existing = await client.query(
+        `SELECT u.* FROM credit_ledger l JOIN users u ON u.id = l.user_id
+          WHERE l.request_id = $1 LIMIT 1`,
+        [params.requestId]
+      );
+      if (existing.rows.length > 0) {
+        await client.query("COMMIT");
+        return { ...deductResultFor(mapRowToUser(existing.rows[0]), true), replayed: true };
+      }
+    }
+    const locked = await client.query(`SELECT * FROM users WHERE id = $1 FOR UPDATE`, [params.userId]);
+    if (locked.rows.length === 0) {
+      await client.query("ROLLBACK");
+      return { allowed: false, creditsUsed: 0, creditsLimit: 0, creditsRemaining: 0 };
+    }
+    const current = mapRowToUser(locked.rows[0]);
+    const split = splitDeduction(current, params.cost);
+    if (!split.allowed) {
+      await client.query("ROLLBACK");
+      return deductResultFor(current, false);
     }
     const updated = await client.query(
-      `UPDATE users SET credits_used = credits_used + $2
-        WHERE id = $1 AND credits_used + $2 <= credits_limit
-        RETURNING credits_used, credits_limit`,
-      [params.userId, params.cost]
+      `UPDATE users SET credits_used = credits_used + $2, overage_used = overage_used + $3
+        WHERE id = $1 RETURNING *`,
+      [params.userId, split.included, split.overage]
     );
-    if (updated.rows.length === 0) {
-      await client.query("ROLLBACK");
-      const current = await db.getUserById(params.userId);
-      return {
-        allowed: false,
-        creditsUsed: current?.creditsUsed ?? 0,
-        creditsLimit: current?.creditsLimit ?? 0,
-        creditsRemaining: current ? Math.max(0, current.creditsLimit - current.creditsUsed) : 0,
-      };
-    }
-    const creditsUsed = Number(updated.rows[0].credits_used);
-    const creditsLimit = Number(updated.rows[0].credits_limit);
-    const creditsRemaining = Math.max(0, creditsLimit - creditsUsed);
+    const after = mapRowToUser(updated.rows[0]);
+    const result = deductResultFor(after, true, split.overage);
     await client.query(
       `INSERT INTO credit_ledger (user_id, api_key_id, delta, balance_after, reason, request_id, metadata)
        VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-      [params.userId, params.apiKeyId ?? null, -params.cost, creditsRemaining, params.reason, params.requestId, JSON.stringify(params.metadata || {})]
+      [
+        params.userId,
+        params.apiKeyId ?? null,
+        -params.cost,
+        result.creditsRemaining,
+        params.reason,
+        params.requestId ?? null,
+        JSON.stringify(split.overage > 0 ? { ...params.metadata, overageCredits: split.overage } : params.metadata || {}),
+      ]
     );
     await client.query("COMMIT");
-    return { allowed: true, creditsUsed, creditsLimit, creditsRemaining };
+    return result;
   } catch (err) {
     await client.query("ROLLBACK").catch(() => {});
     throw err;
@@ -396,6 +479,7 @@ export const db = {
       webhookUrl: null,
       createdAt: nowIso,
       lastLoginAt: nowIso,
+      ...EMPTY_BILLING,
     };
     memState.users[newUser.id] = newUser;
     memState.creditLedger.unshift({
@@ -434,32 +518,17 @@ export const db = {
 
   async updateUserSettings(
     userId: string,
-    patch: { name?: string; webhookUrl?: string | null; plan?: DbUser["plan"] }
+    patch: { name?: string; webhookUrl?: string | null }
   ): Promise<DbUser | null> {
     const pool = await getPgPool();
-    const newCreditsLimit =
-      patch.plan === "pro"
-        ? 50_000
-        : patch.plan === "enterprise"
-          ? 500_000
-          : undefined;
     if (pool) {
       const res = await pool.query(
         `UPDATE users
          SET name = COALESCE($2, name),
-             webhook_url = CASE WHEN $3::boolean THEN $4 ELSE webhook_url END,
-             plan = COALESCE($5, plan),
-             credits_limit = COALESCE($6, credits_limit)
+             webhook_url = CASE WHEN $3::boolean THEN $4 ELSE webhook_url END
          WHERE id = $1
          RETURNING *`,
-        [
-          userId,
-          patch.name ?? null,
-          patch.webhookUrl !== undefined,
-          patch.webhookUrl ?? null,
-          patch.plan ?? null,
-          newCreditsLimit ?? null,
-        ]
+        [userId, patch.name ?? null, patch.webhookUrl !== undefined, patch.webhookUrl ?? null]
       );
       if (res.rows.length === 0) {
         return null;
@@ -476,17 +545,207 @@ export const db = {
     if (patch.webhookUrl !== undefined) {
       u.webhookUrl = patch.webhookUrl;
     }
-    if (patch.plan !== undefined) {
-      u.plan = patch.plan;
-      if (newCreditsLimit) {
-        u.creditsLimit = newCreditsLimit;
-      }
-    }
     persistFallbackState();
     return u;
   },
 
+  // --------------------------------------------------------------------------
+  // Billing (written only by Stripe webhooks / checkout, never by user input)
+  // --------------------------------------------------------------------------
+  async getUserByStripeCustomerId(customerId: string): Promise<DbUser | null> {
+    const pool = await getPgPool();
+    if (pool) {
+      const res = await pool.query(`SELECT * FROM users WHERE stripe_customer_id = $1 LIMIT 1`, [customerId]);
+      return res.rows.length ? mapRowToUser(res.rows[0]) : null;
+    }
+    return Object.values(memState.users).find((u) => u.stripeCustomerId === customerId) ?? null;
+  },
+
+  async setStripeCustomerId(userId: string, customerId: string): Promise<void> {
+    const pool = await getPgPool();
+    if (pool) {
+      await pool.query(`UPDATE users SET stripe_customer_id = $2 WHERE id = $1`, [userId, customerId]);
+      return;
+    }
+    const u = memState.users[userId];
+    if (u) {
+      u.stripeCustomerId = customerId;
+      persistFallbackState();
+    }
+  },
+
+  /**
+   * Apply subscription state from Stripe. `plan`/`creditsLimit` follow the
+   * tier; null tier = back to Free.
+   */
+  async applySubscription(
+    userId: string,
+    s: {
+      plan: DbUser["plan"];
+      creditsLimit: number;
+      proTier: string | null;
+      stripeSubscriptionId: string | null;
+      subscriptionStatus: string | null;
+      currentPeriodEnd: string | null;
+    }
+  ): Promise<DbUser | null> {
+    const pool = await getPgPool();
+    if (pool) {
+      const res = await pool.query(
+        `UPDATE users SET plan = $2, credits_limit = $3, pro_tier = $4,
+           stripe_subscription_id = $5, subscription_status = $6, current_period_end = $7
+         WHERE id = $1 RETURNING *`,
+        [userId, s.plan, s.creditsLimit, s.proTier, s.stripeSubscriptionId, s.subscriptionStatus, s.currentPeriodEnd]
+      );
+      return res.rows.length ? mapRowToUser(res.rows[0]) : null;
+    }
+    const u = memState.users[userId];
+    if (!u) return null;
+    Object.assign(u, s);
+    persistFallbackState();
+    return u;
+  },
+
+  /** New billing period: zero both counters and grant the allowance. */
+  async resetBillingPeriod(userId: string, note: string): Promise<DbUser | null> {
+    const nowIso = new Date().toISOString();
+    const pool = await getPgPool();
+    if (pool) {
+      const res = await pool.query(
+        `UPDATE users SET credits_used = 0, overage_used = 0, billing_cycle_anchor = $2
+         WHERE id = $1 RETURNING *`,
+        [userId, nowIso]
+      );
+      if (!res.rows.length) return null;
+      const u = mapRowToUser(res.rows[0]);
+      await pool.query(
+        `INSERT INTO credit_ledger (user_id, delta, balance_after, reason, metadata)
+         VALUES ($1, $2, $2, 'monthly_grant', $3)`,
+        [userId, u.creditsLimit, JSON.stringify({ note })]
+      );
+      return u;
+    }
+    const u = memState.users[userId];
+    if (!u) return null;
+    u.creditsUsed = 0;
+    u.overageUsed = 0;
+    u.billingCycleAnchor = nowIso;
+    memState.creditLedger.unshift({
+      id: crypto.randomUUID(),
+      userId,
+      apiKeyId: null,
+      delta: u.creditsLimit,
+      balanceAfter: u.creditsLimit,
+      reason: "monthly_grant",
+      requestId: null,
+      metadata: { note },
+      createdAt: nowIso,
+    });
+    persistFallbackState();
+    return u;
+  },
+
+  /** null = default cap; 0 = overage off. */
+  async setOverageCap(userId: string, cap: number | null): Promise<DbUser | null> {
+    const pool = await getPgPool();
+    if (pool) {
+      const res = await pool.query(`UPDATE users SET overage_cap = $2 WHERE id = $1 RETURNING *`, [userId, cap]);
+      return res.rows.length ? mapRowToUser(res.rows[0]) : null;
+    }
+    const u = memState.users[userId];
+    if (!u) return null;
+    u.overageCap = cap;
+    persistFallbackState();
+    return u;
+  },
+
+  /**
+   * Record a Stripe event id; returns false if it was already processed
+   * (webhook retry), so the handler can skip it.
+   */
+  async claimStripeEvent(id: string, type: string): Promise<boolean> {
+    const pool = await getPgPool();
+    if (pool) {
+      const res = await pool.query(
+        `INSERT INTO stripe_events (id, type) VALUES ($1, $2) ON CONFLICT (id) DO NOTHING`,
+        [id, type]
+      );
+      return (res.rowCount ?? 0) > 0;
+    }
+    if (memStripeEvents.has(id)) return false;
+    memStripeEvents.add(id);
+    return true;
+  },
+
+  /** Undo a claim when processing failed, so Stripe's retry runs it again. */
+  async releaseStripeEvent(id: string): Promise<void> {
+    const pool = await getPgPool();
+    if (pool) {
+      await pool.query(`DELETE FROM stripe_events WHERE id = $1`, [id]).catch(() => {});
+      return;
+    }
+    memStripeEvents.delete(id);
+  },
+
+  /**
+   * Reserve a billing email (user + kind + dedupe key). Returns false when it
+   * was already sent, so repeat triggers stay silent.
+   */
+  async claimBillingEmail(userId: string, kind: string, key: string): Promise<boolean> {
+    const pool = await getPgPool();
+    if (pool) {
+      const res = await pool.query(
+        `INSERT INTO billing_emails (user_id, kind, dedupe_key) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`,
+        [userId, kind, key]
+      );
+      return (res.rowCount ?? 0) > 0;
+    }
+    const k = `${userId}|${kind}|${key}`;
+    if (memBillingEmails.has(k)) return false;
+    memBillingEmails.add(k);
+    return true;
+  },
+
+  /** Undo a claim when the send failed, so the next trigger retries it. */
+  async releaseBillingEmail(userId: string, kind: string, key: string): Promise<void> {
+    const pool = await getPgPool();
+    if (pool) {
+      await pool
+        .query(`DELETE FROM billing_emails WHERE user_id = $1 AND kind = $2 AND dedupe_key = $3`, [userId, kind, key])
+        .catch(() => {});
+      return;
+    }
+    memBillingEmails.delete(`${userId}|${kind}|${key}`);
+  },
+
+  /** Pro subscribers whose current period ends in [fromIso, toIso). */
+  async listProUsersRenewingBetween(fromIso: string, toIso: string): Promise<DbUser[]> {
+    const pool = await getPgPool();
+    if (pool) {
+      const res = await pool.query(
+        `SELECT * FROM users
+         WHERE plan = 'pro' AND stripe_subscription_id IS NOT NULL
+           AND subscription_status IN ('active', 'trialing')
+           AND current_period_end >= $1 AND current_period_end < $2`,
+        [fromIso, toIso]
+      );
+      return res.rows.map(mapRowToUser);
+    }
+    const from = Date.parse(fromIso);
+    const to = Date.parse(toIso);
+    return Object.values(memState.users).filter((u) => {
+      if (u.plan !== "pro" || !u.stripeSubscriptionId || !u.currentPeriodEnd) return false;
+      if (u.subscriptionStatus !== "active" && u.subscriptionStatus !== "trialing") return false;
+      const end = Date.parse(u.currentPeriodEnd);
+      return end >= from && end < to;
+    });
+  },
+
   async ensureMonthlyCycleReset(user: DbUser): Promise<DbUser> {
+    // Paid plans reset on Stripe's invoice.paid webhook, aligned to the billing period.
+    if (user.plan === "pro" && user.stripeSubscriptionId) {
+      return user;
+    }
     const anchorMs = new Date(user.billingCycleAnchor).getTime();
     if (Date.now() - anchorMs < THIRTY_DAYS_MS) {
       return user;
@@ -1135,7 +1394,12 @@ export const db = {
                 u.id AS u_id, u.email AS u_email, u.name AS u_name, u.plan AS u_plan,
                 u.credits_limit AS u_credits_limit, u.credits_used AS u_credits_used,
                 u.billing_cycle_anchor AS u_billing_cycle_anchor, u.webhook_url AS u_webhook_url,
-                u.created_at AS u_created_at, u.last_login_at AS u_last_login_at
+                u.created_at AS u_created_at, u.last_login_at AS u_last_login_at,
+                u.stripe_customer_id AS u_stripe_customer_id,
+                u.stripe_subscription_id AS u_stripe_subscription_id,
+                u.subscription_status AS u_subscription_status,
+                u.pro_tier AS u_pro_tier, u.current_period_end AS u_current_period_end,
+                u.overage_used AS u_overage_used, u.overage_cap AS u_overage_cap
          FROM api_keys k
          JOIN users u ON u.id = k.user_id
          WHERE k.key_hash = $1 AND k.revoked_at IS NULL
@@ -1173,6 +1437,7 @@ export const db = {
         webhookUrl: r.u_webhook_url ? String(r.u_webhook_url) : null,
         createdAt: new Date(String(r.u_created_at)).toISOString(),
         lastLoginAt: new Date(String(r.u_last_login_at)).toISOString(),
+        ...mapBillingColumns(r, "u_"),
       };
       const user = await this.ensureMonthlyCycleReset(rawUser);
       return { apiKey, user };
@@ -1225,127 +1490,44 @@ export const db = {
   }): Promise<DeductResult> {
     const cost = Math.max(0, Math.round(params.cost));
     const pool = await getPgPool();
-    if (pool && params.requestId) {
-      return deductOncePg(pool, { ...params, cost, requestId: params.requestId });
-    }
-    if (!pool && params.requestId) {
-      const prior = memState.creditLedger.find((e) => e.requestId === params.requestId);
-      const user = prior ? await this.getUserById(prior.userId) : null;
-      if (prior && user) {
-        return {
-          allowed: true,
-          replayed: true,
-          creditsUsed: user.creditsUsed,
-          creditsLimit: user.creditsLimit,
-          creditsRemaining: Math.max(0, user.creditsLimit - user.creditsUsed),
-        };
-      }
-    }
     if (pool) {
-      const current = await this.getUserById(params.userId);
-      if (!current) {
-        return {
-          allowed: false,
-          creditsUsed: 0,
-          creditsLimit: 0,
-          creditsRemaining: 0,
-        };
-      }
-      if (current.creditsUsed + cost > current.creditsLimit) {
-        return {
-          allowed: false,
-          creditsUsed: current.creditsUsed,
-          creditsLimit: current.creditsLimit,
-          creditsRemaining: Math.max(
-            0,
-            current.creditsLimit - current.creditsUsed
-          ),
-        };
-      }
-      const updated = await pool.query(
-        `UPDATE users
-         SET credits_used = credits_used + $2
-         WHERE id = $1 AND credits_used + $2 <= credits_limit
-         RETURNING credits_used, credits_limit`,
-        [params.userId, cost]
-      );
-      if (updated.rows.length === 0) {
-        return {
-          allowed: false,
-          creditsUsed: current.creditsUsed,
-          creditsLimit: current.creditsLimit,
-          creditsRemaining: Math.max(
-            0,
-            current.creditsLimit - current.creditsUsed
-          ),
-        };
-      }
-      const creditsUsed = Number(updated.rows[0].credits_used);
-      const creditsLimit = Number(updated.rows[0].credits_limit);
-      const creditsRemaining = Math.max(0, creditsLimit - creditsUsed);
-      void pool
-        .query(
-          `INSERT INTO credit_ledger (user_id, api_key_id, delta, balance_after, reason, request_id, metadata)
-           VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-          [
-            params.userId,
-            params.apiKeyId ?? null,
-            -cost,
-            creditsRemaining,
-            params.reason,
-            params.requestId ?? null,
-            JSON.stringify(params.metadata || {}),
-          ]
-        )
-        .catch(() => {});
-      return {
-        allowed: true,
-        creditsUsed,
-        creditsLimit,
-        creditsRemaining,
-      };
+      return deductPg(pool, { ...params, cost });
     }
 
+    if (params.requestId) {
+      const prior = memState.creditLedger.find((e) => e.requestId === params.requestId);
+      const priorUser = prior ? await this.getUserById(prior.userId) : null;
+      if (prior && priorUser) {
+        return { ...deductResultFor(priorUser, true), replayed: true };
+      }
+    }
     const user = await this.getUserById(params.userId);
     if (!user) {
-      return {
-        allowed: false,
-        creditsUsed: 0,
-        creditsLimit: 0,
-        creditsRemaining: 0,
-      };
+      return { allowed: false, creditsUsed: 0, creditsLimit: 0, creditsRemaining: 0 };
     }
-    if (user.creditsUsed + cost > user.creditsLimit) {
-      return {
-        allowed: false,
-        creditsUsed: user.creditsUsed,
-        creditsLimit: user.creditsLimit,
-        creditsRemaining: Math.max(0, user.creditsLimit - user.creditsUsed),
-      };
+    const split = splitDeduction(user, cost);
+    if (!split.allowed) {
+      return deductResultFor(user, false);
     }
-    user.creditsUsed += cost;
-    const creditsRemaining = Math.max(0, user.creditsLimit - user.creditsUsed);
+    user.creditsUsed += split.included;
+    user.overageUsed = (user.overageUsed ?? 0) + split.overage;
+    const result = deductResultFor(user, true, split.overage);
     memState.creditLedger.unshift({
       id: crypto.randomUUID(),
       userId: user.id,
       apiKeyId: params.apiKeyId ?? null,
       delta: -cost,
-      balanceAfter: creditsRemaining,
+      balanceAfter: result.creditsRemaining,
       reason: params.reason,
       requestId: params.requestId ?? null,
-      metadata: params.metadata || {},
+      metadata: split.overage > 0 ? { ...params.metadata, overageCredits: split.overage } : params.metadata || {},
       createdAt: new Date().toISOString(),
     });
     if (memState.creditLedger.length > 2000) {
       memState.creditLedger.length = 2000;
     }
     persistFallbackState();
-    return {
-      allowed: true,
-      creditsUsed: user.creditsUsed,
-      creditsLimit: user.creditsLimit,
-      creditsRemaining,
-    };
+    return result;
   },
 
   async insertActivityLog(

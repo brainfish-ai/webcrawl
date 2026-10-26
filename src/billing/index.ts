@@ -1,5 +1,9 @@
+import { waitUntil } from "@vercel/functions";
 import crypto from "node:crypto";
 import type { RequestAuthContext } from "../auth/index.js";
+import { effectiveOverageCap, overageEnabled, splitDeduction, type PlanState } from "./plans.js";
+import { reportOverage } from "./stripe.js";
+import { notifyLimitBlocked, notifyOverageCharge } from "./emails.js";
 import {
   DEFAULT_MONTHLY_CREDITS,
   db,
@@ -11,6 +15,8 @@ export const CREDIT_PRICING = {
   MONTHLY_FREE_CREDITS: DEFAULT_MONTHLY_CREDITS,
   PAGE_CRAWL_CREDIT: 1,
   SEARCH_BASE_CREDIT: 1,
+  /** Surcharge when the paid Jina fallback engine served the search. */
+  SEARCH_FALLBACK_ADDITIONAL_CREDITS: 1,
   STRUCTURED_DATA_ADDITIONAL_CREDITS: 2,
   INTERACT_ADDITIONAL_CREDITS: 2,
   PARSE_STRUCTURED_ADDITIONAL_CREDITS: 2,
@@ -115,6 +121,8 @@ export interface CreditCostInput {
   category?: string;
   hasStructuredData?: boolean;
   scrapeContent?: boolean;
+  /** A paid fallback engine served this search. */
+  usedFallback?: boolean;
   /** Binary file parse (scrape of a PDF link, /v1/parse upload): usage-based base cost. */
   parse?: ParseUsage;
   /** Pre-parse estimate used for the credit precheck when usage is not known yet. */
@@ -202,10 +210,13 @@ export function calculateRequestCredits(
       const structuredDataCredits = hasStructured
         ? CREDIT_PRICING.STRUCTURED_DATA_ADDITIONAL_CREDITS
         : 0;
+      const fallbackCredits = input.usedFallback
+        ? CREDIT_PRICING.SEARCH_FALLBACK_ADDITIONAL_CREDITS
+        : 0;
       return {
-        baseCredits,
+        baseCredits: baseCredits + fallbackCredits,
         structuredDataCredits,
-        totalCredits: baseCredits + structuredDataCredits,
+        totalCredits: baseCredits + fallbackCredits + structuredDataCredits,
         reason: hasStructured ? "search_structured" : "search",
       };
     }
@@ -280,6 +291,15 @@ export interface MeteredRequestResult {
 /**
  * Checks whether an authenticated user has enough monthly credits before running an operation.
  */
+function runInBackground(p: Promise<unknown>): void {
+  const safe = p.catch(() => {});
+  try {
+    waitUntil(safe);
+  } catch {
+    void safe;
+  }
+}
+
 export async function checkCreditsAvailable(
   auth: RequestAuthContext,
   costInput: CreditCostInput
@@ -302,8 +322,11 @@ export async function checkCreditsAvailable(
     0,
     freshUser.creditsLimit - freshUser.creditsUsed
   );
+  const split = splitDeduction(freshUser, breakdown.totalCredits);
 
-  if (freshUser.creditsUsed + breakdown.totalCredits > freshUser.creditsLimit) {
+  if (!split.allowed) {
+    // Pro user blocked at the cap (or with extra usage off): tell them once per period.
+    if (freshUser.plan === "pro") runInBackground(notifyLimitBlocked(freshUser));
     return {
       allowed: false,
       creditsCharged: breakdown.totalCredits,
@@ -312,7 +335,7 @@ export async function checkCreditsAvailable(
       creditsUsed: freshUser.creditsUsed,
       creditsLimit: freshUser.creditsLimit,
       creditsRemaining: remaining,
-      error: `Monthly credit limit reached (${freshUser.creditsUsed}/${freshUser.creditsLimit} credits used). Upgrade your plan in Account > Settings to continue.`,
+      error: limitMessage(freshUser),
     };
   }
 
@@ -325,6 +348,17 @@ export async function checkCreditsAvailable(
     creditsLimit: freshUser.creditsLimit,
     creditsRemaining: remaining,
   };
+}
+
+function limitMessage(u: PlanState): string {
+  const used = `${u.creditsUsed}/${u.creditsLimit} credits used`;
+  if (u.plan !== "pro") {
+    return `Monthly credit limit reached (${used}). Upgrade to Pro in Dashboard > Billing to keep going.`;
+  }
+  if (!overageEnabled(u)) {
+    return `Monthly credit limit reached (${used}). Overage is paused until your subscription payment succeeds. Update it in Dashboard > Billing.`;
+  }
+  return `Overage spend cap reached (${u.overageUsed ?? 0}/${effectiveOverageCap(u)} extra credits). Raise the cap in Dashboard > Billing to continue.`;
 }
 
 /**
@@ -413,7 +447,15 @@ export async function finalizeMeteredRequest(params: {
     };
   }
 
-  await db.insertActivityLog({
+  // Overage goes to the Stripe meter after the response; the requestId dedupes retries.
+  if (deduction.allowed && deduction.overageCharged && deduction.stripeCustomerId) {
+    runInBackground(reportOverage(deduction.stripeCustomerId, deduction.overageCharged, `wc-${requestId}`));
+    // Overage started / 80% of cap / cap reached: each once per period.
+    runInBackground(notifyOverageCharge(params.auth.user.id, deduction.overageCharged));
+  }
+
+  // The log row is telemetry: write it after the response instead of on the request path.
+  runInBackground(db.insertActivityLog({
     userId: params.auth.user.id,
     apiKeyId: params.auth.apiKey?.id ?? null,
     endpoint: params.costInput.endpoint,
@@ -430,7 +472,7 @@ export async function finalizeMeteredRequest(params: {
       baseCredits: breakdown.baseCredits,
       structuredDataCredits: breakdown.structuredDataCredits,
     },
-  });
+  }));
 
   return {
     allowed: deduction.allowed,

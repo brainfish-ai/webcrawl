@@ -151,6 +151,40 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_credit_ledger_request_id
 `;
 
 /**
+ * Stripe subscription state on users plus a processed-event log so webhook
+ * retries are no-ops. Applied lazily (idempotent) because existing databases
+ * skip INIT_SCHEMA_SQL.
+ */
+export const BILLING_SCHEMA_SQL = `
+ALTER TABLE users ADD COLUMN IF NOT EXISTS stripe_customer_id TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS stripe_subscription_id TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS subscription_status TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS pro_tier TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS current_period_end TIMESTAMPTZ;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS overage_used INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS overage_cap INTEGER;
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_users_stripe_customer
+  ON users (stripe_customer_id) WHERE stripe_customer_id IS NOT NULL;
+
+CREATE TABLE IF NOT EXISTS stripe_events (
+  id TEXT PRIMARY KEY,
+  type TEXT NOT NULL,
+  processed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- One row per billing email actually sent, so retries and repeat triggers
+-- (webhook redelivery, every overage request, daily cron) send it once.
+CREATE TABLE IF NOT EXISTS billing_emails (
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL,
+  dedupe_key TEXT NOT NULL,
+  sent_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (user_id, kind, dedupe_key)
+);
+`;
+
+/**
  * OAuth 2.1 tables for the hosted MCP server. Created lazily (idempotent) by
  * `ensureOauthTables` because existing databases skip INIT_SCHEMA_SQL.
  */
@@ -233,6 +267,16 @@ export interface DbUser {
   webhookUrl: string | null;
   createdAt: string;
   lastLoginAt: string;
+  stripeCustomerId: string | null;
+  stripeSubscriptionId: string | null;
+  subscriptionStatus: string | null;
+  /** Pro tier id (pro_20 … pro_500) while on Pro. */
+  proTier: string | null;
+  currentPeriodEnd: string | null;
+  /** Credits used beyond the monthly allowance this period (billed as overage). */
+  overageUsed: number;
+  /** null = default cap (2x included credits); 0 = overage off. */
+  overageCap: number | null;
 }
 
 export interface DbOtpCode {

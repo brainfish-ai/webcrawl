@@ -35,7 +35,23 @@ import {
 import { isBinaryContentType, looksLikeBinaryUrl } from "../src/parse/fetch.js";
 import { maxDownloadBytes } from "../src/parse/limits.js";
 import { parseYouTubeCached, youtubeVideoId, YouTubeError } from "../src/parse/youtube.js";
-import { db } from "../src/db/index.js";
+import { db, type DbUser } from "../src/db/index.js";
+import {
+  OVERAGE_CENTS_PER_CREDIT,
+  PRO_TIERS,
+  effectiveOverageCap,
+  getProTier,
+  overageEnabled,
+  spendableCredits,
+} from "../src/billing/plans.js";
+import {
+  changeTier,
+  createCheckoutSession,
+  billingAvailableFor,
+  createPortalSession,
+  stripeConfigured,
+  stripeTestMode,
+} from "../src/billing/stripe.js";
 import {
   checkUrlsStatusBatch,
   extractWebsiteData,
@@ -81,6 +97,12 @@ import {
   searchWeb,
   type SearchAgentFilters,
 } from "../src/search.js";
+import {
+  PAID_SEARCH_PROVIDERS,
+  SEARCH_PROVIDER_CHOICES,
+  SEARCH_PROVIDER_ENV_KEYS,
+  type SearchProviderChoice,
+} from "../src/search/catalog.js";
 
 // In-memory store for async extract jobs (`/v1/extract/:jobId` compatibility)
 const extractJobs = new Map<
@@ -136,6 +158,39 @@ async function rejectUnsafeTarget(
     }
     throw err;
   }
+}
+
+/** Public origin for Stripe redirect URLs (behind Vercel's proxy). */
+function publicBaseUrl(req: IncomingMessage): string {
+  const fromEnv = process.env.PUBLIC_BASE_URL;
+  if (fromEnv) return fromEnv.replace(/\/$/, "");
+  const host = String(req.headers["x-forwarded-host"] || req.headers.host || "webcrawl.app");
+  const proto = String(req.headers["x-forwarded-proto"] || (host.startsWith("localhost") ? "http" : "https"));
+  return `${proto.split(",")[0]}://${host.split(",")[0]}`;
+}
+
+/** Plan + usage shape for the dashboard Billing view. */
+function billingStatus(u: DbUser) {
+  const tier = getProTier(u.proTier);
+  return {
+    billingEnabled: billingAvailableFor(u.email),
+    testMode: stripeTestMode(),
+    plan: u.plan,
+    tier: tier ?? null,
+    tiers: PRO_TIERS,
+    subscriptionStatus: u.subscriptionStatus,
+    currentPeriodEnd: u.currentPeriodEnd,
+    hasBillingAccount: Boolean(u.stripeCustomerId),
+    creditsLimit: u.creditsLimit,
+    creditsUsed: u.creditsUsed,
+    creditsRemaining: Math.max(0, u.creditsLimit - u.creditsUsed),
+    overageEnabled: overageEnabled(u),
+    overageUsed: u.overageUsed,
+    overageCap: effectiveOverageCap(u),
+    overageCapSetting: u.overageCap,
+    overageCostCents: (u.overageUsed * Number(OVERAGE_CENTS_PER_CREDIT)),
+    spendableCredits: spendableCredits(u),
+  };
 }
 
 async function readJsonBody(
@@ -572,6 +627,81 @@ export default async function handler(
     }
 
     // ========================================================================
+    // A2. Billing (`/v1/billing/*`): Stripe checkout, portal, overage cap
+    // ========================================================================
+    if (pathname.startsWith("/v1/billing/")) {
+      if (!auth.user) {
+        sendJson(res, 401, { success: false, error: "Sign in to manage billing." });
+        return;
+      }
+      if (pathname === "/v1/billing/status" && req.method === "GET") {
+        sendJson(res, 200, { success: true, ...billingStatus(auth.user) });
+        return;
+      }
+      if (!stripeConfigured()) {
+        sendJson(res, 503, { success: false, error: "Billing is not configured." });
+        return;
+      }
+      // Test keys: only allowlisted accounts can start or change a plan (portal and cap stay open).
+      if (
+        (pathname === "/v1/billing/checkout" || pathname === "/v1/billing/change-tier") &&
+        !billingAvailableFor(auth.user.email)
+      ) {
+        sendJson(res, 403, { success: false, error: "Pro isn't available yet." });
+        return;
+      }
+      const baseUrl = publicBaseUrl(req);
+      if (pathname === "/v1/billing/checkout" && req.method === "POST") {
+        const body = await readJsonBody(req);
+        const out = await createCheckoutSession(auth.user, String(body.tier || "pro_20"), baseUrl);
+        if ("error" in out) {
+          sendJson(res, out.status, { success: false, error: out.error });
+          return;
+        }
+        sendJson(res, 200, { success: true, url: out.url });
+        return;
+      }
+      if (pathname === "/v1/billing/change-tier" && req.method === "POST") {
+        const body = await readJsonBody(req);
+        const out = await changeTier(auth.user, String(body.tier || ""));
+        if ("error" in out) {
+          sendJson(res, out.status, { success: false, error: out.error });
+          return;
+        }
+        sendJson(res, 200, { success: true, ...(out.user ? billingStatus(out.user) : {}) });
+        return;
+      }
+      if (pathname === "/v1/billing/portal" && req.method === "POST") {
+        const out = await createPortalSession(auth.user, baseUrl);
+        if ("error" in out) {
+          sendJson(res, out.status, { success: false, error: out.error });
+          return;
+        }
+        sendJson(res, 200, { success: true, url: out.url });
+        return;
+      }
+      if (pathname === "/v1/billing/overage-cap" && (req.method === "POST" || req.method === "PATCH")) {
+        const body = await readJsonBody(req);
+        let cap: number | null;
+        if (body.cap === null || body.cap === "default") {
+          cap = null;
+        } else {
+          const n = Number(body.cap);
+          if (!Number.isFinite(n) || n < 0 || n > 10_000_000) {
+            sendJson(res, 400, { success: false, error: "`cap` must be null (default) or a number of credits between 0 and 10,000,000." });
+            return;
+          }
+          cap = Math.floor(n);
+        }
+        const updated = await db.setOverageCap(auth.user.id, cap);
+        sendJson(res, 200, { success: Boolean(updated), ...(updated ? billingStatus(updated) : {}) });
+        return;
+      }
+      sendJson(res, 404, { success: false, error: "Unknown billing endpoint" });
+      return;
+    }
+
+    // ========================================================================
     // B. Account Dashboard Endpoints (`/v1/account/*`)
     // ========================================================================
     if (pathname.startsWith("/v1/account/")) {
@@ -589,6 +719,8 @@ export default async function handler(
           success: true,
           creditSchedule: CREDIT_PRICING,
           ...usage,
+          plan: auth.user.plan,
+          overageUsed: auth.user.overageUsed,
         });
         return;
       }
@@ -673,12 +805,7 @@ export default async function handler(
                 ? String(body.webhookUrl)
                 : null
               : undefined,
-          plan:
-            body.plan === "free" ||
-            body.plan === "pro" ||
-            body.plan === "enterprise"
-              ? body.plan
-              : undefined,
+          // Plan changes only come from Stripe (checkout + webhook).
         });
         sendJson(res, 200, {
           success: Boolean(updated),
@@ -2198,17 +2325,34 @@ export default async function handler(
         category: categoryParam,
         scrapeContent: Boolean(body.scrapeOptions),
       };
-      const precheck = await checkCreditsAvailable(auth, costInput);
-      if (!precheck.allowed) {
-        sendJson(res, 402, {
-          success: false,
-          error: precheck.error,
-          credits: precheck,
-        });
-        return;
-      }
+      let preMs = 0;
+      const tPre = performance.now();
+      const precheckPromise = checkCreditsAvailable(auth, costInput).then((r) => {
+        preMs = Math.round(performance.now() - tPre);
+        return r;
+      });
 
       const bypassCache = isCacheDisabled(req, body);
+      let provider: SearchProviderChoice = "auto";
+      if (body.provider !== undefined && body.provider !== null && body.provider !== "") {
+        const requested = String(body.provider).toLowerCase();
+        if (!(SEARCH_PROVIDER_CHOICES as readonly string[]).includes(requested)) {
+          sendJson(res, 400, {
+            success: false,
+            error: `Unknown provider "${requested}". Use one of: ${SEARCH_PROVIDER_CHOICES.join(", ")}.`,
+          });
+          return;
+        }
+        provider = requested as SearchProviderChoice;
+        const envKey = SEARCH_PROVIDER_ENV_KEYS[provider];
+        if (envKey && !process.env[envKey]) {
+          sendJson(res, 400, {
+            success: false,
+            error: `Provider "${provider}" is not available on this deployment.`,
+          });
+          return;
+        }
+      }
       const userLocation = extractUserLocationFromRequest(req, body);
       const rawCategories = Array.isArray(body.categories)
         ? body.categories.map(String)
@@ -2224,7 +2368,7 @@ export default async function handler(
           ? (body.filters as SearchAgentFilters)
           : undefined;
 
-      const result = await searchWeb({
+      const [precheck, result] = await Promise.all([precheckPromise, searchWeb({
         query,
         limit: body.limit ? Number(body.limit) : 5,
         tbs: body.tbs ? String(body.tbs) : undefined,
@@ -2245,6 +2389,7 @@ export default async function handler(
           ? body.excludeDomains.map(String)
           : undefined,
         bypassCache,
+        provider,
         rankOptions: {
           useDecisionModel:
             typeof (body.rankOptions as Record<string, unknown> | undefined)
@@ -2272,7 +2417,15 @@ export default async function handler(
           retainImages?: "all" | "none";
           scrapeTimeoutMs?: number;
         },
-      });
+      })]);
+      if (!precheck.allowed) {
+        sendJson(res, 402, {
+          success: false,
+          error: precheck.error,
+          credits: precheck,
+        });
+        return;
+      }
 
       const hasStructuredVerticalOutput = Boolean(
         (result.offers && result.offers.length > 0) ||
@@ -2282,6 +2435,7 @@ export default async function handler(
           (result.businesses && result.businesses.length > 0)
       );
 
+      const tMeter = performance.now();
       const meter = await finalizeMeteredRequest({
         auth,
         costInput: {
@@ -2289,12 +2443,17 @@ export default async function handler(
           category: categoryParam,
           hasStructuredData: hasStructuredVerticalOutput,
           scrapeContent: Boolean(body.scrapeOptions),
+          usedFallback:
+            !result.cached &&
+            (result.fallback === "jina" ||
+              (PAID_SEARCH_PROVIDERS.has(provider) && result.data.length > 0)),
         },
         targetUrlOrQuery: query,
         cacheHit: Boolean(result.cached),
         cacheLayer: result.cached ? "memory" : "miss",
         latencyMs: result.latencyMs,
       });
+      const meterMs = Math.round(performance.now() - tMeter);
 
       sendJson(
         res,
@@ -2310,7 +2469,10 @@ export default async function handler(
             limit: meter.creditsLimit,
           },
         },
-        creditHeaders(meter)
+        {
+          ...creditHeaders(meter),
+          "Server-Timing": `precheck;dur=${preMs}, search;dur=${result.latencyMs}, meter;dur=${meterMs}`,
+        }
       );
       return;
     }

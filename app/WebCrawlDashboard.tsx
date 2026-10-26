@@ -4,6 +4,7 @@ import type { Icon } from "@phosphor-icons/react";
 import {
   ChartBar,
   ClockCounterClockwise,
+  CreditCard,
   CursorClick,
   Eye,
   FileText,
@@ -19,6 +20,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Mark } from "./_landing/SiteHeader";
 import { Coin } from "./_app/Coin";
 import { ActivityView, KeysView, SettingsView, UsageView } from "./_app/AccountViews";
+import { BillingView } from "./_app/BillingView";
 import { CrawlView, InteractView, MonitorView, ParseView, ScrapeView, SearchView } from "./_app/RunViews";
 import { api, fmtNum, type SsrUser, type ViewId } from "./_app/types";
 import "./app.css";
@@ -49,6 +51,7 @@ const NAV: Array<{ label: string; items: NavItem[] }> = [
     items: [
       { id: "activity", label: "Activity Logs", icon: ClockCounterClockwise },
       { id: "usage", label: "Usage", icon: ChartBar },
+      { id: "billing", label: "Billing", icon: CreditCard },
       { id: "keys", label: "API Keys", icon: Key },
       { id: "settings", label: "Settings", icon: GearSix },
     ],
@@ -181,6 +184,7 @@ export default function WebCrawlDashboard({ initialUser }: WebCrawlDashboardProp
             {view === "monitor" && <MonitorView refreshUser={refreshUser} />}
             {view === "activity" && <ActivityView />}
             {view === "usage" && <UsageView />}
+            {view === "billing" && <BillingView refreshUser={refreshUser} />}
             {view === "keys" && <KeysView />}
             {view === "settings" && <SettingsView user={user} refreshUser={refreshUser} />}
           </main>

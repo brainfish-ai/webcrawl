@@ -153,7 +153,15 @@ export function UsageView() {
 
   return (
     <>
-      <ViewHead fig="usage" title="Usage" text="1,000 free credits every month. Here's how many you've used and where they went." />
+      <ViewHead
+        fig="usage"
+        title="Usage"
+        text={
+          u?.plan === "pro"
+            ? `${fmtNum(limit)} credits each billing period on Pro. Here's how many you've used and where they went.`
+            : "1,000 free credits every month. Here's how many you've used and where they went."
+        }
+      />
       {error && <div className="alert alert-bad">{error}</div>}
       <div className="stack">
         <section className="card">

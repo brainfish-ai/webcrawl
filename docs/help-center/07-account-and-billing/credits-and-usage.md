@@ -1,6 +1,6 @@
 # Credits and usage
 
-Every request uses credits. Free accounts start with 1,000 credits each month.
+Every request uses credits. Free accounts get 1,000 credits each month. Pro plans include 10,000 to 250,000 credits each billing period, depending on the size you pick. See [Plans and billing](plans-and-billing.md).
 
 ## What things cost
 
@@ -17,14 +17,16 @@ Every request uses credits. Free accounts start with 1,000 credits each month.
 
 ## See what you've used
 
-- The dashboard shows credits used and left, plus recent requests.
+- The dashboard shows credits used and left, plus recent requests. On Pro, **Billing** also shows extra credits used this period and what they'll cost.
 - Every API response includes a `credits` object and `X-Credits-Charged` and `X-Credits-Remaining` headers.
 - `GET /v1/account/usage` returns your totals and the current price list.
 - `GET /v1/account/activity` lists recent requests. Use `limit` and `offset` to page through.
 
 ## Running out
 
-If you don't have enough credits, the request returns `402` and nothing is done or charged. Wait for your monthly credits to renew, or contact us about a larger plan.
+**On Free**, if you don't have enough credits, the request returns `402` and nothing is done or charged. Wait for your monthly credits to renew, or upgrade to Pro.
+
+**On Pro**, requests keep working after your included credits run out. Extra credits cost the same as your plan, $2 per 1,000, and appear on your next bill. They stop at your extra usage cap: 2× your included credits unless you change it. When you hit the cap, or if you've turned extra usage off, requests return `402` and nothing is charged.
 
 ## Saving credits
 
