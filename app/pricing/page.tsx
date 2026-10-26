@@ -20,7 +20,7 @@ const RATES = [
   { fig: "search", cost: "1", unit: "credit", what: "A search", note: "Ranked results with clean content from each page." },
   { fig: "scrape", cost: "1", unit: "credit", what: "A page", note: "Any URL as Markdown or JSON, scraped, mapped or crawled." },
   { fig: "map", cost: "3", unit: "credits", what: "A structured answer", note: "Prices, fares, stays and listings, already parsed." },
-  { fig: "crawl", cost: "1", unit: "credit", what: "Ten file pages", note: "PDF and Office text. Scans are 1 a page, images 2, audio and video 1 a minute." },
+  { fig: "crawl", cost: "1", unit: "credit", what: "Ten file pages", note: "PDF and Office text. Scans are 1 a page, images 2, audio and video 2 a minute." },
 ] as const;
 
 const FAQ = [

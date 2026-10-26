@@ -34,8 +34,8 @@ export const CREDIT_PRICING = {
   PARSE_IMAGE_CREDIT: 2,
   /** Audio/video transcription via Groq Whisper turbo, per started minute. */
   PARSE_TRANSCRIPT_MINUTE_CREDIT: 1,
-  /** Transcription via the AI Gateway fallback (openai/whisper-1 costs ~5x Groq), per started minute. */
-  PARSE_TRANSCRIPT_GATEWAY_MINUTE_CREDIT: 4,
+  /** Transcription via the AI Gateway (spacexai/grok-stt, ~$0.0017/min), per started minute. */
+  PARSE_TRANSCRIPT_GATEWAY_MINUTE_CREDIT: 2,
   /** Video on-screen description, per started minute of video. */
   PARSE_VIDEO_DESCRIBE_CREDIT: 2,
 } as const;

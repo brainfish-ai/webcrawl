@@ -2,7 +2,7 @@
  * Audio / video -> timestamped transcript.
  * 1. Captions first: if the caller passes captions (WebVTT or SRT), use them. No model call.
  * 2. Otherwise Groq `whisper-large-v3-turbo` if GROQ_API_KEY is set, falling back to the AI Gateway
- *    (`openai/whisper-1` by default, billed at a higher per-minute rate) when Groq is missing or fails.
+ *    (`spacexai/grok-stt` by default, billed at 2 credits/min) when Groq is missing or fails.
  * 3. Optional visual description for video via Gemini Flash-Lite (AI Gateway).
  * Nothing is invented: without a provider the transcript is empty with a warning.
  */
@@ -41,7 +41,8 @@ function gatewayKey(): string | undefined {
   return process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN;
 }
 
-const DEFAULT_GATEWAY_TRANSCRIBE_MODEL = "openai/whisper-1";
+/** ~$0.0017/min with segment timestamps; whisper-1 is $0.006/min. Override with WEBCRAWL_GATEWAY_TRANSCRIBE_MODEL. */
+const DEFAULT_GATEWAY_TRANSCRIBE_MODEL = "spacexai/grok-stt";
 
 /** Transcribes through the Vercel AI Gateway (no extra provider key needed). */
 export async function gatewayTranscribe(
@@ -218,10 +219,10 @@ export async function parseMedia(
     if (!transcriptionAvailable()) {
       warnings.push("Transcript unavailable: no transcription provider configured");
     } else {
-      // Groq turbo is ~5x cheaper than the gateway's whisper-1; the gateway is a priced-up fallback.
+      // Groq turbo (if configured) is ~2.5x cheaper than gateway grok-stt; the gateway is billed 2 cr/min.
       const attempts: Array<{ name: string; run: () => ReturnType<typeof gatewayTranscribe> }> = [];
       if (process.env.GROQ_API_KEY) attempts.push({ name: "groq-whisper-turbo", run: () => groqTranscribe(bytes, mime, options) });
-      if (gatewayKey()) attempts.push({ name: "gateway-whisper", run: () => gatewayTranscribe(bytes, options) });
+      if (gatewayKey()) attempts.push({ name: "gateway-stt", run: () => gatewayTranscribe(bytes, options) });
       const errors: string[] = [];
       for (const a of attempts) {
         try {

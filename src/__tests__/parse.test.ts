@@ -217,16 +217,16 @@ describe("parse billing", () => {
   it("estimates media cost from size before parsing", () => {
     assert.equal(estimateParseCredits({ kind: "image", bytes: 1 }), 2);
     assert.equal(estimateParseCredits({ kind: "audio", bytes: 960_000 * 5, groqAvailable: true }), 5);
-    assert.equal(estimateParseCredits({ kind: "audio", bytes: 960_000 * 5, groqAvailable: false }), 20);
+    assert.equal(estimateParseCredits({ kind: "audio", bytes: 960_000 * 5, groqAvailable: false }), 10);
     assert.equal(estimateParseCredits({ kind: "video", bytes: 1, hasCaptions: true }), 1);
     // 3 min of video with description: 3 transcript + 3×2 describe
     assert.equal(estimateParseCredits({ kind: "video", bytes: 8_000_000 * 3, describeVideo: true, groqAvailable: true }), 9);
   });
 
-  it("prices gateway transcription at 4/min and video description per minute", () => {
+  it("prices gateway transcription at 2/min and video description per minute", () => {
     assert.equal(
-      calculateParseCredits({ kind: "audio", method: "transcript", durationSeconds: 120, transcribed: true, transcriptProvider: "gateway-whisper" }).credits,
-      8
+      calculateParseCredits({ kind: "audio", method: "transcript", durationSeconds: 120, transcribed: true, transcriptProvider: "gateway-stt" }).credits,
+      4
     );
     assert.equal(
       calculateParseCredits({ kind: "audio", method: "transcript", durationSeconds: 120, transcribed: true, transcriptProvider: "groq-whisper-turbo" }).credits,
