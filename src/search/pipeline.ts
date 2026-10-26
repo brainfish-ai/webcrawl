@@ -70,7 +70,7 @@ import {
   type SearchResponse,
   type SearchResultItem,
 } from "./catalog.js";
-import { fetchHedgedNativeFederation } from "./providers.js";
+import { fetchHedgedNativeFederation, fetchJinaSearch } from "./providers.js";
 
 const searchCache = new Map<
   string,
@@ -173,6 +173,7 @@ export async function searchWeb(req: SearchRequest): Promise<SearchResponse> {
     targetSites,
     excludedHosts,
     productMode,
+    provider: req.provider ?? "auto",
     useDecisionModel,
     decisionModel,
     scrape: Boolean(req.scrapeOptions?.formats?.length),
@@ -200,7 +201,7 @@ export async function searchWeb(req: SearchRequest): Promise<SearchResponse> {
   }
 
   const perEngineLimit = Math.min(Math.max(limit + 4, 8), 15);
-  const quorumTimeoutMs = req.rankOptions?.quorumTimeoutMs ?? 2400;
+  const quorumTimeoutMs = req.rankOptions?.quorumTimeoutMs ?? 1500;
 
   // Stage 1: Hedged Multi-Engine Native Federation
   const collectedOffers: ProductOffer[] = [];
@@ -374,7 +375,7 @@ export async function searchWeb(req: SearchRequest): Promise<SearchResponse> {
     }
   }
 
-  const ranked = await rankDocuments(localizedSearchQuery, rankCandidates, {
+  const rankOpts = {
     topK: limit,
     useDecisionModel,
     decisionModel,
@@ -383,7 +384,38 @@ export async function searchWeb(req: SearchRequest): Promise<SearchResponse> {
     maxPerDomain: req.rankOptions?.maxPerDomain,
     userLocation,
     filterContext,
-  });
+  };
+  let ranked = await rankDocuments(localizedSearchQuery, rankCandidates, rankOpts);
+
+  // Thin result set after ranking and filtering: ask Jina once, then re-rank the combined pool.
+  const minResults = Math.min(3, limit);
+  if (
+    (!req.provider || req.provider === "auto") &&
+    ranked.results.length < minResults &&
+    process.env.JINA_API_KEY &&
+    !rankCandidates.some((c) => c.engine === "jina")
+  ) {
+    const jinaQuery =
+      targetSites.length > 0 && targetSites.length <= 3
+        ? `${localizedSearchQuery} ${targetSites.map((h) => `site:${h}`).join(" OR ")}`
+        : localizedSearchQuery;
+    const jina = await fetchJinaSearch(jinaQuery, perEngineLimit, req);
+    const filteredJina = jina.filter(
+      (c) =>
+        (targetSites.length === 0 || hostMatchesAny(c.url, targetSites)) &&
+        (excludedHosts.length === 0 || !hostMatchesAny(c.url, excludedHosts))
+    );
+    if (filteredJina.length > 0) {
+      const reranked = await rankDocuments(
+        localizedSearchQuery,
+        [...rankCandidates, ...filteredJina],
+        rankOpts
+      );
+      if (reranked.results.length > ranked.results.length) {
+        ranked = reranked;
+      }
+    }
+  }
 
   // Stage 6 (Shopping Product Mode): Extract JSON-LD/OpenGraph/SERP offers from top ranked pages when needed,
   // with optional browser escalation on blocked candidate pages (`allowBrowserEscalation: true`).
@@ -821,12 +853,19 @@ export async function searchWeb(req: SearchRequest): Promise<SearchResponse> {
     };
   });
 
+  // Charge the fallback surcharge only when a Jina result actually reached the caller.
+  // An explicitly chosen provider is not a fallback.
+  const usedJinaFallback =
+    (!req.provider || req.provider === "auto") &&
+    finalItems.some((item) => item.sources?.includes("jina"));
   const provider: SearchResponse["provider"] =
     ranked.rankingMetrics.enginesContributing.length > 1
       ? "native-federated"
       : ranked.rankingMetrics.enginesContributing.includes("serper")
         ? "serper"
-        : ranked.rankingMetrics.enginesContributing.includes("brave-api") ||
+        : ranked.rankingMetrics.enginesContributing.includes("jina")
+          ? "jina"
+          : ranked.rankingMetrics.enginesContributing.includes("brave-api") ||
             ranked.rankingMetrics.enginesContributing.includes("brave-native")
           ? "brave"
           : "ddg-edge";
@@ -863,6 +902,7 @@ export async function searchWeb(req: SearchRequest): Promise<SearchResponse> {
     ...(dedupedHotels ? { hotels: dedupedHotels } : {}),
     ...(dedupedBusinesses ? { businesses: dedupedBusinesses } : {}),
     provider,
+    ...(usedJinaFallback ? { fallback: "jina" as const } : {}),
     cached: false,
     latencyMs: Math.round(performance.now() - start),
     ...(hasGeo ? { userLocation } : {}),

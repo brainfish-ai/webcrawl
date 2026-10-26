@@ -357,6 +357,7 @@ export async function rankDocuments(
   const mmrLambda = options.mmrLambda ?? 0.82;
   const selected: typeof stage4Candidates = [];
   const deferredOverflow: typeof stage4Candidates = [];
+  const nearDuplicates: typeof stage4Candidates = [];
   const domainCounts = new Map<string, number>();
   const remaining = [...stage4Candidates];
 
@@ -396,6 +397,8 @@ export async function rankDocuments(
       }
 
       if (isHardNearDuplicate) {
+        // Defer (don't drop): backfilled with a penalty only if the pool runs short.
+        nearDuplicates.push(cand);
         remaining.splice(i, 1);
         i--;
         continue;
@@ -445,6 +448,14 @@ export async function rankDocuments(
     );
     domainCounts.set(overflow.publisherKey, prevDomainCount + 1);
     selected.push(overflow);
+  }
+
+  for (const dup of nearDuplicates) {
+    if (selected.length >= topK) {
+      break;
+    }
+    dup.finalScore = Number((dup.finalScore * 0.6).toFixed(4));
+    selected.push(dup);
   }
 
   selected.sort((lhs, rhs) => rhs.finalScore - lhs.finalScore);

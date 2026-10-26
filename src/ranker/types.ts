@@ -8,7 +8,8 @@ export type SearchEngineSource =
   | "hn-algolia"
   | "arxiv"
   | "serper"
-  | "brave-api";
+  | "brave-api"
+  | "jina";
 
 export type DecisionModelId =
   | "baseten/mammoth-1"

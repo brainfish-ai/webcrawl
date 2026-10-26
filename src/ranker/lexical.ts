@@ -10,6 +10,7 @@ const ENGINE_WEIGHTS: Record<SearchEngineSource, number> = {
   "bing-shopping": 1.35,
   serper: 1.35,
   "brave-api": 1.3,
+  jina: 1.3,
   "brave-native": 1.25,
   "ddg-lite": 1.15,
   "google-news-rss": 1.05,

@@ -22,6 +22,26 @@ import {
 } from "./catalog.js";
 
 /**
+ * Wikipedia only helps for entity / definition queries ("retrieval augmented
+ * generation", "what is rag"). For intent queries ("best X under 500",
+ * "A vs B", "how to ...") it injects off-topic pages (songs, unrelated topics).
+ */
+export function isEntityQuery(q: string): boolean {
+  const t = q.trim().toLowerCase();
+  if (/^(what is|what are|who is|who was|define|meaning of)\b/.test(t)) {
+    return true;
+  }
+  if (
+    /\b(how|why|best|top|vs|versus|cheap|cheapest|review|reviews|price|pricing|near|latest|this week|today|buy|under|over|to)\b|\d/.test(
+      t
+    )
+  ) {
+    return false;
+  }
+  return t.split(/\s+/).filter(Boolean).length <= 4;
+}
+
+/**
  * Stage 1: Hedged Multi-Engine Native Federation with Early-Exit Quorum.
  * Fires all native zero-key search engines concurrently and exits as soon as a fast
  * quorum (at least 2 engines + >= limit results + 80ms grace window) finishes,
@@ -37,12 +57,34 @@ export async function fetchHedgedNativeFederation(
   targetSites: string[],
   onOffer: (offer: ProductOffer) => void
 ): Promise<RawCandidateDocument[]> {
+  if (req.provider && req.provider !== "auto") {
+    const q =
+      targetSites.length > 0 && targetSites.length <= 3
+        ? `${localizedQuery} ${targetSites.map((h) => `site:${h}`).join(" OR ")}`
+        : localizedQuery;
+    switch (req.provider) {
+      case "jina":
+        return fetchJinaSearch(q, perEngineLimit, req);
+      case "serper":
+        return fetchSerperApi(q, perEngineLimit, req);
+      case "brave":
+        return fetchBraveSearchApi(q, perEngineLimit);
+      case "ddg":
+        return fetchDuckDuckGoLiteOnly(q, perEngineLimit, userLocation);
+    }
+  }
+
   const collected: RawCandidateDocument[] = [];
   let completedPrimaryEngines = 0;
   let totalCompletedEngines = 0;
 
   const category = resolveCategory(req);
-  const plan = planEngines(category, req.filters);
+  const plan = planEngines(category, req.filters).filter(
+    (e) =>
+      e !== "wikipedia" ||
+      req.filters?.engines?.includes("wikipedia") ||
+      isEntityQuery(rawQuery)
+  );
   let completedShoppingEngine = !plan.includes("bing-shopping");
   // News: the quorum must include the actual news engine, not just general web results.
   let completedNewsEngine = !(category === "news" && plan.includes("google-news-rss"));
@@ -106,7 +148,7 @@ export async function fetchHedgedNativeFederation(
     },
     wikipedia: {
       primary: false,
-      run: () => fetchWikipediaOpenSearch(localizedQuery, 4),
+      run: () => fetchWikipediaOpenSearch(localizedQuery, 2),
     },
     "hn-algolia": {
       primary: false,
@@ -119,10 +161,29 @@ export async function fetchHedgedNativeFederation(
     primary: boolean;
     promise: Promise<RawCandidateDocument[]>;
   }> = [];
+  const timed = (
+    name: string,
+    p: Promise<RawCandidateDocument[]>
+  ): Promise<RawCandidateDocument[]> => {
+    if (!process.env.DEBUG_SEARCH_TIMING) {
+      return p;
+    }
+    const t0 = performance.now();
+    return p.then(
+      (r) => {
+        console.log(`[timing] engine=${name} ms=${Math.round(performance.now() - t0)} n=${r.length}`);
+        return r;
+      },
+      (e) => {
+        console.log(`[timing] engine=${name} ms=${Math.round(performance.now() - t0)} ERR=${String(e?.message ?? e).slice(0, 80)}`);
+        throw e;
+      }
+    );
+  };
   for (const name of plan) {
     const f = factories[name];
     if (f) {
-      tasks.push({ name, primary: f.primary, promise: f.run() });
+      tasks.push({ name, primary: f.primary, promise: timed(name, f.run()) });
     }
   }
 
@@ -130,7 +191,7 @@ export async function fetchHedgedNativeFederation(
     tasks.push({
       name: "serper",
       primary: true,
-      promise: fetchSerperApi(localizedQuery, perEngineLimit, req),
+      promise: timed("serper", fetchSerperApi(localizedQuery, perEngineLimit, req)),
     });
   }
 
@@ -138,7 +199,7 @@ export async function fetchHedgedNativeFederation(
     tasks.push({
       name: "brave-api",
       primary: true,
-      promise: fetchBraveSearchApi(localizedQuery, perEngineLimit),
+      promise: timed("brave-api", fetchBraveSearchApi(localizedQuery, perEngineLimit)),
     });
   }
 
@@ -210,7 +271,71 @@ export async function fetchHedgedNativeFederation(
     }
   });
 
+  // Fallback: the free engines are scraped and can be blocked or rate limited. When they
+  // come back thin, fill in from Jina (paid) so the caller still gets an answer.
+  const uniqueUrls = new Set(collected.map((c) => c.url).filter(Boolean));
+  if (uniqueUrls.size < JINA_FALLBACK_MIN_URLS && process.env.JINA_API_KEY) {
+    const t0 = performance.now();
+    const jina = await fetchJinaSearch(localizedQuery, perEngineLimit, req);
+    if (process.env.DEBUG_SEARCH_TIMING) {
+      console.log(`[timing] engine=jina(fallback) ms=${Math.round(performance.now() - t0)} n=${jina.length}`);
+    }
+    collected.push(...jina);
+  }
+
   return collected;
+}
+
+/** Below this many unique URLs from the free engines, the Jina fallback runs. */
+export const JINA_FALLBACK_MIN_URLS = 3;
+
+export async function fetchJinaSearch(
+  query: string,
+  limit: number,
+  req?: { country?: string; lang?: string }
+): Promise<RawCandidateDocument[]> {
+  const key = process.env.JINA_API_KEY;
+  if (!key) {
+    return [];
+  }
+  try {
+    const res = await fetch("https://s.jina.ai/", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${key}`,
+        Accept: "application/json",
+        "Content-Type": "application/json",
+        // Titles, URLs and descriptions only: page bodies cost more tokens and we rank on snippets.
+        "X-Respond-With": "no-content",
+      },
+      body: JSON.stringify({
+        q: query,
+        num: limit,
+        ...(req?.country ? { gl: req.country } : {}),
+        ...(req?.lang ? { hl: req.lang } : {}),
+      }),
+      signal: AbortSignal.timeout(3500),
+    });
+    if (!res.ok) {
+      return [];
+    }
+    const json = (await res.json()) as {
+      data?: Array<{ title?: string; url?: string; description?: string; date?: string }>;
+    };
+    return (json.data || [])
+      .filter((item) => item.url)
+      .slice(0, limit)
+      .map((item, idx) => ({
+        title: item.title || "",
+        url: item.url || "",
+        description: item.description || "",
+        publishedDate: item.date,
+        engine: "jina" as const,
+        engineRank: idx + 1,
+      }));
+  } catch {
+    return [];
+  }
 }
 
 /**

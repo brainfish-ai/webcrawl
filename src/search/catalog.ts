@@ -48,6 +48,16 @@ export interface SearchAgentFilters {
   strict?: boolean;
 }
 
+export const SEARCH_PROVIDER_CHOICES = ["auto", "ddg", "jina", "serper", "brave"] as const;
+export type SearchProviderChoice = (typeof SEARCH_PROVIDER_CHOICES)[number];
+/** Providers that bill an extra credit when they serve the search. */
+export const PAID_SEARCH_PROVIDERS: ReadonlySet<string> = new Set(["jina", "serper", "brave"]);
+export const SEARCH_PROVIDER_ENV_KEYS: Record<string, string> = {
+  jina: "JINA_API_KEY",
+  serper: "SERPER_API_KEY",
+  brave: "BRAVE_SEARCH_API_KEY",
+};
+
 export interface SearchRequest {
   query: string;
   limit?: number;
@@ -68,6 +78,11 @@ export interface SearchRequest {
   includeDomains?: string[];
   excludeDomains?: string[];
   bypassCache?: boolean;
+  /**
+   * Pick one search provider and skip the default multi-engine pipeline.
+   * `auto` (default) uses the free engines and falls back to Jina when results are thin.
+   */
+  provider?: SearchProviderChoice;
   rankOptions?: {
     useDecisionModel?: boolean;
     decisionModel?: DecisionModelId;
@@ -117,7 +132,9 @@ export interface SearchResponse {
   hotels?: HotelListing[];
   /** Structured business and company listings with category, address, phone, rating, hours, and website (populated when category === "business") */
   businesses?: BusinessListing[];
-  provider: "native-federated" | "brave" | "serper" | "ddg-edge";
+  provider: "native-federated" | "brave" | "serper" | "jina" | "ddg-edge";
+  /** Set when the primary engines came back thin and a paid fallback engine filled in. */
+  fallback?: "jina";
   cached?: boolean;
   latencyMs: number;
   userLocation?: UserLocationContext;
@@ -145,7 +162,7 @@ export interface CategoryDefinition {
 export const SEARCH_CATEGORY_CATALOG: Record<string, CategoryDefinition> = {
   general: {
     description: "Broad web search across general-purpose engines.",
-    engines: ["brave-native", "ddg-lite", "google-news-rss", "wikipedia"],
+    engines: ["brave-native", "ddg-lite", "wikipedia"],
     localizeBy: "none",
     preferLocalDomains: false,
     subcategories: {
