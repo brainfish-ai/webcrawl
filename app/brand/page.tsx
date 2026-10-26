@@ -11,7 +11,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Brand — webcrawl",
+  title: "Brand | webcrawl",
   description: "The webcrawl mark, wordmark and how to use them.",
   robots: { index: false },
 };

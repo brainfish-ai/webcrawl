@@ -115,14 +115,14 @@ function BoardingPass({ query, cards, compact }: ObjectProps) {
         {!compact && (
           <dl>
             <div><dt>Fares found</dt><dd>{priced.length}</dd></div>
-            <div><dt>Duration</dt><dd>{duration ?? "—"}</dd></div>
-            <div><dt>Via</dt><dd>{best ? clip(host(best.source), 16) : "—"}</dd></div>
+            <div><dt>Duration</dt><dd>{duration ?? "-"}</dd></div>
+            <div><dt>Via</dt><dd>{best ? clip(host(best.source), 16) : "-"}</dd></div>
           </dl>
         )}
       </div>
       <div className="pass-stub">
         <span>From</span>
-        <b>{best?.price ?? "—"}</b>
+        <b>{best?.price ?? "-"}</b>
         {best && <a href={best.url} target="_blank" rel="noreferrer nofollow">Book</a>}
       </div>
     </article>
@@ -176,7 +176,7 @@ function StayCard({ cards, compact }: ObjectProps) {
           <ul className="stay-meta">{best.meta.slice(0, 3).map((m) => <li key={m}>{clip(m, 22)}</li>)}</ul>
         )}
         <div className="stay-foot">
-          <span className="stay-rate"><b>{amount || "—"}</b>{unit && <small>{unit}</small>}</span>
+          <span className="stay-rate"><b>{amount || "-"}</b>{unit && <small>{unit}</small>}</span>
           <a className="stay-book" href={best.url} target="_blank" rel="noreferrer nofollow">
             View on {clip(host(best.source), 18)}
           </a>

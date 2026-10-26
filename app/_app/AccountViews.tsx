@@ -89,7 +89,7 @@ export function ActivityView() {
                     </td>
                     <td className="nowrap">{endpointLabel(l.endpoint)}</td>
                     <td className="clip" title={l.targetUrlOrQuery}>
-                      {l.targetUrlOrQuery || "—"}
+                      {l.targetUrlOrQuery || "-"}
                     </td>
                     <td>
                       <span className="pills">
@@ -170,15 +170,15 @@ export function UsageView() {
           <div className="stats">
             <div className="stat">
               <span>Remaining</span>
-              <b>{u ? fmtNum(u.creditsRemaining) : "—"}</b>
+              <b>{u ? fmtNum(u.creditsRemaining) : "-"}</b>
             </div>
             <div className="stat">
               <span>Used this month</span>
-              <b>{u ? fmtNum(used) : "—"}</b>
+              <b>{u ? fmtNum(used) : "-"}</b>
             </div>
             <div className="stat">
               <span>Resets</span>
-              <b style={{ fontSize: 18, marginTop: 10 }}>{u?.nextResetAt ? new Date(u.nextResetAt).toLocaleDateString("en", { day: "numeric", month: "short" }) : "—"}</b>
+              <b style={{ fontSize: 18, marginTop: 10 }}>{u?.nextResetAt ? new Date(u.nextResetAt).toLocaleDateString("en", { day: "numeric", month: "short" }) : "-"}</b>
             </div>
           </div>
           <div className="card-foot" style={{ display: "grid", gap: 8 }}>

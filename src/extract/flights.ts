@@ -85,7 +85,7 @@ export function inferRouteFromText(text: string): {
 } {
   // Check parenthesized IATA codes like "Sydney (SYD) to Los Angeles (LAX)"
   const parenIata = text.match(
-    /\(([A-Z]{3})\)[^()]{1,40}?\b(?:to|->|→|–|-|—)\b[^()]{1,40}?\(([A-Z]{3})\)/i
+    /\(([A-Z]{3})\)[^()]{1,40}?\b(?:to|->|→|–|-|\u2014)\b[^()]{1,40}?\(([A-Z]{3})\)/i
   );
   if (parenIata && parenIata[1].toUpperCase() !== parenIata[2].toUpperCase()) {
     return {
@@ -96,7 +96,7 @@ export function inferRouteFromText(text: string): {
 
   // Check IATA pair like "SYD to LAX", "SYD - MEL", "SYD → LHR", "(JFK) to (SFO)"
   const iataMatch = text.match(
-    /\(?([A-Z]{3})\)?\s*(?:to|->|→|–|-|—)\s*\(?([A-Z]{3})\)?/
+    /\(?([A-Z]{3})\)?\s*(?:to|->|→|–|-|\u2014)\s*\(?([A-Z]{3})\)?/
   );
   if (
     iataMatch &&
@@ -499,7 +499,7 @@ export function extractFlightOfferFromSerpResult(
 
   return {
     title:
-      title.replace(/\s*[|\-–—•]\s*.*$/, "").trim() ||
+      title.replace(/\s*[|\-–\u2014•]\s*.*$/, "").trim() ||
       `${route.origin || "Flight"} → ${route.destination || ""}`.trim(),
     airline: airlineMatch ? airlineMatch[1] : undefined,
     flightNumber:

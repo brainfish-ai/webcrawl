@@ -7,7 +7,7 @@ import { getSsrUser } from "../session.js";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Sign up — webcrawl" };
+export const metadata: Metadata = { title: "Sign up | webcrawl" };
 
 export default async function SignupPage({
   searchParams,

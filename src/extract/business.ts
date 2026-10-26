@@ -428,7 +428,7 @@ export function extractBusinessListingFromSerpResult(
   countryCode?: string
 ): BusinessListing | null {
   const combined = `${title} ${description}`;
-  const cleanName = title.replace(/\s*[|\-–—•:]\s*.*$/, "").trim();
+  const cleanName = title.replace(/\s*[|\-–\u2014•:]\s*.*$/, "").trim();
   if (
     !cleanName ||
     cleanName.length < 2 ||

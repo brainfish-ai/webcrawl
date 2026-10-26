@@ -743,7 +743,7 @@ export async function extractWebsiteData(
 
   // Deterministic fast extraction from Title, Meta Description, and H2/H3/List headings (<5ms)
   const cleanAppName =
-    title.split(/\s+[-|—–:]\s+/)[0]?.trim() ||
+    title.split(/\s+[-|\u2014–:]\s+/)[0]?.trim() ||
     new URL(url).hostname.replace(/^www\./, "").split(".")[0];
 
   const features = new Set<string>();

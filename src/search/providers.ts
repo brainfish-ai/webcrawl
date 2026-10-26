@@ -384,7 +384,7 @@ export async function fetchBingShoppingNative(
               offer.title,
             ].filter(Boolean);
             items.push({
-              title: `${offer.title} — ${offer.rawPrice} (${offer.vendor})`,
+              title: `${offer.title} - ${offer.rawPrice} (${offer.vendor})`,
               url: offer.url,
               description: descParts.join(" · "),
               engine: "bing-shopping",
@@ -480,7 +480,7 @@ export async function fetchGoogleShoppingProvider(
           }
           items.push({
             title: entry.price
-              ? `${entry.title} — ${entry.price}`
+              ? `${entry.title} - ${entry.price}`
               : entry.title,
             url: entry.link,
             description: [
@@ -794,7 +794,7 @@ export async function fetchGoogleNewsSearchRss(
           url: link,
           description: [source ? `[${source}]` : "", pubDate, rawDesc]
             .filter(Boolean)
-            .join(" — "),
+            .join(" - "),
           publishedDate: pubDate || undefined,
           engine: "google-news-rss",
           engineRank: items.length + 1,

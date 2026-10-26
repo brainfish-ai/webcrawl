@@ -550,7 +550,7 @@ export function extractHotelListingFromSerpResult(
   url: string,
   countryCode?: string
 ): HotelListing | null {
-  const cleanTitle = title.replace(/\s*[|\-–—•]\s*.*$/, "").trim();
+  const cleanTitle = title.replace(/\s*[|\-–\u2014•]\s*.*$/, "").trim();
   if (!cleanTitle || cleanTitle.length < 3) {
     return null;
   }

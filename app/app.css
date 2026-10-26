@@ -1,4 +1,4 @@
-/* webcrawl app — the signed-in workbench. Same Ballet ink + violet, hairline system as the landing.
+/* webcrawl app: the signed-in workbench. Same Ballet ink + violet, hairline system as the landing.
    Everything is scoped to .app so it never leaks into the landing (.lp). */
 .app {
   --ink: #1b1631;

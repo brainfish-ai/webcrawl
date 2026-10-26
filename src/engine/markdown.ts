@@ -7,7 +7,7 @@ const HTML_ENTITIES: Record<string, string> = {
   "&apos;": "'",
   "&nbsp;": " ",
   "&ndash;": "–",
-  "&mdash;": "—",
+  "&mdash;": "\u2014",
   "&copy;": "©",
   "&reg;": "®",
   "&trade;": "™",

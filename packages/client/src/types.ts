@@ -69,7 +69,7 @@ export interface ParseParams {
   /** WebVTT/SRT captions to use instead of transcribing. */
   captions?: string;
   describeVideo?: boolean;
-  /** Run as a durable job (returns a run id) — for big PDFs and long media. */
+  /** Run as a durable job (returns a run id), for big PDFs and long media. */
   async?: boolean;
   noCache?: boolean;
 }

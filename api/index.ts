@@ -969,7 +969,7 @@ export default async function handler(
     }
 
     // ========================================================================
-    // 0. POST /v1/demo — anonymous landing-page demo (no credits, IP rate limit)
+    // 0. POST /v1/demo: anonymous landing-page demo (no credits, IP rate limit)
     // ========================================================================
     if (pathname === "/v1/demo" && req.method === "POST") {
       const ip = getClientIp(req);
@@ -1040,7 +1040,7 @@ export default async function handler(
       return;
     }
 
-    // GET /v1/runs/:id — status, spans and result of an interact/crawl run.
+    // GET /v1/runs/:id: status, spans and result of an interact/crawl run.
     // `?stream=1` streams the run's events as NDJSON instead.
     const runMatch = /^\/v[12]\/runs\/([^/]+)$/.exec(pathname);
     if (req.method === "GET" && runMatch) {
@@ -1492,7 +1492,7 @@ export default async function handler(
     }
 
     // ========================================================================
-    // 2. POST /v1/crawl ("Crawl entire website" — 1 credit/page crawled, +2 if structured)
+    // 2. POST /v1/crawl ("Crawl entire website": 1 credit/page crawled, +2 if structured)
     //    Reuses pages already in L3 Postgres (`crawled_pages`) without re-crawling!
     // ========================================================================
     if (pathname === "/v1/crawl" || pathname === "/v2/crawl") {
@@ -1576,7 +1576,7 @@ export default async function handler(
     }
 
     // ========================================================================
-    // 3. POST /v1/interact ("Interact with a page" — 3 credits for the first sandbox minute, +2 per extra minute)
+    // 3. POST /v1/interact ("Interact with a page": 3 credits for the first sandbox minute, +2 per extra minute)
     // ========================================================================
     if (pathname === "/v1/interact" || pathname === "/v2/interact") {
       const parsed = validateInteractRequest(body);
@@ -1685,7 +1685,7 @@ export default async function handler(
     }
 
     // ========================================================================
-    // 4. POST /v1/parse ("Parse a file" — URL, HTML, CSV, JSON, or Markdown -> structured tables + Markdown)
+    // 4. POST /v1/parse ("Parse a file": URL, HTML, CSV, JSON, or Markdown -> structured tables + Markdown)
     // ========================================================================
     if (pathname === "/v1/parse" || pathname === "/v2/parse") {
       const start = performance.now();
@@ -1958,7 +1958,7 @@ export default async function handler(
     }
 
     // ========================================================================
-    // 5. POST /v1/map (Replaces `fireCrawlApp.mapUrl` — L3 Postgres site cache)
+    // 5. POST /v1/map (Replaces `fireCrawlApp.mapUrl`: L3 Postgres site cache)
     // ========================================================================
     if (pathname === "/v1/map" || pathname === "/v2/map") {
       const targetUrl = String(body.url || "");

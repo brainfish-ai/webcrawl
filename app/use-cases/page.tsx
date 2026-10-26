@@ -15,7 +15,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Use cases — webcrawl",
+  title: "Use cases | webcrawl",
   description: "Run real webcrawl searches, scrapes and site maps for the jobs agents do every day.",
 };
 

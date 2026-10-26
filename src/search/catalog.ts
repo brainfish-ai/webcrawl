@@ -449,7 +449,7 @@ export function getSearchCategoriesCatalog() {
     notes:
       "`category` and `subcategory` accept any string; unknown categories fall back to the general engine plan.",
     filters: {
-      engines: "SearchEngineSource[] — override engine plan",
+      engines: "SearchEngineSource[]: override engine plan",
       excludeEngines: "SearchEngineSource[]",
       preferLocalDomains: "boolean",
       localizeBy: "auto | city | country | region | none",
@@ -457,18 +457,18 @@ export function getSearchCategoriesCatalog() {
       excludeTerms: "string[]",
       boostTerms: "string[]",
       includeDomains:
-        "string[] — post-fetch host allowlist (supports subdomains)",
+        "string[]: post-fetch host allowlist (supports subdomains)",
       excludeDomains:
-        "string[] — post-fetch host blocklist (supports subdomains)",
+        "string[]: post-fetch host blocklist (supports subdomains)",
       sites:
-        "string[] — target specific retailer domains or URLs (e.g. ['jbhifi.com.au', 'amazon.com.au'])",
+        "string[]: target specific retailer domains or URLs (e.g. ['jbhifi.com.au', 'amazon.com.au'])",
       productMode:
-        "boolean — return structured products[] and offers[] with prices (default true for category='shopping')",
+        "boolean: return structured products[] and offers[] with prices (default true for category='shopping')",
       allowBrowserEscalation:
-        "boolean — allow headless browser escalation on blocked candidate pages (default false)",
-      customInstruction: "string — ranking hint for decision model",
+        "boolean: allow headless browser escalation on blocked candidate pages (default false)",
+      customInstruction: "string: ranking hint for decision model",
       strict:
-        "boolean — hard-drop results that miss mustIncludeTerms or match excludeTerms (default false = score penalty only)",
+        "boolean: hard-drop results that miss mustIncludeTerms or match excludeTerms (default false = score penalty only)",
     },
   };
 }

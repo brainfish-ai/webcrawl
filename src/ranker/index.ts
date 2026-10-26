@@ -210,7 +210,7 @@ export async function rankDocuments(
 
     // Strip trailing " - Publisher" or " | Publisher" before computing title dedup signature
     const cleanHeadline = (entry.doc.title || "")
-      .replace(/\s+[-|–—]\s+[^-|–—]{2,50}$/, "")
+      .replace(/\s+[-|–\u2014]\s+[^-|–\u2014]{2,50}$/, "")
       .trim();
     const cleanHeadlineTok = tokenizeAndHash(cleanHeadline);
     const queryHashSet = new Set<number>(queryTok.hashes);

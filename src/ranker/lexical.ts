@@ -542,7 +542,7 @@ const regionDisplayNames =
 /**
  * Dynamically resolve an ISO 3166-1 alpha-2 country code (e.g. "AU", "GB", "JP", "BR")
  * into its full English name ("Australia", "United Kingdom", "Japan", "Brazil") using
- * standard runtime Intl.DisplayNames — zero hardcoded country tables.
+ * standard runtime Intl.DisplayNames: zero hardcoded country tables.
  */
 export function resolveCountryDisplayName(
   countryCode?: string

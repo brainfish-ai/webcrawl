@@ -41,7 +41,7 @@ export const fmtNum = (n: number | undefined | null) => (n ?? 0).toLocaleString(
 export function fmtWhen(iso?: string | null) {
   if (!iso) return "Never";
   const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "—";
+  if (Number.isNaN(d.getTime())) return "-";
   const s = Math.round((Date.now() - d.getTime()) / 1000);
   if (s < 45) return "Just now";
   if (s < 3600) return `${Math.round(s / 60)} min ago`;

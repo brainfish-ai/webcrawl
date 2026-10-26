@@ -12,7 +12,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Pricing — webcrawl",
+  title: "Pricing | webcrawl",
   description: `Start free with ${FREE_MONTHLY_CREDITS.toLocaleString("en")} credits a month. Pro is $2 per 1,000 credits, with up to 40% bonus credits on bigger plans.`,
 };
 

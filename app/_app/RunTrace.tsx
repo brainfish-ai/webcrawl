@@ -157,7 +157,7 @@ export function RunTrace({ trace, unit }: { trace: TraceState; unit: { kind: Spa
               </div>
               <span className="trace-ms">
                 <span className="sr-only">{STATUS_TEXT[s.status]}, </span>
-                {s.status === "skipped" ? "—" : fmtMs(end - s.startMs)}
+                {s.status === "skipped" ? "-" : fmtMs(end - s.startMs)}
               </span>
               {s.status === "failed" && s.error && <span className="sr-only">{s.error}</span>}
             </li>

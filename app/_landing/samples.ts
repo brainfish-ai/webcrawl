@@ -330,8 +330,8 @@ export const SAMPLES: Record<string, Sample> = {
     "cards": [
       {
         "kind": "link",
-        "title": "AI Agents Australia — Your AI Agent Runs Your Business",
-        "subtitle": "Not a phone bot. A complete AI business agent that runs your entire trade business — phone, website, ads, bo…",
+        "title": "AI Agents Australia - Your AI Agent Runs Your Business",
+        "subtitle": "Not a phone bot. A complete AI business agent that runs your entire trade business - phone, website, ads, bo…",
         "url": "https://aiagentsaustralia.com.au/",
         "source": "aiagentsaustralia.com.au"
       },

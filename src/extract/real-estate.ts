@@ -690,7 +690,7 @@ export function extractPropertyListingsFromHtml(
     }
   }
 
-  // 2. Next.js App Router RSC payload (`self.__next_f.push`) — e.g. Homely.com.au
+  // 2. Next.js App Router RSC payload (`self.__next_f.push`), e.g. Homely.com.au
   if (listings.length === 0 && html.includes('\\"canonicalUri\\":\\"/homes/')) {
     try {
       const rscUnescaped = html.replace(/\\"/g, '"').replace(/\\\\/g, "\\");
@@ -838,7 +838,7 @@ export function extractPropertyListingsFromHtml(
       }
       return out;
     };
-    // Some portals (rent.com.au) only attach the photo to a sibling node — e.g. an
+    // Some portals (rent.com.au) only attach the photo to a sibling node, e.g. an
     // "Inspection Time" Event whose `url` / `location.url` points at the listing.
     const imageByUrl = new Map<string, string>();
     for (const root of ldBlocks) {

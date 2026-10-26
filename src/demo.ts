@@ -394,10 +394,10 @@ export function toDemoCards(
     };
   }
 
-  // news / academic / tech / general — or a vertical that came back empty
+  // news / academic / tech / general, or a vertical that came back empty
   for (const d of r.data ?? []) {
     const gn = /(^|\.)news\.google\.com$/.test(hostOf(d.url));
-    // Google News: publisher is "[Publisher] — date — …" in the description and " - Publisher" in the title.
+    // Google News: publisher is "[Publisher] <em dash> date <em dash> ..." in the description and " - Publisher" in the title.
     const publisher = gn
       ? d.description?.match(/^\[([^\]]+)\]/)?.[1] ?? d.title.match(/\s-\s([^-]+)$/)?.[1]?.trim()
       : undefined;
@@ -551,7 +551,7 @@ export async function runDemo(
     };
   }
 
-  // scrape — cache first
+  // scrape: cache first
   const cached = await getCachedPageAsync(url, "none").catch(() => undefined);
   if (cached?.markdown) {
     return {

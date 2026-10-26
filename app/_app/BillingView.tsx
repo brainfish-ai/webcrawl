@@ -8,7 +8,7 @@ import ViewHead from "./ViewHead";
 const usd = (cents: number) =>
   (cents / 100).toLocaleString("en", { style: "currency", currency: "USD", minimumFractionDigits: cents % 100 ? 2 : 0 });
 const day = (iso?: string | null) =>
-  iso ? new Date(iso).toLocaleDateString("en", { day: "numeric", month: "short", year: "numeric" }) : "—";
+  iso ? new Date(iso).toLocaleDateString("en", { day: "numeric", month: "short", year: "numeric" }) : "-";
 
 const STATUS_COPY: Record<string, string> = {
   past_due: "Your last payment failed. Update your card to keep Pro.",

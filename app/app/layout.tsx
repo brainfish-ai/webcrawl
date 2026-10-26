@@ -8,7 +8,7 @@ import "../app.css";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Dashboard — webcrawl" };
+export const metadata: Metadata = { title: "Dashboard | webcrawl" };
 
 /** Members-only shell: resolved once per hard load, kept across client navigations. */
 export default async function AppLayout({ children }: { children: ReactNode }) {
