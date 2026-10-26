@@ -315,22 +315,14 @@ export async function resolveRequestAuth(
   // 3. Check user session token (`wc_sess_...`)
   if (token.startsWith("wc_sess_")) {
     const tokenHash = hashSecret(token);
-    const session = await db.getSessionByTokenHash(tokenHash);
-    if (!session) {
-      return {
-        authenticated: false,
-        isSystemKey: false,
-        isAnonymousAllowed: false,
-        error: "Session expired or invalid",
-      };
-    }
-    const user = await db.getUserById(session.userId);
+    // One round trip: session row joined to its user.
+    const user = await db.getSessionUser(tokenHash);
     if (!user) {
       return {
         authenticated: false,
         isSystemKey: false,
         isAnonymousAllowed: false,
-        error: "User account not found",
+        error: "Session expired or invalid",
       };
     }
     return {

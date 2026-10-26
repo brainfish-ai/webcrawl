@@ -608,7 +608,10 @@ export default async function handler(
         });
         return;
       }
-      const keys = await db.listApiKeysByUser(auth.user.id);
+      // Keys are opt-in (`?include=keys`): the dashboard refreshes /me after
+      // every run and only needs the user, so skip the extra query by default.
+      const wantKeys = reqUrl.searchParams.get("include") === "keys";
+      const keys = wantKeys ? await db.listApiKeysByUser(auth.user.id) : null;
       sendJson(res, 200, {
         success: true,
         authenticated: true,
@@ -621,7 +624,7 @@ export default async function handler(
             auth.user.creditsLimit - auth.user.creditsUsed
           ),
         },
-        apiKeys: keys.map(({ keyHash: _kh, ...rest }) => rest),
+        ...(keys ? { apiKeys: keys.map(({ keyHash: _kh, ...rest }) => rest) } : {}),
       });
       return;
     }

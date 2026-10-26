@@ -75,7 +75,7 @@ interface Content {
 }
 
 function content(e: BillingEmail): Content {
-  const billing = `${origin()}/app#billing`;
+  const billing = `${origin()}/app/billing`;
   switch (e.kind) {
     case "purchase_confirmed":
       return {

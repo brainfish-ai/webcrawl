@@ -51,7 +51,7 @@
 .side-item {
   display: flex; align-items: center; gap: 10px; width: 100%; height: 34px; padding: 0 10px;
   border: 0; border-radius: 8px; background: transparent; color: var(--ink-2); cursor: pointer; text-align: left;
-  transition: background .15s, color .15s;
+  transition: background .15s, color .15s; text-decoration: none; font: inherit;
 }
 .side-item svg { color: var(--ink-3); flex: none; }
 .side-item:hover { background: var(--sunk); color: var(--ink); }
@@ -175,6 +175,16 @@
 /* credit meter (topbar + usage) */
 .meter { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px 0 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--card); font-size: 12.5px; color: var(--ink-2); font-family: inherit; cursor: pointer; }
 .meter:hover { border-color: var(--violet); }
+a.meter { text-decoration: none; }
+
+/* Route loading skeleton (app/app/loading.tsx). */
+.view-skel { display: grid; gap: 14px; }
+.skel { border-radius: 12px; background: linear-gradient(90deg, var(--sunk) 0%, var(--line-2) 50%, var(--sunk) 100%); background-size: 200% 100%; animation: app-skel 1.2s ease-in-out infinite; }
+.skel-head { height: 104px; }
+.skel-row { height: 72px; }
+.skel-block { height: 220px; }
+@keyframes app-skel { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .skel { animation: none; } }
 .meter:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
 .meter .bar { margin-left: 2px; }
 .coin { flex: none; display: block; }

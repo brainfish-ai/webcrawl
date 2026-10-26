@@ -34,6 +34,7 @@ let pgPool: pg.Pool | null = null;
 let schemaInitialized = false;
 let pgHealthy: boolean | null = null;
 let billingSchemaReady = false;
+let schemaInit: Promise<boolean> | null = null;
 
 export function getDatabaseUrl(): string | undefined {
   return (
@@ -78,32 +79,58 @@ export async function getPgPool(): Promise<pg.Pool | null> {
       // Prevent unhandled pool idle client errors
     });
   }
-  if (!schemaInitialized) {
-    try {
-      await pgPool.query("SELECT 1 FROM users LIMIT 1");
-      schemaInitialized = true;
-      pgHealthy = true;
-    } catch {
-      try {
-        await pgPool.query(INIT_SCHEMA_SQL);
-        schemaInitialized = true;
-        pgHealthy = true;
-      } catch {
-        pgHealthy = false;
-        return null;
-      }
-    }
-  }
-  if (!billingSchemaReady) {
-    // Idempotent ALTER/CREATE IF NOT EXISTS; a failure just retries next call.
-    try {
-      await pgPool.query(BILLING_SCHEMA_SQL);
-      billingSchemaReady = true;
-    } catch {
-      // ignore: billing columns read as defaults until the migration lands
-    }
+  if (!schemaInitialized || !billingSchemaReady) {
+    if (!schemaInit) schemaInit = initSchemaOnce(pgPool);
+    if (!(await schemaInit)) return null;
   }
   return pgPool;
+}
+
+/**
+ * One catalog probe per process. Runs DDL only when tables or billing columns
+ * are missing, and never retries a failed migration per request: the app role
+ * usually can't ALTER, so a retry loop made every query pay a failed DDL.
+ * Apply real migrations with `scripts/migrate.ts` as the table owner.
+ */
+async function initSchemaOnce(pool: pg.Pool): Promise<boolean> {
+  let state: { has_users: boolean; has_billing: boolean };
+  try {
+    const res = await pool.query(
+      `SELECT to_regclass('public.users') IS NOT NULL AS has_users,
+              EXISTS (SELECT 1 FROM information_schema.columns
+                      WHERE table_schema = 'public' AND table_name = 'users' AND column_name = 'overage_cap')
+              AND to_regclass('public.billing_emails') IS NOT NULL AS has_billing`
+    );
+    state = res.rows[0];
+  } catch (err) {
+    console.error("[db] schema probe failed", { error: (err as Error).message });
+    pgHealthy = false;
+    schemaInit = null;
+    return false;
+  }
+  if (!state.has_users) {
+    try {
+      await pool.query(INIT_SCHEMA_SQL);
+    } catch (err) {
+      console.error("[db] init schema failed", { error: (err as Error).message });
+      pgHealthy = false;
+      schemaInit = null;
+      return false;
+    }
+  }
+  schemaInitialized = true;
+  pgHealthy = true;
+  if (!state.has_billing || !state.has_users) {
+    try {
+      await pool.query(BILLING_SCHEMA_SQL);
+    } catch (err) {
+      console.error("[db] billing schema missing; run scripts/migrate.ts as the table owner", {
+        error: (err as Error).message,
+      });
+    }
+  }
+  billingSchemaReady = true;
+  return true;
 }
 
 // ============================================================================
@@ -396,12 +423,28 @@ function mapRowToGrant(r: Record<string, unknown>): DbOauthGrant {
 
 export const db = {
   async getStorageDriver(): Promise<"postgres" | "supabase" | "memory-store"> {
+    // Derived from config; no DB round trip (health checks stay cheap).
     const connStr = getDatabaseUrl();
+    if (!connStr || pgHealthy === false) return "memory-store";
+    return isSupabaseConnectionString(connStr) ? "supabase" : "postgres";
+  },
+
+  /** Session + user in one round trip. Null when expired, missing or orphaned. */
+  async getSessionUser(tokenHash: string): Promise<DbUser | null> {
     const pool = await getPgPool();
-    if (pool && connStr) {
-      return isSupabaseConnectionString(connStr) ? "supabase" : "postgres";
+    if (pool) {
+      const res = await pool.query(
+        `SELECT u.* FROM user_sessions s
+         JOIN users u ON u.id = s.user_id
+         WHERE s.token_hash = $1 AND s.expires_at > NOW()
+         LIMIT 1`,
+        [tokenHash]
+      );
+      if (res.rows.length === 0) return null;
+      return this.ensureMonthlyCycleReset(mapRowToUser(res.rows[0]));
     }
-    return "memory-store";
+    const session = await this.getSessionByTokenHash(tokenHash);
+    return session ? this.getUserById(session.userId) : null;
   },
 
   // --------------------------------------------------------------------------

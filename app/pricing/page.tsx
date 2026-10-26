@@ -40,7 +40,7 @@ const FAQ = [
 export default async function PricingPage() {
   const user = await getSsrUser();
   const cta = user ? { href: "/app", label: "Dashboard" } : { href: "/signup", label: "Start for free" };
-  const proHref = user ? "/app#billing" : "/login?next=%2Fapp%23billing";
+  const proHref = user ? "/app/billing" : "/login?next=%2Fapp%2Fbilling";
 
   return (
     <div className="lp">

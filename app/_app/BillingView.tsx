@@ -36,12 +36,12 @@ export function BillingView({ refreshUser }: { refreshUser: () => Promise<void> 
     if (q.get("checkout") === "success") {
       setNotice("Thanks! Your Pro plan is being set up. This page updates in a few seconds.");
       const t = [2000, 5000, 10000].map((ms) => setTimeout(() => void load().then(refreshUser), ms));
-      history.replaceState(null, "", "/app#billing");
+      history.replaceState(null, "", "/app/billing");
       return () => t.forEach(clearTimeout);
     }
     if (q.get("checkout") === "cancel") {
       setNotice("Checkout was cancelled. You haven't been charged.");
-      history.replaceState(null, "", "/app#billing");
+      history.replaceState(null, "", "/app/billing");
     }
   }, [load, refreshUser]);
 

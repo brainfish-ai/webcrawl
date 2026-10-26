@@ -154,7 +154,7 @@ export default async function HomePage() {
             <h2>Start free. Pay as you grow.</h2>
             <PlanCells
               cta={cta}
-              proHref={user ? "/app#billing" : "/login?next=%2Fapp%23billing"}
+              proHref={user ? "/app/billing" : "/login?next=%2Fapp%2Fbilling"}
               proAvailable={billingAvailableFor(user?.email)}
             />
             <p className="fine">

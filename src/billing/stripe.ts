@@ -104,8 +104,8 @@ export async function createCheckoutSession(
     line_items: [{ price: tierPrice, quantity: 1 }, { price: overagePrice }],
     subscription_data: { metadata: { webcrawl_user_id: user.id, tier: tier.id } },
     allow_promotion_codes: true,
-    success_url: `${baseUrl}/app?checkout=success#billing`,
-    cancel_url: `${baseUrl}/app?checkout=cancel#billing`,
+    success_url: `${baseUrl}/app/billing?checkout=success`,
+    cancel_url: `${baseUrl}/app/billing?checkout=cancel`,
   });
   if (!session.url) return { error: "Checkout session has no URL", status: 502 };
   return { url: session.url };
@@ -142,7 +142,7 @@ export async function createPortalSession(
   const session = await getStripe().billingPortal.sessions.create({
     customer: user.stripeCustomerId,
     configuration,
-    return_url: `${baseUrl}/app#billing`,
+    return_url: `${baseUrl}/app/billing`,
   });
   return { url: session.url };
 }

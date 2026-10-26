@@ -381,18 +381,20 @@ describe("WebCrawl Platform: Email OTP Auth, API Keys, 1,000 Credits, L3 Postgre
 
   it("6. validates Next.js App Router SSR dashboard design system & API Route Handler bridge", async () => {
     const cssPath = path.resolve(process.cwd(), "app/app.css");
-    const dashboardPath = path.resolve(
-      process.cwd(),
-      "app/WebCrawlDashboard.tsx"
-    );
     const css = fs.readFileSync(cssPath, "utf8");
-    const dashboard = fs.readFileSync(dashboardPath, "utf8");
+    // Shared shell (nav + meter) and the members-only layout that loads the CSS.
+    const dashboard = fs.readFileSync(path.resolve(process.cwd(), "app/_app/AppShell.tsx"), "utf8");
+    const layout = fs.readFileSync(path.resolve(process.cwd(), "app/app/layout.tsx"), "utf8");
+    // Every nav item is a real route.
+    for (const view of ["search", "scrape", "interact", "parse", "crawl", "monitor", "activity", "usage", "billing", "keys", "settings"]) {
+      assert.ok(fs.existsSync(path.resolve(process.cwd(), `app/app/${view}/page.tsx`)), `Missing route /app/${view}`);
+    }
 
     // Ballet ink + violet tokens, scoped to .app, with the isometric figure rules
     assert.ok(css.toLowerCase().includes("--ink: #1b1631"));
     assert.ok(css.toLowerCase().includes("--violet: #6236e8"));
     assert.ok(css.includes(".app .iso .iso-sil"));
-    assert.ok(dashboard.includes('import "./app.css"'));
+    assert.ok(layout.includes('import "../app.css"'));
     // No infrastructure wording leaks into the UI
     const appDir = path.resolve(process.cwd(), "app/_app");
     const ui = [dashboard, ...fs.readdirSync(appDir).map((f) => fs.readFileSync(path.join(appDir, f), "utf8"))].join("\n");

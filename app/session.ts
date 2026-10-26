@@ -9,9 +9,7 @@ export async function getSsrUser(): Promise<SsrUser | null> {
   const sessionToken = cookieStore.get("wc_session")?.value;
   if (!sessionToken) return null;
   try {
-    const session = await db.getSessionByTokenHash(hashSecret(sessionToken));
-    if (!session) return null;
-    const user = await db.getUserById(session.userId);
+    const user = await db.getSessionUser(hashSecret(sessionToken));
     if (!user) return null;
     return {
       id: user.id,
