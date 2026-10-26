@@ -398,15 +398,74 @@ function MediaPreview({ url, kind }: { url: string; kind: ParseKind }) {
   return null;
 }
 
+/** Vercel caps request bodies at 4.5 MB; base64 adds a third, so files stay under 3 MB here. */
+const MAX_UPLOAD_BYTES = 3 * 1024 * 1024;
+
+type PickedFile = { name: string; type: string; size: number; data: string; previewUrl: string };
+
+function readAsBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result).replace(/^data:[^,]*,/, ""));
+    r.onerror = () => reject(r.error ?? new Error("Could not read the file"));
+    r.readAsDataURL(file);
+  });
+}
+
+function fmtBytes(n: number): string {
+  return n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
+}
+
 export function ParseView({ refreshUser }: ViewProps) {
+  const [source, setSource] = useState<"url" | "file">("url");
   const [url, setUrl] = useState("https://example.com");
+  const [file, setFile] = useState<PickedFile | null>(null);
+  const [fileError, setFileError] = useState<string>();
   const [describe, setDescribe] = useState(false);
   const [ran, setRan] = useState<{ url: string; kind: ParseKind } | null>(null);
   const { state, run } = useRun(refreshUser);
-  const kind = kindOfUrl(url);
-  const canDescribe = kind === "video" && !youtubeId(url);
-  const body: Json = canDescribe && describe ? { url: url.trim(), describeVideo: true } : { url: url.trim() };
+  const usingFile = source === "file";
+  const kind = usingFile ? (file ? kindOfUrl(file.name) : "doc") : kindOfUrl(url);
+  const canDescribe = kind === "video" && (usingFile || !youtubeId(url));
+  const extra = canDescribe && describe ? { describeVideo: true } : {};
+  // The Code tab shows this body, so the file data is a placeholder there.
+  const body: Json = usingFile
+    ? { file: { fileName: file?.name ?? "document.pdf", contentType: file?.type || undefined, data: "<base64 file contents>" }, ...extra }
+    : { url: url.trim(), ...extra };
   const groups = ["Documents", "Data", "Media"] as const;
+  const ready = usingFile ? Boolean(file) : isUrl(url);
+
+  // Release the object URL used for the media preview when the file changes.
+  useEffect(
+    () => () => {
+      if (file?.previewUrl) URL.revokeObjectURL(file.previewUrl);
+    },
+    [file],
+  );
+
+  const pick = async (f: File | undefined) => {
+    setFileError(undefined);
+    if (!f) return;
+    if (f.size === 0) return setFileError("That file is empty.");
+    if (f.size > MAX_UPLOAD_BYTES)
+      return setFileError(`That file is ${fmtBytes(f.size)}. Uploads here are capped at 3 MB; for bigger files, host it and paste the address.`);
+    try {
+      const data = await readAsBase64(f);
+      setFile({ name: f.name, type: f.type, size: f.size, data, previewUrl: URL.createObjectURL(f) });
+    } catch (err) {
+      setFileError(err instanceof Error ? err.message : "Could not read the file");
+    }
+  };
+
+  const start = () => {
+    if (usingFile && file) {
+      setRan({ url: file.previewUrl, kind });
+      run("/v1/parse", { file: { fileName: file.name, contentType: file.type || undefined, data: file.data }, ...extra });
+    } else {
+      setRan({ url: url.trim(), kind });
+      run("/v1/parse", body);
+    }
+  };
 
   return (
     <>
@@ -417,16 +476,55 @@ export function ParseView({ refreshUser }: ViewProps) {
             title="File"
             cost={canDescribe && describe ? "2 credits per minute, plus 2 per minute for the description." : PARSE_COST[kind]}
             busy={state.status === "busy"}
-            disabled={!isUrl(url)}
-            onRun={() => {
-              setRan({ url: url.trim(), kind });
-              run("/v1/parse", body);
-            }}
+            disabled={!ready}
+            onRun={start}
           >
-            <Field id="purl" label="File address" help="Web pages, PDFs, data files, audio, video and YouTube links. Pick a sample below or paste your own." error={url && !isUrl(url) ? "Start with https:// and include the domain." : undefined}>
-              <input id="purl" className="input" inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} />
-            </Field>
-            <div className="sample-groups">
+            <div className="choices" role="group" aria-label="File source">
+              <button type="button" className="choice" aria-pressed={!usingFile} onClick={() => setSource("url")}>
+                From a link
+              </button>
+              <button type="button" className="choice" aria-pressed={usingFile} onClick={() => setSource("file")}>
+                Upload a file
+              </button>
+            </div>
+            {usingFile ? (
+              <Field id="pfile" label="File" help="PDF, Word, PowerPoint, Excel, CSV, JSON, HTML, images, audio or video, up to 3 MB." error={fileError}>
+                <label
+                  className={`file-drop${file ? " has-file" : ""}`}
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    void pick(e.dataTransfer.files?.[0]);
+                  }}
+                >
+                  <input
+                    id="pfile"
+                    type="file"
+                    className="sr-only"
+                    onChange={(e) => {
+                      void pick(e.target.files?.[0]);
+                      e.target.value = "";
+                    }}
+                  />
+                  {file ? (
+                    <>
+                      <b>{file.name}</b>
+                      <span>{fmtBytes(file.size)} · choose another</span>
+                    </>
+                  ) : (
+                    <>
+                      <b>Choose a file</b>
+                      <span>or drop it here</span>
+                    </>
+                  )}
+                </label>
+              </Field>
+            ) : (
+              <Field id="purl" label="File address" help="Web pages, PDFs, data files, audio, video and YouTube links. Pick a sample below or paste your own." error={url && !isUrl(url) ? "Start with https:// and include the domain." : undefined}>
+                <input id="purl" className="input" inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} />
+              </Field>
+            )}
+            {!usingFile && <div className="sample-groups">
               {groups.map((g) => (
                 <div key={g} role="group" aria-label={`${g} samples`} className="sample-group">
                   <span className="sample-label">{g}</span>
@@ -437,7 +535,7 @@ export function ParseView({ refreshUser }: ViewProps) {
                   ))}
                 </div>
               ))}
-            </div>
+            </div>}
             {canDescribe && (
               <label className="check" style={{ marginTop: 12 }}>
                 <input type="checkbox" checked={describe} onChange={(e) => setDescribe(e.target.checked)} />
@@ -502,15 +600,28 @@ export function CrawlView({ refreshUser }: ViewProps) {
   const [maxPages, setMaxPages] = useState(5);
   const [concurrency, setConcurrency] = useState(4);
   const [fresh, setFresh] = useState(false);
+  const [sitemap, setSitemap] = useState("");
+  const [include, setInclude] = useState("");
+  const [exclude, setExclude] = useState("");
   const { state, trace, run } = useTraceRun(refreshUser);
-  const body = { url: url.trim(), maxPages: maxPages || 5, concurrency: concurrency || 4, bypassCache: fresh };
+  const paths = (v: string) => v.split(/[\n,]/).map((p) => p.trim()).filter(Boolean);
+  const sitemapOk = !sitemap.trim() || isUrl(sitemap);
+  const body: Json = {
+    url: url.trim(),
+    maxPages: maxPages || 5,
+    concurrency: concurrency || 4,
+    bypassCache: fresh,
+    ...(sitemap.trim() ? { sitemapUrl: sitemap.trim() } : {}),
+    ...(paths(include).length ? { includePaths: paths(include) } : {}),
+    ...(paths(exclude).length ? { excludePaths: paths(exclude) } : {}),
+  };
 
   return (
     <>
       <ViewHead fig="crawl" title="Crawl a website" text="Follow a site's pages from one address and get every page back as clean Markdown." />
       <Work
         form={
-          <RunForm title="Site" cost="1 credit per page crawled." busy={state.status === "busy"} disabled={!isUrl(url)} onRun={() => run("/v1/crawl", body)}>
+          <RunForm title="Site" cost="1 credit per page crawled." busy={state.status === "busy"} disabled={!isUrl(url) || !sitemapOk} onRun={() => run("/v1/crawl", body)}>
             <Field id="curl" label="Start at" error={url && !isUrl(url) ? "Start with https:// and include the domain." : undefined}>
               <input id="curl" className="input" inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} />
             </Field>
@@ -526,6 +637,20 @@ export function CrawlView({ refreshUser }: ViewProps) {
               <input type="checkbox" checked={fresh} onChange={(e) => setFresh(e.target.checked)} />
               Always fetch fresh copies
             </label>
+            <details className="more-opts">
+              <summary>Sitemap and paths</summary>
+              <Field id="csitemap" label="Sitemap" help="Optional. Use when the sitemap isn't at /sitemap.xml." error={sitemapOk ? undefined : "Start with https:// and include the domain."}>
+                <input id="csitemap" className="input" inputMode="url" placeholder="https://example.com/sitemap-docs.xml" value={sitemap} onChange={(e) => setSitemap(e.target.value)} />
+              </Field>
+              <div className="row-even">
+                <Field id="cinc" label="Only these paths" help="Comma separated. /blog/*">
+                  <input id="cinc" className="input" placeholder="/docs/*, /blog/*" value={include} onChange={(e) => setInclude(e.target.value)} />
+                </Field>
+                <Field id="cexc" label="Skip these paths" help="Wins over the paths kept.">
+                  <input id="cexc" className="input" placeholder="/tag/*, /author/*" value={exclude} onChange={(e) => setExclude(e.target.value)} />
+                </Field>
+              </div>
+            </details>
           </RunForm>
         }
         result={

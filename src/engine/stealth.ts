@@ -131,7 +131,7 @@ export function sitemapsFromRobots(robots: string): string[] {
  */
 export async function stealthDiscover(
   entryUrl: string,
-  opts: { budgetMs?: number } = {}
+  opts: { budgetMs?: number; sitemapUrls?: string[] } = {}
 ): Promise<{
   solved: boolean;
   sitemapPages: string[];
@@ -144,6 +144,7 @@ export async function stealthDiscover(
   const first = await stealthFetch(
     entryUrl,
     [
+      ...(opts.sitemapUrls ?? []).map((url) => ({ url, raw: true })),
       { url: `${origin}/robots.txt`, raw: true },
       { url: `${origin}/sitemap.xml`, raw: true },
       { url: `${origin}/sitemap_index.xml`, raw: true },

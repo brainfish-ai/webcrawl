@@ -144,6 +144,21 @@ function pathList(v: unknown): string[] | undefined {
   return out.length ? out : undefined;
 }
 
+/** `sitemapUrl` / `sitemapUrls` from the body: absolute http(s) URLs, at most 5. */
+function sitemapList(body: Record<string, unknown>): string[] | undefined {
+  const raw = Array.isArray(body.sitemapUrls) ? body.sitemapUrls : body.sitemapUrl ? [body.sitemapUrl] : [];
+  const out = raw.map((x) => String(x).trim()).filter((u) => /^https?:\/\//i.test(u)).slice(0, 5);
+  return out.length ? out : undefined;
+}
+
+/** Sitemaps are fetched server-side, so each one gets the same SSRF check as `url`. */
+async function rejectUnsafeSitemaps(res: ServerResponse, urls: string[] | undefined): Promise<boolean> {
+  for (const u of urls ?? []) {
+    if (await rejectUnsafeTarget(res, u)) return true;
+  }
+  return false;
+}
+
 async function rejectUnsafeTarget(
   res: ServerResponse,
   rawUrl: string
@@ -1505,6 +1520,8 @@ export default async function handler(
         return;
       }
       if (await rejectUnsafeTarget(res, targetUrl)) return;
+      const sitemapUrls = sitemapList(body);
+      if (await rejectUnsafeSitemaps(res, sitemapUrls)) return;
       const asyncMode = body.async === true || body.async === "true";
       const maxPages = resolveCrawlPages(body.maxPages ?? body.limit, asyncMode);
       const extractStructured = Boolean(body.extractStructured || body.structuredData);
@@ -1536,6 +1553,7 @@ export default async function handler(
               typeof body.onlyRootDomain === "boolean" ? body.onlyRootDomain : undefined,
             includePaths: pathList(body.includePaths),
             excludePaths: pathList(body.excludePaths),
+            sitemapUrls,
             restrictToSubpath: body.restrictToSubpath === false ? false : undefined,
             bypassCache,
             extractStructured,
@@ -1984,6 +2002,8 @@ export default async function handler(
       }
 
       const bypassCache = isCacheDisabled(req, body);
+      const mapSitemaps = sitemapList(body);
+      if (await rejectUnsafeSitemaps(res, mapSitemaps)) return;
       const rawDomains = Array.isArray(body.selectedDomains)
         ? body.selectedDomains
         : Array.isArray(body.allowedDomains)
@@ -2007,6 +2027,7 @@ export default async function handler(
         maxDepth: body.maxDepth ? Number(body.maxDepth) : undefined,
         includePaths: pathList(body.includePaths),
         excludePaths: pathList(body.excludePaths),
+        sitemapUrls: mapSitemaps,
         restrictToSubpath: body.restrictToSubpath === false ? false : undefined,
         bypassCache,
         // Sync route caps at 60s: keep the stealth browser well inside that.

@@ -516,3 +516,19 @@ a.jv-s:hover { text-decoration: underline; }
   .app .iso-part, .side { transition: none; }
   .empty[data-state="busy"] .iso-beam, .spin { animation: none; }
 }
+
+/* parse: file drop target */
+.file-drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 96px; padding: 16px; border: 1px dashed var(--line); border-radius: 10px; cursor: pointer; text-align: center; transition: border-color .2s, background .2s; }
+.file-drop:hover, .file-drop:focus-within { border-color: var(--violet); background: color-mix(in srgb, var(--violet) 5%, transparent); }
+.file-drop.has-file { border-style: solid; }
+.file-drop b { font-weight: 600; word-break: break-all; }
+.file-drop span { color: var(--ink-2); font-size: 13px; }
+
+/* crawl: collapsible advanced options */
+.more-opts { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 12px; }
+.more-opts > summary { cursor: pointer; font-weight: 600; font-size: 14px; color: var(--ink-2); list-style: none; display: flex; align-items: center; gap: 6px; }
+.more-opts > summary::-webkit-details-marker { display: none; }
+.more-opts > summary::before { content: "›"; display: inline-block; transition: transform .2s; }
+.more-opts[open] > summary::before { transform: rotate(90deg); }
+.more-opts[open] > summary { margin-bottom: 12px; }
+@media (prefers-reduced-motion: reduce) { .more-opts > summary::before { transition: none; } }

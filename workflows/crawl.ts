@@ -18,6 +18,8 @@ export interface CrawlRunInput {
   onlyRootDomain?: boolean;
   includePaths?: string[];
   excludePaths?: string[];
+  /** Sitemaps to read first when finding pages. */
+  sitemapUrls?: string[];
   restrictToSubpath?: boolean;
   bypassCache?: boolean;
   extractStructured?: boolean;
@@ -45,6 +47,10 @@ export interface CrawlRunResult {
 const BATCH_SIZE = 5;
 /** Hard ceiling; the API clamps sync calls to 25 and async calls to this. */
 const MAX_CRAWL_PAGES = 1000;
+/** Pages per stealth browser session, so one step stays inside its time limit. */
+const STEALTH_CHUNK = 25;
+/** Share of the first batch that must hit a bot check before the rest go straight to stealth. */
+const BLOCKED_SHARE = 0.6;
 
 /* --------------------------------- steps ---------------------------------- */
 
@@ -68,7 +74,7 @@ async function closeStream() {
   await getWritable<RunEvent>().close();
 }
 
-async function mapStep(input: CrawlRunInput, t0: number): Promise<{ links: string[]; span: Span }> {
+async function mapStep(input: CrawlRunInput, t0: number): Promise<{ links: string[]; span: Span; blocked: boolean }> {
   "use step";
   const { mapWebsiteUrls } = await import("../src/engine/crawler.js");
   const startMs = Date.now() - t0;
@@ -86,6 +92,7 @@ async function mapStep(input: CrawlRunInput, t0: number): Promise<{ links: strin
       onlyRootDomain: input.onlyRootDomain,
       includePaths: input.includePaths,
       excludePaths: input.excludePaths,
+      sitemapUrls: input.sitemapUrls,
       restrictToSubpath: input.restrictToSubpath,
       bypassCache: input.bypassCache,
       timeoutMs: Math.min(12_000, input.timeoutMs ?? 20_000),
@@ -111,7 +118,7 @@ async function mapStep(input: CrawlRunInput, t0: number): Promise<{ links: strin
   };
   await writer.write({ type: "span", span });
   writer.releaseLock();
-  return { links, span };
+  return { links, span, blocked: blockedSite };
 }
 mapStep.maxRetries = 2;
 
@@ -193,25 +200,31 @@ async function chargeStep(input: {
 chargeStep.maxRetries = 0;
 
 /** Re-reads pages the site's bot check refused, through one real browser session. */
-async function stealthStep(entryUrl: string, retry: Array<{ url: string; index: number }>, t0: number, opts: { extractStructured?: boolean }): Promise<CrawledPage[]> {
+async function stealthStep(
+  entryUrl: string,
+  retry: Array<{ url: string; index: number }>,
+  t0: number,
+  opts: { extractStructured?: boolean; spanId?: string; label?: string }
+): Promise<CrawledPage[]> {
   "use step";
   const { stealthAvailable } = await import("../src/engine/stealth.js");
   const { crawlPagesStealth } = await import("../src/engine/crawler.js");
   const startMs = Date.now() - t0;
   const writer = getWritable<RunEvent>().getWriter();
-  const label = `Retry ${retry.length} blocked page${retry.length === 1 ? "" : "s"} in stealth mode`;
+  const spanId = opts.spanId ?? "stealth";
+  const label = opts.label ?? `Retry ${retry.length} blocked page${retry.length === 1 ? "" : "s"} in stealth mode`;
   if (!(await stealthAvailable())) {
-    await writer.write({ type: "span", span: { id: "stealth", kind: "fetch", label, detail: "Stealth browser not configured", status: "failed", startMs, durationMs: 0, error: "Stealth browser not configured" } });
+    await writer.write({ type: "span", span: { id: spanId, kind: "fetch", label, detail: "Stealth browser not configured", status: "failed", startMs, durationMs: 0, error: "Stealth browser not configured" } });
     writer.releaseLock();
     return [];
   }
-  await writer.write({ type: "span", span: { id: "stealth", kind: "fetch", label, detail: entryUrl, status: "running", startMs } });
+  await writer.write({ type: "span", span: { id: spanId, kind: "fetch", label, detail: entryUrl, status: "running", startMs } });
   const res = await crawlPagesStealth(entryUrl, retry.map((r) => r.url), { extractStructured: opts.extractStructured });
   const ok = res.pages.filter((p) => p.markdown.length > 0).length;
   await writer.write({
     type: "span",
     span: {
-      id: "stealth",
+      id: spanId,
       kind: "fetch",
       label,
       detail: `${ok}/${retry.length} read`,
@@ -254,27 +267,47 @@ export async function crawlWorkflow(raw: CrawlRunInput): Promise<CrawlRunResult>
   const t0 = await now();
   await emit([{ type: "run", runId, kind: "crawl", url: input.url, startedAt: t0 }]);
 
-  const { links } = await mapStep(input, t0);
+  const { links, blocked: siteBlocked } = await mapStep(input, t0);
+  const stealthOn = input.stealth !== false;
 
-  const pages: CrawledPage[] = [];
-  for (let i = 0; i < links.length; i += BATCH_SIZE) {
-    const batch = links.slice(i, i + BATCH_SIZE);
-    const done = await Promise.all(
-      batch.map((url, j) =>
-        pageStep(url, i + j, t0, { bypassCache: input.bypassCache, extractStructured: input.extractStructured })
-      )
-    );
-    pages.push(...done);
+  const pages: CrawledPage[] = new Array(links.length);
+  const pageOpts = { bypassCache: input.bypassCache, extractStructured: input.extractStructured };
+  // A site that bot-checked the map goes straight to the browser: plain fetches would all fail.
+  let stealthFrom = stealthOn && siteBlocked && links.length > 1 ? 0 : links.length;
+
+  for (let i = 0; i < stealthFrom; i += BATCH_SIZE) {
+    const batch = links.slice(i, Math.min(i + BATCH_SIZE, stealthFrom));
+    const done = await Promise.all(batch.map((url, j) => pageStep(url, i + j, t0, pageOpts)));
+    done.forEach((p, j) => (pages[i + j] = p));
+    // First batch mostly bot-checked: the rest will be too, so stop trying plain fetches.
+    if (i === 0 && stealthOn && links.length > batch.length) {
+      const hit = done.filter((p) => p.blocked).length;
+      if (hit > 0 && hit / done.length >= BLOCKED_SHARE) stealthFrom = batch.length;
+    }
   }
 
-  // Pages behind a bot check get one retry through a real browser session.
-  const blocked = pages.map((p, index) => ({ url: p.url, index, blocked: p.blocked })).filter((p) => p.blocked);
-  if (blocked.length > 0 && input.stealth !== false) {
-    const retried = await stealthStep(input.url, blocked.slice(0, 40), t0, { extractStructured: input.extractStructured });
-    retried.forEach((page, k) => {
-      pages[blocked[k].index] = page;
-    });
+  // Everything after `stealthFrom`, plus earlier pages that hit a bot check, goes through the browser in chunks.
+  const queue = links
+    .map((url, index) => ({ url, index }))
+    .filter(({ index }) => index >= stealthFrom || pages[index]?.blocked);
+  if (stealthOn && queue.length > 0) {
+    const direct = stealthFrom < links.length;
+    for (let c = 0; c < queue.length; c += STEALTH_CHUNK) {
+      const chunk = queue.slice(c, c + STEALTH_CHUNK);
+      const n = Math.floor(c / STEALTH_CHUNK) + 1;
+      const label = direct
+        ? `Read ${chunk.length} page${chunk.length === 1 ? "" : "s"} in stealth mode (site has a bot check)`
+        : `Retry ${chunk.length} blocked page${chunk.length === 1 ? "" : "s"} in stealth mode`;
+      const read = await stealthStep(input.url, chunk, t0, { ...pageOpts, spanId: `stealth-${n}`, label });
+      chunk.forEach((item, k) => {
+        if (read[k]) pages[item.index] = read[k];
+      });
+    }
   }
+  // Without a stealth browser, pages never fetched still need a row in the result.
+  links.forEach((url, index) => {
+    pages[index] ??= { url, title: url, markdown: "", linksCount: 0, cached: false, cacheLayer: "miss", structuredData: null, blocked: true, error: "Blocked by the site's bot check" };
+  });
 
   const okPages = pages.filter((p) => p.markdown.length > 0);
   const cachedPagesCount = okPages.filter((p) => p.cached).length;

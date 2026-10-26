@@ -43,6 +43,8 @@ export interface MapWebsiteOptions {
   excludePaths?: string[];
   /** Stay under the start URL's path when no includePaths are given (default: true). */
   restrictToSubpath?: boolean;
+  /** Sitemaps to read first (e.g. a site whose sitemap is not at /sitemap.xml). */
+  sitemapUrls?: string[];
   /** Overall map timeout in milliseconds (default: 25000) */
   timeoutMs?: number;
   /** Bypass 24-hour map cache (default: false) */
@@ -117,7 +119,7 @@ export async function mapWebsiteUrls(
     restrictToSubpath: options.restrictToSubpath,
   });
 
-  const scopeSignature = `${normalizedTarget}::${pathScope.signature}::root=${onlyRootDomain}::sub=${includeSubdomains}::sel=${rawSelectedDomains.slice().sort().join(",")}::lim=${limit}::maxCrawl=${maxCrawlPages}::depth=${maxDepth}`;
+  const scopeSignature = `${normalizedTarget}::${pathScope.signature}::root=${onlyRootDomain}::sub=${includeSubdomains}::sel=${rawSelectedDomains.slice().sort().join(",")}::lim=${limit}::maxCrawl=${maxCrawlPages}::depth=${maxDepth}::sm=${(options.sitemapUrls ?? []).join(",")}`;
 
   if (!bypassCache) {
     const cached = await getCachedMapAsync(scopeSignature);
@@ -281,10 +283,12 @@ export async function mapWebsiteUrls(
     }
   };
 
-  const [robotsTxt, rootHtml, defaultSitemapXml] = await Promise.all([
+  const userSitemaps = (options.sitemapUrls ?? []).slice(0, 5);
+  const [robotsTxt, rootHtml, defaultSitemapXml, ...userSitemapXmls] = await Promise.all([
     fetchTextFast(`${origin}/robots.txt`, 2500),
     fetchTextFast(targetUrl, 4500),
     fetchTextFast(`${origin}/sitemap.xml`, 4500),
+    ...userSitemaps.map((u) => fetchTextFast(u, 6000)),
   ]);
 
   // Detect canonical domain from `<link rel="canonical" href="...">` only when selectedDomains is not restricting hosts
@@ -361,7 +365,16 @@ export async function mapWebsiteUrls(
     }
   };
 
-  if (defaultSitemapXml && defaultSitemapXml.includes("<loc>")) {
+  // Sitemaps the caller named come first; they usually list exactly the pages wanted.
+  for (const xml of userSitemapXmls) {
+    if (xml && xml.includes("<loc>")) {
+      foundSitemap = true;
+      await parseSitemapXml(xml, 0);
+    }
+  }
+  if (foundSitemap) {
+    // Caller's sitemap answered: skip guessing at default locations.
+  } else if (defaultSitemapXml && defaultSitemapXml.includes("<loc>")) {
     foundSitemap = true;
     await parseSitemapXml(defaultSitemapXml, 0);
   } else {
@@ -422,6 +435,7 @@ export async function mapWebsiteUrls(
       stealthUsed = true;
       const found = await stealthDiscover(targetUrl, {
         budgetMs: Math.max(30_000, options.stealthBudgetMs ?? 75_000),
+        sitemapUrls: userSitemaps,
       });
       for (const u of found.sitemapPages) addUrl(u);
       if (found.sitemapPages.length > 0) foundSitemap = true;
