@@ -2,10 +2,12 @@ import { FeatureFigure } from "./_landing/Figures";
 import HeroDemo from "./_landing/HeroDemo";
 import { AgentConnect } from "./_landing/Interactive";
 import ResultObject from "./_landing/Objects";
+import PlanCells from "./_landing/PlanCells";
 import SiteFooter from "./_landing/SiteFooter";
 import SiteHeader from "./_landing/SiteHeader";
 import { SAMPLES } from "./_landing/samples";
 import { getSsrUser } from "./session";
+import { billingAvailableFor } from "../src/billing/stripe";
 import "./landing.css";
 
 export const runtime = "nodejs";
@@ -44,7 +46,7 @@ const FAQ = [
   ["How do I add it to ChatGPT, Cursor or Claude?", "Add the URL https://webcrawl.app/mcp as an MCP server and sign in with your email when asked. Cursor also has a one-click button above. The CLI is coming soon; the REST API works today."],
   ["Do you respect robots.txt?", "Yes. We follow robots.txt and only read publicly available pages."],
   ["Can it read PDFs, slides and recordings?", "Yes. Give it a link to a PDF, Word, Excel or PowerPoint file, an image, or audio and video, and you get Markdown back. Scanned pages are read with OCR, and recordings come back as a timestamped transcript. Any page it couldn't read is listed in the response, never guessed."],
-  ["What does it cost?", "1,000 free credits a month, no card. One page or search is 1 credit; structured answers like prices and fares are 3. Files are charged by what they need: 1 credit per 10 text pages, per scanned page, or per minute of audio."],
+  ["What does it cost?", "Free gives you 1,000 credits a month with no card. Pro starts at $20 a month for 10,000 credits, at $2 per 1,000 credits; if you run past them, extra credits cost the same and show up on your next bill, up to a cap you control. One page or search is 1 credit; structured answers like prices and fares are 3. Files are charged by what they need: 1 credit per 10 text pages, per scanned page, or per minute of audio."],
 ];
 
 export default async function HomePage() {
@@ -149,33 +151,15 @@ export default async function HomePage() {
         <section className="section" id="pricing">
           <div className="frame">
             <p className="eyebrow">Pricing</p>
-            <h2>Start free.</h2>
-            <div className="cells cells-2">
-              <div className="cell plan">
-                <h3>Free</h3>
-                <p className="price">$0 <small>/ month</small></p>
-                <ul>
-                  <li>1,000 credits a month</li>
-                  <li>Search, scrape, map and crawl</li>
-                  <li>PDFs, Office files, images and recordings</li>
-                  <li>No card needed</li>
-                </ul>
-                <a href={cta.href} className="btn btn-violet">{cta.label}</a>
-              </div>
-              <div className="cell plan">
-                <h3>Scale</h3>
-                <p className="price">Custom</p>
-                <ul>
-                  <li>Volume pricing</li>
-                  <li>Higher rate limits</li>
-                  <li>Priority support</li>
-                </ul>
-                <a href="mailto:hello@ballet.dev?subject=webcrawl" className="btn btn-ghost">Contact us</a>
-              </div>
-            </div>
+            <h2>Start free. Pay as you grow.</h2>
+            <PlanCells
+              cta={cta}
+              proHref={user ? "/app#billing" : "/login?next=%2Fapp%23billing"}
+              proAvailable={billingAvailableFor(user?.email)}
+            />
             <p className="fine">
-              1 credit = 1 page or 1 search. Structured answers (prices, fares, listings) = 3 credits. Files: 1 credit per 10
-              text pages, 1 per scanned page, 2 per image, 1 per minute of audio or video.
+              1 credit = 1 page or 1 search. Structured answers (prices, fares, listings) = 3 credits.{" "}
+              <a href="/pricing" className="fine-link">See full pricing</a>
             </p>
           </div>
         </section>

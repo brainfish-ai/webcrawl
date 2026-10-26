@@ -12,7 +12,7 @@ const PRODUCT = [
   ["Map", "/#map"],
   ["Crawl", "/#crawl"],
   ["Agents (MCP, CLI, API)", "/#agents"],
-  ["Pricing", "/#pricing"],
+  ["Pricing", "/pricing"],
 ] as const;
 
 // Footer shows eight so the two-column list stays as tall as the other columns.

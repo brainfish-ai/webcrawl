@@ -13,7 +13,7 @@ export default function SiteHeader({ signedIn }: { signedIn: boolean }) {
           <a href="/#product">Product</a>
           <a href="/use-cases">Use cases</a>
           <a href="/#agents">Agents</a>
-          <a href="/#pricing">Pricing</a>
+          <a href="/pricing">Pricing</a>
         </nav>
         <div className="nav-right">
           {!signedIn && <a href="/login" className="nav-link">Log in</a>}

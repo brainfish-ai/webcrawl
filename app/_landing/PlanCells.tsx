@@ -1,0 +1,50 @@
+import { FREE_MONTHLY_CREDITS } from "../../src/billing/plans";
+import ProPlan from "./ProPlan";
+
+const fmt = (n: number) => n.toLocaleString("en");
+
+type Props = {
+  /** Free plan CTA (Dashboard when signed in, sign-up otherwise). */
+  cta: { href: string; label: string };
+  proHref: string;
+  proAvailable: boolean;
+  /** Controlled Pro tier index; omit to let the slider manage itself. */
+  tier?: number;
+  onTier?: (i: number) => void;
+};
+
+/** Free / Pro / Custom cells, shared by the home page and /pricing. */
+export default function PlanCells({ cta, proHref, proAvailable, tier, onTier }: Props) {
+  return (
+    <div className="cells cells-3">
+      <div className="cell plan">
+        <h3>Free</h3>
+        <p className="price">
+          $0 <small>/ month</small>
+        </p>
+        <ul>
+          <li>{fmt(FREE_MONTHLY_CREDITS)} credits a month</li>
+          <li>Search, scrape, map and crawl</li>
+          <li>PDFs, Office files, images and recordings</li>
+          <li>No card needed</li>
+        </ul>
+        <a href={cta.href} className="btn btn-ghost">
+          {cta.label}
+        </a>
+      </div>
+      <ProPlan href={proHref} available={proAvailable} tier={tier} onTier={onTier} />
+      <div className="cell plan">
+        <h3>Custom</h3>
+        <p className="price">Let&apos;s talk</p>
+        <ul>
+          <li>More than 250,000 credits a month</li>
+          <li>Higher rate limits</li>
+          <li>Invoicing and priority support</li>
+        </ul>
+        <a href="mailto:hello@ballet.dev?subject=webcrawl" className="btn btn-ghost">
+          Contact us
+        </a>
+      </div>
+    </div>
+  );
+}
