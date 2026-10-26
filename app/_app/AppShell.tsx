@@ -17,7 +17,7 @@ import {
   TreeStructure,
 } from "@phosphor-icons/react/dist/ssr";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { Mark } from "../_landing/SiteHeader";
 import { Coin } from "./Coin";
@@ -52,7 +52,6 @@ const NAV: Array<{ label: string; items: NavItem[] }> = [
 
 const ALL = NAV.flatMap((g) => g.items.map((i) => ({ ...i, group: g.label })));
 export const VIEW_IDS = ALL.map((i) => i.id);
-const isView = (s: string): s is ViewId => ALL.some((i) => i.id === s);
 export const viewHref = (id: ViewId) => `/app/${id}`;
 
 type Session = { user: SsrUser; refreshUser: () => Promise<void> };
@@ -69,17 +68,8 @@ export default function AppShell({ initialUser, children }: { initialUser: SsrUs
   const [user, setUser] = useState<SsrUser>(initialUser);
   const [navOpen, setNavOpen] = useState(false);
   const pathname = usePathname();
-  const router = useRouter();
   const view = pathname.split("/")[2] ?? "";
   const current = ALL.find((i) => i.id === view) ?? ALL[0];
-
-  // Old links (`/app#billing`, Stripe `?checkout=success#billing`) move to real routes.
-  // A hard replace, not router.replace: a soft navigation fired during the first
-  // hydration (right after the /app -> /app/search redirect) crashed the client.
-  useEffect(() => {
-    const h = window.location.hash.slice(1);
-    if (isView(h)) window.location.replace(`${viewHref(h)}${window.location.search}`);
-  }, []);
 
   // Close the mobile drawer after navigating.
   useEffect(() => setNavOpen(false), [pathname]);
