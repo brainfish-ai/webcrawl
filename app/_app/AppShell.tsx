@@ -74,10 +74,12 @@ export default function AppShell({ initialUser, children }: { initialUser: SsrUs
   const current = ALL.find((i) => i.id === view) ?? ALL[0];
 
   // Old links (`/app#billing`, Stripe `?checkout=success#billing`) move to real routes.
+  // A hard replace, not router.replace: a soft navigation fired during the first
+  // hydration (right after the /app -> /app/search redirect) crashed the client.
   useEffect(() => {
     const h = window.location.hash.slice(1);
-    if (isView(h)) router.replace(`${viewHref(h)}${window.location.search}`);
-  }, [router]);
+    if (isView(h)) window.location.replace(`${viewHref(h)}${window.location.search}`);
+  }, []);
 
   // Close the mobile drawer after navigating.
   useEffect(() => setNavOpen(false), [pathname]);
