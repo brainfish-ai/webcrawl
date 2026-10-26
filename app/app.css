@@ -359,6 +359,34 @@ a.jv-s:hover { text-decoration: underline; }
 .pl[data-kind="data"] .pl-cell .iso-sil { animation: pl-cell-hi 2.4s steps(1) infinite; animation-delay: inherit; }
 @keyframes pl-cell-hi { 0% { stroke: var(--violet); } 12% { stroke: var(--iso-line); } }
 
+/* search: a lens hops across a city of sites; ranked bars rise in order on the right */
+.pl[data-kind="search"] .pl-site { animation: pl-fan 2.6s ease-in-out infinite; animation-delay: calc(var(--k) * -290ms); }
+.pl .pl-lens .iso-beam { stroke: var(--violet); animation: pl-hop 4.2s cubic-bezier(.6,0,.3,1) infinite, app-beam .8s linear infinite; }
+@keyframes pl-hop {
+  0%, 12% { transform: translate(0, 0); }
+  17%, 29% { transform: translate(13px, 7.5px); }
+  34%, 46% { transform: translate(13px, 22.5px); }
+  51%, 63% { transform: translate(0, 30px); }
+  68%, 80% { transform: translate(-13px, 22.5px); }
+  85%, 95% { transform: translate(-13px, 7.5px); }
+  100% { transform: translate(0, 0); }
+}
+.pl .pl-rank { animation: pl-rise 4.2s cubic-bezier(.32,.72,0,1) infinite; animation-delay: calc(var(--k) * 260ms); }
+@keyframes pl-rise { 0% { transform: translateY(10px); opacity: 0; } 20%, 85% { transform: none; opacity: 1; } 100% { transform: none; opacity: 0; } }
+
+/* scrape: layout blocks resolve one by one while a read line sweeps down the window */
+.pl .pl-block { animation: pl-resolve 3s ease-out infinite; animation-delay: calc(var(--k) * 180ms); }
+@keyframes pl-resolve { 0% { opacity: .15; transform: translateY(-4px); } 22%, 85% { opacity: 1; transform: none; } 100% { opacity: .15; } }
+.pl .pl-readline .iso-beam { stroke: var(--violet); animation: pl-read-down 3s ease-in-out infinite, app-beam .8s linear infinite; }
+@keyframes pl-read-down { 0% { transform: translate(0, 0); opacity: 0; } 10%, 85% { opacity: 1; } 100% { transform: translate(-24px, 14px); opacity: 0; } }
+
+/* monitor: pings radiate from the watched page on a steady beat */
+.pl .pl-ping { transform-origin: 0 20px; animation: pl-ping 3s ease-out infinite; animation-delay: calc(var(--k) * 1s); opacity: 0; }
+.pl .pl-ping .iso-beam { stroke: var(--violet); }
+@keyframes pl-ping { 0% { transform: scale(.35); opacity: 0; } 15% { opacity: .9; } 100% { transform: scale(1.15); opacity: 0; } }
+.pl[data-kind="monitor"] .pl-watched { animation: pl-beat 3s ease-in-out infinite; }
+@keyframes pl-beat { 0%, 100% { transform: none; } 8% { transform: translateY(-2px); } 16% { transform: none; } }
+
 @media (prefers-reduced-motion: reduce) {
   .pl .pl-part, .pl .iso-beam, .pl .pl-part .iso-sil { animation: none !important; }
 }

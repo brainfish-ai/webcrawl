@@ -166,6 +166,7 @@ export function SearchView({ refreshUser }: ViewProps) {
             state={state}
             endpoint="/v1/search"
             body={body}
+            busy={<ParseLoader kind="search" />}
             idle={{ title: "Results land here", text: "Run a search to see ranked results. Switch to Code to copy the same request." }}
           >
             {(data) => <SearchHits data={data} />}
@@ -245,7 +246,7 @@ export function ScrapeView({ refreshUser }: ViewProps) {
           </RunForm>
         }
         result={
-          <ResultPanel state={state} endpoint="/v1/scrape" body={body} idle={{ title: "The page lands here", text: "Run to see the page as readable Markdown." }}>
+          <ResultPanel state={state} endpoint="/v1/scrape" body={body} busy={<ParseLoader kind="scrape" />} idle={{ title: "The page lands here", text: "Run to see the page as readable Markdown." }}>
             {(data) => <PageResult page={data.data ?? {}} />}
           </ResultPanel>
         }
@@ -619,7 +620,7 @@ export function MonitorView({ refreshUser }: ViewProps) {
           </div>
         }
         result={
-          <ResultPanel state={state} endpoint="/v1/monitors" body={body} idle={{ title: "The first check lands here", text: "Add a watch to check the page now and keep checking it on schedule." }} />
+          <ResultPanel state={state} endpoint="/v1/monitors" body={body} busy={<ParseLoader kind="monitor" />} idle={{ title: "The first check lands here", text: "Add a watch to check the page now and keep checking it on schedule." }} />
         }
       />
     </>

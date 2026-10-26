@@ -9,6 +9,8 @@ import { box, fit, P, path, ringAt, rrect, type Pt, type Solid } from "../_landi
 // Geometry is computed once at module load; motion is CSS only and stops under reduced motion.
 
 export type ParseKind = "doc" | "audio" | "video" | "data";
+/** Every loader scene: the four parse kinds plus one per run view that waits on a single response. */
+export type LoaderKind = ParseKind | "search" | "scrape" | "monitor";
 
 type Piece = { solid?: Solid; extra?: string; beam?: string; cls: string; style?: CSSProperties };
 type Scene = { pieces: Piece[]; viewBox: string };
@@ -35,7 +37,17 @@ function beam(from: [number, number, number]): Piece {
   return { beam: line(from, [90, 24, 4]), cls: "pl-beam" };
 }
 
-const SOURCES: Record<ParseKind, () => Piece[]> = {
+/** Ranked results on the right: bars, longest first, rising into place in rank order. */
+function ranks(): Piece[] {
+  const L = [36, 28, 21, 14];
+  return L.map((len, k) => ({
+    solid: box(72, 4 + k * 11, 72 + len, 4 + k * 11 + 8, 0, 6 - k * 1.2, 2),
+    cls: `pl-rank${k === 0 ? " is-hi" : ""}`,
+    style: v({ "--k": k }),
+  }));
+}
+
+const SOURCES: Record<LoaderKind, () => Piece[]> = {
   /** A stack of pages with a scanning plane travelling up through it. */
   doc: () => {
     const out: Piece[] = [];
@@ -81,26 +93,78 @@ const SOURCES: Record<ParseKind, () => Piece[]> = {
     out.push(beam([22, 22, 8]));
     return out;
   },
+  /** A small city of pages from many sites; a lens hops between them picking the best. */
+  search: () => {
+    const out: Piece[] = [];
+    const H = [8, 4, 11, 5, 14, 6, 3, 9, 7];
+    for (let y = 0; y < 3; y++)
+      for (let x = 0; x < 3; x++) {
+        const k = y * 3 + x;
+        out.push({ solid: box(x * 15, y * 15, x * 15 + 11, y * 15 + 11, 0, H[k], 2.5), cls: "pl-site", style: v({ "--k": k }) });
+      }
+    out.push({ beam: path(ringAt(rrect(-2, -2, 13, 13, 4), 0), true), cls: "pl-lens" });
+    out.push(beam([22, 22, 14]));
+    return out;
+  },
+  /** A browser window with its layout blocks; a read line moves down the page. */
+  scrape: () => {
+    const out: Piece[] = [];
+    const zt = 3;
+    out.push({
+      solid: box(0, 0, 46, 42, 0, zt, 3),
+      extra: [line([0, 8, zt], [46, 8, zt]), ...[4, 8, 12].map((x) => path(ringAt(rrect(1.5, x - 1.2, 4, x + 1.2, 1.2, 2), zt), true))].join(""),
+      cls: "pl-window",
+    });
+    out.push({ solid: box(6, 12, 40, 18, zt, zt + 3, 1.5), cls: "pl-block", style: v({ "--k": 0 }) });
+    out.push({ solid: box(6, 21, 20, 37, zt, zt + 6, 1.5), cls: "pl-block", style: v({ "--k": 1 }) });
+    for (let r = 0; r < 4; r++)
+      out.push({ solid: box(24, 21 + r * 4.4, 40 - (r % 2) * 5, 23.5 + r * 4.4, zt, zt + 1.5, 0.8), cls: "pl-block", style: v({ "--k": 2 + r }) });
+    out.push({ beam: line([-3, 10, zt + 7], [49, 10, zt + 7]), cls: "pl-readline" });
+    out.push(beam([23, 21, zt + 6]));
+    return out;
+  },
+  /** One page with a pulse radiating from it: each ring is a check on schedule. */
+  monitor: () => {
+    const out: Piece[] = [];
+    for (let k = 0; k < 3; k++) out.push({ beam: path(ringAt(rrect(-6, -6, 46, 46, 14, 6), 0), true), cls: "pl-ping", style: v({ "--k": k }) });
+    const zt = 8;
+    out.push({
+      solid: box(8, 8, 32, 32, 0, zt, 3),
+      extra: [line([12, 14, zt], [28, 14, zt]), line([12, 19, zt], [24, 19, zt]), line([12, 24, zt], [27, 24, zt])].join(""),
+      cls: "pl-watched is-hi",
+    });
+    out.push(beam([20, 20, zt]));
+    return out;
+  },
 };
 
-const SCENES: Record<ParseKind, Scene> = Object.fromEntries(
-  (Object.keys(SOURCES) as ParseKind[]).map((kind) => {
-    const pieces = [...SOURCES[kind](), ...sheets()];
+/** What lands on the right: ranked bars for search, markdown sheets for everything else. */
+const OUTPUT: Partial<Record<LoaderKind, () => Piece[]>> = { search: ranks };
+
+const SCENES: Record<LoaderKind, Scene> = Object.fromEntries(
+  (Object.keys(SOURCES) as LoaderKind[]).map((kind) => {
+    const pieces = [...SOURCES[kind](), ...(OUTPUT[kind] ?? sheets)()];
     const pts: Pt[] = pieces.flatMap((p) => p.solid?.pts ?? []);
     // Room for the scan plane and dropping sheets at their highest pose.
     pts.push(P(-4, -4, 30), P(40, 48, 0), P(108, 42, 0));
     return [kind, { pieces, viewBox: fit(pts, 6, 12) }];
   }),
-) as Record<ParseKind, Scene>;
+) as Record<LoaderKind, Scene>;
 
-const PHASES: Record<ParseKind, Array<[number, string]>> = {
+const PHASES: Record<LoaderKind, Array<[number, string]>> = {
+  search: [[0, "Asking search engines"], [1.5, "Fetching the top pages"], [4, "Ranking by relevance"], [8, "Pulling out the answers"]],
+  scrape: [[0, "Fetching the page"], [1.2, "Opening a browser if it needs one"], [3.5, "Clearing out the clutter"], [6, "Writing markdown"]],
+  monitor: [[0, "Fetching the page"], [1.5, "Taking a snapshot"], [3.5, "Comparing with the last check"], [6, "Scheduling the next check"]],
   doc: [[0, "Fetching the file"], [1.5, "Reading the pages"], [4, "Finding headings and tables"], [9, "Writing markdown"]],
   data: [[0, "Fetching the file"], [1.2, "Reading rows and fields"], [3.5, "Shaping it into tables"], [8, "Writing markdown"]],
   audio: [[0, "Downloading the audio"], [2, "Listening"], [5, "Transcribing speech"], [14, "Adding timestamps"]],
   video: [[0, "Downloading the video"], [3, "Pulling out the soundtrack"], [6, "Transcribing speech"], [16, "Adding timestamps"]],
 };
 
-const HINT: Record<ParseKind, string> = {
+const HINT: Record<LoaderKind, string> = {
+  search: "Searches that read more pages take a little longer.",
+  scrape: "Pages behind bot checks take a few seconds more.",
+  monitor: "Later checks run on schedule in the background.",
   doc: "Long PDFs and scans take a little longer.",
   data: "Data files usually finish in a second or two.",
   audio: "Transcription runs at many times real speed.",
@@ -118,7 +182,7 @@ export function kindOfUrl(url: string): ParseKind {
   return "doc";
 }
 
-export function ParseLoader({ kind }: { kind: ParseKind }) {
+export function ParseLoader({ kind }: { kind: LoaderKind }) {
   const scene = SCENES[kind];
   const [secs, setSecs] = useState(0);
   useEffect(() => {
