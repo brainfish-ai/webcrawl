@@ -38,6 +38,7 @@ export default function ResultPanel({
   body,
   idle,
   trace,
+  busy,
   children,
 }: {
   state: RunState;
@@ -46,6 +47,8 @@ export default function ResultPanel({
   idle: { title: string; text: string };
   /** Run trace shown above the result while running, on success and on failure. */
   trace?: ReactNode;
+  /** Replaces the default tray figure while the request runs. */
+  busy?: ReactNode;
   /** Readable view of a successful response. */
   children?: (data: Json) => ReactNode;
 }) {
@@ -126,6 +129,8 @@ export default function ResultPanel({
               </p>
             ) : null}
           </>
+        ) : state.status === "busy" && busy ? (
+          busy
         ) : state.status === "done" && children ? (
           children(state.data)
         ) : state.status === "done" ? (

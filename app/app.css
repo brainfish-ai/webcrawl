@@ -306,6 +306,63 @@ a.jv-s:hover { text-decoration: underline; }
 .empty[data-state="error"] .is-hi .iso-sil, .empty[data-state="error"] .iso-beam { stroke: var(--bad); }
 @keyframes app-beam { to { stroke-dashoffset: -14; } }
 
+/* ---------- parse samples + media preview ---------- */
+.sample-groups { display: grid; gap: 8px; margin-top: 12px; }
+.sample-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.sample-label { width: 72px; flex: none; font-size: 12px; color: var(--ink-3); }
+.media-preview { padding: 14px 18px 0; }
+.media-preview audio { width: 100%; height: 40px; }
+.media-preview video { display: block; width: 100%; max-height: 320px; border-radius: 10px; background: #000; }
+.media-yt { aspect-ratio: 16 / 9; }
+.media-yt iframe { width: 100%; height: 100%; border: 0; border-radius: 10px; }
+
+/* ---------- parse loader: kind-aware isometric slicer ---------- */
+.pl .pl-art { width: 260px; height: 170px; display: grid; place-items: center; margin-bottom: 12px; }
+.pl .pl-art .iso { max-width: 260px; max-height: 170px; overflow: visible; }
+.pl h3 { min-height: 20px; }
+.pl .pl-part { transform-box: view-box; }
+.pl .iso-beam { animation: app-beam .8s linear infinite; }
+.pl-steps { display: flex; gap: 6px; margin: 8px 0 4px; padding: 0; list-style: none; }
+.pl-steps li { width: 22px; height: 3px; border-radius: 3px; background: var(--line); transition: background .4s; }
+.pl-steps li[data-on] { background: var(--violet); }
+
+/* markdown sheets drop onto the output stack, one after another */
+.pl .pl-sheet { animation: pl-drop 3.2s cubic-bezier(.32,.72,0,1) infinite; }
+.pl .pl-sheet-1 { animation-delay: .8s; }
+.pl .pl-sheet-2 { animation-delay: 1.6s; }
+.pl .pl-sheet-3 { animation-delay: 2.4s; }
+@keyframes pl-drop { 0% { transform: translateY(-14px); opacity: 0; } 18%, 82% { transform: none; opacity: 1; } 100% { transform: none; opacity: 0; } }
+
+/* doc: pages breathe apart while a scan plane climbs through them */
+.pl[data-kind="doc"] .pl-page { animation: pl-fan 2.4s ease-in-out infinite; animation-delay: calc(var(--k) * 90ms); }
+@keyframes pl-fan { 50% { transform: translateY(calc(var(--k) * -1.6px)); } }
+.pl .pl-scan .iso-beam { animation: pl-scan 2.4s ease-in-out infinite, app-beam .8s linear infinite; stroke: var(--violet); }
+@keyframes pl-scan { 0% { transform: translateY(0); opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { transform: translateY(-26px); opacity: 0; } }
+
+/* audio: a level meter; each column pulses at its own phase */
+.pl[data-kind="audio"] .pl-vox { animation: pl-level 1.1s ease-in-out infinite alternate; animation-delay: calc(var(--c) * -170ms); }
+.pl[data-kind="audio"] .pl-vox-3 { animation-duration: .9s; }
+.pl[data-kind="audio"] .pl-vox-4 { animation-duration: .8s; }
+.pl[data-kind="audio"] .pl-vox-5 { animation-duration: .7s; }
+.pl[data-kind="audio"] .pl-vox-0, .pl[data-kind="audio"] .pl-vox-1 { animation: none; }
+@keyframes pl-level { 0%, 30% { opacity: 0; } 100% { opacity: 1; } }
+
+/* video: frames shuffle up, a playhead sweeps the top frame */
+.pl[data-kind="video"] .pl-frame { animation: pl-fan 1.8s ease-in-out infinite; animation-delay: calc(var(--k) * 120ms); }
+.pl .pl-play .iso-beam { stroke: var(--violet); stroke-dasharray: none; animation: none; }
+.pl .pl-playhead .iso-beam { stroke: var(--violet); animation: pl-sweep 2.2s linear infinite, app-beam .8s linear infinite; }
+@keyframes pl-sweep { from { transform: translate(0, 0); } to { transform: translate(33px, 19px); } }
+
+/* data: cells light up in reading order */
+.pl[data-kind="data"] .pl-cell { animation: pl-read 2.4s steps(1) infinite; animation-delay: calc(var(--k) * 150ms); }
+@keyframes pl-read { 0% { transform: translateY(-3px); } 12% { transform: none; } }
+.pl[data-kind="data"] .pl-cell .iso-sil { animation: pl-cell-hi 2.4s steps(1) infinite; animation-delay: inherit; }
+@keyframes pl-cell-hi { 0% { stroke: var(--violet); } 12% { stroke: var(--iso-line); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .pl .pl-part, .pl .iso-beam, .pl .pl-part .iso-sil { animation: none !important; }
+}
+
 /* ---------- table ---------- */
 .table-wrap { overflow-x: auto; }
 .table { width: 100%; border-collapse: collapse; font-size: 13px; }

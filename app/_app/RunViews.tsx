@@ -4,6 +4,7 @@ import { Play } from "@phosphor-icons/react/dist/ssr";
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { CategoryIcon, Favicon } from "../_landing/Icons";
 import MarkdownView from "../_landing/Markdown";
+import { kindOfUrl, ParseLoader, type ParseKind } from "./ParseLoader";
 import ResultPanel from "./ResultPanel";
 import { RunTrace } from "./RunTrace";
 import { useTraceRun } from "./useTraceRun";
@@ -329,52 +330,161 @@ export function InteractView({ refreshUser }: ViewProps) {
 
 /* ---------- Parse ---------- */
 
-const PARSE_SAMPLES: ReadonlyArray<{ label: string; url: string }> = [
-  { label: "Web page", url: "https://example.com" },
-  { label: "PDF", url: "https://arxiv.org/pdf/1706.03762" },
-  { label: "JSON", url: "https://jsonplaceholder.typicode.com/posts" },
-  { label: "XML", url: "https://www.w3schools.com/xml/note.xml" },
-  { label: "CSV", url: "https://people.sc.fsu.edu/~jburkardt/data/csv/airtravel.csv" },
-  { label: "Plain text", url: "https://www.rfc-editor.org/rfc/rfc2616.txt" },
+const PARSE_SAMPLES: ReadonlyArray<{ label: string; url: string; group: "Documents" | "Data" | "Media" }> = [
+  { label: "Web page", url: "https://example.com", group: "Documents" },
+  { label: "PDF", url: "https://arxiv.org/pdf/1706.03762", group: "Documents" },
+  { label: "Plain text", url: "https://www.rfc-editor.org/rfc/rfc2616.txt", group: "Documents" },
+  { label: "JSON", url: "https://jsonplaceholder.typicode.com/posts", group: "Data" },
+  { label: "XML", url: "https://www.w3schools.com/xml/note.xml", group: "Data" },
+  { label: "CSV", url: "https://people.sc.fsu.edu/~jburkardt/data/csv/airtravel.csv", group: "Data" },
+  { label: "Moon landing audio", url: "https://www.nasa.gov/wp-content/uploads/2015/01/590331main_ringtone_smallStep.mp3", group: "Media" },
+  { label: "Speech recording", url: "https://upload.wikimedia.org/wikipedia/commons/c/c5/JFK_Establishment_of_the_Peace_Corps.ogg", group: "Media" },
+  { label: "Video walkthrough", url: "https://upload.wikimedia.org/wikipedia/commons/0/03/Incubator_app_walkthrough_%28English%29.webm", group: "Media" },
+  { label: "YouTube", url: "https://www.youtube.com/watch?v=jNQXAC9IVRw", group: "Media" },
 ];
+
+const PARSE_COST: Record<ParseKind, string> = {
+  doc: "3 credits per file. Scanned pages are 1 credit each.",
+  data: "3 credits per file.",
+  audio: "2 credits per minute of audio.",
+  video: "2 credits per minute. YouTube captions cost 1 credit.",
+};
+
+function youtubeId(url: string): string | undefined {
+  const m = /(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{11})/.exec(url);
+  return m?.[1];
+}
+
+function fmtDuration(seconds: number): string {
+  const s = Math.round(seconds);
+  return s >= 60 ? `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, "0")} s` : `${s} s`;
+}
+
+const PROVIDER_LABEL: Record<string, string> = {
+  captions: "From captions",
+  "youtube-captions": "From YouTube captions",
+  "gateway-stt": "Speech to text",
+  "groq-whisper-turbo": "Speech to text",
+};
+
+/** Plays back the file that was parsed, so the transcript can be checked against it. */
+function MediaPreview({ url, kind }: { url: string; kind: ParseKind }) {
+  const yt = youtubeId(url);
+  if (yt)
+    return (
+      <div className="media-preview media-yt">
+        <iframe
+          src={`https://www.youtube-nocookie.com/embed/${yt}`}
+          title="YouTube video that was parsed"
+          allow="encrypted-media; picture-in-picture"
+          allowFullScreen
+          loading="lazy"
+        />
+      </div>
+    );
+  if (kind === "audio")
+    return (
+      <div className="media-preview">
+        <audio controls preload="none" src={url} aria-label="Audio that was parsed" />
+      </div>
+    );
+  if (kind === "video")
+    return (
+      <div className="media-preview">
+        <video controls preload="metadata" src={url} aria-label="Video that was parsed" />
+      </div>
+    );
+  return null;
+}
 
 export function ParseView({ refreshUser }: ViewProps) {
   const [url, setUrl] = useState("https://example.com");
+  const [describe, setDescribe] = useState(false);
+  const [ran, setRan] = useState<{ url: string; kind: ParseKind } | null>(null);
   const { state, run } = useRun(refreshUser);
-  const body = { url: url.trim() };
+  const kind = kindOfUrl(url);
+  const canDescribe = kind === "video" && !youtubeId(url);
+  const body: Json = canDescribe && describe ? { url: url.trim(), describeVideo: true } : { url: url.trim() };
+  const groups = ["Documents", "Data", "Media"] as const;
 
   return (
     <>
-      <ViewHead fig="parse" title="Parse a file" text="Split a document, sitemap or data file into headings, tables and links you can use directly." />
+      <ViewHead fig="parse" title="Parse a file" text="Turn documents, data files, audio and video into headings, tables and timestamped transcripts you can use directly." />
       <Work
         form={
-          <RunForm title="File" cost="3 credits per file." busy={state.status === "busy"} disabled={!isUrl(url)} onRun={() => run("/v1/parse", body)}>
-            <Field id="purl" label="File address" help="Web pages, PDFs, JSON, XML, CSV and plain text. Pick a sample below or paste your own." error={url && !isUrl(url) ? "Start with https:// and include the domain." : undefined}>
+          <RunForm
+            title="File"
+            cost={canDescribe && describe ? "2 credits per minute, plus 2 per minute for the description." : PARSE_COST[kind]}
+            busy={state.status === "busy"}
+            disabled={!isUrl(url)}
+            onRun={() => {
+              setRan({ url: url.trim(), kind });
+              run("/v1/parse", body);
+            }}
+          >
+            <Field id="purl" label="File address" help="Web pages, PDFs, data files, audio, video and YouTube links. Pick a sample below or paste your own." error={url && !isUrl(url) ? "Start with https:// and include the domain." : undefined}>
               <input id="purl" className="input" inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} />
             </Field>
-            <div role="group" aria-label="Try a sample file" style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 10 }}>
-              {PARSE_SAMPLES.map((s) => (
-                <button key={s.label} type="button" className="pill" aria-pressed={url === s.url} onClick={() => setUrl(s.url)}>
-                  {s.label}
-                </button>
+            <div className="sample-groups">
+              {groups.map((g) => (
+                <div key={g} role="group" aria-label={`${g} samples`} className="sample-group">
+                  <span className="sample-label">{g}</span>
+                  {PARSE_SAMPLES.filter((s) => s.group === g).map((s) => (
+                    <button key={s.label} type="button" className="pill" aria-pressed={url === s.url} onClick={() => setUrl(s.url)}>
+                      {s.label}
+                    </button>
+                  ))}
+                </div>
               ))}
             </div>
+            {canDescribe && (
+              <label className="check" style={{ marginTop: 12 }}>
+                <input type="checkbox" checked={describe} onChange={(e) => setDescribe(e.target.checked)} />
+                Also describe what&apos;s on screen
+              </label>
+            )}
           </RunForm>
         }
         result={
-          <ResultPanel state={state} endpoint="/v1/parse" body={body} idle={{ title: "The parsed file lands here", text: "Run to see its structure and text." }}>
+          <ResultPanel
+            state={state}
+            endpoint="/v1/parse"
+            body={body}
+            busy={<ParseLoader kind={ran?.kind ?? kind} />}
+            idle={{ title: "The parsed file lands here", text: "Run to see its structure, text or transcript." }}
+          >
             {(data) => {
               const s = data.structuredData ?? {};
+              const meta = data.metadata?.parse ?? data.data?.metadata?.parse ?? {};
+              const media = meta.kind === "audio" || meta.kind === "video";
+              if (!media)
+                return (
+                  <PageResult
+                    page={data}
+                    extra={
+                      <>
+                        <span className="pill">{fmtNum(s.headingsCount)} headings</span>
+                        <span className="pill">{fmtNum(s.linksCount)} links</span>
+                      </>
+                    }
+                  />
+                );
+              const source = ran ?? { url, kind };
               return (
-                <PageResult
-                  page={data}
-                  extra={
-                    <>
-                      <span className="pill">{fmtNum(s.headingsCount)} headings</span>
-                      <span className="pill">{fmtNum(s.linksCount)} links</span>
-                    </>
-                  }
-                />
+                <>
+                  <MediaPreview url={source.url} kind={meta.kind === "audio" ? "audio" : "video"} />
+                  <PageResult
+                    page={data}
+                    extra={
+                      <>
+                        {typeof meta.durationSeconds === "number" && <span className="pill">{fmtDuration(meta.durationSeconds)}</span>}
+                        {meta.transcriptProvider && <span className="pill">{PROVIDER_LABEL[meta.transcriptProvider] ?? meta.transcriptProvider}</span>}
+                        {meta.visionProvider && <span className="pill">Screen described</span>}
+                        {Array.isArray(meta.warnings) && meta.warnings.length > 0 && <span className="pill pill-bad">{meta.warnings[0]}</span>}
+                      </>
+                    }
+                  />
+                </>
               );
             }}
           </ResultPanel>
