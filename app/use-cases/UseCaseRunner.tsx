@@ -103,8 +103,6 @@ export default function UseCaseRunner({ initialId }: { initialId: string }) {
               <CategoryIcon id={u.category ?? u.mode} size={16} />
               {u.title}
             </span>
-            <span className="uc-item-d">{u.blurb}</span>
-            <span className="uc-tool">{u.tool}</span>
           </button>
         ))}
       </nav>
@@ -116,9 +114,6 @@ export default function UseCaseRunner({ initialId }: { initialId: string }) {
       >
         <div className="uc-run-head">
           <div className="uc-run-copy">
-            <span className="fig-no">
-              FIG {USE_CASES.findIndex((u) => u.id === active.id) + 1}.0
-            </span>
             <h2>{active.title}</h2>
             <p>{active.blurb}</p>
           </div>

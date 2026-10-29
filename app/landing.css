@@ -338,25 +338,24 @@
 
 /* /use-cases */
 .desk-more { margin-top: 28px; text-align: center; }
-.uc-hero { padding: 64px 0 32px; }
+.uc-hero { padding: 96px 0 56px; }
 .uc-hero h1 { font-size: clamp(34px, 4.4vw, 54px); max-width: 18ch; }
-.uc-body { padding: 0 0 96px; border-bottom: 1px solid var(--line); }
-.uc { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 32px; align-items: start; }
-.uc-list { display: flex; flex-direction: column; gap: 4px; position: sticky; top: 96px; }
+.uc-hero .muted-p { margin-top: 16px; max-width: 46ch; }
+.uc-body { padding: 0 0 120px; border-bottom: 1px solid var(--line); }
+.uc { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 64px; align-items: start; }
+.uc-list { display: flex; flex-direction: column; gap: 2px; position: sticky; top: 112px; }
 .uc-item {
-  display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; text-align: left;
-  border: 1px solid transparent; background: transparent; border-radius: 12px;
-  padding: 10px 12px; cursor: pointer; font: inherit; color: var(--ink);
+  display: flex; align-items: center; text-align: left;
+  border: 0; background: transparent; border-radius: 10px;
+  padding: 10px 12px; cursor: pointer; font: inherit; color: var(--ink-2);
+  transition: background-color 150ms, color 150ms;
 }
-.uc-item:hover { background: #f4f2ee; }
-.uc-item.on { background: var(--card); border-color: var(--line); box-shadow: 0 1px 2px rgba(27, 22, 49, .05); }
+.uc-item:hover { background: #f4f2ee; color: var(--ink); }
+.uc-item.on { background: var(--card); color: var(--ink); box-shadow: 0 0 0 1px var(--line), 0 1px 2px rgba(27, 22, 49, .05); }
 .uc-item:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
 .uc-item-t { font-size: 14px; font-weight: 500; }
-.uc-item-d { grid-column: 1; font-size: 13px; color: var(--ink-2); }
-.uc-tool { grid-row: 1; grid-column: 2; font: 500 11px var(--font-mono), monospace; color: var(--ink-2); }
-.uc-item.on .uc-tool { color: var(--violet); }
 .uc-run { min-width: 0; }
-.uc-run-head { margin-bottom: 16px; }
+.uc-run-head { margin-bottom: 24px; }
 .uc-run-head h2 { font-size: 26px; }
 .uc-run-head p { margin-top: 6px; color: var(--ink-2); }
 .uc-call { font: 500 12px var(--font-mono), monospace; color: var(--ink-2); padding-left: 8px; }
@@ -368,9 +367,9 @@
 .uc-links a:hover { color: var(--violet-d); }
 @media (max-width: 860px) {
   .uc { grid-template-columns: 1fr; }
-  .uc-list { position: static; flex-direction: row; overflow-x: auto; gap: 6px; padding-bottom: 4px; }
-  .uc-item { flex: none; grid-template-columns: auto; border-color: var(--line); background: var(--card); padding: 8px 12px; }
-  .uc-item-d, .uc-tool { display: none; }
+  .uc-list { position: static; flex-direction: row; overflow-x: auto; gap: 6px; padding: 2px 2px 6px; }
+  .uc { gap: 32px; }
+  .uc-item { flex: none; background: var(--card); box-shadow: 0 0 0 1px var(--line); padding: 8px 12px; }
 }
 
 /* footer: copied from ballet-website/src/styles/siteFooter.css (compact variant) */
@@ -678,19 +677,6 @@
 @media (prefers-reduced-motion: reduce) { .desk-item .obj { transition: none; } }
 
 /* use cases: isometric stage */
-.uc-hero-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 440px); gap: 40px; align-items: center; }
-.uc-hero-art { position: relative; height: 260px; }
-.uc-hero-fig { position: absolute; display: block; border-radius: 12px; }
-.uc-hero-fig .iso-part { transition-duration: 700ms; }
-.uc-hero-fig:hover .iso-part, .uc-hero-fig:focus-visible .iso-part { transform: translateY(var(--lift, 0)); }
-.uc-hero-fig:not(:hover):not(:focus-visible) .is-hi .iso-sil { stroke: var(--iso-line); }
-.uc-hero-fig:not(:hover):not(:focus-visible) .is-hi .iso-crease { stroke: var(--iso-dim); }
-.uc-hero-price-comparison { width: 46%; left: 0; top: 34%; }
-.uc-hero-flight-search { width: 52%; right: 0; top: 0; }
-.uc-hero-site-map { width: 36%; right: 6%; bottom: 0; }
-.uc-hero-art:not(:hover):not(:focus-within) .uc-hero-flight-search .is-hi .iso-sil { stroke: var(--iso-hi); }
-.uc-hero-art:not(:hover):not(:focus-within) .uc-hero-flight-search .is-hi .iso-crease { stroke: #c9b6ff; }
-
 /* The figure floats beside the heading (no layout height) and beams into the search bar. */
 .uc-run { --stage-h: 150px; --stage-r: 40px; --stage-w: calc(var(--stage-h) * var(--fig-aspect, 1)); }
 .uc-run-head { position: relative; margin-bottom: 16px; padding-right: calc(var(--stage-w) + var(--stage-r)); }
@@ -716,17 +702,14 @@
 .uc-run[data-state="error"] .composer::before { border-color: #b42318; }
 
 @media (max-width: 860px) {
-  .uc-hero-grid { grid-template-columns: 1fr; }
-  .uc-hero-art { height: 200px; max-width: 380px; }
+  .uc-hero { padding: 64px 0 40px; }
   .uc-run { --stage-h: 120px; --stage-r: 16px; }
 }
 @media (max-width: 520px) {
-  .uc-hero-art { display: none; }
   .uc-run { --stage-h: 92px; --stage-r: 8px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .uc-stage .iso-part { animation: none !important; transform: none !important; }
-  .uc-hero-fig:hover .iso-part, .uc-hero-fig:focus-visible .iso-part { transform: none; }
 }
 
 /* ---------- /login and /signup ---------- */

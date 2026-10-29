@@ -2,14 +2,10 @@ import type { Metadata } from "next";
 import FinalCta from "../_landing/FinalCta";
 import SiteFooter from "../_landing/SiteFooter";
 import SiteHeader from "../_landing/SiteHeader";
-import { UseCaseFigure } from "../_landing/UseCaseFigures";
-import { USE_CASES, useCaseHref } from "../_landing/useCases";
+import { USE_CASES } from "../_landing/useCases";
 import { getSsrUser } from "../session";
 import UseCaseRunner from "./UseCaseRunner";
 import "../landing.css";
-
-
-const HERO_CASES = ["price-comparison", "flight-search", "site-map"] as const;
 
 export const runtime = "nodejs";
 
@@ -34,21 +30,10 @@ export default async function UseCasesPage({
       <SiteHeader signedIn={!!user} />
       <main>
         <section className="uc-hero">
-          <div className="frame uc-hero-grid">
-            <div>
-              <p className="eyebrow">Use cases</p>
-              <h1>See what your agent gets back.</h1>
-              <p className="muted-p">
-                Pick a job, change the query, and run it. Every result here comes from the live Webcrawl API.
-              </p>
-            </div>
-            <div className="uc-hero-art">
-              {HERO_CASES.map((id) => (
-                <a key={id} href={useCaseHref(id)} className={`uc-hero-fig uc-hero-${id}`} aria-label={USE_CASES.find((u) => u.id === id)?.title}>
-                  <UseCaseFigure id={id} />
-                </a>
-              ))}
-            </div>
+          <div className="frame">
+            <p className="eyebrow">Use cases</p>
+            <h1>See what your agent gets back.</h1>
+            <p className="muted-p">Pick a job, change the query, and run it against the live API.</p>
           </div>
         </section>
         <section className="uc-body">
