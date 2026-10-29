@@ -1,6 +1,5 @@
 import { FeatureFigure } from "./_landing/Figures";
 import HeroDemo from "./_landing/HeroDemo";
-import { AgentConnect } from "./_landing/Interactive";
 import ResultObject from "./_landing/Objects";
 import PlanCells from "./_landing/PlanCells";
 import SiteFooter from "./_landing/SiteFooter";
@@ -61,7 +60,7 @@ export default async function HomePage() {
         <section className="hero">
           <div className="frame hero-grid">
             <div className="hero-copy">
-              <a href="#agents" className="pill">
+              <a href="/agents" className="pill">
                 <span className="pill-dot" aria-hidden="true" /> Hosted MCP is live. Add it to Cursor, Claude or ChatGPT
               </a>
               <h1>The web, as a tool for your agents.</h1>
@@ -71,26 +70,13 @@ export default async function HomePage() {
               </p>
               <div className="ctas">
                 <a href={cta.href} className="btn btn-violet">{cta.label}</a>
-                <a href="#agents" className="btn btn-ghost">Connect your agent</a>
+                <a href="/agents" className="btn btn-ghost">Connect your agent</a>
               </div>
               <p className="hero-note">1,000 free credits a month. No card.</p>
             </div>
             <div className="hero-art">
               <HeroDemo />
             </div>
-          </div>
-        </section>
-
-        <section className="section" id="agents">
-          <div className="frame split">
-            <div>
-              <p className="eyebrow">Built for agents</p>
-              <h2>Plug in once. Your agent does the rest.</h2>
-              <p className="muted-p">
-                Add one URL to ChatGPT, Cursor or Claude and sign in once. No key to copy. Prefer the terminal or REST? Same account, same results.
-              </p>
-            </div>
-            <AgentConnect />
           </div>
         </section>
 

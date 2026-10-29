@@ -12,7 +12,7 @@ export default function SiteHeader({ signedIn }: { signedIn: boolean }) {
         <nav className="nav-links" aria-label="Main">
           <a href="/#product">Product</a>
           <a href="/use-cases">Use cases</a>
-          <a href="/#agents">Agents</a>
+          <a href="/agents">Agents</a>
           <a href="/pricing">Pricing</a>
         </nav>
         <div className="nav-right">

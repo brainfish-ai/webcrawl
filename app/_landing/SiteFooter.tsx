@@ -11,7 +11,7 @@ const PRODUCT = [
   ["Scrape", "/#scrape"],
   ["Map", "/#map"],
   ["Crawl", "/#crawl"],
-  ["Agents (MCP, CLI, API)", "/#agents"],
+  ["Agents (MCP, CLI, API)", "/agents"],
   ["Pricing", "/pricing"],
 ] as const;
 
