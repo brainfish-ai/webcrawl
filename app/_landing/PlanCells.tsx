@@ -1,4 +1,5 @@
 import { FREE_MONTHLY_CREDITS, LARGEST_TIER_CREDITS } from "../../src/billing/plans";
+import PlanFigure from "./PlanFigure";
 import ProPlan from "./ProPlan";
 
 const fmt = (n: number) => n.toLocaleString("en");
@@ -18,6 +19,10 @@ export default function PlanCells({ cta, proHref, proAvailable, tier, onTier }: 
   return (
     <div className="cells cells-3">
       <div className="cell plan">
+        <div className="plan-stage">
+          <span className="plan-no">01</span>
+          <PlanFigure kind="free" />
+        </div>
         <h3>Free</h3>
         <p className="price">
           $0 <small>/ month</small>
@@ -34,6 +39,10 @@ export default function PlanCells({ cta, proHref, proAvailable, tier, onTier }: 
       </div>
       <ProPlan href={proHref} available={proAvailable} tier={tier} onTier={onTier} />
       <div className="cell plan">
+        <div className="plan-stage">
+          <span className="plan-no">03</span>
+          <PlanFigure kind="custom" />
+        </div>
         <h3>Custom</h3>
         <p className="price">Let&apos;s talk</p>
         <ul>

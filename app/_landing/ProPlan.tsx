@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 import { PRO_TIERS, tierBonusPercent, tierRatePer1k } from "../../src/billing/plans";
+import PlanFigure, { PRO_PLATES } from "./PlanFigure";
 
 const fmt = (n: number) => n.toLocaleString("en");
 
@@ -25,6 +26,11 @@ export default function ProPlan({
   const t = PRO_TIERS[i];
   return (
     <div className="cell plan plan-pro">
+      <div className="plan-stage">
+        <span className="plan-no">02</span>
+        {tierBonusPercent(t) > 0 && <span className="plan-badge">+{tierBonusPercent(t)}% credits</span>}
+        <PlanFigure kind="pro" plates={PRO_PLATES[i] ?? PRO_PLATES[PRO_PLATES.length - 1]} />
+      </div>
       <h3>Pro</h3>
       <p className="price">
         ${t.priceCents / 100} <small>/ month</small>
