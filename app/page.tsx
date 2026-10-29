@@ -1,3 +1,4 @@
+import FinalCta from "./_landing/FinalCta";
 import { FeatureFigure } from "./_landing/Figures";
 import HeroDemo from "./_landing/HeroDemo";
 import ResultObject from "./_landing/Objects";
@@ -164,12 +165,7 @@ export default async function HomePage() {
           </div>
         </section>
 
-        <section className="section final grid-bg">
-          <div className="frame center">
-            <h2>Give your agent the web.</h2>
-            <a href={cta.href} className="btn btn-violet">{cta.label}</a>
-          </div>
-        </section>
+        <FinalCta href={cta.href} label={cta.label} />
       </main>
 
       <SiteFooter />

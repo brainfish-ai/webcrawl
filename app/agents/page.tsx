@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { ArrowRight, BracketsCurly, GlobeHemisphereWest, PlugsConnected } from "@phosphor-icons/react/dist/ssr";
 import AgentStory from "../_landing/AgentStory";
+import FinalCta from "../_landing/FinalCta";
 import { AgentConnect } from "../_landing/Interactive";
 import SiteFooter from "../_landing/SiteFooter";
 import SiteHeader from "../_landing/SiteHeader";
@@ -37,6 +38,7 @@ export default async function AgentsPage() {
         </section>
         <section className="section agents-connect" id="connect"><div className="frame"><p className="eyebrow">Connect once</p><h2>Use the tools your agent already knows.</h2><p className="muted-p">Add webcrawl to your agent in under a minute. Sign in once, then let it search, scrape, and crawl without managing another key.</p><AgentConnect /></div></section>
         <section className="section agents-channels"><div className="frame"><p className="eyebrow">One web layer</p><h2>From prompt to page to answer.</h2><div className="agents-channel-grid">{CHANNELS.map(({ icon: Icon, title, text }) => <article className="agents-channel" key={title}><Icon size={22} weight="duotone" /><h3>{title}</h3><p>{text}</p></article>)}</div></div></section>
+        <FinalCta href={user ? "/app" : "/signup"} label={user ? "Open dashboard" : "Start for free"} />
       </main>
       <SiteFooter />
     </div>

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import FinalCta from "../_landing/FinalCta";
 import SiteFooter from "../_landing/SiteFooter";
 import SiteHeader from "../_landing/SiteHeader";
 import { UseCaseFigure } from "../_landing/UseCaseFigures";
@@ -55,14 +56,7 @@ export default async function UseCasesPage({
             <UseCaseRunner initialId={initial} />
           </div>
         </section>
-        <section className="section final grid-bg">
-          <div className="frame center">
-            <h2>Give your agent the web.</h2>
-            <a href={user ? "/app" : "/signup"} className="btn btn-violet">
-              {user ? "Dashboard" : "Start for free"}
-            </a>
-          </div>
-        </section>
+        <FinalCta href={user ? "/app" : "/signup"} label={user ? "Dashboard" : "Start for free"} />
       </main>
       <SiteFooter />
     </div>

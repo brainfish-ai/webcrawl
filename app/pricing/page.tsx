@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { DEFAULT_OVERAGE_CAP_MULTIPLIER, FREE_MONTHLY_CREDITS } from "../../src/billing/plans";
 import { billingAvailableFor } from "../../src/billing/stripe";
+import FinalCta from "../_landing/FinalCta";
 import { FeatureFigure } from "../_landing/Figures";
 import SiteFooter from "../_landing/SiteFooter";
 import SiteHeader from "../_landing/SiteHeader";
@@ -88,14 +89,7 @@ export default async function PricingPage() {
           </div>
         </section>
 
-        <section className="section final grid-bg">
-          <div className="frame center">
-            <h2>Give your agent the web.</h2>
-            <a href={cta.href} className="btn btn-violet">
-              {cta.label}
-            </a>
-          </div>
-        </section>
+        <FinalCta href={cta.href} label={cta.label} />
       </main>
       <SiteFooter />
     </div>
