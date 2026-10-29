@@ -185,6 +185,44 @@ CREATE TABLE IF NOT EXISTS billing_emails (
 `;
 
 /**
+ * Read-through cache of CVE records for the `security` search category. Rows are
+ * written as searches resolve CVEs from NVD/OSV (published >= CVE_STORE_SINCE).
+ * `record` is the full merged CveRecord; the other columns exist for lookup,
+ * ranking and freshness. Applied lazily by `src/db/cves.ts`.
+ */
+export const CVE_SCHEMA_SQL = `
+CREATE TABLE IF NOT EXISTS cves (
+  id TEXT PRIMARY KEY,
+  aliases TEXT[] NOT NULL DEFAULT '{}',
+  title TEXT,
+  summary TEXT NOT NULL DEFAULT '',
+  severity TEXT,
+  cvss_score REAL,
+  products TEXT NOT NULL DEFAULT '',
+  kev BOOLEAN NOT NULL DEFAULT false,
+  published TIMESTAMPTZ,
+  modified TIMESTAMPTZ,
+  record JSONB NOT NULL,
+  search tsvector GENERATED ALWAYS AS (
+    to_tsvector('simple', id || ' ' || coalesce(title, '') || ' ' || products || ' ' || summary) ||
+    to_tsvector('english', coalesce(title, '') || ' ' || summary)
+  ) STORED,
+  fetched_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  hits INTEGER NOT NULL DEFAULT 1
+);
+
+CREATE INDEX IF NOT EXISTS idx_cves_search ON cves USING GIN (search);
+CREATE INDEX IF NOT EXISTS idx_cves_aliases ON cves USING GIN (aliases);
+CREATE INDEX IF NOT EXISTS idx_cves_published ON cves (published DESC);
+
+CREATE TABLE IF NOT EXISTS cve_queries (
+  keyword TEXT PRIMARY KEY,
+  ids TEXT[] NOT NULL DEFAULT '{}',
+  fetched_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+`;
+
+/**
  * OAuth 2.1 tables for the hosted MCP server. Created lazily (idempotent) by
  * `ensureOauthTables` because existing databases skip INIT_SCHEMA_SQL.
  */

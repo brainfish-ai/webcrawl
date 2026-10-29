@@ -80,6 +80,7 @@ import {
   fetchJinaSearch,
   fetchNvdByIds,
 } from "./providers.js";
+import { runInBackground, upsertCves } from "../db/cves.js";
 
 const searchCache = new Map<
   string,
@@ -873,6 +874,9 @@ export async function searchWeb(req: SearchRequest): Promise<SearchResponse> {
       mergeCveRecords(collectedCves, Math.max(limit * 5, 25)),
       queryIds
     );
+    // Incremental cache: store the merged NVD + OSV records after the response
+    // (unchanged rows are skipped by the upsert's IS DISTINCT FROM guard).
+    runInBackground(upsertCves(dedupedCves));
     const byId = new Map<string, CveRecord>();
     for (const c of dedupedCves) {
       for (const n of [c.id, ...(c.aliases ?? [])]) byId.set(normalizeCveId(n), c);

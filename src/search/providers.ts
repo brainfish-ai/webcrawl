@@ -15,6 +15,14 @@ import {
   type CveRecord,
   type ProductOffer,
 } from "../extract/index.js";
+import {
+  CVE_STORE_SINCE,
+  getCachedCves,
+  getCachedQuery,
+  refreshStaleCves,
+  rememberQuery,
+  searchCachedCves,
+} from "../db/cves.js";
 import type {
   RawCandidateDocument,
   SearchEngineSource,
@@ -1041,8 +1049,25 @@ function cveToCandidate(r: CveRecord, engine: "nvd" | "osv", rank: number): RawC
   };
 }
 
-/** Fetch exact CVE ids from NVD (one request each, capped). Used for page-mentioned ids too. */
+/**
+ * Exact CVE ids, cache first: hits come from Postgres (stale ones refresh in the
+ * background), and only misses go to NVD, one request each, capped at `cap`.
+ * Used for query ids and page-mentioned ids. Write-back happens in the pipeline
+ * once NVD and OSV records are merged.
+ */
 export async function fetchNvdByIds(ids: string[], cap = 3): Promise<CveRecord[]> {
+  if (ids.length === 0) return [];
+  const cached = await getCachedCves(ids);
+  const have = new Set(
+    cached.records.flatMap((c) => [c.id, ...(c.aliases ?? [])].map((x) => x.toUpperCase()))
+  );
+  const missing = ids.filter((id) => !have.has(id.toUpperCase()));
+  refreshStaleCves(cached.stale, cached.records, (s) => fetchNvdLiveByIds(s, s.length));
+  const live = missing.length ? await fetchNvdLiveByIds(missing, cap) : [];
+  return [...cached.records, ...live];
+}
+
+async function fetchNvdLiveByIds(ids: string[], cap: number): Promise<CveRecord[]> {
   const out: CveRecord[] = [];
   await Promise.all(
     ids.slice(0, cap).map(async (id) => {
@@ -1079,29 +1104,59 @@ async function fetchNvdApi(
       const kw = nvdKeywordFromQuery(query);
       if (!kw) return [];
       const n = Math.min(Math.max(limit, 5), 20);
-      const base = `${NVD_API}?keywordSearch=${encodeURIComponent(kw)}`;
-      const first = await fetch(`${base}&resultsPerPage=${n}`, {
-        headers: nvdHeaders(),
-        signal: AbortSignal.timeout(NVD_TIMEOUT_MS),
-      });
-      if (!first.ok) return [];
-      const body = await first.json();
-      const total = Number(body?.totalResults ?? 0);
-      records = parseNvdResponse(body);
-      if (total > n) {
-        const latest = await fetch(`${base}&resultsPerPage=${n}&startIndex=${total - n}`, {
-          headers: nvdHeaders(),
-          signal: AbortSignal.timeout(NVD_TIMEOUT_MS),
-        }).catch(() => null);
-        if (latest?.ok) records = parseNvdResponse(await latest.json());
-      }
-      records.sort((a, b) => (b.published ?? "").localeCompare(a.published ?? ""));
+      records = (await cachedKeywordResult(kw)) ?? (await fetchNvdKeywordLive(kw, n));
     }
     records.forEach((r) => onCve?.(r));
     return records.slice(0, limit).map((r, i) => cveToCandidate(r, "nvd", i + 1));
   } catch {
     return [];
   }
+}
+
+const byPublishedDesc = (a: CveRecord, b: CveRecord) =>
+  (b.published ?? "").localeCompare(a.published ?? "");
+
+/**
+ * Keyword answered within QUERY_TTL_MS: replay its id list from the cache. Returns
+ * null (go live) unless nearly every id is still cached, so a partial row set never
+ * masks NVD's full answer. Ids outside the stored window (pre-2020) are never cached,
+ * so they count as expected misses.
+ */
+async function cachedKeywordResult(kw: string): Promise<CveRecord[] | null> {
+  const ids = await getCachedQuery(kw);
+  if (!ids) return null;
+  const storable = ids.filter((id) => Number(id.match(/^CVE-(\d{4})-/)?.[1]) >= CVE_STORE_SINCE);
+  if (storable.length === 0) return ids.length === 0 ? [] : null;
+  const cached = await getCachedCves(storable);
+  if (cached.records.length < Math.ceil(storable.length * 0.8)) return null;
+  refreshStaleCves(cached.stale, cached.records, (s) => fetchNvdLiveByIds(s, s.length));
+  return cached.records.sort(byPublishedDesc);
+}
+
+/** NVD keywordSearch (newest page), remembered per keyword; FTS over the cache if NVD fails. */
+async function fetchNvdKeywordLive(kw: string, n: number): Promise<CveRecord[]> {
+  const base = `${NVD_API}?keywordSearch=${encodeURIComponent(kw)}`;
+  const first = await fetch(`${base}&resultsPerPage=${n}`, {
+    headers: nvdHeaders(),
+    signal: AbortSignal.timeout(NVD_TIMEOUT_MS),
+  }).catch(() => null);
+  if (!first?.ok) {
+    // Rate limited (403/503) or slow: serve what earlier searches cached.
+    return (await searchCachedCves(kw, n)).sort(byPublishedDesc);
+  }
+  const body = await first.json();
+  const total = Number(body?.totalResults ?? 0);
+  let records = parseNvdResponse(body);
+  if (total > n) {
+    const latest = await fetch(`${base}&resultsPerPage=${n}&startIndex=${total - n}`, {
+      headers: nvdHeaders(),
+      signal: AbortSignal.timeout(NVD_TIMEOUT_MS),
+    }).catch(() => null);
+    if (latest?.ok) records = parseNvdResponse(await latest.json());
+  }
+  records.sort(byPublishedDesc);
+  rememberQuery(kw, records.map((r) => r.id));
+  return records;
 }
 
 const OSV_ECOSYSTEMS: Record<string, string> = {
