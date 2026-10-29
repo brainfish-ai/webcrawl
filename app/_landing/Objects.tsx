@@ -33,6 +33,8 @@ export default function ResultObject(p: ObjectProps) {
       return <Listing {...p} />;
     case "business":
       return <BizCard {...p} />;
+    case "security":
+      return p.cards.some((c) => c.kind === "cve") ? <Advisory {...p} /> : <Page {...p} />;
     case "news":
       return <Clipping {...p} />;
     default:
@@ -298,6 +300,53 @@ function BizCard({ cards }: ObjectProps) {
         </a>
       )}
       <span className="biz-count">{cards.length} places found</span>
+    </article>
+  );
+}
+
+const sevOf = (badge?: string) =>
+  (badge?.match(/critical|high|medium|low/i)?.[0] ?? "none").toLowerCase();
+
+function Advisory({ query, cards, compact }: ObjectProps) {
+  const rows = cards.filter((c) => c.kind === "cve");
+  const [lead, ...rest] = rows;
+  const sev = sevOf(lead?.badge);
+  return (
+    <article className="obj advisory" aria-label="Security advisory">
+      <header className="adv-head">
+        <span>Security advisory</span>
+        <span>{clip(query, 28)}</span>
+      </header>
+      {lead && (
+        <div className="adv-lead">
+          <div className="adv-top">
+            <a href={lead.url} target="_blank" rel="noreferrer nofollow">{lead.title}</a>
+            {lead.badge && <span className={`adv-sev sev-${sev}`}>{lead.badge}</span>}
+          </div>
+          {lead.subtitle && <p>{clip(lead.subtitle, compact ? 100 : 180)}</p>}
+          {(lead.meta?.length ?? 0) > 0 && (
+            <ul className="adv-meta">
+              {lead.meta!.slice(0, compact ? 2 : 4).map((m) => <li key={m}>{m}</li>)}
+            </ul>
+          )}
+        </div>
+      )}
+      {!compact && rest.length > 0 && (
+        <ol className="adv-rest">
+          {rest.slice(0, 4).map((c) => (
+            <li key={c.title}>
+              <span className={`adv-dot sev-${sevOf(c.badge)}`} aria-hidden="true" />
+              <a href={c.url} target="_blank" rel="noreferrer nofollow">{c.title}</a>
+              <span className="adv-rest-meta">{clip(c.meta?.[0], 30)}</span>
+              <span className="adv-rest-score">{c.badge?.split(" ")[0] ?? "-"}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+      <footer className="adv-foot">
+        <span>{rows.length} record{rows.length === 1 ? "" : "s"}</span>
+        <span>NVD · OSV</span>
+      </footer>
     </article>
   );
 }

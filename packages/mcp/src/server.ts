@@ -4,7 +4,7 @@ import { z } from "zod";
 import { formatCredits, formatCrawl, formatMap, formatParse, formatScrape, formatSearch, truncate } from "./format.js";
 
 const INSTRUCTIONS = `Webcrawl gives you live web access.
-- web_search: find pages or structured results. Set category for flights, hotels, real-estate, shopping, news, local business, academic or tech. Results are localised to the user.
+- web_search: find pages or structured results. Set category for flights, hotels, real-estate, shopping, news, local business, security (CVEs), academic or tech. Results are localised to the user.
 - web_scrape: read one URL as clean markdown.
 - web_parse: read a PDF, Office file, image, or audio/video at a URL as markdown (OCR and transcripts included). For long files set background and poll web_parse_status.
 - web_map: list the URLs on a site before deciding what to scrape.
@@ -37,11 +37,11 @@ export function createWebcrawlMcpServer(client: WebcrawlClient, version = "0.1.0
     {
       title: "Web search",
       description:
-        "Search the web. Use `category` for structured results (flights, hotels, real-estate, shopping with prices, news, local business). Results are localised to the user unless a place is given.",
+        "Search the web. Use `category` for structured results (flights, hotels, real-estate, shopping with prices, news, local business, security: CVE records with CVSS, affected and fixed versions). Results are localised to the user unless a place is given.",
       inputSchema: {
         query: z.string().min(1).describe("What to search for"),
-        category: z.string().optional().describe("e.g. general, news, shopping, flights, hotels, real-estate, business, academic, tech. See search_categories."),
-        subcategory: z.string().optional().describe("e.g. buy or rent for real-estate"),
+        category: z.string().optional().describe("e.g. general, news, shopping, flights, hotels, real-estate, business, security, academic, tech. See search_categories."),
+        subcategory: z.string().optional().describe("e.g. buy or rent for real-estate, cve for security"),
         limit: z.number().int().min(1).max(20).optional().describe("Max results, default 5"),
         country: z.string().optional().describe("ISO country code, e.g. AU"),
         city: z.string().optional(),

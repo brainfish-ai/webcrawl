@@ -42,6 +42,8 @@ export interface SearchResponse extends ApiResponse {
   flights?: unknown[];
   hotels?: unknown[];
   businesses?: unknown[];
+  /** Structured CVE records (category "security"): id, cvssScore, severity, affected, fixed versions, kev, references. */
+  cves?: unknown[];
 }
 
 export interface ScrapeParams {

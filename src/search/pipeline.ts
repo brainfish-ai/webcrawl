@@ -28,10 +28,15 @@ import {
   groupOffersIntoProducts,
   type AggregatedProduct,
   type BusinessListing,
+  type CveRecord,
   type FlightOffer,
   type HotelListing,
   type ProductOffer,
   type PropertyListing,
+  extractCveIdsFromText,
+  mergeCveRecords,
+  normalizeCveId,
+  sortCveRecords,
 } from "../extract/index.js";
 import {
   rankDocuments,
@@ -70,7 +75,11 @@ import {
   type SearchResponse,
   type SearchResultItem,
 } from "./catalog.js";
-import { fetchHedgedNativeFederation, fetchJinaSearch } from "./providers.js";
+import {
+  fetchHedgedNativeFederation,
+  fetchJinaSearch,
+  fetchNvdByIds,
+} from "./providers.js";
 
 const searchCache = new Map<
   string,
@@ -82,6 +91,7 @@ const searchCache = new Map<
     flights?: FlightOffer[];
     hotels?: HotelListing[];
     businesses?: BusinessListing[];
+    cves?: CveRecord[];
     provider: SearchResponse["provider"];
     rankingMetrics?: SearchResponse["rankingMetrics"];
     expiresAt: number;
@@ -191,6 +201,7 @@ export async function searchWeb(req: SearchRequest): Promise<SearchResponse> {
         ...(cached.flights ? { flights: cached.flights } : {}),
         ...(cached.hotels ? { hotels: cached.hotels } : {}),
         ...(cached.businesses ? { businesses: cached.businesses } : {}),
+        ...(cached.cves ? { cves: cached.cves } : {}),
         provider: cached.provider,
         cached: true,
         latencyMs: Math.round(performance.now() - start),
@@ -225,6 +236,12 @@ export async function searchWeb(req: SearchRequest): Promise<SearchResponse> {
     }
   };
 
+  // Security: structured CVE records streamed from the NVD / OSV engines.
+  const collectedCves: CveRecord[] = [];
+  const recordCve = (cve: CveRecord) => {
+    collectedCves.push(cve);
+  };
+
   // Hotels: a parallel OTA-biased pass so booking sites (photos, nightly rates,
   // review scores) are in the candidate pool, not only travel articles.
   const otaPass =
@@ -249,7 +266,8 @@ export async function searchWeb(req: SearchRequest): Promise<SearchResponse> {
       userLocation,
       quorumTimeoutMs,
       targetSites,
-      recordOffer
+      recordOffer,
+      recordCve
     ),
     otaPass,
   ]);
@@ -826,12 +844,57 @@ export async function searchWeb(req: SearchRequest): Promise<SearchResponse> {
     ? dedupeBusinessListings(collectedBusinesses, Math.max(limit * 5, 25))
     : undefined;
 
+  // Stage 6.6 (Security: structured CVE records)
+  // API records first; then any CVE id a top-ranked page mentions that the APIs
+  // did not return gets one NVD lookup (capped), so write-ups resolve to records.
+  const isSecurity = category === "security";
+  let dedupedCves: CveRecord[] | undefined;
+  const cvesByUrl = new Map<string, CveRecord[]>();
+  if (isSecurity) {
+    const queryIds = extractCveIdsFromText(effectiveQuery, 5);
+    const known = new Set(
+      collectedCves.flatMap((c) => [c.id, ...(c.aliases ?? [])].map(normalizeCveId))
+    );
+    const pageIds = new Map<string, string[]>();
+    for (const doc of ranked.results.slice(0, Math.max(limit, 5))) {
+      const ids = extractCveIdsFromText(
+        `${doc.title} ${doc.description} ${doc.markdown?.slice(0, 20000) ?? ""}`,
+        6
+      );
+      if (ids.length) pageIds.set(doc.url, ids);
+    }
+    const missing = [
+      ...new Set([...queryIds, ...[...pageIds.values()].flat()]),
+    ].filter((id) => !known.has(id));
+    if (missing.length > 0) {
+      collectedCves.push(...(await fetchNvdByIds(missing, 3)));
+    }
+    dedupedCves = sortCveRecords(
+      mergeCveRecords(collectedCves, Math.max(limit * 5, 25)),
+      queryIds
+    );
+    const byId = new Map<string, CveRecord>();
+    for (const c of dedupedCves) {
+      for (const n of [c.id, ...(c.aliases ?? [])]) byId.set(normalizeCveId(n), c);
+    }
+    for (const c of dedupedCves) {
+      cvesByUrl.set(c.url, [c]);
+    }
+    for (const [url, ids] of pageIds) {
+      const recs = [
+        ...new Set(ids.map((id) => byId.get(id)).filter((c): c is CveRecord => !!c)),
+      ];
+      if (recs.length && !cvesByUrl.has(url)) cvesByUrl.set(url, recs.slice(0, 5));
+    }
+  }
+
   const finalItems: SearchResultItem[] = ranked.results.map((doc) => {
     const matchedOffer = offerByUrl.get(doc.url);
     const matchedListings = listingsByUrl.get(doc.url);
     const matchedFlights = flightsByUrl.get(doc.url);
     const matchedHotels = hotelsByUrl.get(doc.url);
     const matchedBusinesses = businessesByUrl.get(doc.url);
+    const matchedCves = cvesByUrl.get(doc.url);
     return {
       title: doc.title,
       url: doc.url,
@@ -850,6 +913,7 @@ export async function searchWeb(req: SearchRequest): Promise<SearchResponse> {
       ...(matchedFlights?.length ? { flights: matchedFlights } : {}),
       ...(matchedHotels?.length ? { hotels: matchedHotels } : {}),
       ...(matchedBusinesses?.length ? { businesses: matchedBusinesses } : {}),
+      ...(matchedCves?.length ? { cves: matchedCves } : {}),
     };
   });
 
@@ -876,7 +940,8 @@ export async function searchWeb(req: SearchRequest): Promise<SearchResponse> {
     (dedupedListings && dedupedListings.length > 0) ||
     (dedupedFlights && dedupedFlights.length > 0) ||
     (dedupedHotels && dedupedHotels.length > 0) ||
-    (dedupedBusinesses && dedupedBusinesses.length > 0)
+    (dedupedBusinesses && dedupedBusinesses.length > 0) ||
+    (dedupedCves && dedupedCves.length > 0)
   ) {
     searchCache.set(cacheKey, {
       data: finalItems,
@@ -886,6 +951,7 @@ export async function searchWeb(req: SearchRequest): Promise<SearchResponse> {
       ...(dedupedFlights ? { flights: dedupedFlights } : {}),
       ...(dedupedHotels ? { hotels: dedupedHotels } : {}),
       ...(dedupedBusinesses ? { businesses: dedupedBusinesses } : {}),
+      ...(dedupedCves ? { cves: dedupedCves } : {}),
       provider,
       rankingMetrics: ranked.rankingMetrics,
       expiresAt: Date.now() + SEARCH_CACHE_TTL_MS,
@@ -901,6 +967,7 @@ export async function searchWeb(req: SearchRequest): Promise<SearchResponse> {
     ...(dedupedFlights ? { flights: dedupedFlights } : {}),
     ...(dedupedHotels ? { hotels: dedupedHotels } : {}),
     ...(dedupedBusinesses ? { businesses: dedupedBusinesses } : {}),
+    ...(dedupedCves ? { cves: dedupedCves } : {}),
     provider,
     ...(usedJinaFallback ? { fallback: "jina" as const } : {}),
     cached: false,

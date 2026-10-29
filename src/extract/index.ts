@@ -52,6 +52,25 @@ export {
 } from "./business.js";
 
 export {
+  cvss3BaseScore,
+  cveSeverityLabel,
+  extractCveIdsFromText,
+  extractGhsaIdsFromText,
+  looksLikeVulnId,
+  mergeCveRecords,
+  normalizeCveId,
+  nvdUrl,
+  parseNvdCve,
+  parseNvdResponse,
+  parseOsvVuln,
+  severityFromScore,
+  sortCveRecords,
+  type CveAffected,
+  type CveRecord,
+  type CveSeverity,
+} from "./cve.js";
+
+export {
   extractBusinessListingsWithScaleDown,
   extractFlightOffersWithScaleDown,
   extractHotelListingsWithScaleDown,

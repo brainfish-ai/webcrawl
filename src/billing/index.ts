@@ -133,6 +133,11 @@ const STRUCTURED_SEARCH_CATEGORIES = new Set([
   "local",
   "places",
   "directory",
+  "security",
+  "cve",
+  "cves",
+  "vulnerability",
+  "vulnerabilities",
 ]);
 
 export interface CreditCostInput {

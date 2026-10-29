@@ -2,6 +2,7 @@ import {
   extractDomainHost,
   type AggregatedProduct,
   type BusinessListing,
+  type CveRecord,
   type FlightOffer,
   type HotelListing,
   type ProductOffer,
@@ -17,6 +18,7 @@ import type {
 export type {
   AggregatedProduct,
   BusinessListing,
+  CveRecord,
   FlightOffer,
   HotelListing,
   ProductOffer,
@@ -115,6 +117,8 @@ export interface SearchResultItem {
   flights?: FlightOffer[];
   hotels?: HotelListing[];
   businesses?: BusinessListing[];
+  /** CVE records this page is the record for, or mentions (category === "security") */
+  cves?: CveRecord[];
 }
 
 export interface SearchResponse {
@@ -132,6 +136,8 @@ export interface SearchResponse {
   hotels?: HotelListing[];
   /** Structured business and company listings with category, address, phone, rating, hours, and website (populated when category === "business") */
   businesses?: BusinessListing[];
+  /** Structured CVE records from NVD and OSV: CVSS score and severity, CWE, affected products and versions, fixed versions, CISA KEV flag, dates and references (populated when category === "security") */
+  cves?: CveRecord[];
   provider: "native-federated" | "brave" | "serper" | "jina" | "ddg-edge";
   /** Set when the primary engines came back thin and a paid fallback engine filled in. */
   fallback?: "jina";
@@ -289,6 +295,18 @@ export const SEARCH_CATEGORY_CATALOG: Record<string, CategoryDefinition> = {
       discussion: { description: "Developer discussions" },
     },
   },
+  security: {
+    description:
+      "Vulnerabilities and security advisories. Returns structured CVE records (CVSS, affected and fixed versions, KEV) from NVD and OSV.",
+    engines: ["nvd", "osv", "brave-native", "ddg-lite"],
+    localizeBy: "none",
+    preferLocalDomains: false,
+    subcategories: {
+      cve: { description: "CVE records by id, product or package (e.g. CVE-2024-3094, openssl, lodash npm)" },
+      advisories: { description: "Vendor and GitHub security advisories" },
+      exploits: { description: "Exploitation reports and proof-of-concept write-ups" },
+    },
+  },
 };
 
 export function resolveCategory(req: SearchRequest): string {
@@ -335,11 +353,26 @@ export function resolveCategory(req: SearchRequest): string {
   ) {
     return "business";
   }
+  if (
+    raw === "cve" ||
+    raw === "cves" ||
+    raw === "vulnerability" ||
+    raw === "vulnerabilities" ||
+    raw === "vuln" ||
+    raw === "vulns" ||
+    raw === "infosec" ||
+    raw === "advisories"
+  ) {
+    return "security";
+  }
   if (raw && raw !== "general") {
     return raw;
   }
   // Auto-detect vertical intent when category is omitted or "general"
   const q = (req.query || "").toLowerCase();
+  if (/\b(cve-\d{4}-\d{4,7}|ghsa(?:-[a-z0-9]{4}){3})\b/.test(q)) {
+    return "security";
+  }
   if (
     /\b(houses?|homes?|apartments?|flats?|townhouses?|units?|villas?|condos?|duplex(?:es)?|land|property|properties|real\s+estate)\b/.test(
       q

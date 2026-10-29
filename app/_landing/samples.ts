@@ -323,6 +323,64 @@ export const SAMPLES: Record<string, Sample> = {
       "downundercafe.com"
     ]
   },
+  "security": {
+    "query": "openssl vulnerabilities",
+    "summary": "5 CVEs found, 1 critical",
+    "latencyMs": 2115,
+    "cards": [
+      {
+        "kind": "cve",
+        "title": "CVE-2026-105794",
+        "subtitle": "MsQuic is a cross-platform C implementation of the IETF QUIC protocol exposed to C, C++, C#, and Rust. Prior to 2.4.20, 2.5.11, and 2.6.1, MsQuic clients using…",
+        "badge": "9.1 Critical",
+        "priceValue": 9.1,
+        "meta": ["Published 2026-10-06"],
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-105794",
+        "source": "nvd.nist.gov"
+      },
+      {
+        "kind": "cve",
+        "title": "CVE-2026-116540",
+        "subtitle": "netty-tcnative 2.0.66.Final before 2.0.84.Final built against OpenSSL 3.x contains a use-after-free vulnerability in ssl_tlsext_ticket_key_cb during session ti…",
+        "badge": "8.2 High",
+        "priceValue": 8.2,
+        "meta": ["Published 2026-10-26"],
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-116540",
+        "source": "nvd.nist.gov"
+      },
+      {
+        "kind": "cve",
+        "title": "CVE-2026-84784",
+        "subtitle": "Issue summary: A malicious remote peer may flood the local QUIC stack with NEW_CONNECTION_ID frames by avoiding a limit check on how many connection IDs the re…",
+        "badge": "7.5 High",
+        "priceValue": 7.5,
+        "meta": ["openssl >=3.4.0 <3.4.8, >=3.5.0 <3.5.9, >=3.6.0…", "Fixed in 3.4.8", "Published 2026-09-29"],
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-84784",
+        "source": "nvd.nist.gov"
+      },
+      {
+        "kind": "cve",
+        "title": "CVE-2026-84783",
+        "subtitle": "Issue summary: The first concurrent use of the same X.509 certificate by several threads may cause its cached extension data to be freed while another thread i…",
+        "badge": "7.5 High",
+        "priceValue": 7.5,
+        "meta": ["openssl >=4.0.0 <4.0.3", "Fixed in 4.0.3", "Published 2026-09-29"],
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-84783",
+        "source": "nvd.nist.gov"
+      },
+      {
+        "kind": "cve",
+        "title": "CVE-2026-72897",
+        "subtitle": "Issue summary: A TLS server that calls SSL_set_SSL_CTX() to switch a connection to a different SSL_CTX part way through a handshake may access memory beyond th…",
+        "badge": "7.5 High",
+        "priceValue": 7.5,
+        "meta": ["openssl >=3.4.0 <3.4.8, >=3.5.0 <3.5.9, >=3.6.0…", "Fixed in 3.4.8", "Published 2026-09-29"],
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-72897",
+        "source": "nvd.nist.gov"
+      },
+    ],
+    "sources": ["nvd.nist.gov"]
+  },
   "news": {
     "query": "AI agents",
     "summary": "5 answers from 4 sources",

@@ -63,6 +63,15 @@ export const USE_CASES: UseCase[] = [
     query: "coffee roasters Melbourne",
   },
   {
+    id: "cve-lookup",
+    title: "CVE lookup",
+    blurb: "CVSS, affected and fixed versions, KEV status.",
+    tool: "Search",
+    mode: "search",
+    category: "security",
+    query: "openssl vulnerabilities",
+  },
+  {
     id: "news-monitoring",
     title: "News monitoring",
     blurb: "Today's stories on a topic, deduplicated.",

@@ -17,6 +17,9 @@ const ENGINE_WEIGHTS: Record<SearchEngineSource, number> = {
   wikipedia: 1.1,
   "hn-algolia": 1.0,
   arxiv: 1.05,
+  // Authoritative vulnerability databases: rank their record pages above write-ups.
+  nvd: 1.4,
+  osv: 1.3,
 };
 
 const STOPWORDS = new Set([
@@ -739,6 +742,15 @@ export function computeFreshnessAndAuthorityScore(
       )
     ) {
       score += 0.14;
+    }
+
+    // Primary vulnerability sources (CVE records, advisories, vendor security bulletins)
+    if (
+      /(^|\.)(nvd\.nist\.gov|cve\.org|cve\.mitre\.org|osv\.dev|cisa\.gov)$/.test(u.hostname) ||
+      (u.hostname === "github.com" && /^\/advisories\//.test(u.pathname)) ||
+      /\/(security|advisories|security-advisories|vulnerabilities)(\/|$)/i.test(u.pathname)
+    ) {
+      score += 0.12;
     }
   } catch {
     // ignore

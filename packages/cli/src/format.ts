@@ -9,7 +9,15 @@ const first = (o: Rec, keys: string[]): string => {
   return "";
 };
 
-const VERTICALS = ["products", "offers", "listings", "flights", "hotels", "businesses"] as const;
+const VERTICALS = ["products", "offers", "listings", "flights", "hotels", "businesses", "cves"] as const;
+
+/** CVE records have no title/price; map them onto the shared row shape. */
+const cveRow = (o: Rec): Rec => ({
+  title: `${str(o.id)} ${str(o.title) || str(o.summary)}`.trim(),
+  price: [str(o.cvssScore), str(o.severity), o.kev === true ? "KEV" : ""].filter(Boolean).join(" "),
+  source: str(o.source),
+  url: str(o.url),
+});
 
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
@@ -31,7 +39,9 @@ export function formatSearch(res: Rec): string {
   const parts: string[] = [];
   for (const key of VERTICALS) {
     const arr = res[key];
-    if (Array.isArray(arr) && arr.length) {parts.push(`${key}\n${rows(arr)}`);}
+    if (Array.isArray(arr) && arr.length) {
+      parts.push(`${key}\n${rows(key === "cves" ? arr.filter(isRec).map(cveRow) : arr)}`);
+    }
   }
   const results = Array.isArray(res.results) ? res.results : Array.isArray(res.data) ? res.data : [];
   if (results.length) {

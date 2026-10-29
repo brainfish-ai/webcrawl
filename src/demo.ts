@@ -28,6 +28,7 @@ export const DEMO_CATEGORIES = [
   "hotels",
   "real-estate",
   "business",
+  "security",
   "news",
   "academic",
   "tech",
@@ -36,7 +37,7 @@ export const DEMO_CATEGORIES = [
 export type DemoCategory = (typeof DEMO_CATEGORIES)[number];
 
 export interface DemoCard {
-  kind: "product" | "flight" | "hotel" | "property" | "business" | "link";
+  kind: "product" | "flight" | "hotel" | "property" | "business" | "cve" | "link";
   title: string;
   subtitle?: string;
   price?: string;
@@ -392,6 +393,39 @@ export function toDemoCards(
       cards,
       summary: cards.length ? `${cards.length} places found` : "No places found",
     };
+  }
+
+  if (category === "security") {
+    for (const c of r.cves ?? []) {
+      const a = c.affected?.find((x) => x.versions || x.fixed) ?? c.affected?.[0];
+      const sev = c.severity ? c.severity[0].toUpperCase() + c.severity.slice(1) : undefined;
+      cards.push({
+        kind: "cve",
+        title: c.id,
+        subtitle: clip(c.title || c.summary, 160),
+        badge:
+          c.cvssScore != null
+            ? `${c.cvssScore.toFixed(1)}${sev ? ` ${sev}` : ""}`
+            : sev,
+        priceValue: c.cvssScore,
+        meta: [
+          a ? clip([a.product, a.versions].filter(Boolean).join(" "), 48) : undefined,
+          a?.fixed ? `Fixed in ${clip(a.fixed, 24)}` : undefined,
+          c.kev ? "Known exploited (CISA KEV)" : undefined,
+          c.published ? `Published ${c.published.slice(0, 10)}` : undefined,
+        ].filter((s): s is string => !!s),
+        url: c.url,
+        source: c.source === "osv" ? "osv.dev" : "nvd.nist.gov",
+      });
+    }
+    if (cards.length) {
+      cards = cards.slice(0, max);
+      const crit = cards.filter((c) => (c.priceValue ?? 0) >= 9).length;
+      return {
+        cards,
+        summary: `${cards.length} CVE${cards.length === 1 ? "" : "s"} found${crit ? `, ${crit} critical` : ""}`,
+      };
+    }
   }
 
   // news / academic / tech / general, or a vertical that came back empty

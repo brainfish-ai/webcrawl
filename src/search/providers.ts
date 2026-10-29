@@ -3,10 +3,16 @@ import {
   fetchWithTlsImpersonation,
 } from "../engine/index.js";
 import {
+  cveSeverityLabel,
+  extractCveIdsFromText,
   extractDomainHost,
+  extractGhsaIdsFromText,
   extractOfferFromSerpSnippet,
   parseBingShoppingHtml,
+  parseNvdResponse,
+  parseOsvVuln,
   parsePriceString,
+  type CveRecord,
   type ProductOffer,
 } from "../extract/index.js";
 import type {
@@ -55,7 +61,8 @@ export async function fetchHedgedNativeFederation(
   userLocation: UserLocationContext,
   quorumTimeoutMs: number,
   targetSites: string[],
-  onOffer: (offer: ProductOffer) => void
+  onOffer: (offer: ProductOffer) => void,
+  onCve?: (cve: CveRecord) => void
 ): Promise<RawCandidateDocument[]> {
   if (req.provider && req.provider !== "auto") {
     const q =
@@ -90,6 +97,12 @@ export async function fetchHedgedNativeFederation(
   let completedNewsEngine = !(category === "news" && plan.includes("google-news-rss"));
   if (!completedNewsEngine) {
     quorumTimeoutMs = Math.max(quorumTimeoutMs, 4200);
+  }
+  // Security: structured CVE records come from NVD (~1.2s per request, two for keyword
+  // searches), so the quorum waits for it instead of exiting on web results alone.
+  let completedNvdEngine = !plan.includes("nvd");
+  if (!completedNvdEngine) {
+    quorumTimeoutMs = Math.max(quorumTimeoutMs, 9000);
   }
   const siteHintQuery =
     targetSites.length > 0 && targetSites.length <= 3
@@ -155,6 +168,9 @@ export async function fetchHedgedNativeFederation(
       run: () => fetchHackerNewsAlgolia(localizedQuery, 5),
     },
     arxiv: { primary: false, run: () => fetchArxivApi(localizedQuery, 5) },
+    // Vulnerability databases use the raw query: localisation hints ("in Australia") break id/keyword lookups.
+    nvd: { primary: true, run: () => fetchNvdApi(rawQuery, perEngineLimit, onCve) },
+    osv: { primary: false, run: () => fetchOsvApi(rawQuery, perEngineLimit, onCve) },
   };
   const tasks: Array<{
     name: SearchEngineSource;
@@ -230,6 +246,7 @@ export async function fetchHedgedNativeFederation(
       if (
         completedShoppingEngine &&
         completedNewsEngine &&
+        completedNvdEngine &&
         completedPrimaryEngines >= 1 &&
         totalCompletedEngines >= 2 &&
         collected.length >= perEngineLimit &&
@@ -264,6 +281,9 @@ export async function fetchHedgedNativeFederation(
           }
           if (task.name === "google-news-rss") {
             completedNewsEngine = true;
+          }
+          if (task.name === "nvd") {
+            completedNvdEngine = true;
           }
           totalCompletedEngines++;
           checkQuorum();
@@ -978,6 +998,186 @@ async function fetchArxivApi(
       }
     }
     return items;
+  } catch {
+    return [];
+  }
+}
+
+const NVD_API = "https://services.nvd.nist.gov/rest/json/cves/2.0";
+const NVD_TIMEOUT_MS = 4000;
+
+function nvdHeaders(): Record<string, string> {
+  const key = process.env.NVD_API_KEY;
+  return key ? { apiKey: key } : {};
+}
+
+/** Words that describe the search, not the product, stripped before an NVD keyword search. */
+const VULN_NOISE =
+  /\b(cves?|vulns?|vulnerabilit(?:y|ies)|security|advisor(?:y|ies)|exploits?|exploited|critical|high|latest|recent|new|known|list|of|for|in|the|and|bugs?|issues?|patch(?:es)?|20\d\d)\b/gi;
+
+export function nvdKeywordFromQuery(query: string): string {
+  return query
+    .replace(/\([^)]*\)|-?site:\S+/g, " ")
+    .replace(VULN_NOISE, " ")
+    .replace(/[^\w.\- ]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function cveToCandidate(r: CveRecord, engine: "nvd" | "osv", rank: number): RawCandidateDocument {
+  const label = cveSeverityLabel(r);
+  const product = r.affected?.[0]
+    ? `${r.affected[0].vendor ? `${r.affected[0].vendor} ` : ""}${r.affected[0].product}`
+    : undefined;
+  return {
+    title: [r.id, label ? `(${label})` : "", product ? `- ${product}` : "", r.title && !product ? `- ${r.title}` : ""]
+      .filter(Boolean)
+      .join(" "),
+    url: r.url,
+    description: r.summary.slice(0, 420),
+    publishedDate: r.published,
+    engine,
+    engineRank: rank,
+  };
+}
+
+/** Fetch exact CVE ids from NVD (one request each, capped). Used for page-mentioned ids too. */
+export async function fetchNvdByIds(ids: string[], cap = 3): Promise<CveRecord[]> {
+  const out: CveRecord[] = [];
+  await Promise.all(
+    ids.slice(0, cap).map(async (id) => {
+      try {
+        const res = await fetch(`${NVD_API}?cveId=${encodeURIComponent(id)}`, {
+          headers: nvdHeaders(),
+          signal: AbortSignal.timeout(NVD_TIMEOUT_MS),
+        });
+        if (res.ok) out.push(...parseNvdResponse(await res.json()));
+      } catch {
+        // rate limited or slow: the caller falls back to OSV + web results
+      }
+    })
+  );
+  return out;
+}
+
+/**
+ * 7. NVD CVE API 2.0. Exact ids use `cveId`; anything else uses `keywordSearch`.
+ * NVD returns keyword matches oldest-first, so when there are more matches than we
+ * want, a second request fetches the newest page (`startIndex = total - n`).
+ */
+async function fetchNvdApi(
+  query: string,
+  limit: number,
+  onCve?: (cve: CveRecord) => void
+): Promise<RawCandidateDocument[]> {
+  try {
+    const ids = extractCveIdsFromText(query, 5);
+    let records: CveRecord[] = [];
+    if (ids.length > 0) {
+      records = await fetchNvdByIds(ids, 5);
+    } else {
+      const kw = nvdKeywordFromQuery(query);
+      if (!kw) return [];
+      const n = Math.min(Math.max(limit, 5), 20);
+      const base = `${NVD_API}?keywordSearch=${encodeURIComponent(kw)}`;
+      const first = await fetch(`${base}&resultsPerPage=${n}`, {
+        headers: nvdHeaders(),
+        signal: AbortSignal.timeout(NVD_TIMEOUT_MS),
+      });
+      if (!first.ok) return [];
+      const body = await first.json();
+      const total = Number(body?.totalResults ?? 0);
+      records = parseNvdResponse(body);
+      if (total > n) {
+        const latest = await fetch(`${base}&resultsPerPage=${n}&startIndex=${total - n}`, {
+          headers: nvdHeaders(),
+          signal: AbortSignal.timeout(NVD_TIMEOUT_MS),
+        }).catch(() => null);
+        if (latest?.ok) records = parseNvdResponse(await latest.json());
+      }
+      records.sort((a, b) => (b.published ?? "").localeCompare(a.published ?? ""));
+    }
+    records.forEach((r) => onCve?.(r));
+    return records.slice(0, limit).map((r, i) => cveToCandidate(r, "nvd", i + 1));
+  } catch {
+    return [];
+  }
+}
+
+const OSV_ECOSYSTEMS: Record<string, string> = {
+  npm: "npm",
+  node: "npm",
+  pypi: "PyPI",
+  pip: "PyPI",
+  python: "PyPI",
+  go: "Go",
+  golang: "Go",
+  maven: "Maven",
+  java: "Maven",
+  cargo: "crates.io",
+  crates: "crates.io",
+  rust: "crates.io",
+  rubygems: "RubyGems",
+  gem: "RubyGems",
+  ruby: "RubyGems",
+  nuget: "NuGet",
+  packagist: "Packagist",
+  composer: "Packagist",
+  php: "Packagist",
+  hex: "Hex",
+  pub: "Pub",
+};
+
+/** "lodash npm vulnerabilities" -> { name: "lodash", ecosystem: "npm" } */
+export function osvPackageFromQuery(query: string): { name: string; ecosystem: string } | null {
+  const words = nvdKeywordFromQuery(query).split(" ").filter(Boolean);
+  const ecoIdx = words.findIndex((w) => OSV_ECOSYSTEMS[w.toLowerCase()]);
+  if (ecoIdx < 0) return null;
+  const name = words.filter((_, i) => i !== ecoIdx && !/^(package|library|module|crate)s?$/i.test(words[i]))[0];
+  return name ? { name, ecosystem: OSV_ECOSYSTEMS[words[ecoIdx].toLowerCase()] } : null;
+}
+
+/**
+ * 8. OSV (`api.osv.dev`): exact CVE/GHSA ids, or `package + ecosystem` queries.
+ * Adds ecosystem package ranges and fixed versions that NVD's CPE data lacks.
+ */
+async function fetchOsvApi(
+  query: string,
+  limit: number,
+  onCve?: (cve: CveRecord) => void
+): Promise<RawCandidateDocument[]> {
+  try {
+    const ids = [...extractCveIdsFromText(query, 3), ...extractGhsaIdsFromText(query, 3)];
+    let records: CveRecord[] = [];
+    if (ids.length > 0) {
+      const got = await Promise.all(
+        ids.slice(0, 4).map(async (id) => {
+          const res = await fetch(`https://api.osv.dev/v1/vulns/${encodeURIComponent(id)}`, {
+            signal: AbortSignal.timeout(3000),
+          }).catch(() => null);
+          return res?.ok ? parseOsvVuln(await res.json()) : null;
+        })
+      );
+      records = got.filter((r): r is CveRecord => r !== null);
+    } else {
+      const pkg = osvPackageFromQuery(query);
+      if (!pkg) return [];
+      const res = await fetch("https://api.osv.dev/v1/query", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ package: pkg }),
+        signal: AbortSignal.timeout(3000),
+      });
+      if (!res.ok) return [];
+      const body = await res.json();
+      records = ((body?.vulns ?? []) as unknown[])
+        .map((v) => parseOsvVuln(v as Record<string, unknown>))
+        .filter((r): r is CveRecord => r !== null)
+        .sort((a, b) => (b.published ?? "").localeCompare(a.published ?? ""))
+        .slice(0, Math.max(limit, 10));
+    }
+    records.forEach((r) => onCve?.(r));
+    return records.slice(0, limit).map((r, i) => cveToCandidate(r, "osv", i + 1));
   } catch {
     return [];
   }

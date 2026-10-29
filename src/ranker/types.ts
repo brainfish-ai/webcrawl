@@ -7,6 +7,8 @@ export type SearchEngineSource =
   | "wikipedia"
   | "hn-algolia"
   | "arxiv"
+  | "nvd"
+  | "osv"
   | "serper"
   | "brave-api"
   | "jina";

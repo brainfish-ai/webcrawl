@@ -17,7 +17,22 @@ const first = (o: Rec, keys: string[]): string => {
   return "";
 };
 
-const VERTICALS = ["products", "offers", "listings", "flights", "hotels", "businesses"] as const;
+const VERTICALS = ["products", "offers", "listings", "flights", "hotels", "businesses", "cves"] as const;
+
+function cveLine(o: Rec, i: number): string {
+  const score = str(o.cvssScore);
+  const sev = str(o.severity);
+  const affected = Array.isArray(o.affected) ? o.affected.filter(isRec) : [];
+  const aff = affected
+    .slice(0, 3)
+    .map((a) => [str(a.product), str(a.versions), a.fixed ? `fixed ${str(a.fixed)}` : ""].filter(Boolean).join(" "))
+    .join("; ");
+  const head = [score && `CVSS ${score}`, sev, o.kev === true ? "KEV" : "", str(o.published).slice(0, 10)]
+    .filter(Boolean)
+    .join(" · ");
+  const summary = (str(o.title) || str(o.summary)).slice(0, 220);
+  return `${i + 1}. ${str(o.id)}${head ? ` (${head})` : ""}${summary ? `\n   ${summary}` : ""}${aff ? `\n   affected: ${aff}` : ""}${o.url ? `\n   ${str(o.url)}` : ""}`;
+}
 
 function line(o: Rec, i: number): string {
   const title = first(o, ["title", "name", "address", "airline", "productName"]) || "(untitled)";
@@ -34,7 +49,7 @@ export function formatSearch(res: Rec): string {
   for (const key of VERTICALS) {
     const arr = res[key];
     if (Array.isArray(arr) && arr.length) {
-      parts.push(`${key} (${arr.length}):\n${arr.filter(isRec).map(line).join("\n")}`);
+      parts.push(`${key} (${arr.length}):\n${arr.filter(isRec).map(key === "cves" ? cveLine : line).join("\n")}`);
     }
   }
   const results = Array.isArray(res.results) ? res.results : Array.isArray(res.data) ? res.data : [];
