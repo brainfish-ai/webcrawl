@@ -216,7 +216,7 @@ export function renderOtpEmail(params: { code: string; expiresInMinutes: number 
           <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:480px;">
             <tr>
               <td style="padding:0 4px 16px;font-family:${sans};font-size:15px;font-weight:700;letter-spacing:-0.01em;color:${ink};">
-                <a href="${origin}" style="color:${ink};text-decoration:none;">webcrawl</a>
+                <a href="${origin}" style="color:${ink};text-decoration:none;">Webcrawl</a>
               </td>
             </tr>
             <tr>

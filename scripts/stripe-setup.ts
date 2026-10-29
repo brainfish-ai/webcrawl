@@ -40,7 +40,7 @@ async function findOrCreateMeter(): Promise<Stripe.Billing.Meter> {
     if (m.event_name === OVERAGE_METER_EVENT_NAME) return m;
   }
   return stripe.billing.meters.create({
-    display_name: "webcrawl overage credits",
+    display_name: "Webcrawl overage credits",
     event_name: OVERAGE_METER_EVENT_NAME,
     default_aggregation: { formula: "sum" },
     customer_mapping: { type: "by_id", event_payload_key: "stripe_customer_id" },
@@ -113,7 +113,7 @@ async function main() {
     ? await stripe.billingPortal.configurations.update(existing.id, { features: portalFeatures })
     : await stripe.billingPortal.configurations.create({
         features: portalFeatures,
-        business_profile: { headline: "Manage your webcrawl Pro plan" },
+        business_profile: { headline: "Manage your Webcrawl Pro plan" },
         metadata: { [PORTAL_METADATA_KEY]: PORTAL_METADATA_VALUE },
       });
   console.log(`portal   ${portal.id}  (default=${portal.is_default})`);

@@ -79,7 +79,7 @@ function content(e: BillingEmail): Content {
   switch (e.kind) {
     case "purchase_confirmed":
       return {
-        subject: "Welcome to webcrawl Pro",
+        subject: "Welcome to Webcrawl Pro",
         previewText: `${n(e.includedCredits)} credits a month are ready to use.`,
         headline: "You're on Pro",
         paragraphs: [
@@ -100,7 +100,7 @@ function content(e: BillingEmail): Content {
     case "renewal_reminder": {
       const extra = overageCents(e.overageUsed);
       return {
-        subject: "Your webcrawl Pro plan renews tomorrow",
+        subject: "Your Webcrawl Pro plan renews tomorrow",
         previewText: `We'll charge ${usd(e.priceCents + extra)} on ${day(e.renewsAt)}.`,
         headline: "Your plan renews tomorrow",
         paragraphs: [
@@ -187,12 +187,12 @@ function content(e: BillingEmail): Content {
         subject: final
           ? "Action needed: final payment attempt failed"
           : first
-            ? "Payment failed for webcrawl Pro"
-            : "Payment retry failed for webcrawl Pro",
+            ? "Payment failed for Webcrawl Pro"
+            : "Payment retry failed for Webcrawl Pro",
         previewText: final ? "Update your card to keep Pro." : `We'll try again on ${day(e.nextAttemptAt)}.`,
         headline: final ? "We couldn't collect your payment" : first ? "Your payment didn't go through" : "Payment retry failed",
         paragraphs: [
-          `We couldn't charge ${usd(e.amountDueCents)} for your webcrawl Pro plan${first ? "" : ` (attempt ${e.attempt})`}.`,
+          `We couldn't charge ${usd(e.amountDueCents)} for your Webcrawl Pro plan${first ? "" : ` (attempt ${e.attempt})`}.`,
           final
             ? `That was the last automatic retry. Update your card or pay the invoice now to keep Pro; otherwise your account moves to Free.`
             : `We'll try again automatically on ${day(e.nextAttemptAt)}. Your included credits still work, but extra usage is paused until payment succeeds.`,
@@ -216,7 +216,7 @@ function content(e: BillingEmail): Content {
       };
     case "subscription_paused":
       return {
-        subject: "Your webcrawl Pro plan is paused",
+        subject: "Your Webcrawl Pro plan is paused",
         previewText: `You're on Free limits (${n(FREE_MONTHLY_CREDITS)} credits a month) until you resume.`,
         headline: "Your Pro plan is paused",
         paragraphs: [
@@ -228,7 +228,7 @@ function content(e: BillingEmail): Content {
       };
     case "downgraded":
       return {
-        subject: "Your webcrawl account is now on Free",
+        subject: "Your Webcrawl account is now on Free",
         previewText: `You have ${n(FREE_MONTHLY_CREDITS)} credits a month. Upgrade any time.`,
         headline: "You're now on Free",
         paragraphs: [
@@ -298,7 +298,7 @@ export function renderBillingEmail(e: BillingEmail): Pick<SendMailOptions, "subj
           <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:480px;">
             <tr>
               <td style="padding:0 4px 16px;font-family:${sans};font-size:15px;font-weight:700;letter-spacing:-0.01em;color:${ink};">
-                <a href="${home}" style="color:${ink};text-decoration:none;">webcrawl</a>
+                <a href="${home}" style="color:${ink};text-decoration:none;">Webcrawl</a>
               </td>
             </tr>
             <tr>
@@ -322,7 +322,7 @@ export function renderBillingEmail(e: BillingEmail): Pick<SendMailOptions, "subj
             </tr>
             <tr>
               <td style="padding:16px 4px 0;font-family:${sans};font-size:12px;line-height:1.5;color:${ink3};">
-                You're getting this because you have a webcrawl account. Billing emails can't be turned off.
+                You're getting this because you have a Webcrawl account. Billing emails can't be turned off.
               </td>
             </tr>
           </table>

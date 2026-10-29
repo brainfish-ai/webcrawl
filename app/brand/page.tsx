@@ -11,8 +11,8 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Brand | webcrawl",
-  description: "The webcrawl mark, wordmark and how to use them.",
+  title: "Brand | Webcrawl",
+  description: "The Webcrawl mark, wordmark and how to use them.",
   robots: { index: false },
 };
 
@@ -26,7 +26,7 @@ export default async function BrandPage() {
       <SiteHeader signedIn={!!user} />
       <main className="br">
         <header className="br-head">
-          <h1>The webcrawl mark</h1>
+          <h1>The Webcrawl mark</h1>
           <p>
             Three directions, drawn with the same isometric hairlines as the rest of the site. Each one
             says a single thing about the product. Pick one and it replaces the mark in the header,
@@ -81,7 +81,7 @@ export default async function BrandPage() {
         <section className="br-word" aria-labelledby="br-word">
           <h2 id="br-word">Wordmark</h2>
           <p className="br-idea">
-            Always lowercase, one word. Set in the site sans at semibold with tight tracking; the mark
+            Always "Webcrawl": one word, capital W. Set in the site sans at semibold with tight tracking; the mark
             sits on the cap height, never on the baseline.
           </p>
           <div className="br-word-sample">

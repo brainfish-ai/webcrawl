@@ -11,7 +11,7 @@ export const FREE_MONTHLY_CREDITS = 1000;
 export const OVERAGE_CENTS_PER_CREDIT = "0.2";
 export const OVERAGE_METER_EVENT_NAME = "webcrawl_overage_credits";
 export const OVERAGE_PRICE_LOOKUP_KEY = "wc_pro_overage";
-export const PRO_PRODUCT_NAME = "webcrawl Pro";
+export const PRO_PRODUCT_NAME = "Webcrawl Pro";
 /** Tags webcrawl's own Customer Portal configuration (the account default is left alone). */
 export const PORTAL_METADATA_KEY = "webcrawl_portal";
 export const PORTAL_METADATA_VALUE = "pro";

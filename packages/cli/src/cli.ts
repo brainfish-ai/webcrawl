@@ -34,7 +34,7 @@ export interface Deps {
   configFile?: string;
 }
 
-export const HELP = `webcrawl: search, scrape and crawl the web
+export const HELP = `Webcrawl: search, scrape and crawl the web
 
 Usage: webcrawl <command> [options]
 

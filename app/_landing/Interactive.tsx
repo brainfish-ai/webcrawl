@@ -48,7 +48,7 @@ const TABS: Record<string, TabDef> = {
   ChatGPT: {
     label: "ChatGPT",
     logo: <OpenAILogo />,
-    note: "Needs a ChatGPT plan with custom connectors. Sign in with your webcrawl email when asked.",
+    note: "Needs a ChatGPT plan with custom connectors. Sign in with your Webcrawl email when asked.",
     code: `Settings > Connectors > Advanced
 Turn on Developer mode, then Create
 
@@ -59,7 +59,7 @@ Auth   OAuth`,
   Cursor: {
     label: "Cursor",
     logo: <CursorLogo />,
-    note: "Cursor opens, you approve, and webcrawl signs you in. Or paste the JSON into .cursor/mcp.json.",
+    note: "Cursor opens, you approve, and Webcrawl signs you in. Or paste the JSON into .cursor/mcp.json.",
     code: `{
   "mcpServers": {
     "webcrawl": {

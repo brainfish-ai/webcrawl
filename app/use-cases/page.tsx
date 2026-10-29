@@ -16,8 +16,8 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Use cases | webcrawl",
-  description: "Run real webcrawl searches, scrapes and site maps for the jobs agents do every day.",
+  title: "Use cases | Webcrawl",
+  description: "Run real Webcrawl searches, scrapes and site maps for the jobs agents do every day.",
 };
 
 export default async function UseCasesPage({
@@ -39,7 +39,7 @@ export default async function UseCasesPage({
               <p className="eyebrow">Use cases</p>
               <h1>See what your agent gets back.</h1>
               <p className="muted-p">
-                Pick a job, change the query, and run it. Every result here comes from the live webcrawl API.
+                Pick a job, change the query, and run it. Every result here comes from the live Webcrawl API.
               </p>
             </div>
             <div className="uc-hero-art">

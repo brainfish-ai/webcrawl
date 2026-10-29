@@ -6,8 +6,8 @@ export default function SiteHeader({ signedIn }: { signedIn: boolean }) {
   return (
     <header className="nav">
       <div className="nav-bar">
-        <a href="/" className="brand" aria-label="webcrawl home">
-          <Mark /> <span>webcrawl</span>
+        <a href="/" className="brand" aria-label="Webcrawl home">
+          <Mark /> <span>Webcrawl</span>
         </a>
         <nav className="nav-links" aria-label="Main">
           <a href="/#product">Product</a>

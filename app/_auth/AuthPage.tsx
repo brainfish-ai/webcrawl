@@ -7,7 +7,7 @@ const COPY = {
   login: {
     title: "Log in",
     lead: "We'll email you a 6-digit code. No password to remember.",
-    swap: { text: "New to webcrawl?", label: "Create an account", href: "/signup" },
+    swap: { text: "New to Webcrawl?", label: "Create an account", href: "/signup" },
   },
   signup: {
     title: "Create your account",

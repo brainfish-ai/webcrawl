@@ -41,8 +41,8 @@ const DESK = [
 ] as const;
 
 const FAQ = [
-  ["Who is webcrawl for?", "AI agents and the developers who build them. Give your agent one tool for anything that needs live web data."],
-  ["Will it work on sites that block bots?", "Yes. webcrawl gets the page where other tools come back empty."],
+  ["Who is Webcrawl for?", "AI agents and the developers who build them. Give your agent one tool for anything that needs live web data."],
+  ["Will it work on sites that block bots?", "Yes. Webcrawl gets the page where other tools come back empty."],
   ["How do I add it to ChatGPT, Cursor or Claude?", "Add the URL https://webcrawl.app/mcp as an MCP server and sign in with your email when asked. Cursor also has a one-click button above. The CLI is coming soon; the REST API works today."],
   ["Do you respect robots.txt?", "Yes. We follow robots.txt and only read publicly available pages."],
   ["Can it read PDFs, slides and recordings?", "Yes. Give it a link to a PDF, Word, Excel or PowerPoint file, an image, or audio and video, and you get Markdown back. Scanned pages are read with OCR, and recordings come back as a timestamped transcript. Any page it couldn't read is listed in the response, never guessed."],
@@ -106,7 +106,7 @@ export default async function HomePage() {
             <h2>Answers, not just links.</h2>
             <p className="muted-p">
               Ask for headphones and get a receipt with the best price. Ask for a flight and get the fare. Every
-              object below is a real result from webcrawl.
+              object below is a real result from Webcrawl.
             </p>
             <div className="desk">
               {DESK.map((d) => {

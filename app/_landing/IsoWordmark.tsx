@@ -22,6 +22,7 @@ function arc(cx: number, cv: number, r: number, a0: number, a1: number): UV[] {
 
 // x-height 10, ascender 15, bowls r = 5.
 const GLYPHS: Record<string, Glyph> = {
+  W: { w: 17, strokes: [[[0, 15], [4, 0], [8.5, 11], [13, 0], [17, 15]]] },
   w: { w: 13, strokes: [[[0, 10], [3, 0], [6.5, 7.5], [10, 0], [13, 10]]] },
   e: { w: 10, strokes: [[[0, 5], [10, 5], ...arc(5, 5, 5, 0, 318)]] },
   b: { w: 10, strokes: [[[0, 15], [0, 0]], arc(5, 5, 5, 0, 360)] },
@@ -31,7 +32,7 @@ const GLYPHS: Record<string, Glyph> = {
   l: { w: 0, strokes: [[[0, 15], [0, 0]]] },
 };
 
-const WORD = "webcrawl";
+const WORD = "Webcrawl";
 const GAP = 3.6;
 const DEPTH = 2.6; // extrusion toward the back plane
 const PULL = 9; // how far the last letter comes forward
@@ -95,7 +96,7 @@ export function IsoWordmark({
   width = 240,
   weight,
   className,
-  title = "webcrawl",
+  title = "Webcrawl",
 }: {
   width?: number;
   weight?: number;

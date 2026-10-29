@@ -3,7 +3,7 @@ import { WebcrawlClient, describeError } from "@webcrawl/client";
 import { z } from "zod";
 import { formatCredits, formatCrawl, formatMap, formatParse, formatScrape, formatSearch, truncate } from "./format.js";
 
-const INSTRUCTIONS = `webcrawl gives you live web access.
+const INSTRUCTIONS = `Webcrawl gives you live web access.
 - web_search: find pages or structured results. Set category for flights, hotels, real-estate, shopping, news, local business, academic or tech. Results are localised to the user.
 - web_scrape: read one URL as clean markdown.
 - web_parse: read a PDF, Office file, image, or audio/video at a URL as markdown (OCR and transcripts included). For long files set background and poll web_parse_status.

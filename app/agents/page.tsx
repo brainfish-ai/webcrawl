@@ -10,7 +10,7 @@ import "../landing.css";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Agents | webcrawl", description: "Connect webcrawl to the agents you already use." };
+export const metadata: Metadata = { title: "Agents | Webcrawl", description: "Connect Webcrawl to the agents you already use." };
 
 const CHANNELS = [
   { icon: PlugsConnected, title: "MCP", text: "Connect ChatGPT, Cursor, or Claude with one URL." },
@@ -29,14 +29,14 @@ export default async function AgentsPage() {
             <div className="agents-hero-copy">
               <p className="eyebrow">Built for agents</p>
               <h1>Give your agent the whole web.</h1>
-              <p className="lead">One connection for live search, clean pages, and deep crawls. webcrawl handles the browsing so your agent can focus on the answer.</p>
+              <p className="lead">One connection for live search, clean pages, and deep crawls. Webcrawl handles the browsing so your agent can focus on the answer.</p>
               <div className="ctas"><a href={user ? "/app" : "/signup"} className="btn btn-violet">{user ? "Open dashboard" : "Start for free"}</a><a href="#connect" className="btn btn-ghost">Connect an agent <ArrowRight size={16} /></a></div>
               <p className="hero-note">MCP, REST API, and CLI access. 1,000 free credits a month.</p>
             </div>
             <div className="agents-hero-art"><AgentStory /></div>
           </div>
         </section>
-        <section className="section agents-connect" id="connect"><div className="frame"><p className="eyebrow">Connect once</p><h2>Use the tools your agent already knows.</h2><p className="muted-p">Add webcrawl to your agent in under a minute. Sign in once, then let it search, scrape, and crawl without managing another key.</p><AgentConnect /></div></section>
+        <section className="section agents-connect" id="connect"><div className="frame"><p className="eyebrow">Connect once</p><h2>Use the tools your agent already knows.</h2><p className="muted-p">Add Webcrawl to your agent in under a minute. Sign in once, then let it search, scrape, and crawl without managing another key.</p><AgentConnect /></div></section>
         <section className="section agents-channels"><div className="frame"><p className="eyebrow">One web layer</p><h2>From prompt to page to answer.</h2><div className="agents-channel-grid">{CHANNELS.map(({ icon: Icon, title, text }) => <article className="agents-channel" key={title}><Icon size={22} weight="duotone" /><h3>{title}</h3><p>{text}</p></article>)}</div></div></section>
         <FinalCta href={user ? "/app" : "/signup"} label={user ? "Open dashboard" : "Start for free"} />
       </main>

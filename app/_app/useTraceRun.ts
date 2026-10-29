@@ -146,7 +146,7 @@ export function useTraceRun(after?: () => Promise<void> | void) {
         setTrace((t) => ({ ...t, live: false }));
         setState({
           status: "error",
-          message: `Couldn't reach webcrawl. Check your connection and try again. (${err instanceof Error ? err.message : String(err)})`,
+          message: `Couldn't reach Webcrawl. Check your connection and try again. (${err instanceof Error ? err.message : String(err)})`,
         });
       } finally {
         if (!ac.signal.aborted) await after?.();

@@ -174,11 +174,11 @@ export function LogoMark({
   );
 }
 
-/** Wordmark: lowercase, tight, set in the site sans. */
+/** Wordmark: "Webcrawl", tight, set in the site sans. */
 export function Wordmark({ size = 16, className }: { size?: number; className?: string }) {
   return (
     <span className={["wc-word", className].filter(Boolean).join(" ")} style={{ fontSize: size }}>
-      webcrawl
+      Webcrawl
     </span>
   );
 }

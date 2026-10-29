@@ -13,18 +13,18 @@ const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono", disp
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://webcrawl.app"),
-  title: "webcrawl: live web data for your AI, in one API",
+  title: "Webcrawl: live web data for your AI, in one API",
   description:
     "Search shopping, flights, hotels, homes, local businesses and news, or turn any page into clean markdown. One API, 1,000 free credits a month, no card.",
   openGraph: {
-    title: "webcrawl: live web data for your AI",
+    title: "Webcrawl: live web data for your AI",
     description:
       "Prices, fares, stays, listings and clean page content from one API. Try it without signing up.",
     url: "https://webcrawl.app",
-    siteName: "webcrawl",
+    siteName: "Webcrawl",
     type: "website",
   },
-  twitter: { card: "summary_large_image", title: "webcrawl: live web data for your AI" },
+  twitter: { card: "summary_large_image", title: "Webcrawl: live web data for your AI" },
 };
 
 export const viewport: Viewport = {

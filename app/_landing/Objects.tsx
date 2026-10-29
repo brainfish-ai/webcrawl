@@ -50,7 +50,7 @@ function Receipt({ query, cards, compact }: ObjectProps) {
     <article className="obj receipt" aria-label="Price comparison receipt">
       <header>
         <Photo src={photo} alt={clip(best?.title, 60)} className="receipt-photo" fallback={null} />
-        <strong>webcrawl price check</strong>
+        <strong>Webcrawl price check</strong>
         <span>{clip(query, 34)}</span>
       </header>
       <ol>

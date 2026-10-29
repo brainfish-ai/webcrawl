@@ -35,7 +35,7 @@ export function useRun(after?: () => Promise<void> | void) {
       } catch (err) {
         setState({
           status: "error",
-          message: `Couldn't reach webcrawl. Check your connection and try again. (${err instanceof Error ? err.message : String(err)})`,
+          message: `Couldn't reach Webcrawl. Check your connection and try again. (${err instanceof Error ? err.message : String(err)})`,
         });
       } finally {
         await after?.();

@@ -214,11 +214,11 @@ export async function handleAuthorizeGet(req: Request): Promise<Response> {
     .map((s) => `<li><b>${escapeHtml(SCOPE_COPY[s]?.[0] ?? s)}</b><span>${escapeHtml(SCOPE_COPY[s]?.[1] ?? "")}</span></li>`)
     .join("");
   const html = pageHtml(
-    "Authorize webcrawl",
-    `<h1>Connect ${escapeHtml(v.clientName)} to webcrawl</h1>
+    "Authorize Webcrawl",
+    `<h1>Connect ${escapeHtml(v.clientName)} to Webcrawl</h1>
 <p>${escapeHtml(v.clientName)} will be able to:</p>
 <ul>${items}</ul>
-<p class="who">Signed in as ${escapeHtml(me.user.email)}. Usage counts against your webcrawl credits.</p>
+<p class="who">Signed in as ${escapeHtml(me.user.email)}. Usage counts against your Webcrawl credits.</p>
 <form method="post" action="/oauth/authorize">
 ${hidden("client_id", v.p.clientId)}${hidden("redirect_uri", v.p.redirectUri)}${hidden("code_challenge", v.p.codeChallenge)}${hidden("code_challenge_method", "S256")}${hidden("response_type", "code")}${hidden("state", v.p.state)}${hidden("scope", scopes.join(" "))}${hidden("csrf", csrf)}
 <div class="row"><button type="submit" name="decision" value="deny">Cancel</button><button class="primary" type="submit" name="decision" value="allow">Allow access</button></div>

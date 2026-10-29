@@ -17,7 +17,7 @@ function useLoad<T>(url: string, pick: (d: Json) => T) {
       if (data.success === false) setError(data.error || "Couldn't load this.");
       else setValue(pick(data));
     } catch {
-      setError("Couldn't reach webcrawl. Check your connection and reload.");
+      setError("Couldn't reach Webcrawl. Check your connection and reload.");
     }
     // pick is a stable inline selector; url drives reloads
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -274,7 +274,7 @@ export function KeysView() {
 
   return (
     <>
-      <ViewHead fig="keys" title="API keys" text="Use a key to call webcrawl from your own code. Keep it secret: it spends your credits." />
+      <ViewHead fig="keys" title="API keys" text="Use a key to call Webcrawl from your own code. Keep it secret: it spends your credits." />
       <div className="stack">
         <form className="card" onSubmit={create}>
           <div className="card-head">

@@ -106,9 +106,9 @@ export default function AppShell({ initialUser, children }: { initialUser: SsrUs
       <div className="app" data-nav={navOpen ? "open" : undefined}>
         <div className="app-shell">
           <aside className="side" aria-label="Workspace">
-            <Link href="/" className="side-brand" aria-label="webcrawl home" prefetch={false}>
+            <Link href="/" className="side-brand" aria-label="Webcrawl home" prefetch={false}>
               <Mark />
-              <span>webcrawl</span>
+              <span>Webcrawl</span>
             </Link>
             {NAV.map((g) => (
               <div key={g.label} className="side-group">

@@ -105,7 +105,7 @@ describe("renderBillingEmail", () => {
       nextAttemptAt: "2026-11-01T00:00:00.000Z",
       invoiceUrl: "https://invoice.stripe.com/i/x?a=1&b=2",
     });
-    assert.equal(m.subject, "Payment retry failed for webcrawl Pro");
+    assert.equal(m.subject, "Payment retry failed for Webcrawl Pro");
     assert.match(m.text, /\$20/);
     assert.match(m.text, /November 1, 2026/);
     assert.match(m.html, /a=1&amp;b=2/);
@@ -209,8 +209,8 @@ describe("billing emails from webhooks", () => {
     await handleStripeEvent(event("invoice.payment_failed", invoice(cus, { ...base, attempt_count: 2, next_payment_attempt: 1_900_100_000 })));
     await handleStripeEvent(event("invoice.paid", invoice(cus, { ...base, attempt_count: 3 })));
     assert.deepEqual(outbox.map((m) => m.subject), [
-      "Payment failed for webcrawl Pro",
-      "Payment retry failed for webcrawl Pro",
+      "Payment failed for Webcrawl Pro",
+      "Payment retry failed for Webcrawl Pro",
       "Payment received, you're all set",
     ]);
   });
@@ -224,7 +224,7 @@ describe("billing emails from webhooks", () => {
   it("paused subscription sends the paused email", async () => {
     const { cus } = await proUser("pause");
     await handleStripeEvent(event("customer.subscription.paused", sub(cus, "paused")));
-    assert.deepEqual(outbox.map((m) => m.subject), ["Your webcrawl Pro plan is paused"]);
+    assert.deepEqual(outbox.map((m) => m.subject), ["Your Webcrawl Pro plan is paused"]);
   });
 
   it("canceled subscription sends the downgrade email once", async () => {
@@ -232,7 +232,7 @@ describe("billing emails from webhooks", () => {
     const s = sub(cus, "canceled", { cancellation_details: { reason: "cancellation_requested" } });
     await handleStripeEvent(event("customer.subscription.deleted", s));
     await handleStripeEvent(event("customer.subscription.updated", s));
-    assert.deepEqual(outbox.map((m) => m.subject), ["Your webcrawl account is now on Free"]);
+    assert.deepEqual(outbox.map((m) => m.subject), ["Your Webcrawl account is now on Free"]);
   });
 
   it("unpaid downgrade explains the failed payments", async () => {
@@ -258,7 +258,7 @@ describe("sendRenewalReminders", () => {
     const first = await sendRenewalReminders(now);
     assert.equal(first.sent, 1);
     assert.equal(outbox[0].to, due.email);
-    assert.equal(outbox[0].subject, "Your webcrawl Pro plan renews tomorrow");
+    assert.equal(outbox[0].subject, "Your Webcrawl Pro plan renews tomorrow");
 
     const again = await sendRenewalReminders(now);
     assert.equal(again.sent, 0);

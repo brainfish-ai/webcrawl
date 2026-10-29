@@ -60,7 +60,7 @@ paths:
               schema:
                 type: object
                 properties:
-                  name: { type: string, example: webcrawl }
+                  name: { type: string, example: Webcrawl }
                   version: { type: string, example: 1.2.0 }
                   status: { type: string, example: ok }
                   creditSchedule: { $ref: "#/components/schemas/CreditSchedule" }

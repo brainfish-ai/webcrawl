@@ -1,6 +1,6 @@
 # Plans and billing
 
-webcrawl has two self-serve plans. Every tool is available on both.
+Webcrawl has two self-serve plans. Every tool is available on both.
 
 ## Free
 

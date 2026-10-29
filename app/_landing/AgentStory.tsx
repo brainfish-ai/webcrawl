@@ -69,7 +69,7 @@ const RETURN = `M${wx} ${wy}Q${(ax + wx) / 2} ${Math.min(ay, wy) - 70} ${ax + 22
 const LABEL_Y = 52;
 const LABELS = [
   { x: sx(C[0]), no: "01", title: "Your agent asks", sub: "\u201cCheapest Sony XM5?\u201d" },
-  { x: sx(C[1]), no: "02", title: "webcrawl browses", sub: "MCP \u00b7 API \u00b7 CLI" },
+  { x: sx(C[1]), no: "02", title: "Webcrawl browses", sub: "MCP \u00b7 API \u00b7 CLI" },
   { x: sx(C[2]), no: "03", title: "Reads the live web", sub: "Renders, unblocks, extracts" },
 ];
 
@@ -93,7 +93,7 @@ export default function AgentStory() {
       className="agents-story"
       viewBox={VIEWBOX}
       role="img"
-      aria-label="Your agent asks a question, webcrawl browses the live web for it, and a clean structured answer comes back to the agent."
+      aria-label="Your agent asks a question, Webcrawl browses the live web for it, and a clean structured answer comes back to the agent."
     >
       <path className="story-flow" d={GROUND} />
       <path className="story-return" d={RETURN} />
