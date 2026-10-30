@@ -2,6 +2,8 @@
 // Usage: DATABASE_URL=... npx tsx scripts/migrate.ts
 // Runs each statement on its own so a pooler that rejects multi-statement queries
 // still works, and reports the real error instead of swallowing it like the lazy path.
+// Each schema gets its own transaction: the app role can create the CVE tables but
+// can't ALTER `users` (owner only), so a billing failure must not roll back the rest.
 import pg from "pg";
 import { BILLING_SCHEMA_SQL, CVE_SCHEMA_SQL } from "../src/db/schema";
 
@@ -11,9 +13,43 @@ if (!url) {
   process.exit(1);
 }
 
-const statements = `${BILLING_SCHEMA_SQL}\n${CVE_SCHEMA_SQL}`.split(/;\s*(?:\n|$)/)
-  .map((s) => s.replace(/^\s*--.*$/gm, "").trim())
-  .filter(Boolean);
+interface SchemaStep {
+  name: string;
+  sql: string;
+  /** Read-only check printed after the transaction commits. */
+  verify: (client: pg.Client) => Promise<string>;
+}
+
+const STEPS: SchemaStep[] = [
+  {
+    name: "billing",
+    sql: BILLING_SCHEMA_SQL,
+    verify: async (c) => {
+      const cols = await c.query(
+        "SELECT column_name FROM information_schema.columns WHERE table_name = 'users' AND column_name IN ('stripe_customer_id','stripe_subscription_id','subscription_status','pro_tier','current_period_end','overage_used','overage_cap') ORDER BY 1",
+      );
+      return `billing columns: ${cols.rows.map((r) => r.column_name).join(", ")}`;
+    },
+  },
+  {
+    name: "cve-cache",
+    sql: CVE_SCHEMA_SQL,
+    verify: async (c) => {
+      const r = await c.query(
+        "SELECT to_regclass('public.cves') IS NOT NULL AS cves, to_regclass('public.cve_queries') IS NOT NULL AS cve_queries, (SELECT count(*) FROM cves)::int AS rows",
+      );
+      const { cves, cve_queries, rows } = r.rows[0];
+      return `cves: ${cves}, cve_queries: ${cve_queries}, rows: ${rows}`;
+    },
+  },
+];
+
+function splitStatements(sql: string): string[] {
+  return sql
+    .split(/;\s*(?:\n|$)/)
+    .map((s) => s.replace(/^\s*--.*$/gm, "").trim())
+    .filter(Boolean);
+}
 
 const client = new pg.Client({
   connectionString: url,
@@ -21,23 +57,33 @@ const client = new pg.Client({
 });
 
 await client.connect();
+const failed: string[] = [];
 try {
   const who = await client.query("SELECT current_user, current_database()");
   console.log("connected as", who.rows[0]);
-  await client.query("BEGIN");
-  for (const sql of statements) {
-    console.log("->", sql.split("\n")[0]);
-    await client.query(sql);
+  for (const step of STEPS) {
+    console.log(`\n[${step.name}]`);
+    try {
+      await client.query("BEGIN");
+      for (const sql of splitStatements(step.sql)) {
+        console.log("->", sql.split("\n")[0]);
+        await client.query(sql);
+      }
+      await client.query("COMMIT");
+      console.log(`[${step.name}] ok;`, await step.verify(client));
+    } catch (err) {
+      await client.query("ROLLBACK").catch(() => {});
+      failed.push(step.name);
+      console.error(`[${step.name}] failed, rolled back:`, err instanceof Error ? err.message : err);
+    }
   }
-  await client.query("COMMIT");
-  const cols = await client.query(
-    "SELECT column_name FROM information_schema.columns WHERE table_name = 'users' AND column_name IN ('stripe_customer_id','stripe_subscription_id','subscription_status','pro_tier','current_period_end','overage_used','overage_cap') ORDER BY 1",
-  );
-  console.log("billing columns:", cols.rows.map((r) => r.column_name).join(", "));
-} catch (err) {
-  await client.query("ROLLBACK").catch(() => {});
-  console.error("migration failed:", err instanceof Error ? err.message : err);
-  process.exitCode = 1;
 } finally {
   await client.end();
+}
+
+if (failed.length) {
+  console.error(`\n${failed.length}/${STEPS.length} schema(s) failed: ${failed.join(", ")}`);
+  process.exitCode = 1;
+} else {
+  console.log(`\nall ${STEPS.length} schemas applied`);
 }
