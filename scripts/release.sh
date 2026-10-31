@@ -91,6 +91,12 @@ if [ "$NO_PUBLISH" = false ]; then
       sleep 3
     done
     npm publish --workspace=packages/mcp --access public --userconfig "$TMP_NPMRC" --cache /tmp/npm-cache || true
+    for i in $(seq 1 24); do
+      if [ "$(npm view "@webcrawl/mcp@${NEW_VERSION}" version --cache /tmp/npm-cache 2>/dev/null || true)" = "$NEW_VERSION" ]; then
+        break
+      fi
+      sleep 3
+    done
     npm publish --workspace=packages/cli --access public --userconfig "$TMP_NPMRC" --cache /tmp/npm-cache || true
   else
     echo "→ No local NPM_TOKEN found; pushing tag v${NEW_VERSION} will trigger GitHub Actions release.yml"
