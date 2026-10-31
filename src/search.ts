@@ -1,1 +1,1 @@
-export * from "./search/index.js";
+export * from "webcrawl/search.js";

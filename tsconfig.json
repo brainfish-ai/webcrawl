@@ -17,10 +17,6 @@
     "isolatedModules": true,
     "noEmit": true,
     "baseUrl": ".",
-    "paths": {
-      "@webcrawl/client": ["packages/client/src/index.ts"],
-      "@webcrawl/mcp": ["packages/mcp/src/index.ts"]
-    },
     "incremental": true,
     "plugins": [
       {

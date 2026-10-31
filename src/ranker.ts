@@ -1,1 +1,1 @@
-export * from "./ranker/index.js";
+export * from "webcrawl/ranker.js";

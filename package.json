@@ -1,6 +1,6 @@
 {
-  "name": "webcrawl",
-  "version": "1.2.4",
+  "name": "webcrawl-cloud",
+  "version": "1.2.5",
   "private": true,
   "description": "High-speed open-source Firecrawl & Jina Reader replacement powered by Next.js App Router SSR + Vercel Fluid Compute + Supabase Postgres",
   "type": "module",
@@ -14,12 +14,7 @@
     "test": "node --import tsx --test src/__tests__/platform.test.ts src/__tests__/demo.test.ts src/__tests__/real-estate.test.ts src/__tests__/image-proxy.test.ts src/__tests__/dedupe-key.test.ts src/__tests__/suggest.test.ts src/__tests__/hotels.test.ts src/__tests__/mcp-oauth.test.ts src/__tests__/parse.test.ts src/__tests__/stealth.test.ts src/__tests__/safe-url.test.ts src/__tests__/markdown-options.test.ts src/__tests__/crawl-policy.test.ts src/__tests__/path-scope.test.ts src/__tests__/youtube.test.ts src/__tests__/search-fallback.test.ts src/__tests__/plans.test.ts src/__tests__/billing-overage.test.ts src/__tests__/billing-emails.test.ts src/__tests__/remote-stealth.test.ts src/__tests__/cve.test.ts src/__tests__/cve-cache.test.ts src/__tests__/targets.test.ts",
     "db:up": "docker compose up -d",
     "db:down": "docker compose down",
-    "test:demo": "node --import tsx --test src/__tests__/demo.test.ts",
-    "test:packages": "npm test --workspaces --if-present",
-    "build:packages": "npm run build --workspaces --if-present",
-    "release": "bash scripts/release.sh",
-    "release:packages": "bash scripts/release.sh none --no-push",
-    "sync:opensource": "bash scripts/sync-opensource.sh"
+    "test:demo": "node --import tsx --test src/__tests__/demo.test.ts"
   },
   "dependencies": {
     "@ai-sdk/gateway": "^4.0.123",
@@ -29,8 +24,8 @@
     "@vercel/analytics": "^2.0.1",
     "@vercel/functions": "^3.10.3",
     "@vercel/sandbox": "^1.0.0",
-    "@webcrawl/client": "^1.2.4",
-    "@webcrawl/mcp": "^1.2.4",
+    "@webcrawl/client": "^1.2.5",
+    "@webcrawl/mcp": "^1.2.5",
     "ai": "^7.0.150",
     "impit": "^0.14.7",
     "mammoth": "^1.13.0",
@@ -43,6 +38,7 @@
     "react-markdown": "^10.1.0",
     "remark-gfm": "^4.0.1",
     "stripe": "^23.0.1",
+    "webcrawl": "^1.2.5",
     "workflow": "^5.2.3"
   },
   "devDependencies": {
@@ -54,8 +50,5 @@
     "exceljs": "^4.4.0",
     "tsx": "^4.19.0",
     "typescript": "^5.7.0"
-  },
-  "workspaces": [
-    "packages/*"
-  ]
+  }
 }

@@ -2036,3 +2036,11 @@ export const db = {
     return true;
   },
 };
+
+// Register the cloud Postgres L3 cache & CVE store into the `webcrawl` npm engine package
+import { registerExternalCacheDb } from "webcrawl/engine/cache.js";
+import { registerExternalCveDb } from "webcrawl/extract/cve-cache.js";
+import { CVE_SCHEMA_SQL } from "./schema.js";
+
+registerExternalCacheDb(db as unknown as Parameters<typeof registerExternalCacheDb>[0]);
+registerExternalCveDb({ getPgPool, CVE_SCHEMA_SQL });
