@@ -1,0 +1,100 @@
+name: Release Packages to npm
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: "Version bump (none publishes current version in package.json)"
+        required: false
+        default: "none"
+        type: choice
+        options:
+          - none
+          - patch
+          - minor
+          - major
+
+permissions:
+  contents: write
+  id-token: write
+
+jobs:
+  release:
+    name: Build, Test & Publish to npm
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          registry-url: "https://registry.npmjs.org"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Optional version bump (workflow_dispatch)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.bump != 'none' }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          bash scripts/release.sh "${{ inputs.bump }}" --no-publish --no-push
+          git push origin HEAD:main --follow-tags
+
+      - name: Build workspace packages
+        run: npm run build:packages
+
+      - name: Run workspace tests
+        run: npm run test:packages
+
+      - name: Publish @webcrawl/client, @webcrawl/mcp, and webcrawl to npm
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          VERSION=$(node -p "require('./packages/cli/package.json').version")
+          echo "Publishing version ${VERSION} to npm..."
+
+          publish_if_needed() {
+            local pkg_name="$1"
+            local workspace_path="$2"
+            local published
+            published=$(npm view "${pkg_name}@${VERSION}" version 2>/dev/null || true)
+            if [ "$published" = "$VERSION" ]; then
+              echo "✓ ${pkg_name}@${VERSION} is already published on npm, skipping."
+            else
+              echo "→ Publishing ${pkg_name}@${VERSION} (${workspace_path})..."
+              npm publish --workspace="${workspace_path}" --access public
+            fi
+          }
+
+          publish_if_needed "@webcrawl/client" "packages/client"
+
+          # Wait briefly for npm registry to index @webcrawl/client before publishing dependent packages
+          for i in 1 2 3 4 5 6; do
+            if [ "$(npm view "@webcrawl/client@${VERSION}" version 2>/dev/null || true)" = "$VERSION" ]; then
+              break
+            fi
+            sleep 3
+          done
+
+          publish_if_needed "@webcrawl/mcp" "packages/mcp"
+          publish_if_needed "webcrawl" "packages/cli"
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${GITHUB_REF#refs/tags/}"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --generate-notes --title "$TAG"
+          fi
