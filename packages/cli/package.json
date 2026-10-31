@@ -1,11 +1,43 @@
 {
   "name": "webcrawl",
-  "version": "0.1.0",
-  "description": "Command line for webcrawl: search, scrape, map, crawl, extract, rerank",
+  "version": "1.2.0",
+  "description": "Webcrawl Anything CLI — crawl, search, and extract structured evidence from any website, SPA, PDF, Office file, YouTube video, GitHub repo, ArXiv paper, or CVE",
   "type": "module",
   "license": "MIT",
-  "bin": { "webcrawl": "./dist/bin.js" },
-  "files": ["dist"],
+  "author": "Brainfish AI <support@webcrawl.app> (https://webcrawl.app)",
+  "homepage": "https://webcrawl.app",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/brainfish-ai/webcrawl-anything.git",
+    "directory": "packages/cli"
+  },
+  "bugs": {
+    "url": "https://github.com/brainfish-ai/webcrawl-anything/issues"
+  },
+  "keywords": [
+    "webcrawl",
+    "web-crawler",
+    "web-scraper",
+    "search-engine",
+    "mcp",
+    "claude-code",
+    "cursor",
+    "codex",
+    "pdf-parser",
+    "youtube-transcript",
+    "cve",
+    "ai-agents"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "bin": {
+    "webcrawl": "./dist/bin.js"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
@@ -17,10 +49,13 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
+    "prepack": "npm run build",
     "test": "node --conditions=development --import tsx --test test/*.test.ts"
   },
   "dependencies": {
-    "@webcrawl/client": "^0.1.0"
+    "@webcrawl/client": "^1.2.0"
   },
-  "engines": { "node": ">=20" }
+  "engines": {
+    "node": ">=20"
+  }
 }
