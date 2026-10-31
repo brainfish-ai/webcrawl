@@ -1,12 +1,30 @@
 #!/usr/bin/env node
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { WebcrawlClient, resolveConfig } from "@webcrawl/client";
-import { createServer } from "./server.js";
+import { createServer, resolveSchemaProfile, type WebcrawlLikeClient } from "./server.js";
 
 const cfg = resolveConfig();
-if (!cfg.apiKey) {
-  // stdout belongs to the protocol; warn on stderr only.
-  process.stderr.write("webcrawl-mcp: no API key. Set WEBCRAWL_API_KEY (or run `webcrawl login`). Calls may be rejected.\n");
+let client: WebcrawlLikeClient;
+
+if (cfg.effectiveMode === "local") {
+  try {
+    // Load the shared local engine when running from the monorepo / local install without an API key
+    const localEngineSpec = ["..", "..", "..", "src", "local-engine.js"].join("/");
+    const localMod = (await import(localEngineSpec)) as {
+      createLocalEngineClient: () => WebcrawlLikeClient;
+    };
+    client = localMod.createLocalEngineClient();
+    process.stderr.write(
+      "webcrawl-mcp: running in zero-key LOCAL engine mode. Set WEBCRAWL_API_KEY (or run `webcrawl login`) to upgrade to webcrawl.app cloud.\n"
+    );
+  } catch {
+    process.stderr.write(
+      "webcrawl-mcp: no API key configured; falling back to https://webcrawl.app (set WEBCRAWL_API_KEY or run `webcrawl login`).\n"
+    );
+    client = new WebcrawlClient({ apiKey: cfg.apiKey, baseUrl: cfg.baseUrl, userAgent: "webcrawl-mcp/0.1" });
+  }
+} else {
+  client = new WebcrawlClient({ apiKey: cfg.apiKey, baseUrl: cfg.baseUrl, userAgent: "webcrawl-mcp/0.1" });
 }
-const client = new WebcrawlClient({ apiKey: cfg.apiKey, baseUrl: cfg.baseUrl, userAgent: "webcrawl-mcp/0.1" });
-await createServer(client).connect(new StdioServerTransport());
+
+await createServer(client, { schemaProfile: resolveSchemaProfile() }).connect(new StdioServerTransport());

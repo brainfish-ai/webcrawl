@@ -120,4 +120,19 @@ describe("webcrawl MCP server", () => {
     assert.match(text(s), /61s of audio/);
     assert.match(text(s), /Done/);
   });
+
+  it("supports compact schema profile via schemaProfile option", async () => {
+    const server = createServer(
+      new WebcrawlClient({ apiKey: "k", baseUrl: "https://x.test", fetch: (async () => new Response("{}")) as unknown as typeof fetch }),
+      { schemaProfile: "compact" }
+    );
+    const [a, b] = InMemoryTransport.createLinkedPair();
+    await server.connect(a);
+    const client = new Client({ name: "t", version: "0" });
+    await client.connect(b);
+    const { tools } = await client.listTools();
+    const searchTool = tools.find((t) => t.name === "web_search");
+    assert.ok(searchTool);
+    assert.match(searchTool.description ?? "", /Search the web or structured verticals/);
+  });
 });
