@@ -103,6 +103,7 @@ import {
   SEARCH_PROVIDER_ENV_KEYS,
   type SearchProviderChoice,
 } from "../src/search/catalog.js";
+import { listTargets } from "../src/targets.js";
 
 // In-memory store for async extract jobs (`/v1/extract/:jobId` compatibility)
 const extractJobs = new Map<
@@ -1044,8 +1045,26 @@ export default async function handler(
     }
 
     // ========================================================================
-    // D. GET /v1/search/categories & GET /v1/extract/:jobId
+    // D. GET /v1/search/categories, GET /v1/targets & GET /v1/extract/:jobId
     // ========================================================================
+    if (
+      req.method === "GET" &&
+      (pathname === "/v1/targets" || pathname === "/v2/targets")
+    ) {
+      sendJson(res, 200, {
+        success: true,
+        targets: listTargets().map((t) => ({
+          id: t.id,
+          name: t.name,
+          category: t.category,
+          returns: t.returns,
+          requirements: t.requirements,
+          examples: t.examples,
+        })),
+      });
+      return;
+    }
+
     if (
       req.method === "GET" &&
       (pathname === "/v1/search/categories" ||
