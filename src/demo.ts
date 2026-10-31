@@ -12,10 +12,13 @@ import {
   fastHtmlToMarkdown,
   fetchWithTlsImpersonation,
   getCachedPageAsync,
+  isAntiBotChallenge,
   mapWebsiteUrls,
   setCachedPage,
   sha256,
 } from "./engine.js";
+import { isAwsWafChallenge } from "./engine/awswaf.js";
+import { escalateToSandboxOrBrowser } from "./sandbox.js";
 import { isPrivateAddress } from "./engine/safe-url.js";
 import { searchWeb, type SearchResponse } from "./search.js";
 import { canonicalResultUrl } from "./extract/dedupe-key.js";
@@ -585,9 +588,9 @@ export async function runDemo(
     };
   }
 
-  // scrape: cache first
+  // scrape: cache first (ignore poisoned empty-markdown cache entries)
   const cached = await getCachedPageAsync(url, "none").catch(() => undefined);
-  if (cached?.markdown) {
+  if (cached?.markdown?.trim() && !isAwsWafChallenge(cached.markdown) && !isAntiBotChallenge(cached.markdown, 200)) {
     return {
       success: true,
       mode,
@@ -610,20 +613,101 @@ export async function runDemo(
   } catch {
     status = 503;
   }
-  if (!html || status >= 400) {
+
+  let title = "";
+  let markdown = "";
+  let links: string[] = [];
+
+  const isChallenge =
+    !html ||
+    status >= 400 ||
+    isAntiBotChallenge(html, status) ||
+    isAwsWafChallenge(html, status);
+
+  if (!isChallenge) {
+    const md = fastHtmlToMarkdown(html, url, { retainImages: "none" });
+    title = md.title;
+    markdown = md.markdown;
+    links = md.links;
+  }
+
+  // Escalate to stealth / sandbox pipeline when blocked by AWS WAF / Cloudflare or when plain HTML has no readable body
+  if (!markdown.trim()) {
+    try {
+      const escalated = await escalateToSandboxOrBrowser(url, {
+        retainImages: "none",
+        timeoutMs: 12_000,
+        browser: true,
+        browserBudgetMs: 12_000,
+      });
+      if (
+        escalated &&
+        escalated.markdown?.trim() &&
+        !isAwsWafChallenge(escalated.markdown) &&
+        !isAntiBotChallenge(escalated.markdown, 200)
+      ) {
+        title = escalated.title || url;
+        markdown = escalated.markdown;
+        links = escalated.links ?? [];
+        status = 200;
+      }
+    } catch {
+      // fall through to Jina Reader / local stealth fallback below
+    }
+  }
+
+  // Fast Jina Reader fallback for JS/WAF-challenged pages (e.g. Booking.com AWS WAF HTTP 202 Share links)
+  if (!markdown.trim()) {
+    try {
+      const headers: Record<string, string> = {
+        Accept: "text/plain",
+        "User-Agent": "webcrawl-demo/1.0",
+      };
+      if (process.env.JINA_API_KEY) {
+        headers.Authorization = `Bearer ${process.env.JINA_API_KEY}`;
+      }
+      const jinaRes = await fetch(`https://r.jina.ai/${url}`, {
+        headers,
+        signal: AbortSignal.timeout(12_000),
+      });
+      if (jinaRes.ok) {
+        const raw = await jinaRes.text();
+        const titleMatch = raw.match(/^Title:\s*(.+)$/m);
+        const marker = "Markdown Content:\n";
+        const idx = raw.indexOf(marker);
+        const body = (idx >= 0 ? raw.slice(idx + marker.length) : raw)
+          .replace(/!\[[^\]]*\]\([^)]+\)/g, "")
+          .replace(/\n{3,}/g, "\n\n")
+          .trim();
+        if (
+          body.length > 80 &&
+          !isAwsWafChallenge(body) &&
+          !isAntiBotChallenge(body, 200)
+        ) {
+          title = titleMatch?.[1]?.trim() || hostOf(url);
+          markdown = body;
+          status = 200;
+        }
+      }
+    } catch {
+      // fall through to honest demo error below
+    }
+  }
+
+  if (!markdown.trim()) {
     return {
       success: false,
       status: 502,
       error: "That page didn't load in the demo. Sign up to unlock full access on tougher sites.",
     };
   }
-  const md = fastHtmlToMarkdown(html, url, { retainImages: "none" });
+
   setCachedPage(url, "none", {
-    title: md.title,
-    markdown: md.markdown,
-    links: md.links,
+    title,
+    markdown,
+    links,
     statusCode: status,
-    contentHash: sha256(md.markdown),
+    contentHash: sha256(markdown),
   });
   return {
     success: true,
@@ -631,9 +715,9 @@ export async function runDemo(
     url,
     latencyMs: elapsed(),
     summary: "Clean page ready",
-    title: md.title,
-    markdown: md.markdown.slice(0, 12_000),
-    links: md.links.slice(0, 20),
+    title,
+    markdown: markdown.slice(0, 12_000),
+    links: links.slice(0, 20),
     cards: [],
     sources: [hostOf(url)],
   };
