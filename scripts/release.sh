@@ -84,8 +84,8 @@ if [ "$NO_PUBLISH" = false ]; then
     printf "//registry.npmjs.org/:_authToken=%s\n" "$TOKEN" > "$TMP_NPMRC"
 
     npm publish --workspace=packages/client --access public --userconfig "$TMP_NPMRC" --cache /tmp/npm-cache || true
-    for i in 1 2 3 4 5 6; do
-      if [ "$(npm view "@webcrawl/client@${NEW_VERSION}" version 2>/dev/null || true)" = "$NEW_VERSION" ]; then
+    for i in $(seq 1 24); do
+      if [ "$(npm view "@webcrawl/client@${NEW_VERSION}" version --cache /tmp/npm-cache 2>/dev/null || true)" = "$NEW_VERSION" ]; then
         break
       fi
       sleep 3
