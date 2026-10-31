@@ -16,11 +16,6 @@ const nextConfig = {
     ignoreBuildErrors: false,
   },
   webpack: (config) => {
-    config.resolve.alias = {
-      ...(config.resolve.alias || {}),
-      "@webcrawl/client": path.join(__dirname, "packages/client/src/index.ts"),
-      "@webcrawl/mcp": path.join(__dirname, "packages/mcp/src/index.ts"),
-    };
     config.resolve.extensionAlias = {
       ...(config.resolve.extensionAlias || {}),
       ".js": [".ts", ".tsx", ".js"],
