@@ -5,7 +5,7 @@
 // Each schema gets its own transaction: the app role can create the CVE tables but
 // can't ALTER `users` (owner only), so a billing failure must not roll back the rest.
 import pg from "pg";
-import { BILLING_SCHEMA_SQL, CVE_SCHEMA_SQL } from "../src/db/schema";
+import { BILLING_SCHEMA_SQL, CVE_SCHEMA_SQL, STEALTH_SESSION_SCHEMA_SQL } from "../src/db/schema";
 
 const url = process.env.DATABASE_URL || process.env.POSTGRES_URL || process.env.SUPABASE_POSTGRES_URL;
 if (!url) {
@@ -40,6 +40,16 @@ const STEPS: SchemaStep[] = [
       );
       const { cves, cve_queries, rows } = r.rows[0];
       return `cves: ${cves}, cve_queries: ${cve_queries}, rows: ${rows}`;
+    },
+  },
+  {
+    name: "stealth-sessions",
+    sql: STEALTH_SESSION_SCHEMA_SQL,
+    verify: async (c) => {
+      const r = await c.query(
+        "SELECT to_regclass('public.stealth_sessions') IS NOT NULL AS present",
+      );
+      return `stealth_sessions table: ${r.rows[0].present}`;
     },
   },
 ];

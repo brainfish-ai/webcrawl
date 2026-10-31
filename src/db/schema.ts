@@ -137,7 +137,36 @@ CREATE TABLE IF NOT EXISTS web_monitors (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE INDEX IF NOT EXISTS idx_web_monitors_user_id ON web_monitors (user_id, created_at DESC);
+-- Stealth session reuse (webcrawl engine): warm sandbox handles + solved
+-- cookie/UA pairs, plus the JS-challenge memo. Rows expire; readers filter.
+CREATE TABLE IF NOT EXISTS stealth_sessions (
+  domain TEXT PRIMARY KEY,
+  sandbox_id TEXT NOT NULL DEFAULT '',
+  user_agent TEXT NOT NULL DEFAULT '',
+  cookie_header TEXT NOT NULL DEFAULT '',
+  expires_at TIMESTAMPTZ NOT NULL,
+  challenged_until TIMESTAMPTZ
+);
+
+CREATE INDEX IF NOT EXISTS idx_stealth_sessions_expires ON stealth_sessions (expires_at);
+`;
+
+/**
+ * Stealth session reuse (webcrawl engine): warm sandbox handles + solved
+ * cookie/UA pairs, plus the JS-challenge memo. Applied lazily because
+ * existing databases skip INIT_SCHEMA_SQL; also part of scripts/migrate.ts.
+ */
+export const STEALTH_SESSION_SCHEMA_SQL = `
+CREATE TABLE IF NOT EXISTS stealth_sessions (
+  domain TEXT PRIMARY KEY,
+  sandbox_id TEXT NOT NULL DEFAULT '',
+  user_agent TEXT NOT NULL DEFAULT '',
+  cookie_header TEXT NOT NULL DEFAULT '',
+  expires_at TIMESTAMPTZ NOT NULL,
+  challenged_until TIMESTAMPTZ
+);
+
+CREATE INDEX IF NOT EXISTS idx_stealth_sessions_expires ON stealth_sessions (expires_at);
 `;
 
 /**

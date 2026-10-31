@@ -1,6 +1,12 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { EventEmitter } from "node:events";
 import handler from "../api/index.js";
+import { registerStealthSessionStore } from "./db/stealth-sessions.js";
+
+// Persist engine stealth sessions (warm sandboxes + solved cookies) in Postgres
+// so repeat queries reuse them across serverless instances. No-op on engine
+// versions without the registry; never blocks request handling.
+void registerStealthSessionStore().catch(() => {});
 
 /**
  * Bridges a Next.js App Router Web `Request` to the existing Node `(req, res)`
