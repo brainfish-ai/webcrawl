@@ -1,6 +1,6 @@
 {
   "name": "webcrawl",
-  "version": "1.2.3",
+  "version": "1.2.4",
   "description": "Webcrawl Anything CLI — crawl, search, and extract structured evidence from any website, SPA, PDF, Office file, YouTube video, GitHub repo, ArXiv paper, or CVE",
   "type": "module",
   "license": "MIT",
@@ -53,7 +53,7 @@
     "test": "node --conditions=development --import tsx --test test/*.test.ts"
   },
   "dependencies": {
-    "@webcrawl/client": "^1.2.3"
+    "@webcrawl/client": "^1.2.4"
   },
   "engines": {
     "node": ">=20"
