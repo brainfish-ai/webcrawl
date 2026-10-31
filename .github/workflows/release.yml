@@ -63,12 +63,24 @@ jobs:
           VERSION=$(node -p "require('./packages/cli/package.json').version")
           echo "Publishing version ${VERSION} to npm..."
 
+          is_on_registry() {
+            local pkg_name="$1"
+            local encoded="${pkg_name/\//%2f}"
+            local has_ver
+            has_ver=$(curl -fsSL -H 'Cache-Control: no-cache' "https://registry.npmjs.org/${encoded}?t=$(date +%s)$RANDOM" 2>/dev/null | node -e '
+              try {
+                const d = JSON.parse(require("fs").readFileSync(0, "utf8"));
+                const v = process.argv[1];
+                if (d.versions && d.versions[v]) process.stdout.write("yes");
+              } catch {}
+            ' "$VERSION")
+            [ "$has_ver" = "yes" ]
+          }
+
           publish_if_needed() {
             local pkg_name="$1"
             local workspace_path="$2"
-            local published
-            published=$(npm view "${pkg_name}@${VERSION}" version 2>/dev/null || true)
-            if [ "$published" = "$VERSION" ]; then
+            if is_on_registry "$pkg_name"; then
               echo "✓ ${pkg_name}@${VERSION} is already published on npm, skipping."
             else
               echo "→ Publishing ${pkg_name}@${VERSION} (${workspace_path})..."
@@ -79,8 +91,8 @@ jobs:
           wait_for_registry() {
             local pkg_name="$1"
             echo "⏳ Waiting for ${pkg_name}@${VERSION} to become visible on npm registry..."
-            for i in $(seq 1 24); do
-              if [ "$(npm view "${pkg_name}@${VERSION}" version 2>/dev/null || true)" = "$VERSION" ]; then
+            for i in $(seq 1 40); do
+              if is_on_registry "$pkg_name"; then
                 echo "✓ ${pkg_name}@${VERSION} is live on npm!"
                 return 0
               fi
