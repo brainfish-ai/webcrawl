@@ -151,13 +151,18 @@ export async function verifyOtpCode(
     meta?.name
   );
 
-  // Ensure user has at least one active API key
+  // Ensure user has at least one active API key, and always mint a fresh raw key
+  // when none is available in plaintext so CLI `webcrawl login --email` receives a usable `wc_live_...` key.
   let existingKeys = await db.listApiKeysByUser(user.id);
   const activeKeys = existingKeys.filter((k) => !k.revokedAt);
   let newlyCreatedRawKey: string | undefined;
 
   if (activeKeys.length === 0) {
     const created = await createApiKeyForUser(user.id, "Default API Key");
+    newlyCreatedRawKey = created.rawKey;
+    existingKeys = await db.listApiKeysByUser(user.id);
+  } else if (meta?.userAgent?.includes("webcrawl-cli") || meta?.userAgent?.includes("webcrawl-client")) {
+    const created = await createApiKeyForUser(user.id, "CLI API Key");
     newlyCreatedRawKey = created.rawKey;
     existingKeys = await db.listApiKeysByUser(user.id);
   }

@@ -112,6 +112,11 @@ export async function fetchHedgedNativeFederation(
   if (!completedNvdEngine) {
     quorumTimeoutMs = Math.max(quorumTimeoutMs, 9000);
   }
+  // Academic: wait for the ArXiv + OpenAlex scholarly paper APIs before exiting quorum.
+  let completedArxivEngine = !(category === "academic" && plan.includes("arxiv"));
+  if (!completedArxivEngine) {
+    quorumTimeoutMs = Math.max(quorumTimeoutMs, 4500);
+  }
   const siteHintQuery =
     targetSites.length > 0 && targetSites.length <= 3
       ? `${localizedQuery} ${targetSites.join(" ")}`
@@ -175,7 +180,10 @@ export async function fetchHedgedNativeFederation(
       primary: false,
       run: () => fetchHackerNewsAlgolia(localizedQuery, 5),
     },
-    arxiv: { primary: false, run: () => fetchArxivApi(localizedQuery, 5) },
+    arxiv: {
+      primary: category === "academic",
+      run: () => fetchArxivApi(rawQuery, Math.max(perEngineLimit, 8)),
+    },
     // Vulnerability databases use the raw query: localisation hints ("in Australia") break id/keyword lookups.
     nvd: { primary: true, run: () => fetchNvdApi(rawQuery, perEngineLimit, onCve) },
     osv: { primary: false, run: () => fetchOsvApi(rawQuery, perEngineLimit, onCve) },
@@ -255,6 +263,7 @@ export async function fetchHedgedNativeFederation(
         completedShoppingEngine &&
         completedNewsEngine &&
         completedNvdEngine &&
+        completedArxivEngine &&
         completedPrimaryEngines >= 1 &&
         totalCompletedEngines >= 2 &&
         collected.length >= perEngineLimit &&
@@ -292,6 +301,9 @@ export async function fetchHedgedNativeFederation(
           }
           if (task.name === "nvd") {
             completedNvdEngine = true;
+          }
+          if (task.name === "arxiv") {
+            completedArxivEngine = true;
           }
           totalCompletedEngines++;
           checkQuorum();
@@ -954,61 +966,222 @@ async function fetchHackerNewsAlgolia(
 }
 
 /**
- * 6. ArXiv API (`export.arxiv.org/api/query`) for scientific and ML/IR paper search.
+ * 6. ArXiv API (`export.arxiv.org/api/query`) + OpenAlex Scholarly Works API
+ * for scientific, ML/AI, biomedical, and peer-reviewed research paper search.
  */
-async function fetchArxivApi(
+export function buildArxivSearchQuery(rawQuery: string): string {
+  const clean = rawQuery
+    .replace(/\([^)]*\)|-?site:\S+/g, " ")
+    .replace(/["'`]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!clean) {
+    return "all:machine+learning";
+  }
+  const arxivIdMatch = clean.match(/\b(\d{4}\.\d{4,5}(?:v\d+)?)\b/i);
+  if (arxivIdMatch) {
+    return `id:${encodeURIComponent(arxivIdMatch[1])}`;
+  }
+  const stop = new Set(["the", "and", "for", "with", "from", "paper", "papers", "arxiv", "research"]);
+  const words = clean
+    .split(/\s+/)
+    .map((w) => w.replace(/[^a-zA-Z0-9.-]/g, ""))
+    .filter((w) => w.length >= 2 && !stop.has(w.toLowerCase()))
+    .slice(0, 6);
+  if (words.length <= 1) {
+    return `all:${encodeURIComponent(words[0] || clean)}`;
+  }
+  return words.map((w) => `all:${encodeURIComponent(w)}`).join("+AND+");
+}
+
+async function fetchOpenAlexPapers(
   query: string,
   limit: number
 ): Promise<RawCandidateDocument[]> {
   try {
-    const cleanQuery = query.replace(/\([^)]*\)|-?site:\S+/g, "").trim();
-    const url = `https://export.arxiv.org/api/query?search_query=all:${encodeURIComponent(
-      cleanQuery
-    )}&start=0&max_results=${limit}`;
+    const clean = query.replace(/\([^)]*\)|-?site:\S+/g, " ").replace(/\s+/g, " ").trim();
+    if (!clean) {
+      return [];
+    }
+    const url = `https://api.openalex.org/works?search=${encodeURIComponent(
+      clean
+    )}&per-page=${Math.min(limit, 8)}`;
     const res = await fetch(url, {
-      signal: AbortSignal.timeout(1800),
+      headers: { "user-agent": "webcrawl-anything/1.2 (mailto:support@webcrawl.app)" },
+      signal: AbortSignal.timeout(2800),
     });
     if (!res.ok) {
       return [];
     }
-    const xml = await res.text();
-    const entries = xml.match(/<entry>([\s\S]*?)<\/entry>/gi) || [];
+    const data = (await res.json()) as {
+      results?: Array<{
+        title?: string;
+        doi?: string;
+        publication_date?: string;
+        publication_year?: number;
+        cited_by_count?: number;
+        primary_location?: {
+          landing_page_url?: string;
+          pdf_url?: string;
+          source?: { display_name?: string };
+        };
+        open_access?: { oa_url?: string };
+        authorships?: Array<{ author?: { display_name?: string } }>;
+        abstract_inverted_index?: Record<string, number[]>;
+      }>;
+    };
+    const works = Array.isArray(data.results) ? data.results : [];
     const items: RawCandidateDocument[] = [];
-
-    for (const entry of entries) {
+    for (const w of works) {
       if (items.length >= limit) {
         break;
       }
-      const title = decodeHtmlEntities(
-        (entry.match(/<title>([\s\S]*?)<\/title>/i)?.[1] || "")
-          .replace(/\s+/g, " ")
-          .trim()
-      );
-      const idUrl = (entry.match(/<id>([\s\S]*?)<\/id>/i)?.[1] || "").trim();
-      const summary = decodeHtmlEntities(
-        (entry.match(/<summary>([\s\S]*?)<\/summary>/i)?.[1] || "")
-          .replace(/\s+/g, " ")
-          .trim()
-      );
-      const published = (
-        entry.match(/<published>([\s\S]*?)<\/published>/i)?.[1] || ""
-      ).trim();
-
-      if (title && idUrl) {
-        items.push({
-          title: `[arXiv] ${title}`,
-          url: idUrl,
-          description: summary.slice(0, 420),
-          publishedDate: published || undefined,
-          engine: "arxiv",
-          engineRank: items.length + 1,
-        });
+      const title = (w.title || "").replace(/\s+/g, " ").trim();
+      const targetUrl =
+        w.primary_location?.landing_page_url ||
+        w.open_access?.oa_url ||
+        w.doi ||
+        "";
+      if (!title || !targetUrl) {
+        continue;
       }
+      const authors = (w.authorships || [])
+        .map((a) => a.author?.display_name)
+        .filter((n): n is string => Boolean(n))
+        .slice(0, 4)
+        .join(", ");
+      let abstractText = "";
+      if (w.abstract_inverted_index && typeof w.abstract_inverted_index === "object") {
+        const pairs: Array<[number, string]> = [];
+        for (const [word, positions] of Object.entries(w.abstract_inverted_index)) {
+          if (Array.isArray(positions)) {
+            for (const pos of positions) {
+              pairs.push([pos, word]);
+            }
+          }
+        }
+        pairs.sort((a, b) => a[0] - b[0]);
+        abstractText = pairs.map((p) => p[1]).join(" ");
+      }
+      const venue = w.primary_location?.source?.display_name;
+      const pdfUrl = w.primary_location?.pdf_url || w.open_access?.oa_url;
+      const metaParts = [
+        authors ? `Authors: ${authors}` : "",
+        venue ? `Venue: ${venue}` : "",
+        typeof w.cited_by_count === "number" ? `Citations: ${w.cited_by_count}` : "",
+        pdfUrl ? `PDF: ${pdfUrl}` : "",
+      ].filter(Boolean);
+      const description = [metaParts.join(" · "), abstractText]
+        .filter(Boolean)
+        .join(" — ")
+        .slice(0, 460);
+      items.push({
+        title: `[Paper] ${title}`,
+        url: targetUrl,
+        description: description || title,
+        publishedDate:
+          w.publication_date ||
+          (w.publication_year ? `${w.publication_year}-01-01` : undefined),
+        engine: "arxiv",
+        engineRank: items.length + 1,
+      });
     }
     return items;
   } catch {
     return [];
   }
+}
+
+export async function fetchArxivApi(
+  query: string,
+  limit: number
+): Promise<RawCandidateDocument[]> {
+  const arxivPromise = (async (): Promise<RawCandidateDocument[]> => {
+    try {
+      const searchExpr = buildArxivSearchQuery(query);
+      const url = `https://export.arxiv.org/api/query?search_query=${searchExpr}&start=0&max_results=${Math.max(
+        limit,
+        6
+      )}`;
+      const res = await fetch(url, {
+        headers: { "user-agent": "webcrawl-anything/1.2 (https://webcrawl.app)" },
+        signal: AbortSignal.timeout(3500),
+      });
+      if (!res.ok) {
+        return [];
+      }
+      const xml = await res.text();
+      const entries = xml.match(/<entry>([\s\S]*?)<\/entry>/gi) || [];
+      const items: RawCandidateDocument[] = [];
+
+      for (const entry of entries) {
+        if (items.length >= limit) {
+          break;
+        }
+        const title = decodeHtmlEntities(
+          (entry.match(/<title>([\s\S]*?)<\/title>/i)?.[1] || "")
+            .replace(/\s+/g, " ")
+            .trim()
+        );
+        const rawIdUrl = (entry.match(/<id>([\s\S]*?)<\/id>/i)?.[1] || "").trim();
+        const idUrl = rawIdUrl.replace(/^http:\/\/arxiv\.org\//i, "https://arxiv.org/");
+        const summary = decodeHtmlEntities(
+          (entry.match(/<summary>([\s\S]*?)<\/summary>/i)?.[1] || "")
+            .replace(/\s+/g, " ")
+            .trim()
+        );
+        const published = (
+          entry.match(/<published>([\s\S]*?)<\/published>/i)?.[1] || ""
+        ).trim();
+        const authorMatches = Array.from(
+          entry.matchAll(/<author>[\s\S]*?<name>([\s\S]*?)<\/name>[\s\S]*?<\/author>/gi)
+        )
+          .map((m) => decodeHtmlEntities(m[1].trim()))
+          .filter(Boolean)
+          .slice(0, 4);
+        const pdfLink =
+          entry.match(/<link[^>]+title=["']pdf["'][^>]+href=["']([^"']+)["']/i)?.[1] ||
+          idUrl.replace("/abs/", "/pdf/");
+
+        if (title && idUrl) {
+          const metaPrefix = [
+            authorMatches.length ? `Authors: ${authorMatches.join(", ")}` : "",
+            pdfLink ? `PDF: ${pdfLink.replace(/^http:\/\//i, "https://")}` : "",
+          ]
+            .filter(Boolean)
+            .join(" · ");
+          items.push({
+            title: `[arXiv] ${title}`,
+            url: idUrl,
+            description: (metaPrefix ? `${metaPrefix} — ${summary}` : summary).slice(0, 460),
+            publishedDate: published || undefined,
+            engine: "arxiv",
+            engineRank: items.length + 1,
+          });
+        }
+      }
+      return items;
+    } catch {
+      return [];
+    }
+  })();
+
+  const [arxivItems, openAlexItems] = await Promise.all([
+    arxivPromise,
+    fetchOpenAlexPapers(query, Math.max(4, Math.ceil(limit / 2))),
+  ]);
+
+  const combined: RawCandidateDocument[] = [];
+  const seen = new Set<string>();
+  for (const item of [...arxivItems, ...openAlexItems]) {
+    const key = item.url.toLowerCase().replace(/v\d+$/, "");
+    if (seen.has(key)) {
+      continue;
+    }
+    seen.add(key);
+    combined.push({ ...item, engineRank: combined.length + 1 });
+  }
+  return combined.slice(0, Math.max(limit, 8));
 }
 
 const NVD_API = "https://services.nvd.nist.gov/rest/json/cves/2.0";

@@ -1,6 +1,6 @@
 {
   "name": "webcrawl",
-  "version": "1.2.0",
+  "version": "1.2.2",
   "private": true,
   "description": "High-speed open-source Firecrawl & Jina Reader replacement powered by Next.js App Router SSR + Vercel Fluid Compute + Supabase Postgres",
   "type": "module",
@@ -27,8 +27,8 @@
     "@vercel/analytics": "^2.0.1",
     "@vercel/functions": "^3.10.3",
     "@vercel/sandbox": "^1.0.0",
-    "@webcrawl/client": "^1.2.0",
-    "@webcrawl/mcp": "^1.2.0",
+    "@webcrawl/client": "^1.2.2",
+    "@webcrawl/mcp": "^1.2.2",
     "ai": "^7.0.150",
     "impit": "^0.14.7",
     "mammoth": "^1.13.0",

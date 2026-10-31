@@ -279,11 +279,17 @@ export const SEARCH_CATEGORY_CATALOG: Record<string, CategoryDefinition> = {
     },
   },
   academic: {
-    description: "Research papers and scholarly content.",
-    engines: ["brave-native", "ddg-lite", "wikipedia", "arxiv"],
+    description: "Research papers, ArXiv preprints, and scholarly literature.",
+    engines: ["arxiv"],
     localizeBy: "none",
     preferLocalDomains: false,
-    subcategories: { papers: { description: "Preprints and papers" } },
+    subcategories: {
+      papers: { description: "Preprints and peer-reviewed research papers" },
+      arxiv: { description: "ArXiv preprints in CS, AI/ML, physics, and mathematics" },
+      ml: { description: "Machine learning, AI, and NLP conference papers (NeurIPS, ICML, ICLR, ACL)" },
+      pubmed: { description: "Biomedical and life-sciences literature (PubMed / PMC)" },
+      math: { description: "Mathematics, statistics, and theoretical physics papers" },
+    },
   },
   tech: {
     description: "Software, developer and technology content.",
@@ -352,6 +358,18 @@ export function resolveCategory(req: SearchRequest): string {
     raw === "restaurants"
   ) {
     return "business";
+  }
+  if (
+    raw === "academic" ||
+    raw === "paper" ||
+    raw === "papers" ||
+    raw === "research" ||
+    raw === "arxiv" ||
+    raw === "scholar" ||
+    raw === "scholarly" ||
+    raw === "science"
+  ) {
+    return "academic";
   }
   if (
     raw === "cve" ||

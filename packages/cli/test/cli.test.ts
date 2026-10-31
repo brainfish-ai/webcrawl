@@ -139,4 +139,59 @@ describe("webcrawl CLI", () => {
     assert.match(out, /arxiv/);
     assert.match(out, /pdf-office/);
   });
+
+  it("cloud mode requires login when no API key is configured", async () => {
+    let err = "";
+    const code = await main(
+      ["search", "dpo", "--mode", "cloud"],
+      { out: () => {}, err: (s) => (err += s), readStdin: async () => "", isTTY: false },
+      { env: {}, configFile: join(tmpdir(), "nonexistent-wc.json") }
+    );
+    assert.equal(code, 1);
+    assert.match(err, /Cloud mode requires a logged-in webcrawl\.app account/);
+    assert.match(err, /webcrawl login --email/);
+    assert.match(err, /webcrawl login --web/);
+  });
+
+  it("login --email sends OTP and --code verifies account, assigns 1000 credits, and saves key", async () => {
+    const t = setup((url) => {
+      if (url.endsWith("/v1/auth/otp/send")) {
+        return {
+          json: {
+            success: true,
+            email: "agent@example.com",
+            expiresInSeconds: 600,
+          },
+        };
+      }
+      return {
+        json: {
+          success: true,
+          isNewUser: true,
+          apiKey: "wc_live_newuser1000credits",
+          sessionToken: "wc_sess_abc",
+          user: {
+            id: "u_1",
+            email: "agent@example.com",
+            plan: "free",
+            creditsLimit: 1000,
+            creditsUsed: 0,
+            creditsRemaining: 1000,
+          },
+        },
+      };
+    });
+    // Step 1: send OTP (non-interactive agent step)
+    const step1 = await t.run(["login", "--email", "agent@example.com"], {});
+    assert.equal(step1, 0);
+    assert.match(t.calls[0].url, /\/v1\/auth\/otp\/send$/);
+    assert.match(t.out(), /webcrawl login --email agent@example\.com --code <6-digit-code>/);
+
+    // Step 2: verify OTP code -> creates account with 1,000 credits and saves wc_live_... key
+    const step2 = await t.run(["login", "--email", "agent@example.com", "--code", "482910"], {});
+    assert.equal(step2, 0);
+    assert.match(t.calls[1].url, /\/v1\/auth\/otp\/verify$/);
+    assert.match(t.out(), /Created webcrawl\.app account as agent@example\.com/);
+    assert.match(t.out(), /1000 credits remaining of 1000/);
+  });
 });
