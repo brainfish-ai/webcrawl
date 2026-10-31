@@ -50,7 +50,7 @@ populate_engine_tree() {
   done
 
   # Copy standalone engine entrypoints
-  for file in engine.ts search.ts ranker.ts targets.ts local-engine.ts image-url.ts benchmark.ts benchmark-search.ts timing-probe.ts; do
+  for file in engine.ts search.ts ranker.ts targets.ts local-engine.ts sandbox.ts image-url.ts benchmark.ts benchmark-search.ts timing-probe.ts; do
     if [[ -f "$ROOT_DIR/src/$file" ]]; then
       cp "$ROOT_DIR/src/$file" "$dest/src/$file"
     fi
@@ -138,10 +138,13 @@ EOF
         "release:packages": "bash scripts/release.sh none --no-push"
       },
       dependencies: {
+        "@ai-sdk/gateway": "^4.0.123",
         "@firecrawl/pdf-inspector": "^1.25.2",
         "@modelcontextprotocol/sdk": "^1.32.2",
+        "@vercel/sandbox": "^1.0.0",
         "@webcrawl/client": "^" + v,
         "@webcrawl/mcp": "^" + v,
+        ai: "^7.0.150",
         impit: "^0.14.7",
         mammoth: "^1.13.0",
         officeparser: "^8.2.0"
@@ -174,7 +177,7 @@ if [[ "$MODE" == "clean-init" ]]; then
   # Commit 1: Core engine (crawl, stealth, search, parse, extract, ranker)
   git add .gitignore LICENSE tsconfig.json tsconfig.packages.json package.json package-lock.json \
     src/engine src/engine.ts src/search src/search.ts src/parse src/extract src/ranker src/ranker.ts \
-    src/interact src/image-url.ts src/benchmark.ts src/benchmark-search.ts src/timing-probe.ts
+    src/interact src/sandbox.ts src/image-url.ts src/benchmark.ts src/benchmark-search.ts src/timing-probe.ts
   git commit -m "feat(engine): open-source core crawl, stealth, multi-engine search, and document parser"
 
   # Commit 2: Target registry & local in-process engine
