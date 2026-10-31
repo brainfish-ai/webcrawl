@@ -18,7 +18,8 @@
     "test:packages": "npm test --workspaces --if-present",
     "build:packages": "npm run build --workspaces --if-present",
     "release": "bash scripts/release.sh",
-    "release:packages": "bash scripts/release.sh none --no-push"
+    "release:packages": "bash scripts/release.sh none --no-push",
+    "sync:opensource": "bash scripts/sync-opensource.sh"
   },
   "dependencies": {
     "@ai-sdk/gateway": "^4.0.123",

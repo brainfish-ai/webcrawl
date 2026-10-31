@@ -1,7 +1,41 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { db } from "../db/index.js";
+
+interface ExternalCacheDb {
+  getCrawledPage(urlHash: string): Promise<{
+    title: string;
+    markdown: string;
+    links: string[];
+    structuredData?: Record<string, unknown> | null;
+    statusCode: number;
+    contentHash: string;
+    etag?: string;
+    lastModified?: string;
+    crawledAt: string | Date;
+    expiresAt: string | Date;
+  } | null | undefined>;
+  upsertCrawledPage(entry: Record<string, unknown>): Promise<unknown>;
+  getCrawledSite(cacheKeyHash: string): Promise<{
+    links: string[];
+    source: string;
+    pagesCrawled: number;
+    crawledAt: string | Date;
+    expiresAt: string | Date;
+  } | null | undefined>;
+  upsertCrawledSite(entry: Record<string, unknown>): Promise<unknown>;
+}
+
+let cachedDbPromise: Promise<ExternalCacheDb | null> | null = null;
+function getOptionalDb(): Promise<ExternalCacheDb | null> {
+  if (!cachedDbPromise) {
+    const dbModulePath = "../db/index.js";
+    cachedDbPromise = import(/* @vite-ignore */ dbModulePath)
+      .then((mod) => (mod?.db as ExternalCacheDb) ?? null)
+      .catch(() => null);
+  }
+  return cachedDbPromise;
+}
 
 export interface CacheEntry {
   title: string;
@@ -136,7 +170,8 @@ export async function getCachedPageAsync(
   const urlHash = sha256(key);
 
   try {
-    const pgHit = await db.getCrawledPage(urlHash);
+    const db = await getOptionalDb();
+    const pgHit = await db?.getCrawledPage(urlHash);
     if (pgHit) {
       const cachedAt = new Date(pgHit.crawledAt).getTime();
       const expiresAt = new Date(pgHit.expiresAt).getTime();
@@ -201,25 +236,27 @@ export function setCachedPage(
     // ignore disk write errors
   }
 
-  // Write-through to L3 Postgres `crawled_pages` store
-  void db
-    .upsertCrawledPage({
-      urlHash,
-      normalizedUrl,
-      domain,
-      title: entry.title,
-      markdown: entry.markdown,
-      links: entry.links || [],
-      structuredData: entry.structuredData ?? null,
-      statusCode: entry.statusCode,
-      contentHash: entry.contentHash,
-      etag: entry.etag,
-      lastModified: entry.lastModified,
-      retainImages,
-      fetchCount: 1,
-      crawledAt: new Date(now).toISOString(),
-      expiresAt: new Date(now + ttlMs).toISOString(),
-    })
+  // Write-through to L3 Postgres `crawled_pages` store (when available)
+  void getOptionalDb()
+    .then((db) =>
+      db?.upsertCrawledPage({
+        urlHash,
+        normalizedUrl,
+        domain,
+        title: entry.title,
+        markdown: entry.markdown,
+        links: entry.links || [],
+        structuredData: entry.structuredData ?? null,
+        statusCode: entry.statusCode,
+        contentHash: entry.contentHash,
+        etag: entry.etag,
+        lastModified: entry.lastModified,
+        retainImages,
+        fetchCount: 1,
+        crawledAt: new Date(now).toISOString(),
+        expiresAt: new Date(now + ttlMs).toISOString(),
+      })
+    )
     .catch(() => {});
 }
 
@@ -262,7 +299,8 @@ export async function getCachedMapAsync(
   }
   const cacheKeyHash = sha256(cacheKey);
   try {
-    const pgHit = await db.getCrawledSite(cacheKeyHash);
+    const db = await getOptionalDb();
+    const pgHit = await db?.getCrawledSite(cacheKeyHash);
     if (pgHit) {
       const cachedAt = new Date(pgHit.crawledAt).getTime();
       const expiresAt = new Date(pgHit.expiresAt).getTime();
@@ -315,16 +353,18 @@ export function setCachedMap(
 
   const rawRoot = rootUrl || cacheKey.split("::")[0] || "";
   const { normalizedUrl, domain } = normalizeCacheUrl(rawRoot);
-  void db
-    .upsertCrawledSite({
-      cacheKeyHash,
-      rootUrl: normalizedUrl,
-      domain,
-      links: entry.links || [],
-      source: entry.source,
-      pagesCrawled: entry.pagesCrawled,
-      crawledAt: new Date(now).toISOString(),
-      expiresAt: new Date(now + ttlMs).toISOString(),
-    })
+  void getOptionalDb()
+    .then((db) =>
+      db?.upsertCrawledSite({
+        cacheKeyHash,
+        rootUrl: normalizedUrl,
+        domain,
+        links: entry.links || [],
+        source: entry.source,
+        pagesCrawled: entry.pagesCrawled,
+        crawledAt: new Date(now).toISOString(),
+        expiresAt: new Date(now + ttlMs).toISOString(),
+      })
+    )
     .catch(() => {});
 }

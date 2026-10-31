@@ -22,7 +22,7 @@ import {
   refreshStaleCves,
   rememberQuery,
   searchCachedCves,
-} from "../db/cves.js";
+} from "../extract/cve-cache.js";
 import type {
   RawCandidateDocument,
   SearchEngineSource,

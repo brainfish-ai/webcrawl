@@ -80,7 +80,7 @@ import {
   fetchJinaSearch,
   fetchNvdByIds,
 } from "./providers.js";
-import { runInBackground, upsertCves } from "../db/cves.js";
+import { runInBackground, upsertCves } from "../extract/cve-cache.js";
 
 const searchCache = new Map<
   string,
