@@ -101,3 +101,17 @@ export function formatCredits(res: Rec): string {
   ].filter(Boolean);
   return bits.join(", ");
 }
+
+export function formatTargets(res: Rec): string {
+  const list = Array.isArray(res.targets) ? res.targets.filter(isRec) : [];
+  if (!list.length) {return "No targets registered.";}
+  return list
+    .map((t) => {
+      const id = str(t.id).padEnd(16);
+      const name = str(t.name);
+      const returns = str(t.returns);
+      const reqs = str(t.requirements);
+      return `${id}  ${name}\n                  Returns: ${returns}\n                  Requires: ${reqs}`;
+    })
+    .join("\n\n");
+}

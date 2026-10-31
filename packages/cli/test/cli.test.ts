@@ -100,4 +100,43 @@ describe("webcrawl CLI", () => {
     assert.match(t.out(), /none\. Run `webcrawl login`/);
     assert.equal(t.calls.length, 0);
   });
+
+  it("setup writes MCP config and SKILL.md for selected agents", async () => {
+    const t = setup();
+    const homeDir = mkdtempSync(join(tmpdir(), "wc-home-"));
+    const cwd = mkdtempSync(join(tmpdir(), "wc-cwd-"));
+    let out = "";
+    const code = await main(
+      ["setup", "--agent", "claude", "--agent", "codex"],
+      { out: (s) => (out += s), err: () => {}, readStdin: async () => "", isTTY: false },
+      { env: {}, homeDir, cwd, configFile: join(t.dir, "config.json") }
+    );
+    assert.equal(code, 0);
+    assert.match(out, /Claude Code/);
+    const claudeCfg = JSON.parse(readFileSync(join(homeDir, ".claude.json"), "utf8"));
+    assert.equal(claudeCfg.mcpServers.webcrawl.command, "npx");
+    assert.equal(claudeCfg.mcpServers.webcrawl.env.WEBCRAWL_MCP_SCHEMA_PROFILE, "compact");
+    const codexSkill = readFileSync(join(cwd, ".agents", "skills", "webcrawl-anything", "SKILL.md"), "utf8");
+    assert.match(codexSkill, /name: webcrawl-anything/);
+  });
+
+  it("doctor reports local zero-key engine readiness", async () => {
+    const t = setup();
+    assert.equal(await t.run(["doctor"], {}), 0);
+    assert.match(t.out(), /Webcrawl Anything Doctor/);
+    assert.match(t.out(), /local zero-key engine/);
+  });
+
+  it("targets lists supported crawl targets in local mode", async () => {
+    let out = "";
+    const code = await main(
+      ["targets", "--mode", "local"],
+      { out: (s) => (out += s), err: () => {}, readStdin: async () => "", isTTY: false },
+      { env: {}, configFile: join(tmpdir(), "nonexistent-wc.json") }
+    );
+    assert.equal(code, 0);
+    assert.match(out, /github/);
+    assert.match(out, /arxiv/);
+    assert.match(out, /pdf-office/);
+  });
 });
