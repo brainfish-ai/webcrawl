@@ -17,7 +17,7 @@
     "test:demo": "node --import tsx --test src/__tests__/demo.test.ts",
     "test:packages": "npm test --workspaces --if-present",
     "build:packages": "npm run build --workspaces --if-present",
-    "release:packages": "npm publish --workspace=@webcrawl/client --access public --auth-type=web && npm publish --workspace=@webcrawl/mcp --access public --auth-type=web && npm publish --workspace=webcrawl --access public --auth-type=web"
+    "release:packages": "bash -c 'set -a; [ -f .env.local ] && source .env.local; set +a; if [ -n \"$NPM_TOKEN\" ]; then tmp=$(mktemp); trap \"rm -f $tmp\" EXIT; printf \"//registry.npmjs.org/:_authToken=%s\\n\" \"$NPM_TOKEN\" > \"$tmp\"; npm publish --workspace=@webcrawl/client --access public --userconfig \"$tmp\" && npm publish --workspace=@webcrawl/mcp --access public --userconfig \"$tmp\" && npm publish --workspace=webcrawl --access public --userconfig \"$tmp\"; else npm publish --workspace=@webcrawl/client --access public --auth-type=web && npm publish --workspace=@webcrawl/mcp --access public --auth-type=web && npm publish --workspace=webcrawl --access public --auth-type=web; fi'"
   },
   "dependencies": {
     "@ai-sdk/gateway": "^4.0.123",
