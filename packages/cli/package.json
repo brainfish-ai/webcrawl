@@ -1,6 +1,6 @@
 {
   "name": "webcrawl",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Webcrawl Anything CLI — crawl, search, and extract structured evidence from any website, SPA, PDF, Office file, YouTube video, GitHub repo, ArXiv paper, or CVE",
   "type": "module",
   "license": "MIT",
