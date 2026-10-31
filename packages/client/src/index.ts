@@ -5,6 +5,7 @@ export {
   readConfigFile,
   resolveConfig,
   writeConfigFile,
+  type ExecutionMode,
   type FileConfig,
   type ResolvedConfig,
 } from "./config.js";

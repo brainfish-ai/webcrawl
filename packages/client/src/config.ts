@@ -4,15 +4,24 @@ import { dirname, join } from "node:path";
 
 export const DEFAULT_BASE_URL = "https://webcrawl.app";
 
+export type ExecutionMode = "local" | "cloud" | "auto";
+
 export interface FileConfig {
   apiKey?: string;
   baseUrl?: string;
+  mode?: ExecutionMode;
 }
 
 export interface ResolvedConfig {
   apiKey?: string;
   baseUrl: string;
-  source: { apiKey: "flag" | "env" | "file" | "none"; baseUrl: "flag" | "env" | "file" | "default" };
+  mode: ExecutionMode;
+  effectiveMode: "local" | "cloud";
+  source: {
+    apiKey: "flag" | "env" | "file" | "none";
+    baseUrl: "flag" | "env" | "file" | "default";
+    mode: "flag" | "env" | "file" | "default";
+  };
 }
 
 export function configPath(env: NodeJS.ProcessEnv = process.env): string {
@@ -28,6 +37,7 @@ export function readConfigFile(path = configPath()): FileConfig {
       return {
         apiKey: typeof o.apiKey === "string" ? o.apiKey : undefined,
         baseUrl: typeof o.baseUrl === "string" ? o.baseUrl : undefined,
+        mode: o.mode === "local" || o.mode === "cloud" || o.mode === "auto" ? o.mode : undefined,
       };
     }
   } catch {
@@ -46,7 +56,7 @@ const clean = (v: string | undefined) => (v && v.trim() ? v.trim() : undefined);
 
 /** Precedence: explicit flags > environment > config file > defaults. */
 export function resolveConfig(
-  flags: { apiKey?: string; baseUrl?: string } = {},
+  flags: { apiKey?: string; baseUrl?: string; mode?: string } = {},
   env: NodeJS.ProcessEnv = process.env,
   file: FileConfig = readConfigFile(configPath(env))
 ): ResolvedConfig {
@@ -63,9 +73,17 @@ export function resolveConfig(
   };
   const [apiKey, keySrc] = pick(flags.apiKey, env.WEBCRAWL_API_KEY, file.apiKey, "none");
   const [baseUrl, urlSrc] = pick(flags.baseUrl, env.WEBCRAWL_URL, file.baseUrl, "default");
+  const [rawMode, modeSrc] = pick(flags.mode, env.WEBCRAWL_MODE, file.mode, "default");
+  const mode: ExecutionMode =
+    rawMode === "local" || rawMode === "cloud" || rawMode === "auto" ? rawMode : "auto";
+  const effectiveMode: "local" | "cloud" =
+    mode === "local" ? "local" : mode === "cloud" ? "cloud" : apiKey ? "cloud" : "local";
+
   return {
     apiKey,
     baseUrl: (baseUrl ?? DEFAULT_BASE_URL).replace(/\/+$/, ""),
-    source: { apiKey: keySrc, baseUrl: urlSrc },
+    mode,
+    effectiveMode,
+    source: { apiKey: keySrc, baseUrl: urlSrc, mode: modeSrc },
   };
 }

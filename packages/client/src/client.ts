@@ -152,6 +152,10 @@ export class WebcrawlClient {
     return this.request("GET", "/v1/search/categories");
   }
 
+  targets(): Promise<ApiResponse> {
+    return this.request("GET", "/v1/targets");
+  }
+
   usage(): Promise<ApiResponse> {
     return this.request("GET", "/v1/account/usage");
   }
