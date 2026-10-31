@@ -16,7 +16,8 @@
     "db:down": "docker compose down",
     "test:demo": "node --import tsx --test src/__tests__/demo.test.ts",
     "test:packages": "npm test --workspaces --if-present",
-    "build:packages": "npm run build --workspaces --if-present"
+    "build:packages": "npm run build --workspaces --if-present",
+    "release:packages": "npm publish --workspace=@webcrawl/client --access public --auth-type=web && npm publish --workspace=@webcrawl/mcp --access public --auth-type=web && npm publish --workspace=webcrawl --access public --auth-type=web"
   },
   "dependencies": {
     "@ai-sdk/gateway": "^4.0.123",
