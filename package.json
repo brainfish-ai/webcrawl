@@ -38,7 +38,7 @@
     "react-markdown": "^10.1.0",
     "remark-gfm": "^4.0.1",
     "stripe": "^23.0.1",
-    "webcrawl": "^1.3.2",
+    "webcrawl": "^1.3.4",
     "workflow": "^5.2.3"
   },
   "devDependencies": {
