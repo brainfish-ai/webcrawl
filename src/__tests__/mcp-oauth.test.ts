@@ -334,6 +334,7 @@ describe("/mcp endpoint", () => {
         "web_crawl",
         "web_extract",
         "web_map",
+        "web_monitor",
         "web_parse",
         "web_parse_status",
         "web_rerank",
