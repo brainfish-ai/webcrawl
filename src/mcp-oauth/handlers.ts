@@ -103,6 +103,9 @@ interface AuthorizeParams {
   scope: string;
 }
 
+// Same mark as app/icon.svg, inlined so the consent page needs no extra request.
+const LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#1b1631"/><g stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-width="3"><path d="M5 21.5L16 27.5L27 21.5" stroke="#8a80b8"/><path d="M5 16L16 22L27 16" stroke="#c9b8ff"/></g><path d="M16 4.5L27 10.5L16 16.5L5 10.5Z" fill="#8b6cff" stroke="#8b6cff" stroke-width="2" stroke-linejoin="round"/></svg>`;
+
 function pageHtml(title: string, inner: string): string {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)}</title>
 <style>
@@ -119,7 +122,9 @@ li b{display:block;font-weight:600}li span{color:#6b6983;font-size:13px}
 button{flex:1;font:inherit;font-weight:600;padding:10px 14px;border-radius:8px;border:1px solid #e4e3ec;background:#fff;color:#14121f;cursor:pointer}
 button.primary{background:#5b3df5;border-color:#5b3df5;color:#fff}
 button:focus-visible{outline:2px solid #5b3df5;outline-offset:2px}
-</style></head><body><main>${inner}</main></body></html>`;
+.logo{display:flex;align-items:center;gap:10px;margin:0 0 20px;font-weight:700;font-size:16px;letter-spacing:-.01em}
+.logo svg{width:32px;height:32px;flex:none}
+</style></head><body><main><div class="logo">${LOGO_SVG}<span>Webcrawl</span></div>${inner}</main></body></html>`;
 }
 
 function errorPage(message: string, status = 400): Response {
