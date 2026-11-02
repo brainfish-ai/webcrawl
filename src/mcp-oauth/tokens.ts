@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { db } from "../db/index.js";
 import type { DbOauthCode } from "../db/index.js";
+import { redirectUrisEqual } from "./redirect-uri.js";
 
 export const ACCESS_TOKEN_PREFIX = "wc_mcp_";
 export const REFRESH_TOKEN_PREFIX = "wc_mcr_";
@@ -95,7 +96,7 @@ export async function exchangeAuthorizationCode(params: {
   const record = await db.consumeOauthCode(sha256(params.code));
   if (!record) throw new OAuthError("invalid_grant", "Authorization code is invalid, expired or already used");
   if (record.clientId !== params.clientId) throw new OAuthError("invalid_grant", "Code was issued to a different client");
-  if (record.redirectUri !== params.redirectUri) throw new OAuthError("invalid_grant", "redirect_uri does not match the authorization request");
+  if (!redirectUrisEqual(record.redirectUri, params.redirectUri)) throw new OAuthError("invalid_grant", "redirect_uri does not match the authorization request");
   if (!verifyPkce(params.codeVerifier, record.codeChallenge)) throw new OAuthError("invalid_grant", "PKCE verification failed");
   const user = await db.getUserById(record.userId);
   if (!user) throw new OAuthError("invalid_grant", "User no longer exists");

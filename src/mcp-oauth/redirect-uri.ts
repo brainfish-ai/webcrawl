@@ -40,3 +40,16 @@ export function redirectUriMatches(registered: string[], candidate: string): boo
     return ru.pathname === c.pathname && ru.search === c.search;
   });
 }
+
+/**
+ * Token-step comparison of the redirect_uri sent at /authorize vs /token.
+ * Exact match, or both loopback http with the same port, path and query
+ * (localhost / 127.0.0.1 / [::1] are interchangeable, RFC 8252 section 7.3).
+ */
+export function redirectUrisEqual(issued: string, presented: string): boolean {
+  if (issued === presented) return true;
+  const a = parse(issued);
+  const b = parse(presented);
+  if (!a || !b || !isLoopback(a) || !isLoopback(b)) return false;
+  return a.port === b.port && a.pathname === b.pathname && a.search === b.search;
+}

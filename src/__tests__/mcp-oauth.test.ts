@@ -13,7 +13,7 @@ import {
 import { handleMcpRequest } from "../mcp-oauth/mcp-endpoint.js";
 import { authorizationServerMetadata } from "../mcp-oauth/metadata.js";
 import { safeNextPath } from "../mcp-oauth/next-path.js";
-import { isAllowedRedirectUri, redirectUriMatches } from "../mcp-oauth/redirect-uri.js";
+import { isAllowedRedirectUri, redirectUriMatches, redirectUrisEqual } from "../mcp-oauth/redirect-uri.js";
 import { verifyPkce } from "../mcp-oauth/tokens.js";
 
 const ORIGIN = "https://webcrawl.test";
@@ -108,6 +108,11 @@ describe("redirect uri rules", () => {
     assert.ok(!redirectUriMatches(reg, "http://127.0.0.1:1111/other"));
     assert.ok(!redirectUriMatches(["https://a.com/cb"], "https://a.com/cb2"));
     assert.ok(redirectUriMatches(["https://a.com/cb"], "https://a.com/cb"));
+    // token step: loopback host aliases are equal only with same port/path
+    assert.ok(redirectUrisEqual("http://localhost:5000/callback", "http://127.0.0.1:5000/callback"));
+    assert.ok(!redirectUrisEqual("http://localhost:5000/callback", "http://127.0.0.1:5001/callback"));
+    assert.ok(!redirectUrisEqual("http://localhost:5000/callback", "http://127.0.0.1:5000/other"));
+    assert.ok(!redirectUrisEqual("https://a.com/cb", "https://b.com/cb"));
   });
 });
 
