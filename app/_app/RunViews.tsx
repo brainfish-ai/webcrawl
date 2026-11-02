@@ -93,6 +93,440 @@ function Facts({ children }: { children: ReactNode }) {
   return <div className="facts">{children}</div>;
 }
 
+/* ---------- Shared Task History & Workspace Tabs ---------- */
+
+const TASK_PAGE_SIZE = 8;
+type TaskStatusFilter = "all" | "ok" | "cached" | "failed";
+
+interface SavedTaskSnapshot {
+  endpoint: string;
+  target: string;
+  body: Json;
+  state: RunState;
+  createdAt: string;
+}
+
+const SESSION_TASK_SNAPSHOTS = new Map<string, SavedTaskSnapshot>();
+
+function snapshotKey(endpoint: string, target: string): string {
+  return `${endpoint}::${target.trim().toLowerCase()}`;
+}
+
+function saveTaskSnapshot(endpoint: string, target: string, body: Json, state: RunState) {
+  if (!target.trim()) return;
+  const entry: SavedTaskSnapshot = {
+    endpoint,
+    target: target.trim(),
+    body,
+    state,
+    createdAt: new Date().toISOString(),
+  };
+  SESSION_TASK_SNAPSHOTS.set(snapshotKey(endpoint, target), entry);
+}
+
+function getTaskSnapshot(endpoint: string, target: string): SavedTaskSnapshot | undefined {
+  if (!target) return undefined;
+  return SESSION_TASK_SNAPSHOTS.get(snapshotKey(endpoint, target));
+}
+
+interface ToolTaskItem {
+  id: string;
+  endpoint: string;
+  target: string;
+  statusCode: number;
+  cacheHit: boolean;
+  latencyMs: number;
+  creditsCharged: number;
+  createdAt: string;
+  snapshot?: SavedTaskSnapshot;
+}
+
+function useToolTaskHistory(
+  endpoint: string,
+  liveState: RunState,
+  currentTarget: string,
+  currentBody: Json,
+) {
+  const [tab, setTab] = useState<"new" | "tasks">("new");
+  const [logs, setLogs] = useState<Json[] | null>(null);
+  const [inspected, setInspected] = useState<{ state: RunState; body: Json; target: string; id: string } | null>(null);
+
+  const loadTasks = useCallback(async () => {
+    try {
+      const { data } = await api("/v1/account/activity?limit=100&offset=0");
+      if (data.success !== false && Array.isArray(data.logs)) {
+        setLogs(data.logs.filter((l: Json) => l.endpoint === endpoint));
+      } else {
+        setLogs([]);
+      }
+    } catch {
+      setLogs([]);
+    }
+  }, [endpoint]);
+
+  useEffect(() => {
+    void loadTasks();
+  }, [loadTasks]);
+
+  useEffect(() => {
+    if (liveState.status === "done" || liveState.status === "error") {
+      saveTaskSnapshot(endpoint, currentTarget, currentBody, liveState);
+      setInspected(null);
+      void loadTasks();
+    } else if (liveState.status === "busy") {
+      setInspected(null);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [liveState.status]);
+
+  const items: ToolTaskItem[] | null =
+    logs === null
+      ? null
+      : logs.map((l) => {
+          const target = String(l.targetUrlOrQuery || "");
+          return {
+            id: String(l.id),
+            endpoint: String(l.endpoint || endpoint),
+            target,
+            statusCode: Number(l.statusCode ?? 200),
+            cacheHit: Boolean(l.cacheHit),
+            latencyMs: Number(l.latencyMs ?? 0),
+            creditsCharged: Number(l.creditsCharged ?? 0),
+            createdAt: String(l.createdAt || new Date().toISOString()),
+            snapshot: getTaskSnapshot(endpoint, target),
+          };
+        });
+
+  const effectiveState = inspected && liveState.status !== "busy" ? inspected.state : liveState;
+  const effectiveBody = inspected && liveState.status !== "busy" ? inspected.body : currentBody;
+
+  return {
+    tab,
+    setTab,
+    items,
+    reloadTasks: loadTasks,
+    inspectedId: inspected?.id,
+    inspectTask: (item: ToolTaskItem) => {
+      if (item.snapshot) {
+        setInspected({
+          id: item.id,
+          target: item.target,
+          body: item.snapshot.body,
+          state: item.snapshot.state,
+        });
+      }
+    },
+    clearInspected: () => setInspected(null),
+    effectiveState,
+    effectiveBody,
+  };
+}
+
+function WorkspaceTabs({
+  active,
+  newLabel,
+  tasksLabel,
+  count,
+  onSelect,
+}: {
+  active: "new" | "tasks";
+  newLabel: string;
+  tasksLabel: string;
+  count?: number | null;
+  onSelect: (tab: "new" | "tasks") => void;
+}) {
+  return (
+    <div className="workspace-tabs">
+      <div className="tabs" role="tablist" aria-label="Workspace mode">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={active === "new"}
+          onClick={() => onSelect("new")}
+        >
+          {newLabel}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={active === "tasks"}
+          onClick={() => onSelect("tasks")}
+        >
+          <span>{tasksLabel}</span>
+          {typeof count === "number" && <span className="tab-count">{count}</span>}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function TaskHistoryList({
+  title,
+  emptyTitle,
+  emptyText,
+  newLabel,
+  items,
+  selectedId,
+  busy,
+  onNew,
+  onInspect,
+  onLoadTarget,
+  onRerunTarget,
+}: {
+  title: string;
+  emptyTitle: string;
+  emptyText: string;
+  newLabel: string;
+  items: ToolTaskItem[] | null;
+  selectedId?: string;
+  busy?: boolean;
+  onNew: () => void;
+  onInspect: (item: ToolTaskItem) => void;
+  onLoadTarget: (target: string, snapshotBody?: Json) => void;
+  onRerunTarget?: (target: string, snapshotBody?: Json) => void;
+}) {
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<TaskStatusFilter>("all");
+  const [page, setPage] = useState(0);
+
+  const all = items ?? [];
+  const counts = {
+    all: all.length,
+    ok: all.filter((i) => i.statusCode < 400).length,
+    cached: all.filter((i) => i.cacheHit).length,
+    failed: all.filter((i) => i.statusCode >= 400).length,
+  };
+
+  const q = query.trim().toLowerCase();
+  const filtered = all.filter((i) => {
+    if (filter === "ok" && i.statusCode >= 400) return false;
+    if (filter === "cached" && !i.cacheHit) return false;
+    if (filter === "failed" && i.statusCode < 400) return false;
+    if (!q) return true;
+    return i.target.toLowerCase().includes(q);
+  });
+
+  const pages = Math.max(1, Math.ceil(filtered.length / TASK_PAGE_SIZE));
+  const safePage = Math.min(page, pages - 1);
+  const rows = filtered.slice(safePage * TASK_PAGE_SIZE, (safePage + 1) * TASK_PAGE_SIZE);
+
+  const filters: [TaskStatusFilter, string][] = [
+    ["all", "All"],
+    ["ok", "Succeeded"],
+    ["cached", "Cached"],
+    ["failed", "Failed"],
+  ];
+
+  return (
+    <section className="card" aria-labelledby="task-history-h">
+      <div className="card-head">
+        <h2 id="task-history-h">{title}</h2>
+        <button type="button" className="btn" style={{ height: 28, fontSize: 12 }} onClick={onNew}>
+          + {newLabel}
+        </button>
+      </div>
+
+      {items === null ? (
+        <div className="card-body help">Loading tasks…</div>
+      ) : all.length === 0 ? (
+        <div className="card-body" style={{ textAlign: "center", padding: "28px 16px" }}>
+          <p style={{ margin: "0 0 4px", fontWeight: 600 }}>{emptyTitle}</p>
+          <p style={{ margin: "0 0 12px", color: "var(--ink-3)", fontSize: 13 }}>{emptyText}</p>
+          <button type="button" className="btn btn-primary" onClick={onNew}>
+            {newLabel}
+          </button>
+        </div>
+      ) : (
+        <>
+          <div className="task-toolbar">
+            <input
+              className="input"
+              type="search"
+              aria-label="Filter tasks"
+              placeholder="Filter by URL or query…"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setPage(0);
+              }}
+            />
+            <div className="tabs" role="group" aria-label="Filter by outcome">
+              {filters.map(([val, label]) => (
+                <button
+                  key={val}
+                  type="button"
+                  aria-selected={filter === val}
+                  onClick={() => {
+                    setFilter(val);
+                    setPage(0);
+                  }}
+                >
+                  {label} {counts[val]}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {rows.length === 0 ? (
+            <div className="card-body" style={{ color: "var(--ink-3)", fontSize: 13 }}>
+              No tasks match your filter.{" "}
+              <button
+                type="button"
+                className="btn"
+                style={{ height: 26, fontSize: 12 }}
+                onClick={() => {
+                  setQuery("");
+                  setFilter("all");
+                }}
+              >
+                Clear filters
+              </button>
+            </div>
+          ) : (
+            <ul className="hits">
+              {rows.map((item) => {
+                const ok = item.statusCode < 400;
+                const isUrlTarget = /^https?:\/\//i.test(item.target);
+                const isSelected = selectedId === item.id;
+                return (
+                  <li
+                    key={item.id}
+                    className={`hit task-row${isSelected ? " is-selected" : ""}`}
+                  >
+                    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                      {isUrlTarget ? <Favicon src={item.target} /> : <CategoryIcon id="general" size={16} />}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (item.snapshot) {
+                            onInspect(item);
+                          } else {
+                            onLoadTarget(item.target, undefined);
+                          }
+                        }}
+                        style={{
+                          flex: 1,
+                          minWidth: 0,
+                          background: "none",
+                          border: 0,
+                          padding: 0,
+                          font: "inherit",
+                          textAlign: "left",
+                          cursor: "pointer",
+                          color: "var(--ink)",
+                        }}
+                      >
+                        <div
+                          style={{
+                            fontWeight: 600,
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                            whiteSpace: "nowrap",
+                          }}
+                          title={item.target}
+                        >
+                          {item.target || "(untitled task)"}
+                        </div>
+                        <div
+                          style={{
+                            fontSize: 12,
+                            color: "var(--ink-3)",
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                            whiteSpace: "nowrap",
+                          }}
+                        >
+                          {fmtWhen(item.createdAt)} · {fmtNum(item.latencyMs)} ms · {fmtNum(item.creditsCharged)} credit{item.creditsCharged === 1 ? "" : "s"}
+                          {item.snapshot ? " · Result ready to inspect" : ""}
+                        </div>
+                      </button>
+                      <span className="pills">
+                        {item.cacheHit && <span className="pill">Cached</span>}
+                        <span className={`pill ${ok ? "pill-ok" : "pill-bad"}`}>
+                          {ok ? "OK" : `Failed (${item.statusCode})`}
+                        </span>
+                      </span>
+                    </div>
+
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "flex-end",
+                        gap: 6,
+                        marginTop: 6,
+                      }}
+                    >
+                      {item.snapshot && (
+                        <button
+                          type="button"
+                          className="btn"
+                          style={{ height: 26, padding: "0 10px", fontSize: 12 }}
+                          onClick={() => onInspect(item)}
+                        >
+                          Inspect result
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="btn"
+                        style={{ height: 26, padding: "0 10px", fontSize: 12 }}
+                        onClick={() => onLoadTarget(item.target, item.snapshot?.body)}
+                      >
+                        Load in form
+                      </button>
+                      {onRerunTarget && item.target && (
+                        <button
+                          type="button"
+                          className="btn"
+                          style={{ height: 26, padding: "0 10px", fontSize: 12 }}
+                          disabled={busy}
+                          onClick={() => onRerunTarget(item.target, item.snapshot?.body)}
+                        >
+                          Run again
+                        </button>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+
+          {pages > 1 && (
+            <div className="task-pager">
+              <span>
+                {safePage * TASK_PAGE_SIZE + 1}–
+                {Math.min((safePage + 1) * TASK_PAGE_SIZE, filtered.length)} of {filtered.length}
+              </span>
+              <span style={{ display: "inline-flex", gap: 6 }}>
+                <button
+                  type="button"
+                  className="btn"
+                  style={{ height: 28, fontSize: 12 }}
+                  disabled={safePage === 0}
+                  onClick={() => setPage(safePage - 1)}
+                >
+                  Previous
+                </button>
+                <button
+                  type="button"
+                  className="btn"
+                  style={{ height: 28, fontSize: 12 }}
+                  disabled={safePage >= pages - 1}
+                  onClick={() => setPage(safePage + 1)}
+                >
+                  Next
+                </button>
+              </span>
+            </div>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
 /* ---------- Search ---------- */
 
 /** [id, label, example query shown when the kind is picked] */
@@ -120,6 +554,7 @@ export function SearchView({ refreshUser }: ViewProps) {
   const { state, run } = useRun(refreshUser);
 
   const body = { query: query.trim(), category, location: location.trim() || undefined, limit: limit || 8 };
+  const history = useToolTaskHistory("/v1/search", state, query.trim(), body);
 
   return (
     <>
@@ -130,46 +565,84 @@ export function SearchView({ refreshUser }: ViewProps) {
       />
       <Work
         form={
-          <RunForm
-            title="Query"
-            cost="1 credit per search. Shopping, travel and property add 2 for structured fields."
-            busy={state.status === "busy"}
-            disabled={!query.trim()}
-            onRun={() => run("/v1/search", body)}
-          >
-            <Field id="q" label="What are you looking for?">
-              <input id="q" className="input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="cheap flights to Tokyo in March" />
-            </Field>
-            <div className="field">
-              <span className="field-label" id="cat-label">
-                Kind of result
-              </span>
-              <div className="choices" role="group" aria-labelledby="cat-label">
-                {CATEGORIES.map(([id, label, example]) => (
-                  <button key={id} type="button" className="choice" aria-pressed={category === id} onClick={() => pickCategory(id, example)}>
-                    <CategoryIcon id={id} size={14} />
-                    {label}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="row2">
-              <Field id="loc" label="Near" help="Boosts results close to this place.">
-                <input id="loc" className="input" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="City, country" />
-              </Field>
-              <Field id="lim" label="Results">
-                <input id="lim" type="number" className="input" min={1} max={25} value={limit} onChange={(e) => setLimit(Number(e.target.value))} />
-              </Field>
-            </div>
-          </RunForm>
+          <div className="stack">
+            <WorkspaceTabs
+              active={history.tab}
+              newLabel="New search"
+              tasksLabel="Recent searches"
+              count={history.items?.length ?? null}
+              onSelect={history.setTab}
+            />
+            {history.tab === "new" ? (
+              <RunForm
+                title="Query"
+                cost="1 credit per search. Shopping, travel and property add 2 for structured fields."
+                busy={state.status === "busy"}
+                disabled={!query.trim()}
+                onRun={() => {
+                  history.clearInspected();
+                  void run("/v1/search", body);
+                }}
+              >
+                <Field id="q" label="What are you looking for?">
+                  <input id="q" className="input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="cheap flights to Tokyo in March" />
+                </Field>
+                <div className="field">
+                  <span className="field-label" id="cat-label">
+                    Kind of result
+                  </span>
+                  <div className="choices" role="group" aria-labelledby="cat-label">
+                    {CATEGORIES.map(([id, label, example]) => (
+                      <button key={id} type="button" className="choice" aria-pressed={category === id} onClick={() => pickCategory(id, example)}>
+                        <CategoryIcon id={id} size={14} />
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="row2">
+                  <Field id="loc" label="Near" help="Boosts results close to this place.">
+                    <input id="loc" className="input" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="City, country" />
+                  </Field>
+                  <Field id="lim" label="Results">
+                    <input id="lim" type="number" className="input" min={1} max={25} value={limit} onChange={(e) => setLimit(Number(e.target.value))} />
+                  </Field>
+                </div>
+              </RunForm>
+            ) : (
+              <TaskHistoryList
+                title="Recent searches"
+                emptyTitle="No searches yet"
+                emptyText="Run a web search to see your query history and re-run or inspect past results."
+                newLabel="New search"
+                items={history.items}
+                selectedId={history.inspectedId}
+                busy={state.status === "busy"}
+                onNew={() => history.setTab("new")}
+                onInspect={history.inspectTask}
+                onLoadTarget={(target, snapBody) => {
+                  setQuery(target);
+                  if (snapBody?.category) setCategory(String(snapBody.category));
+                  if (snapBody?.location !== undefined) setLocation(String(snapBody.location || ""));
+                  if (typeof snapBody?.limit === "number") setLimit(snapBody.limit);
+                  history.setTab("new");
+                }}
+                onRerunTarget={(target, snapBody) => {
+                  setQuery(target);
+                  history.clearInspected();
+                  void run("/v1/search", snapBody ?? { ...body, query: target });
+                }}
+              />
+            )}
+          </div>
         }
         result={
           <ResultPanel
-            state={state}
+            state={history.effectiveState}
             endpoint="/v1/search"
-            body={body}
+            body={history.effectiveBody}
             busy={<ParseLoader kind="search" />}
-            idle={{ title: "Results land here", text: "Run a search to see ranked results. Switch to Code to copy the same request." }}
+            idle={{ title: "Results land here", text: "Run a search or select a recent search task to inspect its results." }}
           >
             {(data) => <SearchHits data={data} />}
           </ResultPanel>
@@ -222,33 +695,69 @@ export function ScrapeView({ refreshUser }: ViewProps) {
   const { state, run } = useRun(refreshUser);
   const [schemaValue, schemaError] = parseJson(schema, false);
   const body = { url: url.trim(), bypassCache: fresh, ...(schemaValue ? { extract: { schema: schemaValue } } : {}) };
+  const history = useToolTaskHistory("/v1/scrape", state, url.trim(), body);
 
   return (
     <>
       <ViewHead fig="scrape" title="Scrape a page" text="Turn any page into clean Markdown, even on sites that block bots. Add a schema to get JSON fields back." />
       <Work
         form={
-          <RunForm
-            title="Page"
-            cost="1 credit per page. A schema adds 2."
-            busy={state.status === "busy"}
-            disabled={!isUrl(url) || Boolean(schemaError)}
-            onRun={() => run("/v1/scrape", body)}
-          >
-            <Field id="url" label="Page address" error={url && !isUrl(url) ? "Start with https:// and include the domain." : undefined}>
-              <input id="url" className="input" inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://" />
-            </Field>
-            <Field id="schema" label="Fields to extract (optional)" help='JSON Schema, e.g. { "type": "object", "properties": { "price": { "type": "string" } } }' error={schemaError}>
-              <textarea id="schema" className="textarea" value={schema} onChange={(e) => setSchema(e.target.value)} spellCheck={false} />
-            </Field>
-            <label className="check">
-              <input type="checkbox" checked={fresh} onChange={(e) => setFresh(e.target.checked)} />
-              Always fetch a fresh copy
-            </label>
-          </RunForm>
+          <div className="stack">
+            <WorkspaceTabs
+              active={history.tab}
+              newLabel="New page"
+              tasksLabel="Recent scrapes"
+              count={history.items?.length ?? null}
+              onSelect={history.setTab}
+            />
+            {history.tab === "new" ? (
+              <RunForm
+                title="Page"
+                cost="1 credit per page. A schema adds 2."
+                busy={state.status === "busy"}
+                disabled={!isUrl(url) || Boolean(schemaError)}
+                onRun={() => {
+                  history.clearInspected();
+                  void run("/v1/scrape", body);
+                }}
+              >
+                <Field id="url" label="Page address" error={url && !isUrl(url) ? "Start with https:// and include the domain." : undefined}>
+                  <input id="url" className="input" inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://" />
+                </Field>
+                <Field id="schema" label="Fields to extract (optional)" help='JSON Schema, e.g. { "type": "object", "properties": { "price": { "type": "string" } } }' error={schemaError}>
+                  <textarea id="schema" className="textarea" value={schema} onChange={(e) => setSchema(e.target.value)} spellCheck={false} />
+                </Field>
+                <label className="check">
+                  <input type="checkbox" checked={fresh} onChange={(e) => setFresh(e.target.checked)} />
+                  Always fetch a fresh copy
+                </label>
+              </RunForm>
+            ) : (
+              <TaskHistoryList
+                title="Recent scrapes"
+                emptyTitle="No scraped pages yet"
+                emptyText="Scrape a page to see your recent tasks here."
+                newLabel="New page"
+                items={history.items}
+                selectedId={history.inspectedId}
+                busy={state.status === "busy"}
+                onNew={() => history.setTab("new")}
+                onInspect={history.inspectTask}
+                onLoadTarget={(target) => {
+                  setUrl(target);
+                  history.setTab("new");
+                }}
+                onRerunTarget={(target, snapBody) => {
+                  setUrl(target);
+                  history.clearInspected();
+                  void run("/v1/scrape", snapBody ?? { ...body, url: target });
+                }}
+              />
+            )}
+          </div>
         }
         result={
-          <ResultPanel state={state} endpoint="/v1/scrape" body={body} busy={<ParseLoader kind="scrape" />} idle={{ title: "The page lands here", text: "Run to see the page as readable Markdown." }}>
+          <ResultPanel state={history.effectiveState} endpoint="/v1/scrape" body={history.effectiveBody} busy={<ParseLoader kind="scrape" />} idle={{ title: "The page lands here", text: "Run to see the page as readable Markdown, or inspect a recent scrape." }}>
             {(data) => <PageResult page={data.data ?? {}} />}
           </ResultPanel>
         }
@@ -281,37 +790,74 @@ export function InteractView({ refreshUser }: ViewProps) {
   const { state, trace, run } = useTraceRun(refreshUser);
   const [actions, stepsError] = parseJson(steps, true);
   const body = { url: url.trim(), actions: Array.isArray(actions) ? actions : [] };
+  const history = useToolTaskHistory("/v1/interact", state, url.trim(), body);
 
   return (
     <>
       <ViewHead fig="interact" title="Interact with a page" text="Click, type, scroll and wait in a real browser, then read the page as it looks afterwards." />
       <Work
         form={
-          <RunForm
-            title="Steps"
-            cost="3 credits per run."
-            busy={state.status === "busy"}
-            disabled={!isUrl(url) || Boolean(stepsError) || !Array.isArray(actions)}
-            onRun={() => run("/v1/interact", body)}
-          >
-            <Field id="iurl" label="Start at" error={url && !isUrl(url) ? "Start with https:// and include the domain." : undefined}>
-              <input id="iurl" className="input" inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} />
-            </Field>
-            <Field
-              id="steps"
-              label="Steps, in order"
-              help="Each step is click, fill, wait, scroll or evaluate, with a CSS selector where needed."
-              error={stepsError ?? (actions !== undefined && !Array.isArray(actions) ? "Steps must be a JSON list: [ … ]" : undefined)}
-            >
-              <textarea id="steps" className="textarea" rows={8} value={steps} onChange={(e) => setSteps(e.target.value)} spellCheck={false} />
-            </Field>
-          </RunForm>
+          <div className="stack">
+            <WorkspaceTabs
+              active={history.tab}
+              newLabel="New run"
+              tasksLabel="Recent runs"
+              count={history.items?.length ?? null}
+              onSelect={history.setTab}
+            />
+            {history.tab === "new" ? (
+              <RunForm
+                title="Steps"
+                cost="3 credits per run."
+                busy={state.status === "busy"}
+                disabled={!isUrl(url) || Boolean(stepsError) || !Array.isArray(actions)}
+                onRun={() => {
+                  history.clearInspected();
+                  void run("/v1/interact", body);
+                }}
+              >
+                <Field id="iurl" label="Start at" error={url && !isUrl(url) ? "Start with https:// and include the domain." : undefined}>
+                  <input id="iurl" className="input" inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} />
+                </Field>
+                <Field
+                  id="steps"
+                  label="Steps, in order"
+                  help="Each step is click, fill, wait, scroll or evaluate, with a CSS selector where needed."
+                  error={stepsError ?? (actions !== undefined && !Array.isArray(actions) ? "Steps must be a JSON list: [ … ]" : undefined)}
+                >
+                  <textarea id="steps" className="textarea" rows={8} value={steps} onChange={(e) => setSteps(e.target.value)} spellCheck={false} />
+                </Field>
+              </RunForm>
+            ) : (
+              <TaskHistoryList
+                title="Recent browser runs"
+                emptyTitle="No interaction runs yet"
+                emptyText="Run a browser step sequence to see your recent tasks here."
+                newLabel="New run"
+                items={history.items}
+                selectedId={history.inspectedId}
+                busy={state.status === "busy"}
+                onNew={() => history.setTab("new")}
+                onInspect={history.inspectTask}
+                onLoadTarget={(target, snapBody) => {
+                  if (/^https?:\/\//i.test(target)) setUrl(target);
+                  if (Array.isArray(snapBody?.actions)) setSteps(JSON.stringify(snapBody.actions, null, 2));
+                  history.setTab("new");
+                }}
+                onRerunTarget={(target, snapBody) => {
+                  if (/^https?:\/\//i.test(target)) setUrl(target);
+                  history.clearInspected();
+                  void run("/v1/interact", snapBody ?? { ...body, url: /^https?:\/\//i.test(target) ? target : url.trim() });
+                }}
+              />
+            )}
+          </div>
         }
         result={
           <ResultPanel
-            state={state}
+            state={history.effectiveState}
             endpoint="/v1/interact"
-            body={body}
+            body={history.effectiveBody}
             idle={{ title: "The final page lands here", text: "Run to see each step and the page after the last one." }}
             trace={<RunTrace trace={trace} unit={{ kind: "action", one: "Step", many: "Steps" }} />}
           >
@@ -460,6 +1006,7 @@ export function ParseView({ refreshUser }: ViewProps) {
   };
 
   const start = () => {
+    history.clearInspected();
     if (usingFile && file) {
       setRan({ url: file.previewUrl, kind });
       run("/v1/parse", { file: { fileName: file.name, contentType: file.type || undefined, data: file.data }, ...extra });
@@ -469,90 +1016,132 @@ export function ParseView({ refreshUser }: ViewProps) {
     }
   };
 
+  const targetLabel = usingFile ? (file?.name ?? "document.pdf") : url.trim();
+  const history = useToolTaskHistory("/v1/parse", state, targetLabel, body);
+
   return (
     <>
       <ViewHead fig="parse" title="Parse a file" text="Turn documents, data files, audio and video into headings, tables and timestamped transcripts you can use directly." />
       <Work
         form={
-          <RunForm
-            title="File"
-            cost={canDescribe && describe ? "2 credits per minute, plus 2 per minute for the description." : PARSE_COST[kind]}
-            busy={state.status === "busy"}
-            disabled={!ready}
-            onRun={start}
-          >
-            <div className="choices" role="group" aria-label="File source">
-              <button type="button" className="choice" aria-pressed={!usingFile} onClick={() => setSource("url")}>
-                From a link
-              </button>
-              <button type="button" className="choice" aria-pressed={usingFile} onClick={() => setSource("file")}>
-                Upload a file
-              </button>
-            </div>
-            {usingFile ? (
-              <Field id="pfile" label="File" help="PDF, Word, PowerPoint, Excel, CSV, JSON, HTML, images, audio or video, up to 3 MB." error={fileError}>
-                <label
-                  className={`file-drop${file ? " has-file" : ""}`}
-                  onDragOver={(e) => e.preventDefault()}
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    void pick(e.dataTransfer.files?.[0]);
-                  }}
-                >
-                  <input
-                    id="pfile"
-                    type="file"
-                    className="sr-only"
-                    onChange={(e) => {
-                      void pick(e.target.files?.[0]);
-                      e.target.value = "";
-                    }}
-                  />
-                  {file ? (
-                    <>
-                      <b>{file.name}</b>
-                      <span>{fmtBytes(file.size)} · choose another</span>
-                    </>
-                  ) : (
-                    <>
-                      <b>Choose a file</b>
-                      <span>or drop it here</span>
-                    </>
-                  )}
-                </label>
-              </Field>
-            ) : (
-              <Field id="purl" label="File address" help="Web pages, PDFs, data files, audio, video and YouTube links. Pick a sample below or paste your own." error={url && !isUrl(url) ? "Start with https:// and include the domain." : undefined}>
-                <input id="purl" className="input" inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} />
-              </Field>
-            )}
-            {!usingFile && <div className="sample-groups">
-              {groups.map((g) => (
-                <div key={g} role="group" aria-label={`${g} samples`} className="sample-group">
-                  <span className="sample-label">{g}</span>
-                  {PARSE_SAMPLES.filter((s) => s.group === g).map((s) => (
-                    <button key={s.label} type="button" className="pill" aria-pressed={url === s.url} onClick={() => setUrl(s.url)}>
-                      {s.label}
-                    </button>
-                  ))}
+          <div className="stack">
+            <WorkspaceTabs
+              active={history.tab}
+              newLabel="New file"
+              tasksLabel="Recent files"
+              count={history.items?.length ?? null}
+              onSelect={history.setTab}
+            />
+            {history.tab === "new" ? (
+              <RunForm
+                title="File"
+                cost={canDescribe && describe ? "2 credits per minute, plus 2 per minute for the description." : PARSE_COST[kind]}
+                busy={state.status === "busy"}
+                disabled={!ready}
+                onRun={start}
+              >
+                <div className="choices" role="group" aria-label="File source">
+                  <button type="button" className="choice" aria-pressed={!usingFile} onClick={() => setSource("url")}>
+                    From a link
+                  </button>
+                  <button type="button" className="choice" aria-pressed={usingFile} onClick={() => setSource("file")}>
+                    Upload a file
+                  </button>
                 </div>
-              ))}
-            </div>}
-            {canDescribe && (
-              <label className="check" style={{ marginTop: 12 }}>
-                <input type="checkbox" checked={describe} onChange={(e) => setDescribe(e.target.checked)} />
-                Also describe what&apos;s on screen
-              </label>
+                {usingFile ? (
+                  <Field id="pfile" label="File" help="PDF, Word, PowerPoint, Excel, CSV, JSON, HTML, images, audio or video, up to 3 MB." error={fileError}>
+                    <label
+                      className={`file-drop${file ? " has-file" : ""}`}
+                      onDragOver={(e) => e.preventDefault()}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        void pick(e.dataTransfer.files?.[0]);
+                      }}
+                    >
+                      <input
+                        id="pfile"
+                        type="file"
+                        className="sr-only"
+                        onChange={(e) => {
+                          void pick(e.target.files?.[0]);
+                          e.target.value = "";
+                        }}
+                      />
+                      {file ? (
+                        <>
+                          <b>{file.name}</b>
+                          <span>{fmtBytes(file.size)} · choose another</span>
+                        </>
+                      ) : (
+                        <>
+                          <b>Choose a file</b>
+                          <span>or drop it here</span>
+                        </>
+                      )}
+                    </label>
+                  </Field>
+                ) : (
+                  <Field id="purl" label="File address" help="Web pages, PDFs, data files, audio, video and YouTube links. Pick a sample below or paste your own." error={url && !isUrl(url) ? "Start with https:// and include the domain." : undefined}>
+                    <input id="purl" className="input" inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} />
+                  </Field>
+                )}
+                {!usingFile && <div className="sample-groups">
+                  {groups.map((g) => (
+                    <div key={g} role="group" aria-label={`${g} samples`} className="sample-group">
+                      <span className="sample-label">{g}</span>
+                      {PARSE_SAMPLES.filter((s) => s.group === g).map((s) => (
+                        <button key={s.label} type="button" className="pill" aria-pressed={url === s.url} onClick={() => setUrl(s.url)}>
+                          {s.label}
+                        </button>
+                      ))}
+                    </div>
+                  ))}
+                </div>}
+                {canDescribe && (
+                  <label className="check" style={{ marginTop: 12 }}>
+                    <input type="checkbox" checked={describe} onChange={(e) => setDescribe(e.target.checked)} />
+                    Also describe what&apos;s on screen
+                  </label>
+                )}
+              </RunForm>
+            ) : (
+              <TaskHistoryList
+                title="Recent parsed files"
+                emptyTitle="No parsed files yet"
+                emptyText="Parse a document, spreadsheet, audio or video file to see your task history here."
+                newLabel="New file"
+                items={history.items}
+                selectedId={history.inspectedId}
+                busy={state.status === "busy"}
+                onNew={() => history.setTab("new")}
+                onInspect={history.inspectTask}
+                onLoadTarget={(target) => {
+                  if (/^https?:\/\//i.test(target)) {
+                    setSource("url");
+                    setUrl(target);
+                  }
+                  history.setTab("new");
+                }}
+                onRerunTarget={(target, snapBody) => {
+                  if (/^https?:\/\//i.test(target)) {
+                    setSource("url");
+                    setUrl(target);
+                    setRan({ url: target, kind: kindOfUrl(target) });
+                    history.clearInspected();
+                    void run("/v1/parse", snapBody ?? { url: target });
+                  }
+                }}
+              />
             )}
-          </RunForm>
+          </div>
         }
         result={
           <ResultPanel
-            state={state}
+            state={history.effectiveState}
             endpoint="/v1/parse"
-            body={body}
+            body={history.effectiveBody}
             busy={<ParseLoader kind={ran?.kind ?? kind} />}
-            idle={{ title: "The parsed file lands here", text: "Run to see its structure, text or transcript." }}
+            idle={{ title: "The parsed file lands here", text: "Run to see its structure, text or transcript, or inspect a recent file." }}
           >
             {(data) => {
               const s = data.structuredData ?? {};
@@ -617,50 +1206,94 @@ export function CrawlView({ refreshUser }: ViewProps) {
     ...(paths(include).length ? { includePaths: paths(include) } : {}),
     ...(paths(exclude).length ? { excludePaths: paths(exclude) } : {}),
   };
+  const history = useToolTaskHistory("/v1/crawl", state, url.trim(), body);
 
   return (
     <>
       <ViewHead fig="crawl" title="Crawl a website" text="Follow a site's pages from one address and get every page back as clean Markdown." />
       <Work
         form={
-          <RunForm title="Site" cost="1 credit per page crawled." busy={state.status === "busy"} disabled={!isUrl(url) || !sitemapOk} onRun={() => run("/v1/crawl", body)}>
-            <Field id="curl" label="Start at" error={url && !isUrl(url) ? "Start with https:// and include the domain." : undefined}>
-              <input id="curl" className="input" inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} />
-            </Field>
-            <div className="row-even">
-              <Field id="max" label="Pages, at most">
-                <input id="max" type="number" className="input" min={1} max={100} value={maxPages} onChange={(e) => setMaxPages(Number(e.target.value))} />
-              </Field>
-              <Field id="conc" label="At once">
-                <input id="conc" type="number" className="input" min={1} max={10} value={concurrency} onChange={(e) => setConcurrency(Number(e.target.value))} />
-              </Field>
-            </div>
-            <label className="check">
-              <input type="checkbox" checked={fresh} onChange={(e) => setFresh(e.target.checked)} />
-              Always fetch fresh copies
-            </label>
-            <details className="more-opts">
-              <summary>Sitemap and paths</summary>
-              <Field id="csitemap" label="Sitemap" help="Optional. Use when the sitemap isn't at /sitemap.xml." error={sitemapOk ? undefined : "Start with https:// and include the domain."}>
-                <input id="csitemap" className="input" inputMode="url" placeholder="https://example.com/sitemap-docs.xml" value={sitemap} onChange={(e) => setSitemap(e.target.value)} />
-              </Field>
-              <div className="row-even">
-                <Field id="cinc" label="Only these paths" help="Comma separated. /blog/*">
-                  <input id="cinc" className="input" placeholder="/docs/*, /blog/*" value={include} onChange={(e) => setInclude(e.target.value)} />
+          <div className="stack">
+            <WorkspaceTabs
+              active={history.tab}
+              newLabel="New crawl"
+              tasksLabel="Recent crawls"
+              count={history.items?.length ?? null}
+              onSelect={history.setTab}
+            />
+            {history.tab === "new" ? (
+              <RunForm
+                title="Site"
+                cost="1 credit per page crawled."
+                busy={state.status === "busy"}
+                disabled={!isUrl(url) || !sitemapOk}
+                onRun={() => {
+                  history.clearInspected();
+                  void run("/v1/crawl", body);
+                }}
+              >
+                <Field id="curl" label="Start at" error={url && !isUrl(url) ? "Start with https:// and include the domain." : undefined}>
+                  <input id="curl" className="input" inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} />
                 </Field>
-                <Field id="cexc" label="Skip these paths" help="Wins over the paths kept.">
-                  <input id="cexc" className="input" placeholder="/tag/*, /author/*" value={exclude} onChange={(e) => setExclude(e.target.value)} />
-                </Field>
-              </div>
-            </details>
-          </RunForm>
+                <div className="row-even">
+                  <Field id="max" label="Pages, at most">
+                    <input id="max" type="number" className="input" min={1} max={100} value={maxPages} onChange={(e) => setMaxPages(Number(e.target.value))} />
+                  </Field>
+                  <Field id="conc" label="At once">
+                    <input id="conc" type="number" className="input" min={1} max={10} value={concurrency} onChange={(e) => setConcurrency(Number(e.target.value))} />
+                  </Field>
+                </div>
+                <label className="check">
+                  <input type="checkbox" checked={fresh} onChange={(e) => setFresh(e.target.checked)} />
+                  Always fetch fresh copies
+                </label>
+                <details className="more-opts">
+                  <summary>Sitemap and paths</summary>
+                  <Field id="csitemap" label="Sitemap" help="Optional. Use when the sitemap isn't at /sitemap.xml." error={sitemapOk ? undefined : "Start with https:// and include the domain."}>
+                    <input id="csitemap" className="input" inputMode="url" placeholder="https://example.com/sitemap-docs.xml" value={sitemap} onChange={(e) => setSitemap(e.target.value)} />
+                  </Field>
+                  <div className="row-even">
+                    <Field id="cinc" label="Only these paths" help="Comma separated. /blog/*">
+                      <input id="cinc" className="input" placeholder="/docs/*, /blog/*" value={include} onChange={(e) => setInclude(e.target.value)} />
+                    </Field>
+                    <Field id="cexc" label="Skip these paths" help="Wins over the paths kept.">
+                      <input id="cexc" className="input" placeholder="/tag/*, /author/*" value={exclude} onChange={(e) => setExclude(e.target.value)} />
+                    </Field>
+                  </div>
+                </details>
+              </RunForm>
+            ) : (
+              <TaskHistoryList
+                title="Recent website crawls"
+                emptyTitle="No crawls yet"
+                emptyText="Crawl a website to see your recent crawl tasks, inspect their pages, or re-run them."
+                newLabel="New crawl"
+                items={history.items}
+                selectedId={history.inspectedId}
+                busy={state.status === "busy"}
+                onNew={() => history.setTab("new")}
+                onInspect={history.inspectTask}
+                onLoadTarget={(target, snapBody) => {
+                  if (/^https?:\/\//i.test(target)) setUrl(target);
+                  if (typeof snapBody?.maxPages === "number") setMaxPages(snapBody.maxPages);
+                  if (typeof snapBody?.concurrency === "number") setConcurrency(snapBody.concurrency);
+                  history.setTab("new");
+                }}
+                onRerunTarget={(target, snapBody) => {
+                  if (/^https?:\/\//i.test(target)) setUrl(target);
+                  history.clearInspected();
+                  void run("/v1/crawl", snapBody ?? { ...body, url: /^https?:\/\//i.test(target) ? target : url.trim() });
+                }}
+              />
+            )}
+          </div>
         }
         result={
           <ResultPanel
-            state={state}
+            state={history.effectiveState}
             endpoint="/v1/crawl"
-            body={body}
-            idle={{ title: "Crawled pages land here", text: "Run to see each page the crawl reached." }}
+            body={history.effectiveBody}
+            idle={{ title: "Crawled pages land here", text: "Run a crawl or select a recent crawl task to see each page it reached." }}
             trace={<RunTrace trace={trace} unit={{ kind: "page", one: "Page", many: "Pages" }} />}
           >
             {(data) => <CrawlPages data={data.result ?? data} />}
@@ -792,15 +1425,21 @@ export function MonitorView({ refreshUser }: ViewProps) {
   const [list, setList] = useState<Json[] | null>(null);
   const [selectedResult, setSelectedResult] = useState<Json | null>(null);
   const [busyWatchId, setBusyWatchId] = useState<string | null>(null);
+  const [tab, setTab] = useState<"new" | "watches">("new");
+  const [tabTouched, setTabTouched] = useState(false);
 
   const load = useCallback(async () => {
     const { data } = await api("/v1/monitors");
     const monitors = data.success ? data.monitors ?? [] : [];
     setList(monitors);
-  }, []);
+    // Returning users land on their watches; first-timers land on the form.
+    if (monitors.length > 0) setTab((t) => (tabTouched ? t : "watches"));
+  }, [tabTouched]);
 
   const after = useCallback(async () => {
     setSelectedResult(null);
+    setTab("watches");
+    setTabTouched(true);
     await Promise.all([refreshUser(), load()]);
   }, [refreshUser, load]);
 
@@ -996,6 +1635,17 @@ export function MonitorView({ refreshUser }: ViewProps) {
       <Work
         form={
           <div className="stack">
+            <WorkspaceTabs
+              active={tab === "watches" ? "tasks" : "new"}
+              newLabel="New watch"
+              tasksLabel="Your watches"
+              count={list?.length ?? null}
+              onSelect={(next) => {
+                setTab(next === "tasks" ? "watches" : "new");
+                setTabTouched(true);
+              }}
+            />
+            {tab === "new" && (
             <RunForm
               title="New watch"
               cost={`${estCredits} credit${estCredits > 1 ? "s" : ""} per check.`}
@@ -1280,8 +1930,14 @@ export function MonitorView({ refreshUser }: ViewProps) {
                 </Field>
               </div>
             </RunForm>
+            )}
 
+            {tab === "watches" && (
             <WatchList
+              onNew={() => {
+                setTab("new");
+                setTabTouched(true);
+              }}
               list={list}
               selectedId={selectedResult?.monitor?.id ?? (state.status === "done" ? state.data?.monitor?.id : undefined)}
               busyId={busyWatchId}
@@ -1290,6 +1946,7 @@ export function MonitorView({ refreshUser }: ViewProps) {
               onTogglePause={togglePauseWatch}
               onDelete={deleteWatch}
             />
+            )}
           </div>
         }
         result={
@@ -1437,6 +2094,9 @@ function MonitorResult({ data }: { data: Json }) {
   );
 }
 
+const WATCH_PAGE_SIZE = 8;
+type WatchFilter = "all" | "triggered" | "active" | "paused";
+
 function WatchList({
   list,
   selectedId,
@@ -1445,6 +2105,7 @@ function WatchList({
   onCheckNow,
   onTogglePause,
   onDelete,
+  onNew,
 }: {
   list: Json[] | null;
   selectedId?: string;
@@ -1453,161 +2114,293 @@ function WatchList({
   onCheckNow: (m: Json) => void;
   onTogglePause: (m: Json) => void;
   onDelete: (m: Json) => void;
+  onNew: () => void;
 }) {
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<WatchFilter>("all");
+  const [page, setPage] = useState(0);
+  const [confirmId, setConfirmId] = useState<string | null>(null);
+
+  const all = list ?? [];
+  const counts = {
+    all: all.length,
+    triggered: all.filter((m) => m.lastConditionMet === true).length,
+    active: all.filter((m) => m.status === "active").length,
+    paused: all.filter((m) => m.status !== "active").length,
+  };
+
+  const q = query.trim().toLowerCase();
+  const filtered = all
+    .filter((m) => {
+      if (filter === "triggered" && m.lastConditionMet !== true) return false;
+      if (filter === "active" && m.status !== "active") return false;
+      if (filter === "paused" && m.status === "active") return false;
+      if (!q) return true;
+      return [m.name, m.url, m.watchFor, m.conditionJev]
+        .filter(Boolean)
+        .some((v) => String(v).toLowerCase().includes(q));
+    })
+    .sort((a, b) => {
+      const ta = a.lastChangeDetectedAt ? Date.parse(a.lastChangeDetectedAt) : 0;
+      const tb = b.lastChangeDetectedAt ? Date.parse(b.lastChangeDetectedAt) : 0;
+      return tb - ta;
+    });
+
+  const pages = Math.max(1, Math.ceil(filtered.length / WATCH_PAGE_SIZE));
+  const safePage = Math.min(page, pages - 1);
+  const rows = filtered.slice(safePage * WATCH_PAGE_SIZE, (safePage + 1) * WATCH_PAGE_SIZE);
+
+  const filters: [WatchFilter, string][] = [
+    ["all", "All"],
+    ["triggered", "Triggered"],
+    ["active", "Watching"],
+    ["paused", "Paused"],
+  ];
+
   return (
     <section className="card" aria-labelledby="watch-h">
       <div className="card-head">
         <h2 id="watch-h">Your watches</h2>
-        {list && <span className="hint">{list.length}</span>}
+        <button type="button" className="btn" style={{ height: 28, fontSize: 12 }} onClick={onNew}>
+          + New watch
+        </button>
       </div>
+
       {list === null ? (
         <div className="card-body help">Loading…</div>
-      ) : list.length === 0 ? (
-        <div className="card-body" style={{ color: "var(--ink-3)", fontSize: 13 }}>
-          Nothing watched yet. Add a single page, a list of URLs, or a whole website above.
+      ) : all.length === 0 ? (
+        <div className="card-body" style={{ textAlign: "center", padding: "28px 16px" }}>
+          <p style={{ margin: "0 0 4px", fontWeight: 600 }}>No watches yet</p>
+          <p style={{ margin: "0 0 12px", color: "var(--ink-3)", fontSize: 13 }}>
+            Watch a page, a list of URLs, or a whole site and get alerted when it changes.
+          </p>
+          <button type="button" className="btn btn-primary" onClick={onNew}>
+            Create your first watch
+          </button>
         </div>
       ) : (
-        <ul className="hits">
-          {list.map((m) => {
-            const isBusy = busyId === m.id;
-            const isSelected = selectedId === m.id;
-            const scopeLabel =
-              m.mode === "site"
-                ? `Site · up to ${m.maxPages || 5}p`
-                : m.mode === "urls" && Array.isArray(m.urls) && m.urls.length > 1
-                  ? `${m.urls.length} URLs`
-                  : "1 page";
-            const goalLabel =
-              m.conditionJev
-                ? `Rule: ${m.conditionJev}`
-                : m.watchFor
-                  ? `Goal: ${m.watchFor}`
-                  : "Watching for any change";
+        <>
+          <div className="task-toolbar">
+            <input
+              className="input"
+              type="search"
+              aria-label="Search watches"
+              placeholder="Search name, URL or rule"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setPage(0);
+              }}
+            />
+            <div className="tabs" role="group" aria-label="Filter by status">
+              {filters.map(([val, label]) => (
+                <button
+                  key={val}
+                  type="button"
+                  aria-selected={filter === val}
+                  onClick={() => {
+                    setFilter(val);
+                    setPage(0);
+                  }}
+                >
+                  {label} {counts[val]}
+                </button>
+              ))}
+            </div>
+          </div>
 
-            return (
-              <li
-                key={m.id}
-                className="hit"
-                style={{
-                  background: isSelected ? "rgba(98, 54, 232, 0.04)" : undefined,
+          {rows.length === 0 ? (
+            <div className="card-body" style={{ color: "var(--ink-3)", fontSize: 13 }}>
+              No watches match.{" "}
+              <button
+                type="button"
+                className="btn"
+                style={{ height: 26, fontSize: 12 }}
+                onClick={() => {
+                  setQuery("");
+                  setFilter("all");
                 }}
               >
-                <div className="hit-top" style={{ flexWrap: "wrap", gap: 8 }}>
-                  <Favicon src={m.url} />
-                  <button
-                    type="button"
-                    onClick={() => onInspect(m)}
-                    style={{
-                      background: "none",
-                      border: "none",
-                      padding: 0,
-                      font: "inherit",
-                      fontWeight: 600,
-                      color: "var(--ink)",
-                      cursor: "pointer",
-                      textAlign: "left",
-                    }}
+                Clear filters
+              </button>
+            </div>
+          ) : (
+            <ul className="hits">
+              {rows.map((m) => {
+                const isBusy = busyId === m.id;
+                const isSelected = selectedId === m.id;
+                const triggered = m.lastConditionMet === true;
+                const paused = m.status !== "active";
+                const scope =
+                  m.mode === "site"
+                    ? `Site · ${m.maxPages || 5}p`
+                    : m.mode === "urls" && Array.isArray(m.urls) && m.urls.length > 1
+                      ? `${m.urls.length} URLs`
+                      : "1 page";
+                const rule = m.conditionJev
+                  ? m.conditionJev
+                  : m.watchFor
+                    ? m.watchFor
+                    : "Any change";
+                const confirming = confirmId === m.id;
+
+                return (
+                  <li
+                    key={m.id}
+                    className={`hit task-row${isSelected ? " is-selected" : ""}`}
                   >
-                    {m.name || fullUrlLabel(m.url)}
-                  </button>
-                  <span className="pill">{scopeLabel}</span>
-                  <span className="pill">{fmtInterval(Number(m.intervalMinutes || 60))}</span>
-                  <span className={`pill ${m.status === "active" ? "pill-ok" : ""}`}>
-                    {m.status === "active" ? "Watching" : "Paused"}
-                  </span>
-                </div>
+                    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                      <Favicon src={m.url} />
+                      <button
+                        type="button"
+                        onClick={() => onInspect(m)}
+                        style={{
+                          flex: 1,
+                          minWidth: 0,
+                          background: "none",
+                          border: 0,
+                          padding: 0,
+                          font: "inherit",
+                          textAlign: "left",
+                          cursor: "pointer",
+                          color: "var(--ink)",
+                        }}
+                      >
+                        <div
+                          style={{
+                            fontWeight: 600,
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                            whiteSpace: "nowrap",
+                          }}
+                        >
+                          {m.name || fullUrlLabel(m.url)}
+                        </div>
+                        <div
+                          className={m.conditionJev ? "mono" : undefined}
+                          style={{
+                            fontSize: 12,
+                            color: "var(--ink-3)",
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                            whiteSpace: "nowrap",
+                          }}
+                        >
+                          {rule} · {scope} · {fmtInterval(Number(m.intervalMinutes || 60))}
+                        </div>
+                      </button>
+                      <span className={`pill ${triggered ? "pill-ok" : ""}`}>
+                        {paused ? "Paused" : triggered ? "Triggered" : "Watching"}
+                      </span>
+                    </div>
 
-                <div
-                  style={{
-                    fontSize: 12.5,
-                    color: "var(--ink-2)",
-                    display: "flex",
-                    flexWrap: "wrap",
-                    gap: "6px 12px",
-                    marginTop: 4,
-                  }}
-                >
-                  <span className={m.conditionJev ? "mono" : ""}>{goalLabel}</span>
-                  {m.name && (
-                    <span className="mono" style={{ color: "var(--ink-3)" }}>
-                      {fullUrlLabel(m.url)}
-                    </span>
-                  )}
-                </div>
-
-                {m.lastDiffSummary && (
-                  <div style={{ fontSize: 12, color: "var(--ink-3)", marginTop: 2 }}>
-                    {m.lastDiffSummary}
-                  </div>
-                )}
-
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    flexWrap: "wrap",
-                    gap: 8,
-                    marginTop: 6,
-                  }}
-                >
-                  <span className="hit-url">
-                    Checked {fmtWhen(m.lastCheckedAt).toLowerCase()}
-                    {m.lastChangeDetectedAt
-                      ? ` · triggered ${fmtWhen(m.lastChangeDetectedAt).toLowerCase()}`
-                      : ""}
-                    {m.notifyEmail && m.notifyEmail !== "off" ? " · Email on" : ""}
-                    {m.webhookUrl ? " · Webhook on" : ""}
-                  </span>
-
-                  <div style={{ display: "inline-flex", gap: 6 }}>
-                    <button
-                      type="button"
-                      className="btn"
-                      style={{ height: 28, padding: "0 10px", fontSize: 12 }}
-                      disabled={isBusy}
-                      onClick={() => onInspect(m)}
-                    >
-                      Inspect
-                    </button>
-                    <button
-                      type="button"
-                      className="btn"
-                      style={{ height: 28, padding: "0 10px", fontSize: 12 }}
-                      disabled={isBusy}
-                      onClick={() => onCheckNow(m)}
-                    >
-                      {isBusy ? "Checking…" : "Check now"}
-                    </button>
-                    <button
-                      type="button"
-                      className="btn"
-                      style={{ height: 28, padding: "0 10px", fontSize: 12 }}
-                      disabled={isBusy}
-                      onClick={() => onTogglePause(m)}
-                    >
-                      {m.status === "active" ? "Pause" : "Resume"}
-                    </button>
-                    <button
-                      type="button"
-                      className="btn"
+                    <div
                       style={{
-                        height: 28,
-                        padding: "0 10px",
-                        fontSize: 12,
-                        color: "#b42318",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        flexWrap: "wrap",
+                        gap: 8,
+                        marginTop: 6,
                       }}
-                      disabled={isBusy}
-                      onClick={() => onDelete(m)}
                     >
-                      Delete
-                    </button>
-                  </div>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+                      <span className="hit-url">
+                        {m.lastCheckedAt ? `Checked ${fmtWhen(m.lastCheckedAt).toLowerCase()}` : "Not checked yet"}
+                        {m.lastDiffSummary ? ` · ${m.lastDiffSummary}` : ""}
+                      </span>
+                      <div style={{ display: "inline-flex", gap: 6 }}>
+                        {confirming ? (
+                          <>
+                            <button
+                              type="button"
+                              className="btn"
+                              style={{ height: 28, padding: "0 10px", fontSize: 12, color: "#b42318" }}
+                              disabled={isBusy}
+                              onClick={() => {
+                                setConfirmId(null);
+                                onDelete(m);
+                              }}
+                            >
+                              Confirm delete
+                            </button>
+                            <button
+                              type="button"
+                              className="btn"
+                              style={{ height: 28, padding: "0 10px", fontSize: 12 }}
+                              onClick={() => setConfirmId(null)}
+                            >
+                              Cancel
+                            </button>
+                          </>
+                        ) : (
+                          <>
+                            <button
+                              type="button"
+                              className="btn"
+                              style={{ height: 28, padding: "0 10px", fontSize: 12 }}
+                              disabled={isBusy}
+                              onClick={() => onCheckNow(m)}
+                            >
+                              {isBusy ? "Checking…" : "Check now"}
+                            </button>
+                            <button
+                              type="button"
+                              className="btn"
+                              style={{ height: 28, padding: "0 10px", fontSize: 12 }}
+                              disabled={isBusy}
+                              onClick={() => onTogglePause(m)}
+                            >
+                              {paused ? "Resume" : "Pause"}
+                            </button>
+                            <button
+                              type="button"
+                              className="btn"
+                              aria-label={`Delete ${m.name || m.url}`}
+                              style={{ height: 28, padding: "0 10px", fontSize: 12, color: "#b42318" }}
+                              disabled={isBusy}
+                              onClick={() => setConfirmId(m.id)}
+                            >
+                              Delete
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+
+          {pages > 1 && (
+            <div className="task-pager">
+              <span>
+                {safePage * WATCH_PAGE_SIZE + 1}–
+                {Math.min((safePage + 1) * WATCH_PAGE_SIZE, filtered.length)} of {filtered.length}
+              </span>
+              <span style={{ display: "inline-flex", gap: 6 }}>
+                <button
+                  type="button"
+                  className="btn"
+                  style={{ height: 28, fontSize: 12 }}
+                  disabled={safePage === 0}
+                  onClick={() => setPage(safePage - 1)}
+                >
+                  Previous
+                </button>
+                <button
+                  type="button"
+                  className="btn"
+                  style={{ height: 28, fontSize: 12 }}
+                  disabled={safePage >= pages - 1}
+                  onClick={() => setPage(safePage + 1)}
+                >
+                  Next
+                </button>
+              </span>
+            </div>
+          )}
+        </>
       )}
     </section>
   );
