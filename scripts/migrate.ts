@@ -5,7 +5,7 @@
 // Each schema gets its own transaction: the app role can create the CVE tables but
 // can't ALTER `users` (owner only), so a billing failure must not roll back the rest.
 import pg from "pg";
-import { BILLING_SCHEMA_SQL, CVE_SCHEMA_SQL, STEALTH_SESSION_SCHEMA_SQL } from "../src/db/schema";
+import { BILLING_SCHEMA_SQL, CVE_SCHEMA_SQL, MONITOR_SCHEMA_SQL, STEALTH_SESSION_SCHEMA_SQL } from "../src/db/schema";
 
 const url = process.env.DATABASE_URL || process.env.POSTGRES_URL || process.env.SUPABASE_POSTGRES_URL;
 if (!url) {
@@ -50,6 +50,16 @@ const STEPS: SchemaStep[] = [
         "SELECT to_regclass('public.stealth_sessions') IS NOT NULL AS present",
       );
       return `stealth_sessions table: ${r.rows[0].present}`;
+    },
+  },
+  {
+    name: "web-monitors",
+    sql: MONITOR_SCHEMA_SQL,
+    verify: async (c) => {
+      const cols = await c.query(
+        "SELECT column_name FROM information_schema.columns WHERE table_name = 'web_monitors' AND column_name IN ('name','mode','urls','max_pages','watch_for','condition','notify_email','target_snapshots','change_count') ORDER BY 1",
+      );
+      return `monitor columns: ${cols.rows.map((r) => r.column_name).join(", ")}`;
     },
   },
 ];

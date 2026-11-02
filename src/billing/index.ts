@@ -38,7 +38,30 @@ export const CREDIT_PRICING = {
   PARSE_TRANSCRIPT_GATEWAY_MINUTE_CREDIT: 2,
   /** Video on-screen description, per started minute of video. */
   PARSE_VIDEO_DESCRIBE_CREDIT: 2,
+  /**
+   * Each page read through a remote stealth browser (Browser Use: $5/GB residential
+   * proxy, ~1 MB/page with images/fonts blocked => ~$0.005). 8 credits total at the
+   * cheapest credit price ($0.00143) is $0.0114, so >= 50% margin.
+   */
+  REMOTE_STEALTH_PAGE_ADDITIONAL_CREDITS: 7,
 } as const;
+
+/** Lowest price we sell a credit for (pro_500: $500 / 350k), the basis for every margin check. */
+export const MIN_CREDIT_USD = 500 / 350_000;
+
+/**
+ * Surcharge for pages read through a remote stealth browser: the flat per-page
+ * rate, raised when the provider's reported cost would leave under 50% margin.
+ * `totalOtherCredits` is what the request already charges, which counts toward the floor.
+ */
+export function remoteStealthSurcharge(input: { pages: number; providerCostUsd?: number; totalOtherCredits?: number }): number {
+  if (input.pages <= 0 && !input.providerCostUsd) return 0;
+  const flat = Math.max(0, input.pages) * CREDIT_PRICING.REMOTE_STEALTH_PAGE_ADDITIONAL_CREDITS;
+  const cost = Math.max(0, input.providerCostUsd ?? 0);
+  // Revenue must be at least 2x cost: (other + surcharge) * MIN_CREDIT_USD >= 2 * cost.
+  const floor = Math.ceil((2 * cost) / MIN_CREDIT_USD - 1e-9) - Math.max(0, input.totalOtherCredits ?? 0);
+  return Math.max(flat, floor, 0);
+}
 
 /** Credits for an interact session that kept a sandbox for `sessionMs`. */
 export function interactCredits(sessionMs?: number): number {
@@ -164,6 +187,10 @@ export interface CreditCostInput {
   parseEstimate?: number;
   /** /v1/interact: how long the browser sandbox ran (or may run, for the precheck). */
   sessionMs?: number;
+  /** /v1/crawl: billed pages that were read through a remote stealth browser. */
+  remoteStealthPages?: number;
+  /** /v1/crawl: what the remote stealth provider charged for this run, in USD. */
+  remoteStealthCostUsd?: number;
 }
 
 export interface CreditCostBreakdown {
@@ -217,15 +244,24 @@ export function calculateRequestCredits(
     }
 
     case "/v1/crawl": {
-      const baseCredits = pages * CREDIT_PRICING.PAGE_CRAWL_CREDIT;
+      const pageCredits = pages * CREDIT_PRICING.PAGE_CRAWL_CREDIT;
       const structuredDataCredits = input.hasStructuredData
         ? CREDIT_PRICING.STRUCTURED_DATA_ADDITIONAL_CREDITS
         : 0;
+      const stealthCredits =
+        input.remoteStealthPages || input.remoteStealthCostUsd
+          ? remoteStealthSurcharge({
+              pages: Math.min(pages, Math.max(0, Math.round(input.remoteStealthPages ?? 0))),
+              providerCostUsd: input.remoteStealthCostUsd,
+              totalOtherCredits: pageCredits + structuredDataCredits,
+            })
+          : 0;
+      const baseCredits = pageCredits + stealthCredits;
       return {
         baseCredits,
         structuredDataCredits,
         totalCredits: baseCredits + structuredDataCredits,
-        reason: "crawl",
+        reason: stealthCredits > 0 ? "crawl_stealth" : "crawl",
       };
     }
 
@@ -294,10 +330,11 @@ export function calculateRequestCredits(
     }
 
     case "/v1/monitors": {
+      const baseCredits = pages * CREDIT_PRICING.MONITOR_CHECK_CREDIT;
       return {
-        baseCredits: CREDIT_PRICING.MONITOR_CHECK_CREDIT,
+        baseCredits,
         structuredDataCredits: 0,
-        totalCredits: CREDIT_PRICING.MONITOR_CHECK_CREDIT,
+        totalCredits: baseCredits,
         reason: "monitor",
       };
     }

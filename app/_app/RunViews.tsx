@@ -19,6 +19,7 @@ function RunForm({
   cost,
   busy,
   disabled,
+  submitLabel,
   onRun,
   children,
 }: {
@@ -26,6 +27,7 @@ function RunForm({
   cost: string;
   busy: boolean;
   disabled?: boolean;
+  submitLabel?: string;
   onRun: () => void;
   children: ReactNode;
 }) {
@@ -43,7 +45,7 @@ function RunForm({
         <span className="note">{cost}</span>
         <button type="submit" className="btn btn-primary" style={{ marginLeft: "auto" }} disabled={busy || disabled}>
           {busy ? <span className="spin" aria-hidden="true" /> : <Play size={14} weight="fill" aria-hidden="true" />}
-          {busy ? "Running" : "Run"}
+          {busy ? "Running" : submitLabel || "Run"}
         </button>
       </div>
     </form>
@@ -704,55 +706,754 @@ function CrawlPages({ data }: { data: Json }) {
 
 /* ---------- Monitor ---------- */
 
+type WatchScopeMode = "page" | "urls" | "site";
+
+const WATCH_PRESETS: ReadonlyArray<{
+  label: string;
+  watchFor: string;
+  useCondition?: boolean;
+  field?: string;
+  op?: string;
+  value?: string;
+}> = [
+  { label: "Any change", watchFor: "" },
+  { label: "Pricing & plans", watchFor: "Pricing tiers, plan prices, and discounts", useCondition: true, field: "price", op: "lt", value: "50" },
+  { label: "Stock & availability", watchFor: "Stock availability and buy button status", useCondition: true, field: "content", op: "contains", value: "In Stock" },
+  { label: "Changelog & releases", watchFor: "New release notes, version numbers, and announcements", useCondition: true, field: "diff.added", op: "matches_regex", value: "v\\d+\\.\\d+" },
+  { label: "New pages or posts", watchFor: "Newly published articles, blog posts, or documentation pages" },
+];
+
+const CONDITION_FIELDS: ReadonlyArray<{
+  value: string;
+  label: string;
+  kind: "numeric" | "string";
+}> = [
+  { value: "price", label: "Extracted price ($)", kind: "numeric" },
+  { value: "content", label: "Page content (Markdown)", kind: "string" },
+  { value: "diff.added", label: "Newly added lines", kind: "string" },
+  { value: "diff.removed", label: "Removed lines", kind: "string" },
+  { value: "title", label: "Page title", kind: "string" },
+  { value: "status", label: "HTTP status code", kind: "numeric" },
+  { value: "urls.added", label: "New site URLs discovered", kind: "numeric" },
+  { value: "urls.removed", label: "Site URLs removed", kind: "numeric" },
+];
+
+const NUMERIC_OPERATORS: ReadonlyArray<{ value: string; label: string; sym: string }> = [
+  { value: "lt", label: "is less than (<)", sym: "<" },
+  { value: "lte", label: "is at most (<=)", sym: "<=" },
+  { value: "gt", label: "is greater than (>)", sym: ">" },
+  { value: "gte", label: "is at least (>=)", sym: ">=" },
+  { value: "eq", label: "equals (==)", sym: "==" },
+  { value: "neq", label: "does not equal (!=)", sym: "!=" },
+  { value: "dropped_by_pct", label: "dropped by at least (%)", sym: "dropped_by_pct" },
+];
+
+const STRING_OPERATORS: ReadonlyArray<{ value: string; label: string; sym: string }> = [
+  { value: "contains", label: "contains text", sym: "contains" },
+  { value: "not_contains", label: "does not contain", sym: "not_contains" },
+  { value: "matches_regex", label: "matches regex", sym: "matches" },
+  { value: "equals", label: "equals exact text", sym: "==" },
+  { value: "changed", label: "changed from last check", sym: "changed" },
+];
+
+function fmtInterval(mins: number): string {
+  if (mins < 60) return `Every ${mins}m`;
+  if (mins === 60) return "Every 1h";
+  if (mins < 1440) return `Every ${Math.round(mins / 60)}h`;
+  return `Every ${Math.round(mins / 1440)}d`;
+}
+
+function fullUrlLabel(rawUrl: string): string {
+  try {
+    const u = new URL(rawUrl);
+    const path = u.pathname === "/" ? "" : u.pathname;
+    return `${u.hostname.replace(/^www\./, "")}${path}`;
+  } catch {
+    return rawUrl;
+  }
+}
+
 export function MonitorView({ refreshUser }: ViewProps) {
+  const [mode, setMode] = useState<WatchScopeMode>("page");
+  const [name, setName] = useState("");
   const [url, setUrl] = useState("https://example.com");
+  const [urlsText, setUrlsText] = useState("https://example.com/pricing\nhttps://example.com/changelog");
+  const [maxPages, setMaxPages] = useState(5);
+  const [watchFor, setWatchFor] = useState("");
+  const [useCondition, setUseCondition] = useState(false);
+  const [condField, setCondField] = useState("price");
+  const [condOp, setCondOp] = useState("lt");
+  const [condVal, setCondVal] = useState("50");
+  const [customJev, setCustomJev] = useState("");
   const [interval, setIntervalMin] = useState(60);
+  const [emailEnabled, setEmailEnabled] = useState(true);
+  const [notifyEmail, setNotifyEmail] = useState("");
+  const [webhookUrl, setWebhookUrl] = useState("");
   const [list, setList] = useState<Json[] | null>(null);
+  const [selectedResult, setSelectedResult] = useState<Json | null>(null);
+  const [busyWatchId, setBusyWatchId] = useState<string | null>(null);
+
   const load = useCallback(async () => {
     const { data } = await api("/v1/monitors");
-    setList(data.success ? data.monitors ?? [] : []);
+    const monitors = data.success ? data.monitors ?? [] : [];
+    setList(monitors);
   }, []);
+
   const after = useCallback(async () => {
+    setSelectedResult(null);
     await Promise.all([refreshUser(), load()]);
   }, [refreshUser, load]);
+
   const { state, run } = useRun(after);
-  const body = { url: url.trim(), intervalMinutes: interval || 60, checkNow: true };
 
   useEffect(() => {
     void load();
   }, [load]);
 
+  const fieldMeta = CONDITION_FIELDS.find((f) => f.value === condField) || CONDITION_FIELDS[0];
+  const availableOps = fieldMeta.kind === "numeric" ? NUMERIC_OPERATORS : STRING_OPERATORS;
+
+  const handleFieldChange = (nextField: string) => {
+    setCondField(nextField);
+    const meta = CONDITION_FIELDS.find((f) => f.value === nextField);
+    if (meta?.kind === "numeric") {
+      setCondOp("lt");
+      if (!condVal || Number.isNaN(Number(condVal))) setCondVal("50");
+    } else {
+      setCondOp("contains");
+      if (!condVal || !Number.isNaN(Number(condVal))) setCondVal("In Stock");
+    }
+  };
+
+  // Build typesafe condition object or JEV expression
+  let conditionPayload: unknown = undefined;
+  let conditionPreview = "";
+  let conditionError: string | undefined;
+
+  if (useCondition) {
+    if (customJev.trim()) {
+      conditionPayload = customJev.trim();
+      conditionPreview = customJev.trim();
+    } else if (condOp === "changed") {
+      conditionPayload = { field: condField, op: "changed" };
+      conditionPreview = `${condField} changed`;
+    } else if (fieldMeta.kind === "numeric") {
+      const n = Number(condVal);
+      if (!condVal.trim() || !Number.isFinite(n)) {
+        conditionError = "Enter a valid number for this condition.";
+      } else {
+        conditionPayload = { field: condField, op: condOp, value: n };
+        const sym = NUMERIC_OPERATORS.find((o) => o.value === condOp)?.sym || condOp;
+        conditionPreview =
+          condOp === "dropped_by_pct"
+            ? `${condField} dropped_by_pct ${n}%`
+            : `${condField} ${sym} ${n}`;
+      }
+    } else {
+      if (!condVal.trim()) {
+        conditionError = "Enter text or pattern to match.";
+      } else {
+        conditionPayload = { field: condField, op: condOp, value: condVal.trim() };
+        const sym = STRING_OPERATORS.find((o) => o.value === condOp)?.sym || condOp;
+        conditionPreview =
+          condOp === "matches_regex"
+            ? `${condField} matches /${condVal.trim()}/i`
+            : `${condField} ${sym} ${JSON.stringify(condVal.trim())}`;
+      }
+    }
+  }
+
+  const parsedMultiUrls = urlsText
+    .split(/[\r\n]+/)
+    .map((u) => u.trim())
+    .filter(Boolean);
+  const multiUrlsValid = parsedMultiUrls.length > 0 && parsedMultiUrls.every(isUrl);
+  const targetValid = mode === "urls" ? multiUrlsValid : isUrl(url);
+  const webhookError =
+    webhookUrl.trim() && !isUrl(webhookUrl.trim())
+      ? "Webhook must start with https://"
+      : undefined;
+
+  const estCredits =
+    mode === "site" ? maxPages : mode === "urls" ? Math.max(1, parsedMultiUrls.length) : 1;
+
+  const body: Record<string, unknown> = {
+    mode,
+    url: mode === "urls" ? parsedMultiUrls[0] || "" : url.trim(),
+    ...(mode === "urls" ? { urls: parsedMultiUrls } : {}),
+    ...(mode === "site" ? { maxPages } : {}),
+    ...(name.trim() ? { name: name.trim() } : {}),
+    ...(watchFor.trim() ? { watchFor: watchFor.trim() } : {}),
+    ...(useCondition && conditionPayload ? { condition: conditionPayload } : {}),
+    notifyEmail: emailEnabled ? notifyEmail.trim() || undefined : "off",
+    ...(webhookUrl.trim() ? { webhookUrl: webhookUrl.trim() } : {}),
+    intervalMinutes: interval || 60,
+    checkNow: true,
+  };
+
+  const inspectWatch = (m: Json) => {
+    setSelectedResult({
+      success: true,
+      monitor: m,
+      checkResult: {
+        mode: m.mode || "page",
+        primaryUrl: m.url,
+        trackedUrls: m.urls || [m.url],
+        pagesChecked: Array.isArray(m.targetSnapshots) ? m.targetSnapshots.length : 1,
+        contentHash: m.lastContentHash,
+        title: m.lastTitle || m.name || m.url,
+        snapshot: m.lastSnapshot || "",
+        changed: Boolean(m.changeCount && m.changeCount > 0),
+        triggered: Boolean(m.lastConditionMet ?? (m.changeCount && m.changeCount > 0)),
+        conditionMet: m.lastConditionMet ?? null,
+        conditionResult: m.conditionJev
+          ? {
+              matched: Boolean(m.lastConditionMet),
+              jev: m.conditionJev,
+              summary: m.lastDiffSummary || m.conditionJev,
+              checks: [],
+            }
+          : null,
+        diffSummary: m.lastDiffSummary || "Baseline snapshot stored.",
+        changedUrls: [],
+        addedUrls: [],
+        removedUrls: [],
+        targetSnapshots: Array.isArray(m.targetSnapshots) ? m.targetSnapshots : [],
+        checkedAt: m.lastCheckedAt || m.createdAt,
+      },
+      snapshot: {
+        title: m.lastTitle || m.url,
+        contentHash: m.lastContentHash,
+        markdownPreview: m.lastSnapshot || "",
+      },
+    });
+  };
+
+  const checkWatchNow = async (m: Json) => {
+    setBusyWatchId(m.id);
+    try {
+      const { data } = await api(`/v1/monitors/${m.id}/check`, { method: "POST" });
+      if (data.success) {
+        setSelectedResult(data);
+        await Promise.all([refreshUser(), load()]);
+      }
+    } finally {
+      setBusyWatchId(null);
+    }
+  };
+
+  const togglePauseWatch = async (m: Json) => {
+    setBusyWatchId(m.id);
+    try {
+      const nextStatus = m.status === "active" ? "paused" : "active";
+      const { data } = await api(`/v1/monitors/${m.id}`, {
+        method: "PATCH",
+        body: { status: nextStatus },
+      });
+      if (data.success) {
+        await load();
+        if (selectedResult?.monitor?.id === m.id) {
+          setSelectedResult({ ...selectedResult, monitor: data.monitor });
+        }
+      }
+    } finally {
+      setBusyWatchId(null);
+    }
+  };
+
+  const deleteWatch = async (m: Json) => {
+    setBusyWatchId(m.id);
+    try {
+      const { data } = await api(`/v1/monitors/${m.id}`, { method: "DELETE" });
+      if (data.success) {
+        if (selectedResult?.monitor?.id === m.id) {
+          setSelectedResult(null);
+        }
+        await load();
+      }
+    } finally {
+      setBusyWatchId(null);
+    }
+  };
+
+  const effectiveState: RunState =
+    selectedResult && state.status !== "busy"
+      ? {
+          status: "done",
+          data: selectedResult,
+          ms: 0,
+          cached: false,
+        }
+      : state;
+
   return (
     <>
-      <ViewHead fig="monitor" title="Watch a page" text="Check a page on a schedule and see when its content changes." />
+      <ViewHead
+        fig="monitor"
+        title="Monitor the web"
+        text="Watch a single page, a list of competitor URLs, or a whole website section on a schedule. Trigger Email or Webhook alerts when your condition matches."
+      />
       <Work
         form={
           <div className="stack">
-            <RunForm title="New watch" cost="1 credit per check." busy={state.status === "busy"} disabled={!isUrl(url)} onRun={() => run("/v1/monitors", body)}>
-              <Field id="murl" label="Page address" error={url && !isUrl(url) ? "Start with https:// and include the domain." : undefined}>
-                <input id="murl" className="input" inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} />
+            <RunForm
+              title="New watch"
+              cost={`${estCredits} credit${estCredits > 1 ? "s" : ""} per check.`}
+              submitLabel="Start watching"
+              busy={state.status === "busy"}
+              disabled={!targetValid || Boolean(conditionError) || Boolean(webhookError)}
+              onRun={() => run("/v1/monitors", body)}
+            >
+              <Field id="mscope" label="What to watch">
+                <div className="choices" role="group" aria-label="Watch scope">
+                  {(
+                    [
+                      ["page", "Single page"],
+                      ["urls", "Multiple URLs"],
+                      ["site", "Whole website"],
+                    ] as const
+                  ).map(([val, label]) => (
+                    <button
+                      key={val}
+                      type="button"
+                      className="choice"
+                      aria-pressed={mode === val}
+                      onClick={() => setMode(val)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
               </Field>
-              <Field id="every" label="Check every">
-                <select id="every" className="select" value={interval} onChange={(e) => setIntervalMin(Number(e.target.value))}>
-                  <option value={15}>15 minutes</option>
-                  <option value={60}>Hour</option>
-                  <option value={360}>6 hours</option>
-                  <option value={1440}>Day</option>
-                </select>
+
+              {mode === "page" && (
+                <Field
+                  id="murl"
+                  label="Page address"
+                  error={url && !isUrl(url) ? "Start with https:// and include the domain." : undefined}
+                >
+                  <input
+                    id="murl"
+                    className="input"
+                    inputMode="url"
+                    value={url}
+                    onChange={(e) => setUrl(e.target.value)}
+                    placeholder="https://competitor.com/pricing"
+                  />
+                </Field>
+              )}
+
+              {mode === "urls" && (
+                <Field
+                  id="murls"
+                  label="Page addresses (one URL per line)"
+                  help={`${parsedMultiUrls.length} URL${parsedMultiUrls.length === 1 ? "" : "s"} configured.`}
+                  error={urlsText && !multiUrlsValid ? "Every line must be a valid https:// URL." : undefined}
+                >
+                  <textarea
+                    id="murls"
+                    className="textarea"
+                    rows={4}
+                    value={urlsText}
+                    onChange={(e) => setUrlsText(e.target.value)}
+                    spellCheck={false}
+                    placeholder={"https://competitor-a.com/pricing\nhttps://competitor-b.com/pricing"}
+                  />
+                </Field>
+              )}
+
+              {mode === "site" && (
+                <div className="row2">
+                  <Field
+                    id="msite"
+                    label="Website or section URL"
+                    help="Maps the site to detect new/removed URLs and page diffs."
+                    error={url && !isUrl(url) ? "Start with https:// and include the domain." : undefined}
+                  >
+                    <input
+                      id="msite"
+                      className="input"
+                      inputMode="url"
+                      value={url}
+                      onChange={(e) => setUrl(e.target.value)}
+                      placeholder="https://competitor.com/changelog"
+                    />
+                  </Field>
+                  <Field id="mmax" label="Max pages">
+                    <select
+                      id="mmax"
+                      className="select"
+                      value={maxPages}
+                      onChange={(e) => setMaxPages(Number(e.target.value))}
+                    >
+                      <option value={3}>3 pages</option>
+                      <option value={5}>5 pages</option>
+                      <option value={10}>10 pages</option>
+                      <option value={20}>20 pages</option>
+                    </select>
+                  </Field>
+                </div>
+              )}
+
+              <div className="row2">
+                <Field id="mname" label="Watch name (optional)">
+                  <input
+                    id="mname"
+                    className="input"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="e.g. Competitor pricing watch"
+                  />
+                </Field>
+                <Field id="every" label="Check every">
+                  <select
+                    id="every"
+                    className="select"
+                    value={interval}
+                    onChange={(e) => setIntervalMin(Number(e.target.value))}
+                  >
+                    <option value={15}>15 minutes</option>
+                    <option value={60}>Hour</option>
+                    <option value={360}>6 hours</option>
+                    <option value={1440}>Day</option>
+                  </select>
+                </Field>
+              </div>
+
+              <Field
+                id="mwatchfor"
+                label="What to watch for"
+                help="Pick a preset or describe the section/keywords you care about."
+              >
+                <div className="choices" style={{ marginBottom: 6 }}>
+                  {WATCH_PRESETS.map((p) => (
+                    <button
+                      key={p.label}
+                      type="button"
+                      className="choice"
+                      aria-pressed={watchFor === p.watchFor && (!p.useCondition || useCondition)}
+                      onClick={() => {
+                        setWatchFor(p.watchFor);
+                        if (p.useCondition && p.field && p.op && p.value) {
+                          setUseCondition(true);
+                          setCondField(p.field);
+                          setCondOp(p.op);
+                          setCondVal(p.value);
+                          setCustomJev("");
+                        } else if (p.label === "Any change") {
+                          setUseCondition(false);
+                        }
+                      }}
+                    >
+                      {p.label}
+                    </button>
+                  ))}
+                </div>
+                <input
+                  id="mwatchfor"
+                  className="input"
+                  value={watchFor}
+                  onChange={(e) => setWatchFor(e.target.value)}
+                  placeholder="e.g. Pricing tier changes, new release notes, or leave blank for any change"
+                />
               </Field>
+
+              <div className="field">
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    checked={useCondition}
+                    onChange={(e) => setUseCondition(e.target.checked)}
+                  />
+                  Only trigger when a specific condition matches
+                </label>
+
+                {useCondition && (
+                  <div
+                    className="stack"
+                    style={{
+                      marginTop: 8,
+                      padding: 12,
+                      border: "1px solid var(--line)",
+                      borderRadius: 10,
+                      background: "var(--bg)",
+                    }}
+                  >
+                    <div className="row-even">
+                      <Field id="cfield" label="Field">
+                        <select
+                          id="cfield"
+                          className="select"
+                          value={condField}
+                          onChange={(e) => handleFieldChange(e.target.value)}
+                        >
+                          {CONDITION_FIELDS.map((f) => (
+                            <option key={f.value} value={f.value}>
+                              {f.label}
+                            </option>
+                          ))}
+                        </select>
+                      </Field>
+                      <Field id="cop" label="Operator">
+                        <select
+                          id="cop"
+                          className="select"
+                          value={condOp}
+                          onChange={(e) => setCondOp(e.target.value)}
+                        >
+                          {availableOps.map((op) => (
+                            <option key={op.value} value={op.value}>
+                              {op.label}
+                            </option>
+                          ))}
+                        </select>
+                      </Field>
+                    </div>
+
+                    {condOp !== "changed" && (
+                      <Field
+                        id="cval"
+                        label={fieldMeta.kind === "numeric" ? "Threshold number" : "Match value"}
+                        error={conditionError}
+                      >
+                        <input
+                          id="cval"
+                          className="input"
+                          value={condVal}
+                          onChange={(e) => setCondVal(e.target.value)}
+                          placeholder={fieldMeta.kind === "numeric" ? "50" : "In Stock"}
+                        />
+                      </Field>
+                    )}
+
+                    <Field
+                      id="cjev"
+                      label="Custom expression (optional override)"
+                      help={`Active rule: ${conditionPreview || "none"}. Combine rules with && or ||, e.g. price < 50 && content contains "In Stock"`}
+                    >
+                      <input
+                        id="cjev"
+                        className="input mono"
+                        value={customJev}
+                        onChange={(e) => setCustomJev(e.target.value)}
+                        placeholder={conditionPreview || 'price < 50 && content contains "In Stock"'}
+                      />
+                    </Field>
+                  </div>
+                )}
+              </div>
+
+              <div className="field">
+                <span className="field-label">How to notify you when triggered</span>
+                <label className="check" style={{ marginTop: 4 }}>
+                  <input
+                    type="checkbox"
+                    checked={emailEnabled}
+                    onChange={(e) => setEmailEnabled(e.target.checked)}
+                  />
+                  Send email alert (defaults to your signed-in account email)
+                </label>
+                {emailEnabled && (
+                  <input
+                    className="input"
+                    type="email"
+                    style={{ marginTop: 6 }}
+                    value={notifyEmail}
+                    onChange={(e) => setNotifyEmail(e.target.value)}
+                    placeholder="Custom alert email (optional — leave blank for account email)"
+                  />
+                )}
+                <Field
+                  id="mwebhook"
+                  label="Webhook URL (optional)"
+                  help="Receives a POST with event: monitor.triggered and diff/condition details."
+                  error={webhookError}
+                >
+                  <input
+                    id="mwebhook"
+                    className="input"
+                    inputMode="url"
+                    value={webhookUrl}
+                    onChange={(e) => setWebhookUrl(e.target.value)}
+                    placeholder="https://hooks.slack.com/... or https://your-api.com/webhook"
+                  />
+                </Field>
+              </div>
             </RunForm>
-            <WatchList list={list} />
+
+            <WatchList
+              list={list}
+              selectedId={selectedResult?.monitor?.id ?? (state.status === "done" ? state.data?.monitor?.id : undefined)}
+              busyId={busyWatchId}
+              onInspect={inspectWatch}
+              onCheckNow={checkWatchNow}
+              onTogglePause={togglePauseWatch}
+              onDelete={deleteWatch}
+            />
           </div>
         }
         result={
-          <ResultPanel state={state} endpoint="/v1/monitors" body={body} busy={<ParseLoader kind="monitor" />} idle={{ title: "The first check lands here", text: "Add a watch to check the page now and keep checking it on schedule." }} />
+          <ResultPanel
+            state={effectiveState}
+            endpoint="/v1/monitors"
+            body={body}
+            busy={<ParseLoader kind="monitor" />}
+            idle={{
+              title: "Your watch snapshot & condition check land here",
+              text: "Start a watch or click Inspect / Check now on any existing watch to view its live content, diffs, and condition evaluation.",
+            }}
+          >
+            {(data) => <MonitorResult data={data} />}
+          </ResultPanel>
         }
       />
     </>
   );
 }
 
-function WatchList({ list }: { list: Json[] | null }) {
+function MonitorResult({ data }: { data: Json }) {
+  const monitor: Json = data.monitor ?? {};
+  const check: Json = data.checkResult ?? {};
+  const snap: Json = data.snapshot ?? {};
+  const targets: Json[] = Array.isArray(check.targetSnapshots)
+    ? check.targetSnapshots
+    : Array.isArray(monitor.targetSnapshots)
+      ? monitor.targetSnapshots
+      : [];
+  const [activeTargetIdx, setActiveTargetIdx] = useState(0);
+
+  const activeTarget = targets[activeTargetIdx] || targets[0] || null;
+  const markdownToRender =
+    activeTarget?.excerpt ||
+    check.snapshot ||
+    snap.markdownPreview ||
+    monitor.lastSnapshot ||
+    "";
+
+  const condResult = check.conditionResult;
+  const condJev = condResult?.jev || monitor.conditionJev;
+  const condMet =
+    typeof check.conditionMet === "boolean"
+      ? check.conditionMet
+      : typeof monitor.lastConditionMet === "boolean"
+        ? monitor.lastConditionMet
+        : null;
+
+  return (
+    <div className="stack">
+      <Facts>
+        <span className={`pill ${monitor.status === "paused" ? "" : "pill-ok"}`}>
+          {monitor.status === "paused" ? "Paused" : "Watching"}
+        </span>
+        <span className="pill">
+          {monitor.mode === "site"
+            ? `Whole site · up to ${monitor.maxPages || 5} pages`
+            : monitor.mode === "urls"
+              ? `${(monitor.urls || []).length || 1} URLs`
+              : "Single page"}
+        </span>
+        {monitor.intervalMinutes && (
+          <span className="pill">{fmtInterval(Number(monitor.intervalMinutes))}</span>
+        )}
+        {monitor.watchFor && <span className="pill">Goal: {monitor.watchFor}</span>}
+        {condJev && (
+          <span className={`pill mono ${condMet === true ? "pill-ok" : ""}`}>
+            {condMet === true ? "Matched: " : condMet === false ? "Waiting: " : "Rule: "}
+            {condJev}
+          </span>
+        )}
+        {monitor.lastNotificationStatus && (
+          <span className="pill">{monitor.lastNotificationStatus}</span>
+        )}
+      </Facts>
+
+      {(check.diffSummary || monitor.lastDiffSummary) && (
+        <div
+          style={{
+            padding: "10px 14px",
+            borderRadius: 10,
+            border: "1px solid var(--line)",
+            background: "var(--bg)",
+            fontSize: 13,
+            color: "var(--ink-2)",
+          }}
+        >
+          <strong style={{ color: "var(--ink)" }}>Latest check: </strong>
+          {check.diffSummary || monitor.lastDiffSummary}
+        </div>
+      )}
+
+      {Array.isArray(check.addedUrls) && check.addedUrls.length > 0 && (
+        <div
+          style={{
+            padding: "10px 14px",
+            borderRadius: 10,
+            border: "1px solid var(--line)",
+            background: "var(--bg)",
+            fontSize: 12.5,
+          }}
+        >
+          <strong>New URLs discovered ({check.addedUrls.length}):</strong>{" "}
+          <span className="mono">{check.addedUrls.join(", ")}</span>
+        </div>
+      )}
+
+      {targets.length > 1 && (
+        <div className="choices" role="tablist" aria-label="Watched pages">
+          {targets.map((t, idx) => (
+            <button
+              key={t.url || idx}
+              type="button"
+              className="choice"
+              aria-pressed={idx === activeTargetIdx}
+              onClick={() => setActiveTargetIdx(idx)}
+            >
+              {fullUrlLabel(t.url)}
+              {typeof t.price === "number" ? ` ($${t.price})` : ""}
+              {t.changed ? " • Changed" : ""}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {activeTarget && (
+        <Facts>
+          <span className="pill mono">{activeTarget.url}</span>
+          {typeof activeTarget.price === "number" && (
+            <span className="pill">Extracted price: ${activeTarget.price}</span>
+          )}
+          {activeTarget.diffSummary && (
+            <span className="pill">{activeTarget.diffSummary}</span>
+          )}
+        </Facts>
+      )}
+
+      {markdownToRender ? (
+        <MarkdownView markdown={markdownToRender} />
+      ) : (
+        <NoRows text="No readable text captured for this snapshot yet." />
+      )}
+    </div>
+  );
+}
+
+function WatchList({
+  list,
+  selectedId,
+  busyId,
+  onInspect,
+  onCheckNow,
+  onTogglePause,
+  onDelete,
+}: {
+  list: Json[] | null;
+  selectedId?: string;
+  busyId?: string | null;
+  onInspect: (m: Json) => void;
+  onCheckNow: (m: Json) => void;
+  onTogglePause: (m: Json) => void;
+  onDelete: (m: Json) => void;
+}) {
   return (
     <section className="card" aria-labelledby="watch-h">
       <div className="card-head">
@@ -763,25 +1464,149 @@ function WatchList({ list }: { list: Json[] | null }) {
         <div className="card-body help">Loading…</div>
       ) : list.length === 0 ? (
         <div className="card-body" style={{ color: "var(--ink-3)", fontSize: 13 }}>
-          Nothing watched yet.
+          Nothing watched yet. Add a single page, a list of URLs, or a whole website above.
         </div>
       ) : (
         <ul className="hits">
-          {list.map((m) => (
-            <li key={m.id} className="hit">
-              <div className="hit-top">
-                <Favicon src={m.url} />
-                <span className="hit-url" style={{ color: "var(--ink)" }}>
-                  {hostOf(m.url)}
-                </span>
-                <span className={`pill ${m.status === "active" ? "pill-ok" : ""}`}>{m.status === "active" ? "Watching" : "Paused"}</span>
-              </div>
-              <span className="hit-url">
-                Checked {fmtWhen(m.lastCheckedAt).toLowerCase()}
-                {m.lastChangeDetectedAt ? ` · changed ${fmtWhen(m.lastChangeDetectedAt).toLowerCase()}` : ""}
-              </span>
-            </li>
-          ))}
+          {list.map((m) => {
+            const isBusy = busyId === m.id;
+            const isSelected = selectedId === m.id;
+            const scopeLabel =
+              m.mode === "site"
+                ? `Site · up to ${m.maxPages || 5}p`
+                : m.mode === "urls" && Array.isArray(m.urls) && m.urls.length > 1
+                  ? `${m.urls.length} URLs`
+                  : "1 page";
+            const goalLabel =
+              m.conditionJev
+                ? `Rule: ${m.conditionJev}`
+                : m.watchFor
+                  ? `Goal: ${m.watchFor}`
+                  : "Watching for any change";
+
+            return (
+              <li
+                key={m.id}
+                className="hit"
+                style={{
+                  background: isSelected ? "rgba(98, 54, 232, 0.04)" : undefined,
+                }}
+              >
+                <div className="hit-top" style={{ flexWrap: "wrap", gap: 8 }}>
+                  <Favicon src={m.url} />
+                  <button
+                    type="button"
+                    onClick={() => onInspect(m)}
+                    style={{
+                      background: "none",
+                      border: "none",
+                      padding: 0,
+                      font: "inherit",
+                      fontWeight: 600,
+                      color: "var(--ink)",
+                      cursor: "pointer",
+                      textAlign: "left",
+                    }}
+                  >
+                    {m.name || fullUrlLabel(m.url)}
+                  </button>
+                  <span className="pill">{scopeLabel}</span>
+                  <span className="pill">{fmtInterval(Number(m.intervalMinutes || 60))}</span>
+                  <span className={`pill ${m.status === "active" ? "pill-ok" : ""}`}>
+                    {m.status === "active" ? "Watching" : "Paused"}
+                  </span>
+                </div>
+
+                <div
+                  style={{
+                    fontSize: 12.5,
+                    color: "var(--ink-2)",
+                    display: "flex",
+                    flexWrap: "wrap",
+                    gap: "6px 12px",
+                    marginTop: 4,
+                  }}
+                >
+                  <span className={m.conditionJev ? "mono" : ""}>{goalLabel}</span>
+                  {m.name && (
+                    <span className="mono" style={{ color: "var(--ink-3)" }}>
+                      {fullUrlLabel(m.url)}
+                    </span>
+                  )}
+                </div>
+
+                {m.lastDiffSummary && (
+                  <div style={{ fontSize: 12, color: "var(--ink-3)", marginTop: 2 }}>
+                    {m.lastDiffSummary}
+                  </div>
+                )}
+
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    flexWrap: "wrap",
+                    gap: 8,
+                    marginTop: 6,
+                  }}
+                >
+                  <span className="hit-url">
+                    Checked {fmtWhen(m.lastCheckedAt).toLowerCase()}
+                    {m.lastChangeDetectedAt
+                      ? ` · triggered ${fmtWhen(m.lastChangeDetectedAt).toLowerCase()}`
+                      : ""}
+                    {m.notifyEmail && m.notifyEmail !== "off" ? " · Email on" : ""}
+                    {m.webhookUrl ? " · Webhook on" : ""}
+                  </span>
+
+                  <div style={{ display: "inline-flex", gap: 6 }}>
+                    <button
+                      type="button"
+                      className="btn"
+                      style={{ height: 28, padding: "0 10px", fontSize: 12 }}
+                      disabled={isBusy}
+                      onClick={() => onInspect(m)}
+                    >
+                      Inspect
+                    </button>
+                    <button
+                      type="button"
+                      className="btn"
+                      style={{ height: 28, padding: "0 10px", fontSize: 12 }}
+                      disabled={isBusy}
+                      onClick={() => onCheckNow(m)}
+                    >
+                      {isBusy ? "Checking…" : "Check now"}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn"
+                      style={{ height: 28, padding: "0 10px", fontSize: 12 }}
+                      disabled={isBusy}
+                      onClick={() => onTogglePause(m)}
+                    >
+                      {m.status === "active" ? "Pause" : "Resume"}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn"
+                      style={{
+                        height: 28,
+                        padding: "0 10px",
+                        fontSize: 12,
+                        color: "#b42318",
+                      }}
+                      disabled={isBusy}
+                      onClick={() => onDelete(m)}
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </div>
+              </li>
+            );
+          })}
         </ul>
       )}
     </section>

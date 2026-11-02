@@ -127,9 +127,23 @@ CREATE INDEX IF NOT EXISTS idx_crawled_sites_expires ON crawled_sites (expires_a
 CREATE TABLE IF NOT EXISTS web_monitors (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name TEXT,
+  mode TEXT NOT NULL DEFAULT 'page',
   url TEXT NOT NULL,
+  urls TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
+  max_pages INTEGER NOT NULL DEFAULT 5,
+  watch_for TEXT,
+  condition JSONB,
+  notify_email TEXT,
   interval_minutes INTEGER NOT NULL DEFAULT 60,
   last_content_hash TEXT,
+  last_title TEXT,
+  last_snapshot TEXT,
+  last_diff_summary TEXT,
+  last_condition_met BOOLEAN,
+  last_notification_status TEXT,
+  target_snapshots JSONB NOT NULL DEFAULT '[]'::jsonb,
+  change_count INTEGER NOT NULL DEFAULT 0,
   last_checked_at TIMESTAMPTZ,
   last_change_detected_at TIMESTAMPTZ,
   webhook_url TEXT,
@@ -437,15 +451,62 @@ export interface DbCrawledSite {
   expiresAt: string;
 }
 
+export interface DbMonitorTargetSnapshot {
+  url: string;
+  title: string;
+  contentHash: string;
+  excerpt: string;
+  price?: number | null;
+  statusCode?: number;
+  changed?: boolean;
+  added?: boolean;
+  removed?: boolean;
+  diffSummary?: string;
+  conditionMatched?: boolean;
+  conditionSummary?: string;
+  checkedAt: string;
+}
+
 export interface DbWebMonitor {
   id: string;
   userId: string;
+  name: string | null;
+  mode: "page" | "urls" | "site";
   url: string;
+  urls: string[];
+  maxPages: number;
+  watchFor: string | null;
+  condition: Record<string, unknown> | null;
+  notifyEmail: string | null;
   intervalMinutes: number;
   lastContentHash: string | null;
+  lastTitle: string | null;
+  lastSnapshot: string | null;
+  lastDiffSummary: string | null;
+  lastConditionMet: boolean | null;
+  lastNotificationStatus: string | null;
+  targetSnapshots: DbMonitorTargetSnapshot[];
+  changeCount: number;
   lastCheckedAt: string | null;
   lastChangeDetectedAt: string | null;
   webhookUrl: string | null;
   status: "active" | "paused";
   createdAt: string;
 }
+
+export const MONITOR_SCHEMA_SQL = `
+ALTER TABLE web_monitors ADD COLUMN IF NOT EXISTS name TEXT;
+ALTER TABLE web_monitors ADD COLUMN IF NOT EXISTS mode TEXT NOT NULL DEFAULT 'page';
+ALTER TABLE web_monitors ADD COLUMN IF NOT EXISTS urls TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[];
+ALTER TABLE web_monitors ADD COLUMN IF NOT EXISTS max_pages INTEGER NOT NULL DEFAULT 5;
+ALTER TABLE web_monitors ADD COLUMN IF NOT EXISTS watch_for TEXT;
+ALTER TABLE web_monitors ADD COLUMN IF NOT EXISTS condition JSONB;
+ALTER TABLE web_monitors ADD COLUMN IF NOT EXISTS notify_email TEXT;
+ALTER TABLE web_monitors ADD COLUMN IF NOT EXISTS last_title TEXT;
+ALTER TABLE web_monitors ADD COLUMN IF NOT EXISTS last_snapshot TEXT;
+ALTER TABLE web_monitors ADD COLUMN IF NOT EXISTS last_diff_summary TEXT;
+ALTER TABLE web_monitors ADD COLUMN IF NOT EXISTS last_condition_met BOOLEAN;
+ALTER TABLE web_monitors ADD COLUMN IF NOT EXISTS last_notification_status TEXT;
+ALTER TABLE web_monitors ADD COLUMN IF NOT EXISTS target_snapshots JSONB NOT NULL DEFAULT '[]'::jsonb;
+ALTER TABLE web_monitors ADD COLUMN IF NOT EXISTS change_count INTEGER NOT NULL DEFAULT 0;
+`;

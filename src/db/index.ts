@@ -6,12 +6,14 @@ import {
   BILLING_SCHEMA_SQL,
   INIT_SCHEMA_SQL,
   LEDGER_IDEMPOTENCY_SQL,
+  MONITOR_SCHEMA_SQL,
   OAUTH_SCHEMA_SQL,
   type DbActivityLog,
   type DbApiKey,
   type DbCrawledPage,
   type DbCrawledSite,
   type DbCreditLedgerEntry,
+  type DbMonitorTargetSnapshot,
   type DbOauthClient,
   type DbOauthCode,
   type DbOauthGrant,
@@ -287,6 +289,191 @@ const EMPTY_BILLING = {
 
 let oauthTablesReady = false;
 let ledgerIdempotencyReady = false;
+let monitorColumnsState: boolean | null = null;
+
+interface MonitorExtendedMeta {
+  name?: string | null;
+  mode?: "page" | "urls" | "site";
+  urls?: string[];
+  maxPages?: number;
+  watchFor?: string | null;
+  condition?: Record<string, unknown> | null;
+  notifyEmail?: string | null;
+  lastTitle?: string | null;
+  lastSnapshot?: string | null;
+  lastDiffSummary?: string | null;
+  lastConditionMet?: boolean | null;
+  lastNotificationStatus?: string | null;
+  targetSnapshots?: DbMonitorTargetSnapshot[];
+  changeCount?: number;
+}
+
+const MONITOR_STATE_PREFIX = "wc_m2:";
+
+function encodeMonitorHashState(
+  contentHash: string | null | undefined,
+  meta: MonitorExtendedMeta
+): string {
+  const cleanHash = contentHash || "";
+  const encoded = Buffer.from(JSON.stringify(meta), "utf8").toString("base64url");
+  return `${MONITOR_STATE_PREFIX}${cleanHash}:${encoded}`;
+}
+
+function decodeMonitorHashState(raw: string | null | undefined): {
+  contentHash: string | null;
+  meta: MonitorExtendedMeta;
+} {
+  if (!raw) return { contentHash: null, meta: {} };
+  if (!raw.startsWith(MONITOR_STATE_PREFIX)) {
+    return { contentHash: raw, meta: {} };
+  }
+  const rest = raw.slice(MONITOR_STATE_PREFIX.length);
+  const sep = rest.indexOf(":");
+  if (sep === -1) return { contentHash: rest || null, meta: {} };
+  const contentHash = rest.slice(0, sep) || null;
+  const b64 = rest.slice(sep + 1);
+  try {
+    const parsed = JSON.parse(Buffer.from(b64, "base64url").toString("utf8"));
+    return {
+      contentHash,
+      meta: parsed && typeof parsed === "object" ? (parsed as MonitorExtendedMeta) : {},
+    };
+  } catch {
+    return { contentHash, meta: {} };
+  }
+}
+
+async function ensureMonitorColumns(pool: pg.Pool): Promise<boolean> {
+  if (monitorColumnsState !== null) return monitorColumnsState;
+  try {
+    const check = await pool.query(
+      `SELECT EXISTS (
+         SELECT 1 FROM information_schema.columns
+         WHERE table_schema = 'public' AND table_name = 'web_monitors' AND column_name = 'name'
+       ) AS has_cols`
+    );
+    if (check.rows[0]?.has_cols) {
+      monitorColumnsState = true;
+      return true;
+    }
+    for (const stmt of MONITOR_SCHEMA_SQL.split(/;\s*(?:\n|$)/).map((s) => s.trim()).filter(Boolean)) {
+      await pool.query(stmt);
+    }
+    monitorColumnsState = true;
+    return true;
+  } catch {
+    monitorColumnsState = false;
+    return false;
+  }
+}
+
+function mapRowToWebMonitor(r: Record<string, unknown>): DbWebMonitor {
+  const url = String(r.url || "");
+  const rawHashField = r.last_content_hash ? String(r.last_content_hash) : null;
+  const decoded = decodeMonitorHashState(rawHashField);
+  const meta = decoded.meta;
+
+  const rawUrls = Array.isArray(r.urls)
+    ? r.urls.map((u) => String(u)).filter(Boolean)
+    : Array.isArray(meta.urls)
+      ? meta.urls.map((u) => String(u)).filter(Boolean)
+      : [];
+  const rawCondition = r.condition !== undefined ? r.condition : meta.condition;
+  let condition: Record<string, unknown> | null = null;
+  if (rawCondition && typeof rawCondition === "object" && !Array.isArray(rawCondition)) {
+    condition = rawCondition as Record<string, unknown>;
+  } else if (typeof rawCondition === "string" && rawCondition.trim()) {
+    try {
+      condition = JSON.parse(rawCondition) as Record<string, unknown>;
+    } catch {
+      condition = null;
+    }
+  }
+  const rawSnaps = r.target_snapshots !== undefined ? r.target_snapshots : meta.targetSnapshots;
+  let targetSnapshots: DbMonitorTargetSnapshot[] = [];
+  if (Array.isArray(rawSnaps)) {
+    targetSnapshots = rawSnaps as DbMonitorTargetSnapshot[];
+  } else if (typeof rawSnaps === "string" && rawSnaps.trim()) {
+    try {
+      const parsed = JSON.parse(rawSnaps);
+      if (Array.isArray(parsed)) targetSnapshots = parsed as DbMonitorTargetSnapshot[];
+    } catch {
+      targetSnapshots = [];
+    }
+  }
+  const rawMode = String(r.mode || meta.mode || "page");
+  const mode: "page" | "urls" | "site" =
+    rawMode === "urls" || rawMode === "site" ? rawMode : "page";
+
+  return {
+    id: String(r.id),
+    userId: String(r.user_id),
+    name: r.name ? String(r.name) : meta.name ?? null,
+    mode,
+    url,
+    urls: rawUrls.length > 0 ? rawUrls : url ? [url] : [],
+    maxPages: Number(r.max_pages ?? meta.maxPages ?? 5),
+    watchFor: r.watch_for ? String(r.watch_for) : meta.watchFor ?? null,
+    condition,
+    notifyEmail: r.notify_email ? String(r.notify_email) : meta.notifyEmail ?? null,
+    intervalMinutes: Number(r.interval_minutes ?? 60),
+    lastContentHash: decoded.contentHash,
+    lastTitle: r.last_title ? String(r.last_title) : meta.lastTitle ?? null,
+    lastSnapshot: r.last_snapshot ? String(r.last_snapshot) : meta.lastSnapshot ?? null,
+    lastDiffSummary: r.last_diff_summary
+      ? String(r.last_diff_summary)
+      : meta.lastDiffSummary ?? null,
+    lastConditionMet:
+      typeof r.last_condition_met === "boolean"
+        ? r.last_condition_met
+        : typeof meta.lastConditionMet === "boolean"
+          ? meta.lastConditionMet
+          : null,
+    lastNotificationStatus: r.last_notification_status
+      ? String(r.last_notification_status)
+      : meta.lastNotificationStatus ?? null,
+    targetSnapshots,
+    changeCount: Number(r.change_count ?? meta.changeCount ?? 0),
+    lastCheckedAt: r.last_checked_at
+      ? new Date(String(r.last_checked_at)).toISOString()
+      : null,
+    lastChangeDetectedAt: r.last_change_detected_at
+      ? new Date(String(r.last_change_detected_at)).toISOString()
+      : null,
+    webhookUrl: r.webhook_url ? String(r.webhook_url) : null,
+    status: (r.status as "active" | "paused") || "active",
+    createdAt: new Date(String(r.created_at || Date.now())).toISOString(),
+  };
+}
+
+function normalizeMemMonitor(m: Partial<DbWebMonitor> & { id: string; userId: string; url: string }): DbWebMonitor {
+  return {
+    id: m.id,
+    userId: m.userId,
+    name: m.name ?? null,
+    mode: m.mode || "page",
+    url: m.url,
+    urls: Array.isArray(m.urls) && m.urls.length > 0 ? m.urls : [m.url],
+    maxPages: m.maxPages ?? 5,
+    watchFor: m.watchFor ?? null,
+    condition: m.condition ?? null,
+    notifyEmail: m.notifyEmail ?? null,
+    intervalMinutes: m.intervalMinutes ?? 60,
+    lastContentHash: m.lastContentHash ?? null,
+    lastTitle: m.lastTitle ?? null,
+    lastSnapshot: m.lastSnapshot ?? null,
+    lastDiffSummary: m.lastDiffSummary ?? null,
+    lastConditionMet: m.lastConditionMet ?? null,
+    lastNotificationStatus: m.lastNotificationStatus ?? null,
+    targetSnapshots: Array.isArray(m.targetSnapshots) ? m.targetSnapshots : [],
+    changeCount: m.changeCount ?? 0,
+    lastCheckedAt: m.lastCheckedAt ?? null,
+    lastChangeDetectedAt: m.lastChangeDetectedAt ?? null,
+    webhookUrl: m.webhookUrl ?? null,
+    status: m.status || "active",
+    createdAt: m.createdAt || new Date().toISOString(),
+  };
+}
 
 async function ensureLedgerIdempotency(pool: pg.Pool): Promise<void> {
   if (ledgerIdempotencyReady) return;
@@ -1929,55 +2116,138 @@ export const db = {
   // --------------------------------------------------------------------------
   async createWebMonitor(params: {
     userId: string;
+    name?: string | null;
+    mode?: "page" | "urls" | "site";
     url: string;
+    urls?: string[];
+    maxPages?: number;
+    watchFor?: string | null;
+    condition?: Record<string, unknown> | null;
+    notifyEmail?: string | null;
     intervalMinutes?: number;
     webhookUrl?: string | null;
     initialContentHash?: string | null;
+    lastTitle?: string | null;
+    lastSnapshot?: string | null;
+    lastDiffSummary?: string | null;
+    lastConditionMet?: boolean | null;
+    lastNotificationStatus?: string | null;
+    targetSnapshots?: DbMonitorTargetSnapshot[];
+    changeCount?: number;
+    lastChangeDetectedAt?: string | null;
   }): Promise<DbWebMonitor> {
     const pool = await getPgPool();
     const interval = Math.max(5, params.intervalMinutes ?? 60);
+    const mode = params.mode || "page";
+    const urls =
+      params.urls && params.urls.length > 0 ? params.urls : [params.url];
+    const maxPages = Math.min(25, Math.max(1, params.maxPages ?? 5));
+    const targetSnapshots = params.targetSnapshots ?? [];
+    const changeCount = params.changeCount ?? 0;
+
     if (pool) {
+      const hasCols = await ensureMonitorColumns(pool);
+      const packedHash = encodeMonitorHashState(params.initialContentHash, {
+        name: params.name ?? null,
+        mode,
+        urls,
+        maxPages,
+        watchFor: params.watchFor ?? null,
+        condition: params.condition ?? null,
+        notifyEmail: params.notifyEmail ?? null,
+        lastTitle: params.lastTitle ?? null,
+        lastSnapshot: params.lastSnapshot ?? null,
+        lastDiffSummary: params.lastDiffSummary ?? null,
+        lastConditionMet: params.lastConditionMet ?? null,
+        lastNotificationStatus: params.lastNotificationStatus ?? null,
+        targetSnapshots,
+        changeCount,
+      });
+
+      if (hasCols) {
+        const res = await pool.query(
+          `INSERT INTO web_monitors (
+             user_id, name, mode, url, urls, max_pages, watch_for, condition,
+             notify_email, interval_minutes, last_content_hash, last_title,
+             last_snapshot, last_diff_summary, last_condition_met,
+             last_notification_status, target_snapshots, change_count,
+             last_checked_at, last_change_detected_at, webhook_url, status
+           )
+           VALUES (
+             $1, $2, $3, $4, $5, $6, $7, $8,
+             $9, $10, $11, $12,
+             $13, $14, $15,
+             $16, $17::jsonb, $18,
+             NOW(), $19, $20, 'active'
+           )
+           RETURNING *`,
+          [
+            params.userId,
+            params.name ?? null,
+            mode,
+            params.url,
+            urls,
+            maxPages,
+            params.watchFor ?? null,
+            params.condition ? JSON.stringify(params.condition) : null,
+            params.notifyEmail ?? null,
+            interval,
+            params.initialContentHash ?? null,
+            params.lastTitle ?? null,
+            params.lastSnapshot ?? null,
+            params.lastDiffSummary ?? null,
+            params.lastConditionMet ?? null,
+            params.lastNotificationStatus ?? null,
+            JSON.stringify(targetSnapshots),
+            changeCount,
+            params.lastChangeDetectedAt ?? null,
+            params.webhookUrl ?? null,
+          ]
+        );
+        return mapRowToWebMonitor(res.rows[0]);
+      }
+
       const res = await pool.query(
-        `INSERT INTO web_monitors (user_id, url, interval_minutes, last_content_hash, last_checked_at, webhook_url, status)
-         VALUES ($1, $2, $3, $4, NOW(), $5, 'active')
+        `INSERT INTO web_monitors (
+           user_id, url, interval_minutes, last_content_hash,
+           last_checked_at, last_change_detected_at, webhook_url, status
+         )
+         VALUES ($1, $2, $3, $4, NOW(), $5, $6, 'active')
          RETURNING *`,
         [
           params.userId,
           params.url,
           interval,
-          params.initialContentHash ?? null,
+          packedHash,
+          params.lastChangeDetectedAt ?? null,
           params.webhookUrl ?? null,
         ]
       );
-      const r = res.rows[0];
-      return {
-        id: String(r.id),
-        userId: String(r.user_id),
-        url: String(r.url),
-        intervalMinutes: Number(r.interval_minutes),
-        lastContentHash: r.last_content_hash
-          ? String(r.last_content_hash)
-          : null,
-        lastCheckedAt: r.last_checked_at
-          ? new Date(String(r.last_checked_at)).toISOString()
-          : null,
-        lastChangeDetectedAt: r.last_change_detected_at
-          ? new Date(String(r.last_change_detected_at)).toISOString()
-          : null,
-        webhookUrl: r.webhook_url ? String(r.webhook_url) : null,
-        status: (r.status as "active" | "paused") || "active",
-        createdAt: new Date(String(r.created_at)).toISOString(),
-      };
+      return mapRowToWebMonitor(res.rows[0]);
     }
     const nowIso = new Date().toISOString();
     const monitor: DbWebMonitor = {
       id: crypto.randomUUID(),
       userId: params.userId,
+      name: params.name ?? null,
+      mode,
       url: params.url,
+      urls,
+      maxPages,
+      watchFor: params.watchFor ?? null,
+      condition: params.condition ?? null,
+      notifyEmail: params.notifyEmail ?? null,
       intervalMinutes: interval,
       lastContentHash: params.initialContentHash ?? null,
+      lastTitle: params.lastTitle ?? null,
+      lastSnapshot: params.lastSnapshot ?? null,
+      lastDiffSummary: params.lastDiffSummary ?? null,
+      lastConditionMet: params.lastConditionMet ?? null,
+      lastNotificationStatus: params.lastNotificationStatus ?? null,
+      targetSnapshots,
+      changeCount,
       lastCheckedAt: nowIso,
-      lastChangeDetectedAt: null,
+      lastChangeDetectedAt: params.lastChangeDetectedAt ?? null,
       webhookUrl: params.webhookUrl ?? null,
       status: "active",
       createdAt: nowIso,
@@ -1990,32 +2260,288 @@ export const db = {
   async listWebMonitors(userId: string): Promise<DbWebMonitor[]> {
     const pool = await getPgPool();
     if (pool) {
+      await ensureMonitorColumns(pool);
       const res = await pool.query(
         `SELECT * FROM web_monitors WHERE user_id = $1 ORDER BY created_at DESC`,
         [userId]
       );
-      return res.rows.map((r) => ({
-        id: String(r.id),
-        userId: String(r.user_id),
-        url: String(r.url),
-        intervalMinutes: Number(r.interval_minutes),
-        lastContentHash: r.last_content_hash
-          ? String(r.last_content_hash)
-          : null,
-        lastCheckedAt: r.last_checked_at
-          ? new Date(String(r.last_checked_at)).toISOString()
-          : null,
-        lastChangeDetectedAt: r.last_change_detected_at
-          ? new Date(String(r.last_change_detected_at)).toISOString()
-          : null,
-        webhookUrl: r.webhook_url ? String(r.webhook_url) : null,
-        status: (r.status as "active" | "paused") || "active",
-        createdAt: new Date(String(r.created_at)).toISOString(),
-      }));
+      return res.rows.map(mapRowToWebMonitor);
     }
     return Object.values(memState.webMonitors)
       .filter((m) => m.userId === userId)
+      .map(normalizeMemMonitor)
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  },
+
+  async getWebMonitor(userId: string, monitorId: string): Promise<DbWebMonitor | null> {
+    const pool = await getPgPool();
+    if (pool) {
+      await ensureMonitorColumns(pool);
+      const res = await pool.query(
+        `SELECT * FROM web_monitors WHERE id = $1 AND user_id = $2 LIMIT 1`,
+        [monitorId, userId]
+      );
+      return res.rows[0] ? mapRowToWebMonitor(res.rows[0]) : null;
+    }
+    const m = memState.webMonitors[monitorId];
+    if (!m || m.userId !== userId) return null;
+    return normalizeMemMonitor(m);
+  },
+
+  async updateWebMonitor(
+    userId: string,
+    monitorId: string,
+    patch: {
+      name?: string | null;
+      status?: "active" | "paused";
+      watchFor?: string | null;
+      condition?: Record<string, unknown> | null;
+      notifyEmail?: string | null;
+      webhookUrl?: string | null;
+      intervalMinutes?: number;
+      urls?: string[];
+      maxPages?: number;
+    }
+  ): Promise<DbWebMonitor | null> {
+    const existing = await this.getWebMonitor(userId, monitorId);
+    if (!existing) return null;
+
+    const nextName = patch.name !== undefined ? patch.name : existing.name;
+    const nextStatus = patch.status !== undefined ? patch.status : existing.status;
+    const nextWatchFor = patch.watchFor !== undefined ? patch.watchFor : existing.watchFor;
+    const nextCondition = patch.condition !== undefined ? patch.condition : existing.condition;
+    const nextNotifyEmail = patch.notifyEmail !== undefined ? patch.notifyEmail : existing.notifyEmail;
+    const nextWebhookUrl = patch.webhookUrl !== undefined ? patch.webhookUrl : existing.webhookUrl;
+    const nextInterval =
+      patch.intervalMinutes !== undefined
+        ? Math.max(5, patch.intervalMinutes)
+        : existing.intervalMinutes;
+    const nextUrls = patch.urls !== undefined ? patch.urls : existing.urls;
+    const nextMaxPages =
+      patch.maxPages !== undefined
+        ? Math.min(25, Math.max(1, patch.maxPages))
+        : existing.maxPages;
+
+    const pool = await getPgPool();
+    if (pool) {
+      const hasCols = await ensureMonitorColumns(pool);
+      if (hasCols) {
+        const res = await pool.query(
+          `UPDATE web_monitors
+           SET name = $3,
+               status = $4,
+               watch_for = $5,
+               condition = $6,
+               notify_email = $7,
+               webhook_url = $8,
+               interval_minutes = $9,
+               urls = $10,
+               max_pages = $11
+           WHERE id = $1 AND user_id = $2
+           RETURNING *`,
+          [
+            monitorId,
+            userId,
+            nextName,
+            nextStatus,
+            nextWatchFor,
+            nextCondition ? JSON.stringify(nextCondition) : null,
+            nextNotifyEmail,
+            nextWebhookUrl,
+            nextInterval,
+            nextUrls,
+            nextMaxPages,
+          ]
+        );
+        return res.rows[0] ? mapRowToWebMonitor(res.rows[0]) : null;
+      }
+
+      const packedHash = encodeMonitorHashState(existing.lastContentHash, {
+        name: nextName,
+        mode: existing.mode,
+        urls: nextUrls,
+        maxPages: nextMaxPages,
+        watchFor: nextWatchFor,
+        condition: nextCondition,
+        notifyEmail: nextNotifyEmail,
+        lastTitle: existing.lastTitle,
+        lastSnapshot: existing.lastSnapshot,
+        lastDiffSummary: existing.lastDiffSummary,
+        lastConditionMet: existing.lastConditionMet,
+        lastNotificationStatus: existing.lastNotificationStatus,
+        targetSnapshots: existing.targetSnapshots,
+        changeCount: existing.changeCount,
+      });
+      const res = await pool.query(
+        `UPDATE web_monitors
+         SET status = $3,
+             webhook_url = $4,
+             interval_minutes = $5,
+             last_content_hash = $6
+         WHERE id = $1 AND user_id = $2
+         RETURNING *`,
+        [monitorId, userId, nextStatus, nextWebhookUrl, nextInterval, packedHash]
+      );
+      return res.rows[0] ? mapRowToWebMonitor(res.rows[0]) : null;
+    }
+
+    const updated: DbWebMonitor = {
+      ...existing,
+      name: nextName,
+      status: nextStatus,
+      watchFor: nextWatchFor,
+      condition: nextCondition,
+      notifyEmail: nextNotifyEmail,
+      webhookUrl: nextWebhookUrl,
+      intervalMinutes: nextInterval,
+      urls: nextUrls,
+      maxPages: nextMaxPages,
+    };
+    memState.webMonitors[monitorId] = updated;
+    persistFallbackState();
+    return updated;
+  },
+
+  async recordWebMonitorCheck(
+    monitorId: string,
+    update: {
+      urls?: string[];
+      contentHash: string;
+      title: string;
+      snapshot: string;
+      diffSummary: string;
+      conditionMet: boolean | null;
+      triggered: boolean;
+      notificationStatus?: string | null;
+      targetSnapshots: DbMonitorTargetSnapshot[];
+      checkedAt?: string;
+    }
+  ): Promise<DbWebMonitor | null> {
+    const checkedAt = update.checkedAt || new Date().toISOString();
+    const pool = await getPgPool();
+    if (pool) {
+      const hasCols = await ensureMonitorColumns(pool);
+      if (hasCols) {
+        const res = await pool.query(
+          `UPDATE web_monitors
+           SET urls = COALESCE($2, urls),
+               last_content_hash = $3,
+               last_title = $4,
+               last_snapshot = $5,
+               last_diff_summary = $6,
+               last_condition_met = $7,
+               last_notification_status = COALESCE($8, last_notification_status),
+               target_snapshots = $9::jsonb,
+               change_count = CASE WHEN $10 THEN COALESCE(change_count, 0) + 1 ELSE COALESCE(change_count, 0) END,
+               last_checked_at = $11,
+               last_change_detected_at = CASE WHEN $10 THEN $11 ELSE last_change_detected_at END
+           WHERE id = $1
+           RETURNING *`,
+          [
+            monitorId,
+            update.urls ?? null,
+            update.contentHash,
+            update.title,
+            update.snapshot,
+            update.diffSummary,
+            update.conditionMet,
+            update.notificationStatus ?? null,
+            JSON.stringify(update.targetSnapshots),
+            update.triggered,
+            checkedAt,
+          ]
+        );
+        return res.rows[0] ? mapRowToWebMonitor(res.rows[0]) : null;
+      }
+
+      const curRes = await pool.query(`SELECT * FROM web_monitors WHERE id = $1 LIMIT 1`, [monitorId]);
+      if (!curRes.rows[0]) return null;
+      const cur = mapRowToWebMonitor(curRes.rows[0]);
+      const packedHash = encodeMonitorHashState(update.contentHash, {
+        name: cur.name,
+        mode: cur.mode,
+        urls: update.urls ?? cur.urls,
+        maxPages: cur.maxPages,
+        watchFor: cur.watchFor,
+        condition: cur.condition,
+        notifyEmail: cur.notifyEmail,
+        lastTitle: update.title,
+        lastSnapshot: update.snapshot,
+        lastDiffSummary: update.diffSummary,
+        lastConditionMet: update.conditionMet,
+        lastNotificationStatus:
+          update.notificationStatus !== undefined && update.notificationStatus !== null
+            ? update.notificationStatus
+            : cur.lastNotificationStatus,
+        targetSnapshots: update.targetSnapshots,
+        changeCount: cur.changeCount + (update.triggered ? 1 : 0),
+      });
+      const res = await pool.query(
+        `UPDATE web_monitors
+         SET last_content_hash = $2,
+             last_checked_at = $3,
+             last_change_detected_at = CASE WHEN $4 THEN $3 ELSE last_change_detected_at END
+         WHERE id = $1
+         RETURNING *`,
+        [monitorId, packedHash, checkedAt, update.triggered]
+      );
+      return res.rows[0] ? mapRowToWebMonitor(res.rows[0]) : null;
+    }
+
+    const raw = memState.webMonitors[monitorId];
+    if (!raw) return null;
+    const existing = normalizeMemMonitor(raw);
+    const updated: DbWebMonitor = {
+      ...existing,
+      urls: update.urls ?? existing.urls,
+      lastContentHash: update.contentHash,
+      lastTitle: update.title,
+      lastSnapshot: update.snapshot,
+      lastDiffSummary: update.diffSummary,
+      lastConditionMet: update.conditionMet,
+      lastNotificationStatus:
+        update.notificationStatus !== undefined && update.notificationStatus !== null
+          ? update.notificationStatus
+          : existing.lastNotificationStatus,
+      targetSnapshots: update.targetSnapshots,
+      changeCount: existing.changeCount + (update.triggered ? 1 : 0),
+      lastCheckedAt: checkedAt,
+      lastChangeDetectedAt: update.triggered ? checkedAt : existing.lastChangeDetectedAt,
+    };
+    memState.webMonitors[monitorId] = updated;
+    persistFallbackState();
+    return updated;
+  },
+
+  async listDueWebMonitors(limit = 20): Promise<DbWebMonitor[]> {
+    const pool = await getPgPool();
+    if (pool) {
+      await ensureMonitorColumns(pool);
+      const res = await pool.query(
+        `SELECT * FROM web_monitors
+         WHERE status = 'active'
+           AND (
+             last_checked_at IS NULL
+             OR last_checked_at + (interval_minutes * INTERVAL '1 minute') <= NOW()
+           )
+         ORDER BY last_checked_at ASC NULLS FIRST
+         LIMIT $1`,
+        [limit]
+      );
+      return res.rows.map(mapRowToWebMonitor);
+    }
+
+    const nowMs = Date.now();
+    return Object.values(memState.webMonitors)
+      .map(normalizeMemMonitor)
+      .filter((m) => {
+        if (m.status !== "active") return false;
+        if (!m.lastCheckedAt) return true;
+        const nextDueMs = Date.parse(m.lastCheckedAt) + m.intervalMinutes * 60_000;
+        return nextDueMs <= nowMs;
+      })
+      .sort((a, b) => (a.lastCheckedAt || "").localeCompare(b.lastCheckedAt || ""))
+      .slice(0, limit);
   },
 
   async deleteWebMonitor(userId: string, monitorId: string): Promise<boolean> {

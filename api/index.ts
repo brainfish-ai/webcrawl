@@ -73,6 +73,17 @@ import { checkDemoRateLimit, runDemo } from "../src/demo.js";
 import { escalateToSandboxOrBrowser } from "../src/sandbox.js";
 import { isAntiBotChallenge } from "../src/engine/fetcher.js";
 import type { MarkdownOptions } from "../src/engine/markdown.js";
+import {
+  formatMonitorConditionJev,
+  parseMonitorCondition,
+  type MonitorCondition,
+} from "../src/monitors/conditions.js";
+import { sendMonitorNotifications } from "../src/monitors/notify.js";
+import {
+  buildMonitorSummaryForExisting,
+  normalizeAndValidateMonitorUrls,
+  runMonitorCheck,
+} from "../src/monitors/runner.js";
 import { assertSafeUrl, UnsafeUrlError } from "../src/engine/safe-url.js";
 import { validateInteractRequest } from "../src/interact/validate.js";
 import { interactBackend } from "../src/interact/driver.js";
@@ -855,7 +866,10 @@ export default async function handler(
           return;
         }
         const monitors = await db.listWebMonitors(auth.user.id);
-        sendJson(res, 200, { success: true, monitors });
+        sendJson(res, 200, {
+          success: true,
+          monitors: monitors.map(buildMonitorSummaryForExisting),
+        });
         return;
       }
 
@@ -864,26 +878,107 @@ export default async function handler(
           sendJson(res, 401, { success: false, error: "Unauthorized" });
           return;
         }
-        const monitorId = pathname.split("/").pop() || "";
+        const urlObj = new URL(req.url || "/v1/monitors", "http://localhost");
+        const pathTail = pathname.replace(/^\/v1\/monitors\/?/, "").split("/")[0] || "";
+        const monitorId = pathTail || urlObj.searchParams.get("id") || "";
+        if (!monitorId) {
+          sendJson(res, 400, { success: false, error: "Missing monitor id" });
+          return;
+        }
         const deleted = await db.deleteWebMonitor(auth.user.id, monitorId);
-        sendJson(res, 200, { success: deleted });
+        sendJson(res, 200, { success: deleted, id: monitorId });
         return;
       }
 
-      if (req.method === "POST") {
-        const start = performance.now();
+      if (req.method === "PATCH") {
+        if (!auth.user) {
+          sendJson(res, 401, { success: false, error: "Unauthorized" });
+          return;
+        }
+        const monitorId = pathname.replace(/^\/v1\/monitors\/?/, "").split("/")[0] || "";
+        if (!monitorId) {
+          sendJson(res, 400, { success: false, error: "Missing monitor id" });
+          return;
+        }
         const body = await readJsonBody(req);
-        const targetUrl = String(body.url || "").trim();
-        if (!targetUrl) {
-          sendJson(res, 400, {
-            success: false,
-            error: "Missing `url` to monitor",
-          });
+        let parsedCondition: MonitorCondition | null | undefined = undefined;
+        if (body.condition !== undefined) {
+          try {
+            parsedCondition = parseMonitorCondition(body.condition);
+          } catch (err) {
+            sendJson(res, 400, {
+              success: false,
+              error: (err as Error).message,
+            });
+            return;
+          }
+        }
+        const updated = await db.updateWebMonitor(auth.user.id, monitorId, {
+          name: body.name !== undefined ? (body.name ? String(body.name).trim() : null) : undefined,
+          status:
+            body.status === "paused" || body.status === "active"
+              ? body.status
+              : undefined,
+          watchFor:
+            body.watchFor !== undefined
+              ? body.watchFor
+                ? String(body.watchFor).trim()
+                : null
+              : undefined,
+          condition:
+            parsedCondition !== undefined
+              ? (parsedCondition as unknown as Record<string, unknown> | null)
+              : undefined,
+          notifyEmail:
+            body.notifyEmail !== undefined
+              ? body.notifyEmail
+                ? String(body.notifyEmail).trim()
+                : null
+              : undefined,
+          webhookUrl:
+            body.webhookUrl !== undefined
+              ? body.webhookUrl
+                ? String(body.webhookUrl).trim()
+                : null
+              : undefined,
+          intervalMinutes:
+            body.intervalMinutes !== undefined
+              ? Number(body.intervalMinutes)
+              : undefined,
+        });
+        if (!updated) {
+          sendJson(res, 404, { success: false, error: "Monitor not found" });
+          return;
+        }
+        sendJson(res, 200, {
+          success: true,
+          monitor: buildMonitorSummaryForExisting(updated),
+        });
+        return;
+      }
+
+      // POST /v1/monitors/:id/check — run an immediate check on an existing watch
+      if (req.method === "POST" && /^\/v1\/monitors\/[^/]+\/check\/?$/.test(pathname)) {
+        if (!auth.user) {
+          sendJson(res, 401, { success: false, error: "Unauthorized" });
+          return;
+        }
+        const start = performance.now();
+        const parts = pathname.replace(/^\/v1\/monitors\//, "").split("/");
+        const monitorId = parts[0] || "";
+        const existing = await db.getWebMonitor(auth.user.id, monitorId);
+        if (!existing) {
+          sendJson(res, 404, { success: false, error: "Monitor not found" });
           return;
         }
 
+        const estPages =
+          existing.mode === "site"
+            ? Math.min(25, Math.max(1, existing.maxPages || 5))
+            : Math.max(1, existing.urls.length);
         const costCheck = await checkCreditsAvailable(auth, {
           endpoint: "/v1/monitors",
+          pagesCount: estPages,
         });
         if (!costCheck.allowed) {
           sendJson(res, 402, {
@@ -894,66 +989,65 @@ export default async function handler(
           return;
         }
 
-        // Check if page is already in Postgres store or fetch initial snapshot
-        let contentHash = "";
-        let pageTitle = targetUrl;
-        let markdownPreview = "";
-        let cacheHit = false;
-        let cacheLayer: "memory" | "disk" | "postgres" | "miss" = "miss";
-
-        const cached = await getCachedPageAsync(targetUrl, "all");
-        if (cached) {
-          contentHash = cached.contentHash;
-          pageTitle = cached.title;
-          markdownPreview = cached.markdown.slice(0, 500);
-          cacheHit = true;
-          cacheLayer = cached.cacheLayer || "postgres";
-        } else {
+        let parsedCondition: MonitorCondition | null = null;
+        if (existing.condition) {
           try {
-            const fetched = await fetchWithTlsImpersonation(targetUrl, 8000);
-            const parsed = fastHtmlToMarkdown(fetched.html, targetUrl);
-            contentHash = sha256(parsed.markdown);
-            pageTitle = parsed.title;
-            markdownPreview = parsed.markdown.slice(0, 500);
-            if (parsed.markdown.length > 0) {
-              setCachedPage(targetUrl, "all", {
-                title: parsed.title,
-                markdown: parsed.markdown,
-                links: parsed.links,
-                statusCode: fetched.status,
-                contentHash,
-              });
-            }
+            parsedCondition = parseMonitorCondition(existing.condition);
           } catch {
-            contentHash = sha256(targetUrl);
+            parsedCondition = null;
           }
         }
 
-        const monitor = auth.user
-          ? await db.createWebMonitor({
-              userId: auth.user.id,
-              url: targetUrl,
-              intervalMinutes: Number(body.intervalMinutes || 60),
-              webhookUrl: body.webhookUrl ? String(body.webhookUrl) : null,
-              initialContentHash: contentHash,
-            })
-          : {
-              id: crypto.randomUUID(),
-              url: targetUrl,
-              intervalMinutes: Number(body.intervalMinutes || 60),
-              lastContentHash: contentHash,
-              lastCheckedAt: new Date().toISOString(),
-              webhookUrl: body.webhookUrl ? String(body.webhookUrl) : null,
-              status: "active",
-            };
+        const checkResult = await runMonitorCheck({
+          mode: existing.mode,
+          url: existing.url,
+          urls: existing.urls,
+          maxPages: existing.maxPages,
+          watchFor: existing.watchFor,
+          condition: parsedCondition,
+          bypassCache: true,
+          isInitialBaseline: false,
+          previousContentHash: existing.lastContentHash,
+          previousSnapshot: existing.lastSnapshot,
+          previousTitle: existing.lastTitle,
+          previousTargetSnapshots: existing.targetSnapshots,
+        });
+
+        let notificationStatus: string | null = null;
+        if (checkResult.triggered) {
+          const notif = await sendMonitorNotifications({
+            monitor: existing,
+            userEmail: auth.user.email,
+            userWebhookUrl: auth.user.webhookUrl,
+            checkResult,
+          });
+          notificationStatus = notif.summary;
+        }
+
+        const updatedMonitor =
+          (await db.recordWebMonitorCheck(existing.id, {
+            urls: checkResult.trackedUrls,
+            contentHash: checkResult.contentHash,
+            title: checkResult.title,
+            snapshot: checkResult.snapshot,
+            diffSummary: checkResult.diffSummary,
+            conditionMet: checkResult.conditionMet,
+            triggered: checkResult.triggered,
+            notificationStatus,
+            targetSnapshots: checkResult.targetSnapshots,
+            checkedAt: checkResult.checkedAt,
+          })) || existing;
 
         const latencyMs = Math.round(performance.now() - start);
         const meter = await finalizeMeteredRequest({
           auth,
-          costInput: { endpoint: "/v1/monitors" },
-          targetUrlOrQuery: targetUrl,
-          cacheHit,
-          cacheLayer,
+          costInput: {
+            endpoint: "/v1/monitors",
+            pagesCount: checkResult.pagesChecked,
+          },
+          targetUrlOrQuery: existing.url,
+          cacheHit: false,
+          cacheLayer: "miss",
           latencyMs,
         });
 
@@ -962,13 +1056,14 @@ export default async function handler(
           200,
           {
             success: true,
-            monitor,
+            monitor: buildMonitorSummaryForExisting(updatedMonitor),
+            checkResult,
             snapshot: {
-              title: pageTitle,
-              contentHash,
-              markdownPreview,
-              cached: cacheHit,
-              cacheLayer,
+              title: checkResult.title,
+              contentHash: checkResult.contentHash,
+              markdownPreview: checkResult.snapshot,
+              cached: false,
+              cacheLayer: "miss",
             },
             credits: {
               charged: meter.creditsCharged,
@@ -978,7 +1073,201 @@ export default async function handler(
             },
             latencyMs,
           },
-          creditHeaders({ ...meter, cacheLayer })
+          creditHeaders({ ...meter, cacheLayer: "miss" })
+        );
+        return;
+      }
+
+      if (req.method === "POST") {
+        const start = performance.now();
+        const body = await readJsonBody(req);
+
+        let normalizedScope: Awaited<ReturnType<typeof normalizeAndValidateMonitorUrls>>;
+        try {
+          normalizedScope = await normalizeAndValidateMonitorUrls({
+            mode: body.mode,
+            url: body.url,
+            urls: body.urls,
+            maxPages: body.maxPages,
+          });
+        } catch (err) {
+          sendJson(res, 400, {
+            success: false,
+            error: (err as Error).message,
+          });
+          return;
+        }
+
+        let parsedCondition: MonitorCondition | null = null;
+        if (body.condition !== undefined && body.condition !== null && body.condition !== "") {
+          try {
+            parsedCondition = parseMonitorCondition(body.condition);
+          } catch (err) {
+            sendJson(res, 400, {
+              success: false,
+              error: (err as Error).message,
+            });
+            return;
+          }
+        }
+
+        if (body.webhookUrl && String(body.webhookUrl).trim()) {
+          if (await rejectUnsafeTarget(res, String(body.webhookUrl).trim())) return;
+        }
+
+        const estPages =
+          normalizedScope.mode === "site"
+            ? normalizedScope.maxPages
+            : normalizedScope.urls.length;
+        const costCheck = await checkCreditsAvailable(auth, {
+          endpoint: "/v1/monitors",
+          pagesCount: estPages,
+        });
+        if (!costCheck.allowed) {
+          sendJson(res, 402, {
+            success: false,
+            error: costCheck.error,
+            credits: costCheck,
+          });
+          return;
+        }
+
+        const watchFor = body.watchFor ? String(body.watchFor).trim() : null;
+        const watchName = body.name ? String(body.name).trim() : null;
+        const notifyEmail =
+          body.notifyEmail !== undefined
+            ? body.notifyEmail
+              ? String(body.notifyEmail).trim()
+              : "off"
+            : auth.user?.email || null;
+
+        const checkResult = await runMonitorCheck({
+          mode: normalizedScope.mode,
+          url: normalizedScope.primaryUrl,
+          urls: normalizedScope.urls,
+          maxPages: normalizedScope.maxPages,
+          watchFor,
+          condition: parsedCondition,
+          bypassCache: body.checkNow !== false,
+          isInitialBaseline: true,
+        });
+
+        let monitor = auth.user
+          ? await db.createWebMonitor({
+              userId: auth.user.id,
+              name: watchName,
+              mode: normalizedScope.mode,
+              url: normalizedScope.primaryUrl,
+              urls: checkResult.trackedUrls,
+              maxPages: normalizedScope.maxPages,
+              watchFor,
+              condition: parsedCondition
+                ? (parsedCondition as unknown as Record<string, unknown>)
+                : null,
+              notifyEmail,
+              intervalMinutes: Number(body.intervalMinutes || 60),
+              webhookUrl: body.webhookUrl ? String(body.webhookUrl).trim() : null,
+              initialContentHash: checkResult.contentHash,
+              lastTitle: checkResult.title,
+              lastSnapshot: checkResult.snapshot,
+              lastDiffSummary: checkResult.diffSummary,
+              lastConditionMet: checkResult.conditionMet,
+              targetSnapshots: checkResult.targetSnapshots,
+              changeCount: checkResult.triggered ? 1 : 0,
+              lastChangeDetectedAt: checkResult.triggered ? checkResult.checkedAt : null,
+            })
+          : {
+              id: crypto.randomUUID(),
+              userId: "anonymous",
+              name: watchName,
+              mode: normalizedScope.mode,
+              url: normalizedScope.primaryUrl,
+              urls: checkResult.trackedUrls,
+              maxPages: normalizedScope.maxPages,
+              watchFor,
+              condition: parsedCondition
+                ? (parsedCondition as unknown as Record<string, unknown>)
+                : null,
+              notifyEmail,
+              intervalMinutes: Number(body.intervalMinutes || 60),
+              lastContentHash: checkResult.contentHash,
+              lastTitle: checkResult.title,
+              lastSnapshot: checkResult.snapshot,
+              lastDiffSummary: checkResult.diffSummary,
+              lastConditionMet: checkResult.conditionMet,
+              lastNotificationStatus: null,
+              targetSnapshots: checkResult.targetSnapshots,
+              changeCount: checkResult.triggered ? 1 : 0,
+              lastCheckedAt: checkResult.checkedAt,
+              lastChangeDetectedAt: checkResult.triggered ? checkResult.checkedAt : null,
+              webhookUrl: body.webhookUrl ? String(body.webhookUrl).trim() : null,
+              status: "active" as const,
+              createdAt: checkResult.checkedAt,
+            };
+
+        if (checkResult.triggered && auth.user) {
+          const notif = await sendMonitorNotifications({
+            monitor,
+            userEmail: auth.user.email,
+            userWebhookUrl: auth.user.webhookUrl,
+            checkResult,
+          });
+          monitor =
+            (await db.recordWebMonitorCheck(monitor.id, {
+              urls: checkResult.trackedUrls,
+              contentHash: checkResult.contentHash,
+              title: checkResult.title,
+              snapshot: checkResult.snapshot,
+              diffSummary: checkResult.diffSummary,
+              conditionMet: checkResult.conditionMet,
+              triggered: false,
+              notificationStatus: notif.summary,
+              targetSnapshots: checkResult.targetSnapshots,
+              checkedAt: checkResult.checkedAt,
+            })) || monitor;
+        }
+
+        const latencyMs = Math.round(performance.now() - start);
+        const meter = await finalizeMeteredRequest({
+          auth,
+          costInput: {
+            endpoint: "/v1/monitors",
+            pagesCount: checkResult.pagesChecked,
+          },
+          targetUrlOrQuery: normalizedScope.primaryUrl,
+          cacheHit: checkResult.cacheHit,
+          cacheLayer: checkResult.cacheLayer,
+          latencyMs,
+        });
+
+        sendJson(
+          res,
+          200,
+          {
+            success: true,
+            monitor: {
+              ...monitor,
+              conditionJev: parsedCondition
+                ? formatMonitorConditionJev(parsedCondition)
+                : null,
+            },
+            checkResult,
+            snapshot: {
+              title: checkResult.title,
+              contentHash: checkResult.contentHash,
+              markdownPreview: checkResult.snapshot,
+              cached: checkResult.cacheHit,
+              cacheLayer: checkResult.cacheLayer,
+            },
+            credits: {
+              charged: meter.creditsCharged,
+              used: meter.creditsUsed,
+              remaining: meter.creditsRemaining,
+              limit: meter.creditsLimit,
+            },
+            latencyMs,
+          },
+          creditHeaders({ ...meter, cacheLayer: checkResult.cacheLayer })
         );
         return;
       }
