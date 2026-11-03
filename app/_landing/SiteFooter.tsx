@@ -41,6 +41,9 @@ export default function SiteFooter() {
               {PRODUCT.map(([t, h]) => (
                 <a key={h} href={h}>{t}</a>
               ))}
+              <a href="https://github.com/brainfish-ai/webcrawl-anything" target="_blank" rel="noopener noreferrer">
+                Open source on GitHub
+              </a>
             </nav>
             <nav className="ft-col ft-col-wide" aria-label="Use cases">
               <p className="ft-col-head">Use cases</p>
