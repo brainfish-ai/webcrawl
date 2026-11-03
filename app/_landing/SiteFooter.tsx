@@ -21,8 +21,9 @@ const FOOTER_CASES = USE_CASES.filter((u) => u.id !== "hotel-search" && u.id !==
 const TRUST = [
   ["Security", `${BALLET}/security`],
   ["Trust Center", "https://trust.brainfi.sh"],
-  ["Privacy", "https://www.brainfishai.com/privacy-policy"],
-  ["Terms", "https://www.brainfishai.com/terms"],
+  ["Privacy", "/privacy"],
+  ["Terms", "/terms"],
+  ["Support", "/support"],
 ] as const;
 
 export default function SiteFooter() {
