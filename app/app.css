@@ -199,6 +199,7 @@ a.meter { text-decoration: none; }
 
 /* ---------- run views: form left, result right ---------- */
 .work { display: grid; grid-template-columns: minmax(320px, 400px) minmax(0, 1fr); gap: 20px; align-items: start; }
+.work > * { min-width: 0; }
 .work > .card:first-child { position: sticky; top: 76px; }
 
 /* result panel */
@@ -261,7 +262,8 @@ a.jv-s:hover { text-decoration: underline; }
 
 /* readable result lists */
 .hits { list-style: none; margin: 0; padding: 0; max-height: 620px; overflow: auto; }
-.hit { display: grid; gap: 3px; padding: 14px 18px; }
+.hit { display: grid; gap: 3px; padding: 14px 18px; min-width: 0; }
+.hit > * { min-width: 0; }
 .hit + .hit { border-top: 1px solid var(--line-2); }
 .hit-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .hit-top a { font-weight: 500; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -534,81 +536,199 @@ a.jv-s:hover { text-decoration: underline; }
 @media (prefers-reduced-motion: reduce) { .more-opts > summary::before { transition: none; } }
 
 /* workspace tabs + unified task/watch list */
-.workspace-tabs {
+.card-head-tabs {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  min-height: 48px;
+  padding: 0 12px 0 14px;
+  border-bottom: 1px solid var(--line-2);
 }
-.workspace-tabs .tabs {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  width: 100%;
-  padding: 4px;
-  border-radius: 10px;
+.card-head-tabs .tabs {
+  display: inline-flex;
+  gap: 2px;
   background: var(--sunk);
-  border: 1px solid var(--line-2);
+  border-radius: 9px;
+  padding: 3px;
 }
-.workspace-tabs .tabs button {
+.card-head-tabs .tabs button {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
   gap: 6px;
-  padding: 7px 12px;
-  font-size: 13px;
-  font-weight: 600;
+  padding: 5px 11px;
+  font-size: 12.5px;
+  font-weight: 500;
   border-radius: 7px;
-  transition: background .15s, color .15s, box-shadow .15s;
 }
-.workspace-tabs .tabs button .tab-count {
+.card-head-tabs .tabs button .tab-count {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 20px;
-  height: 18px;
-  padding: 0 6px;
+  min-width: 18px;
+  height: 16px;
+  padding: 0 5px;
   border-radius: 999px;
   font-size: 11px;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
   background: rgba(27, 22, 49, 0.07);
   color: var(--ink-2);
 }
-.workspace-tabs .tabs button[aria-selected="true"] .tab-count {
-  background: color-mix(in srgb, var(--violet) 14%, transparent);
-  color: var(--violet);
+.card-head-tabs .tabs button[aria-selected="true"] .tab-count {
+  background: var(--violet-soft);
+  color: var(--violet-d);
 }
 .task-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  display: grid;
   gap: 8px;
-  padding: 10px 16px;
-  border-bottom: 1px solid var(--line);
-  background: color-mix(in srgb, var(--sunk) 45%, transparent);
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line-2);
+  background: var(--sunk);
 }
 .task-toolbar .input {
-  flex: 1 1 150px;
+  width: 100%;
   height: 32px;
   font-size: 12.5px;
+  background: var(--card);
+}
+.task-filters {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.task-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--ink-2);
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color .12s, background .12s, color .12s;
+}
+.task-filter-chip:hover {
+  border-color: #c8c1b6;
+  color: var(--ink);
+}
+.task-filter-chip[aria-selected="true"] {
+  border-color: #d6c8ff;
+  background: var(--violet-soft);
+  color: var(--violet-d);
+}
+.task-filter-chip span {
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.task-filter-chip[aria-selected="true"] span {
+  color: var(--violet);
 }
 .task-row {
-  padding: 12px 16px;
+  padding: 11px 14px;
   transition: background .12s;
 }
 .task-row:hover {
-  background: color-mix(in srgb, var(--sunk) 50%, transparent);
+  background: color-mix(in srgb, var(--sunk) 65%, transparent);
 }
 .task-row.is-selected {
   background: color-mix(in srgb, var(--violet) 6%, transparent);
+}
+.task-row-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  min-width: 0;
+}
+.task-row-icon {
+  margin-top: 2px;
+  flex: none;
+  color: var(--ink-3);
+}
+.task-row-btn {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  color: var(--ink);
+}
+.task-row-target {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.task-row-btn:hover .task-row-target {
+  color: var(--violet-d);
+}
+.task-row-meta {
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.task-row-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 7px;
+  padding-left: 25px;
+  min-width: 0;
+}
+.task-row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+}
+.task-action-btn {
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--ink-2);
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color .12s, background .12s, color .12s;
+}
+.task-action-btn:hover:not(:disabled) {
+  border-color: #c8c1b6;
+  background: var(--sunk);
+  color: var(--ink);
+}
+.task-action-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 .task-pager {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 16px;
-  border-top: 1px solid var(--line);
-  font-size: 12.5px;
-  color: var(--ink-2);
+  padding: 10px 14px;
+  border-top: 1px solid var(--line-2);
+  background: var(--sunk);
+  border-radius: 0 0 14px 14px;
+  font-size: 12px;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
 }
+
 
 

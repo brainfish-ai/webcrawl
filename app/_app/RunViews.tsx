@@ -16,6 +16,7 @@ import ViewHead from "./ViewHead";
 
 function RunForm({
   title,
+  header,
   cost,
   busy,
   disabled,
@@ -24,6 +25,7 @@ function RunForm({
   children,
 }: {
   title: string;
+  header?: ReactNode;
   cost: string;
   busy: boolean;
   disabled?: boolean;
@@ -37,9 +39,13 @@ function RunForm({
   };
   return (
     <form className="card" onSubmit={submit}>
-      <div className="card-head">
-        <h2>{title}</h2>
-      </div>
+      {header ? (
+        <div className="card-head-tabs">{header}</div>
+      ) : (
+        <div className="card-head">
+          <h2>{title}</h2>
+        </div>
+      )}
       <div className="card-body stack">{children}</div>
       <div className="card-foot">
         <span className="note">{cost}</span>
@@ -236,32 +242,31 @@ function WorkspaceTabs({
   onSelect: (tab: "new" | "tasks") => void;
 }) {
   return (
-    <div className="workspace-tabs">
-      <div className="tabs" role="tablist" aria-label="Workspace mode">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={active === "new"}
-          onClick={() => onSelect("new")}
-        >
-          {newLabel}
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={active === "tasks"}
-          onClick={() => onSelect("tasks")}
-        >
-          <span>{tasksLabel}</span>
-          {typeof count === "number" && <span className="tab-count">{count}</span>}
-        </button>
-      </div>
+    <div className="tabs" role="tablist" aria-label="Workspace mode">
+      <button
+        type="button"
+        role="tab"
+        aria-selected={active === "new"}
+        onClick={() => onSelect("new")}
+      >
+        {newLabel}
+      </button>
+      <button
+        type="button"
+        role="tab"
+        aria-selected={active === "tasks"}
+        onClick={() => onSelect("tasks")}
+      >
+        <span>{tasksLabel}</span>
+        {typeof count === "number" && <span className="tab-count">{count}</span>}
+      </button>
     </div>
   );
 }
 
 function TaskHistoryList({
   title,
+  header,
   emptyTitle,
   emptyText,
   newLabel,
@@ -274,6 +279,7 @@ function TaskHistoryList({
   onRerunTarget,
 }: {
   title: string;
+  header?: ReactNode;
   emptyTitle: string;
   emptyText: string;
   newLabel: string;
@@ -312,19 +318,23 @@ function TaskHistoryList({
 
   const filters: [TaskStatusFilter, string][] = [
     ["all", "All"],
-    ["ok", "Succeeded"],
+    ["ok", "OK"],
     ["cached", "Cached"],
     ["failed", "Failed"],
   ];
 
   return (
-    <section className="card" aria-labelledby="task-history-h">
-      <div className="card-head">
-        <h2 id="task-history-h">{title}</h2>
-        <button type="button" className="btn" style={{ height: 28, fontSize: 12 }} onClick={onNew}>
-          + {newLabel}
-        </button>
-      </div>
+    <section className="card" aria-label={title}>
+      {header ? (
+        <div className="card-head-tabs">{header}</div>
+      ) : (
+        <div className="card-head">
+          <h2>{title}</h2>
+          <button type="button" className="btn" style={{ height: 28, fontSize: 12, marginLeft: "auto" }} onClick={onNew}>
+            + {newLabel}
+          </button>
+        </div>
+      )}
 
       {items === null ? (
         <div className="card-body help">Loading tasks…</div>
@@ -350,18 +360,19 @@ function TaskHistoryList({
                 setPage(0);
               }}
             />
-            <div className="tabs" role="group" aria-label="Filter by outcome">
+            <div className="task-filters" role="group" aria-label="Filter by outcome">
               {filters.map(([val, label]) => (
                 <button
                   key={val}
                   type="button"
+                  className="task-filter-chip"
                   aria-selected={filter === val}
                   onClick={() => {
                     setFilter(val);
                     setPage(0);
                   }}
                 >
-                  {label} {counts[val]}
+                  {label} <span>{counts[val]}</span>
                 </button>
               ))}
             </div>
@@ -388,15 +399,19 @@ function TaskHistoryList({
                 const ok = item.statusCode < 400;
                 const isUrlTarget = /^https?:\/\//i.test(item.target);
                 const isSelected = selectedId === item.id;
+                const displayTarget = isUrlTarget ? fullUrlLabel(item.target) : item.target || "(untitled task)";
                 return (
                   <li
                     key={item.id}
                     className={`hit task-row${isSelected ? " is-selected" : ""}`}
                   >
-                    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                      {isUrlTarget ? <Favicon src={item.target} /> : <CategoryIcon id="general" size={16} />}
+                    <div className="task-row-main">
+                      <span className="task-row-icon">
+                        {isUrlTarget ? <Favicon src={item.target} /> : <CategoryIcon id="general" size={16} />}
+                      </span>
                       <button
                         type="button"
+                        className="task-row-btn"
                         onClick={() => {
                           if (item.snapshot) {
                             onInspect(item);
@@ -404,88 +419,52 @@ function TaskHistoryList({
                             onLoadTarget(item.target, undefined);
                           }
                         }}
-                        style={{
-                          flex: 1,
-                          minWidth: 0,
-                          background: "none",
-                          border: 0,
-                          padding: 0,
-                          font: "inherit",
-                          textAlign: "left",
-                          cursor: "pointer",
-                          color: "var(--ink)",
-                        }}
                       >
-                        <div
-                          style={{
-                            fontWeight: 600,
-                            overflow: "hidden",
-                            textOverflow: "ellipsis",
-                            whiteSpace: "nowrap",
-                          }}
-                          title={item.target}
-                        >
-                          {item.target || "(untitled task)"}
+                        <div className="task-row-target" title={item.target}>
+                          {displayTarget}
                         </div>
-                        <div
-                          style={{
-                            fontSize: 12,
-                            color: "var(--ink-3)",
-                            overflow: "hidden",
-                            textOverflow: "ellipsis",
-                            whiteSpace: "nowrap",
-                          }}
-                        >
-                          {fmtWhen(item.createdAt)} · {fmtNum(item.latencyMs)} ms · {fmtNum(item.creditsCharged)} credit{item.creditsCharged === 1 ? "" : "s"}
-                          {item.snapshot ? " · Result ready to inspect" : ""}
+                        <div className="task-row-meta">
+                          {fmtWhen(item.createdAt)} · {fmtNum(item.latencyMs)} ms · {fmtNum(item.creditsCharged)} cr
+                          {item.snapshot ? " · Ready" : ""}
                         </div>
                       </button>
-                      <span className="pills">
+                      <span className="pills" style={{ flex: "none" }}>
                         {item.cacheHit && <span className="pill">Cached</span>}
                         <span className={`pill ${ok ? "pill-ok" : "pill-bad"}`}>
-                          {ok ? "OK" : `Failed (${item.statusCode})`}
+                          {ok ? "OK" : `${item.statusCode}`}
                         </span>
                       </span>
                     </div>
 
-                    <div
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "flex-end",
-                        gap: 6,
-                        marginTop: 6,
-                      }}
-                    >
-                      {item.snapshot && (
+                    <div className="task-row-foot">
+                      <div className="task-row-actions">
+                        {item.snapshot && (
+                          <button
+                            type="button"
+                            className="task-action-btn"
+                            onClick={() => onInspect(item)}
+                          >
+                            Inspect
+                          </button>
+                        )}
                         <button
                           type="button"
-                          className="btn"
-                          style={{ height: 26, padding: "0 10px", fontSize: 12 }}
-                          onClick={() => onInspect(item)}
+                          className="task-action-btn"
+                          onClick={() => onLoadTarget(item.target, item.snapshot?.body)}
                         >
-                          Inspect result
+                          Edit
                         </button>
-                      )}
-                      <button
-                        type="button"
-                        className="btn"
-                        style={{ height: 26, padding: "0 10px", fontSize: 12 }}
-                        onClick={() => onLoadTarget(item.target, item.snapshot?.body)}
-                      >
-                        Load in form
-                      </button>
-                      {onRerunTarget && item.target && (
-                        <button
-                          type="button"
-                          className="btn"
-                          style={{ height: 26, padding: "0 10px", fontSize: 12 }}
-                          disabled={busy}
-                          onClick={() => onRerunTarget(item.target, item.snapshot?.body)}
-                        >
-                          Run again
-                        </button>
-                      )}
+                        {onRerunTarget && item.target && (
+                          <button
+                            type="button"
+                            className="task-action-btn"
+                            disabled={busy}
+                            onClick={() => onRerunTarget(item.target, item.snapshot?.body)}
+                          >
+                            Run again
+                          </button>
+                        )}
+                      </div>
                     </div>
                   </li>
                 );
@@ -499,11 +478,10 @@ function TaskHistoryList({
                 {safePage * TASK_PAGE_SIZE + 1}–
                 {Math.min((safePage + 1) * TASK_PAGE_SIZE, filtered.length)} of {filtered.length}
               </span>
-              <span style={{ display: "inline-flex", gap: 6 }}>
+              <span style={{ display: "inline-flex", gap: 5 }}>
                 <button
                   type="button"
-                  className="btn"
-                  style={{ height: 28, fontSize: 12 }}
+                  className="task-action-btn"
                   disabled={safePage === 0}
                   onClick={() => setPage(safePage - 1)}
                 >
@@ -511,8 +489,7 @@ function TaskHistoryList({
                 </button>
                 <button
                   type="button"
-                  className="btn"
-                  style={{ height: 28, fontSize: 12 }}
+                  className="task-action-btn"
                   disabled={safePage >= pages - 1}
                   onClick={() => setPage(safePage + 1)}
                 >
@@ -565,76 +542,85 @@ export function SearchView({ refreshUser }: ViewProps) {
       />
       <Work
         form={
-          <div className="stack">
-            <WorkspaceTabs
-              active={history.tab}
-              newLabel="New search"
-              tasksLabel="Recent searches"
-              count={history.items?.length ?? null}
-              onSelect={history.setTab}
-            />
-            {history.tab === "new" ? (
-              <RunForm
-                title="Query"
-                cost="1 credit per search. Shopping, travel and property add 2 for structured fields."
-                busy={state.status === "busy"}
-                disabled={!query.trim()}
-                onRun={() => {
-                  history.clearInspected();
-                  void run("/v1/search", body);
-                }}
-              >
-                <Field id="q" label="What are you looking for?">
-                  <input id="q" className="input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="cheap flights to Tokyo in March" />
+          history.tab === "new" ? (
+            <RunForm
+              title="Query"
+              header={
+                <WorkspaceTabs
+                  active={history.tab}
+                  newLabel="New search"
+                  tasksLabel="Recent searches"
+                  count={history.items?.length ?? null}
+                  onSelect={history.setTab}
+                />
+              }
+              cost="1 credit per search. Shopping, travel and property add 2 for structured fields."
+              busy={state.status === "busy"}
+              disabled={!query.trim()}
+              onRun={() => {
+                history.clearInspected();
+                void run("/v1/search", body);
+              }}
+            >
+              <Field id="q" label="What are you looking for?">
+                <input id="q" className="input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="cheap flights to Tokyo in March" />
+              </Field>
+              <div className="field">
+                <span className="field-label" id="cat-label">
+                  Kind of result
+                </span>
+                <div className="choices" role="group" aria-labelledby="cat-label">
+                  {CATEGORIES.map(([id, label, example]) => (
+                    <button key={id} type="button" className="choice" aria-pressed={category === id} onClick={() => pickCategory(id, example)}>
+                      <CategoryIcon id={id} size={14} />
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="row2">
+                <Field id="loc" label="Near" help="Boosts results close to this place.">
+                  <input id="loc" className="input" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="City, country" />
                 </Field>
-                <div className="field">
-                  <span className="field-label" id="cat-label">
-                    Kind of result
-                  </span>
-                  <div className="choices" role="group" aria-labelledby="cat-label">
-                    {CATEGORIES.map(([id, label, example]) => (
-                      <button key={id} type="button" className="choice" aria-pressed={category === id} onClick={() => pickCategory(id, example)}>
-                        <CategoryIcon id={id} size={14} />
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                <div className="row2">
-                  <Field id="loc" label="Near" help="Boosts results close to this place.">
-                    <input id="loc" className="input" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="City, country" />
-                  </Field>
-                  <Field id="lim" label="Results">
-                    <input id="lim" type="number" className="input" min={1} max={25} value={limit} onChange={(e) => setLimit(Number(e.target.value))} />
-                  </Field>
-                </div>
-              </RunForm>
-            ) : (
-              <TaskHistoryList
-                title="Recent searches"
-                emptyTitle="No searches yet"
-                emptyText="Run a web search to see your query history and re-run or inspect past results."
-                newLabel="New search"
-                items={history.items}
-                selectedId={history.inspectedId}
-                busy={state.status === "busy"}
-                onNew={() => history.setTab("new")}
-                onInspect={history.inspectTask}
-                onLoadTarget={(target, snapBody) => {
-                  setQuery(target);
-                  if (snapBody?.category) setCategory(String(snapBody.category));
-                  if (snapBody?.location !== undefined) setLocation(String(snapBody.location || ""));
-                  if (typeof snapBody?.limit === "number") setLimit(snapBody.limit);
-                  history.setTab("new");
-                }}
-                onRerunTarget={(target, snapBody) => {
-                  setQuery(target);
-                  history.clearInspected();
-                  void run("/v1/search", snapBody ?? { ...body, query: target });
-                }}
-              />
-            )}
-          </div>
+                <Field id="lim" label="Results">
+                  <input id="lim" type="number" className="input" min={1} max={25} value={limit} onChange={(e) => setLimit(Number(e.target.value))} />
+                </Field>
+              </div>
+            </RunForm>
+          ) : (
+            <TaskHistoryList
+              title="Recent searches"
+              header={
+                <WorkspaceTabs
+                  active={history.tab}
+                  newLabel="New search"
+                  tasksLabel="Recent searches"
+                  count={history.items?.length ?? null}
+                  onSelect={history.setTab}
+                />
+              }
+              emptyTitle="No searches yet"
+              emptyText="Run a web search to see your query history and re-run or inspect past results."
+              newLabel="New search"
+              items={history.items}
+              selectedId={history.inspectedId}
+              busy={state.status === "busy"}
+              onNew={() => history.setTab("new")}
+              onInspect={history.inspectTask}
+              onLoadTarget={(target, snapBody) => {
+                setQuery(target);
+                if (snapBody?.category) setCategory(String(snapBody.category));
+                if (snapBody?.location !== undefined) setLocation(String(snapBody.location || ""));
+                if (typeof snapBody?.limit === "number") setLimit(snapBody.limit);
+                history.setTab("new");
+              }}
+              onRerunTarget={(target, snapBody) => {
+                setQuery(target);
+                history.clearInspected();
+                void run("/v1/search", snapBody ?? { ...body, query: target });
+              }}
+            />
+          )
         }
         result={
           <ResultPanel
@@ -702,59 +688,68 @@ export function ScrapeView({ refreshUser }: ViewProps) {
       <ViewHead fig="scrape" title="Scrape a page" text="Turn any page into clean Markdown, even on sites that block bots. Add a schema to get JSON fields back." />
       <Work
         form={
-          <div className="stack">
-            <WorkspaceTabs
-              active={history.tab}
+          history.tab === "new" ? (
+            <RunForm
+              title="Page"
+              header={
+                <WorkspaceTabs
+                  active={history.tab}
+                  newLabel="New page"
+                  tasksLabel="Recent scrapes"
+                  count={history.items?.length ?? null}
+                  onSelect={history.setTab}
+                />
+              }
+              cost="1 credit per page. A schema adds 2."
+              busy={state.status === "busy"}
+              disabled={!isUrl(url) || Boolean(schemaError)}
+              onRun={() => {
+                history.clearInspected();
+                void run("/v1/scrape", body);
+              }}
+            >
+              <Field id="url" label="Page address" error={url && !isUrl(url) ? "Start with https:// and include the domain." : undefined}>
+                <input id="url" className="input" inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://" />
+              </Field>
+              <Field id="schema" label="Fields to extract (optional)" help='JSON Schema, e.g. { "type": "object", "properties": { "price": { "type": "string" } } }' error={schemaError}>
+                <textarea id="schema" className="textarea" value={schema} onChange={(e) => setSchema(e.target.value)} spellCheck={false} />
+              </Field>
+              <label className="check">
+                <input type="checkbox" checked={fresh} onChange={(e) => setFresh(e.target.checked)} />
+                Always fetch a fresh copy
+              </label>
+            </RunForm>
+          ) : (
+            <TaskHistoryList
+              title="Recent scrapes"
+              header={
+                <WorkspaceTabs
+                  active={history.tab}
+                  newLabel="New page"
+                  tasksLabel="Recent scrapes"
+                  count={history.items?.length ?? null}
+                  onSelect={history.setTab}
+                />
+              }
+              emptyTitle="No scraped pages yet"
+              emptyText="Scrape a page to see your recent tasks here."
               newLabel="New page"
-              tasksLabel="Recent scrapes"
-              count={history.items?.length ?? null}
-              onSelect={history.setTab}
+              items={history.items}
+              selectedId={history.inspectedId}
+              busy={state.status === "busy"}
+              onNew={() => history.setTab("new")}
+              onInspect={history.inspectTask}
+              onLoadTarget={(target) => {
+                setUrl(target);
+                history.setTab("new");
+              }}
+              onRerunTarget={(target, snapBody) => {
+                setUrl(target);
+                history.clearInspected();
+                void run("/v1/scrape", snapBody ?? { ...body, url: target });
+              }}
             />
-            {history.tab === "new" ? (
-              <RunForm
-                title="Page"
-                cost="1 credit per page. A schema adds 2."
-                busy={state.status === "busy"}
-                disabled={!isUrl(url) || Boolean(schemaError)}
-                onRun={() => {
-                  history.clearInspected();
-                  void run("/v1/scrape", body);
-                }}
-              >
-                <Field id="url" label="Page address" error={url && !isUrl(url) ? "Start with https:// and include the domain." : undefined}>
-                  <input id="url" className="input" inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://" />
-                </Field>
-                <Field id="schema" label="Fields to extract (optional)" help='JSON Schema, e.g. { "type": "object", "properties": { "price": { "type": "string" } } }' error={schemaError}>
-                  <textarea id="schema" className="textarea" value={schema} onChange={(e) => setSchema(e.target.value)} spellCheck={false} />
-                </Field>
-                <label className="check">
-                  <input type="checkbox" checked={fresh} onChange={(e) => setFresh(e.target.checked)} />
-                  Always fetch a fresh copy
-                </label>
-              </RunForm>
-            ) : (
-              <TaskHistoryList
-                title="Recent scrapes"
-                emptyTitle="No scraped pages yet"
-                emptyText="Scrape a page to see your recent tasks here."
-                newLabel="New page"
-                items={history.items}
-                selectedId={history.inspectedId}
-                busy={state.status === "busy"}
-                onNew={() => history.setTab("new")}
-                onInspect={history.inspectTask}
-                onLoadTarget={(target) => {
-                  setUrl(target);
-                  history.setTab("new");
-                }}
-                onRerunTarget={(target, snapBody) => {
-                  setUrl(target);
-                  history.clearInspected();
-                  void run("/v1/scrape", snapBody ?? { ...body, url: target });
-                }}
-              />
-            )}
-          </div>
+          )
         }
         result={
           <ResultPanel state={history.effectiveState} endpoint="/v1/scrape" body={history.effectiveBody} busy={<ParseLoader kind="scrape" />} idle={{ title: "The page lands here", text: "Run to see the page as readable Markdown, or inspect a recent scrape." }}>
@@ -797,61 +792,70 @@ export function InteractView({ refreshUser }: ViewProps) {
       <ViewHead fig="interact" title="Interact with a page" text="Click, type, scroll and wait in a real browser, then read the page as it looks afterwards." />
       <Work
         form={
-          <div className="stack">
-            <WorkspaceTabs
-              active={history.tab}
-              newLabel="New run"
-              tasksLabel="Recent runs"
-              count={history.items?.length ?? null}
-              onSelect={history.setTab}
-            />
-            {history.tab === "new" ? (
-              <RunForm
-                title="Steps"
-                cost="3 credits per run."
-                busy={state.status === "busy"}
-                disabled={!isUrl(url) || Boolean(stepsError) || !Array.isArray(actions)}
-                onRun={() => {
-                  history.clearInspected();
-                  void run("/v1/interact", body);
-                }}
+          history.tab === "new" ? (
+            <RunForm
+              title="Steps"
+              header={
+                <WorkspaceTabs
+                  active={history.tab}
+                  newLabel="New run"
+                  tasksLabel="Recent runs"
+                  count={history.items?.length ?? null}
+                  onSelect={history.setTab}
+                />
+              }
+              cost="3 credits per run."
+              busy={state.status === "busy"}
+              disabled={!isUrl(url) || Boolean(stepsError) || !Array.isArray(actions)}
+              onRun={() => {
+                history.clearInspected();
+                void run("/v1/interact", body);
+              }}
+            >
+              <Field id="iurl" label="Start at" error={url && !isUrl(url) ? "Start with https:// and include the domain." : undefined}>
+                <input id="iurl" className="input" inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} />
+              </Field>
+              <Field
+                id="steps"
+                label="Steps, in order"
+                help="Each step is click, fill, wait, scroll or evaluate, with a CSS selector where needed."
+                error={stepsError ?? (actions !== undefined && !Array.isArray(actions) ? "Steps must be a JSON list: [ … ]" : undefined)}
               >
-                <Field id="iurl" label="Start at" error={url && !isUrl(url) ? "Start with https:// and include the domain." : undefined}>
-                  <input id="iurl" className="input" inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} />
-                </Field>
-                <Field
-                  id="steps"
-                  label="Steps, in order"
-                  help="Each step is click, fill, wait, scroll or evaluate, with a CSS selector where needed."
-                  error={stepsError ?? (actions !== undefined && !Array.isArray(actions) ? "Steps must be a JSON list: [ … ]" : undefined)}
-                >
-                  <textarea id="steps" className="textarea" rows={8} value={steps} onChange={(e) => setSteps(e.target.value)} spellCheck={false} />
-                </Field>
-              </RunForm>
-            ) : (
-              <TaskHistoryList
-                title="Recent browser runs"
-                emptyTitle="No interaction runs yet"
-                emptyText="Run a browser step sequence to see your recent tasks here."
-                newLabel="New run"
-                items={history.items}
-                selectedId={history.inspectedId}
-                busy={state.status === "busy"}
-                onNew={() => history.setTab("new")}
-                onInspect={history.inspectTask}
-                onLoadTarget={(target, snapBody) => {
-                  if (/^https?:\/\//i.test(target)) setUrl(target);
-                  if (Array.isArray(snapBody?.actions)) setSteps(JSON.stringify(snapBody.actions, null, 2));
-                  history.setTab("new");
-                }}
-                onRerunTarget={(target, snapBody) => {
-                  if (/^https?:\/\//i.test(target)) setUrl(target);
-                  history.clearInspected();
-                  void run("/v1/interact", snapBody ?? { ...body, url: /^https?:\/\//i.test(target) ? target : url.trim() });
-                }}
-              />
-            )}
-          </div>
+                <textarea id="steps" className="textarea" rows={8} value={steps} onChange={(e) => setSteps(e.target.value)} spellCheck={false} />
+              </Field>
+            </RunForm>
+          ) : (
+            <TaskHistoryList
+              title="Recent browser runs"
+              header={
+                <WorkspaceTabs
+                  active={history.tab}
+                  newLabel="New run"
+                  tasksLabel="Recent runs"
+                  count={history.items?.length ?? null}
+                  onSelect={history.setTab}
+                />
+              }
+              emptyTitle="No interaction runs yet"
+              emptyText="Run a browser step sequence to see your recent tasks here."
+              newLabel="New run"
+              items={history.items}
+              selectedId={history.inspectedId}
+              busy={state.status === "busy"}
+              onNew={() => history.setTab("new")}
+              onInspect={history.inspectTask}
+              onLoadTarget={(target, snapBody) => {
+                if (/^https?:\/\//i.test(target)) setUrl(target);
+                if (Array.isArray(snapBody?.actions)) setSteps(JSON.stringify(snapBody.actions, null, 2));
+                history.setTab("new");
+              }}
+              onRerunTarget={(target, snapBody) => {
+                if (/^https?:\/\//i.test(target)) setUrl(target);
+                history.clearInspected();
+                void run("/v1/interact", snapBody ?? { ...body, url: /^https?:\/\//i.test(target) ? target : url.trim() });
+              }}
+            />
+          )
         }
         result={
           <ResultPanel
@@ -1024,116 +1028,125 @@ export function ParseView({ refreshUser }: ViewProps) {
       <ViewHead fig="parse" title="Parse a file" text="Turn documents, data files, audio and video into headings, tables and timestamped transcripts you can use directly." />
       <Work
         form={
-          <div className="stack">
-            <WorkspaceTabs
-              active={history.tab}
-              newLabel="New file"
-              tasksLabel="Recent files"
-              count={history.items?.length ?? null}
-              onSelect={history.setTab}
-            />
-            {history.tab === "new" ? (
-              <RunForm
-                title="File"
-                cost={canDescribe && describe ? "2 credits per minute, plus 2 per minute for the description." : PARSE_COST[kind]}
-                busy={state.status === "busy"}
-                disabled={!ready}
-                onRun={start}
-              >
-                <div className="choices" role="group" aria-label="File source">
-                  <button type="button" className="choice" aria-pressed={!usingFile} onClick={() => setSource("url")}>
-                    From a link
-                  </button>
-                  <button type="button" className="choice" aria-pressed={usingFile} onClick={() => setSource("file")}>
-                    Upload a file
-                  </button>
-                </div>
-                {usingFile ? (
-                  <Field id="pfile" label="File" help="PDF, Word, PowerPoint, Excel, CSV, JSON, HTML, images, audio or video, up to 3 MB." error={fileError}>
-                    <label
-                      className={`file-drop${file ? " has-file" : ""}`}
-                      onDragOver={(e) => e.preventDefault()}
-                      onDrop={(e) => {
-                        e.preventDefault();
-                        void pick(e.dataTransfer.files?.[0]);
+          history.tab === "new" ? (
+            <RunForm
+              title="File"
+              header={
+                <WorkspaceTabs
+                  active={history.tab}
+                  newLabel="New file"
+                  tasksLabel="Recent files"
+                  count={history.items?.length ?? null}
+                  onSelect={history.setTab}
+                />
+              }
+              cost={canDescribe && describe ? "2 credits per minute, plus 2 per minute for the description." : PARSE_COST[kind]}
+              busy={state.status === "busy"}
+              disabled={!ready}
+              onRun={start}
+            >
+              <div className="choices" role="group" aria-label="File source">
+                <button type="button" className="choice" aria-pressed={!usingFile} onClick={() => setSource("url")}>
+                  From a link
+                </button>
+                <button type="button" className="choice" aria-pressed={usingFile} onClick={() => setSource("file")}>
+                  Upload a file
+                </button>
+              </div>
+              {usingFile ? (
+                <Field id="pfile" label="File" help="PDF, Word, PowerPoint, Excel, CSV, JSON, HTML, images, audio or video, up to 3 MB." error={fileError}>
+                  <label
+                    className={`file-drop${file ? " has-file" : ""}`}
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      void pick(e.dataTransfer.files?.[0]);
+                    }}
+                  >
+                    <input
+                      id="pfile"
+                      type="file"
+                      className="sr-only"
+                      onChange={(e) => {
+                        void pick(e.target.files?.[0]);
+                        e.target.value = "";
                       }}
-                    >
-                      <input
-                        id="pfile"
-                        type="file"
-                        className="sr-only"
-                        onChange={(e) => {
-                          void pick(e.target.files?.[0]);
-                          e.target.value = "";
-                        }}
-                      />
-                      {file ? (
-                        <>
-                          <b>{file.name}</b>
-                          <span>{fmtBytes(file.size)} · choose another</span>
-                        </>
-                      ) : (
-                        <>
-                          <b>Choose a file</b>
-                          <span>or drop it here</span>
-                        </>
-                      )}
-                    </label>
-                  </Field>
-                ) : (
-                  <Field id="purl" label="File address" help="Web pages, PDFs, data files, audio, video and YouTube links. Pick a sample below or paste your own." error={url && !isUrl(url) ? "Start with https:// and include the domain." : undefined}>
-                    <input id="purl" className="input" inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} />
-                  </Field>
-                )}
-                {!usingFile && <div className="sample-groups">
-                  {groups.map((g) => (
-                    <div key={g} role="group" aria-label={`${g} samples`} className="sample-group">
-                      <span className="sample-label">{g}</span>
-                      {PARSE_SAMPLES.filter((s) => s.group === g).map((s) => (
-                        <button key={s.label} type="button" className="pill" aria-pressed={url === s.url} onClick={() => setUrl(s.url)}>
-                          {s.label}
-                        </button>
-                      ))}
-                    </div>
-                  ))}
-                </div>}
-                {canDescribe && (
-                  <label className="check" style={{ marginTop: 12 }}>
-                    <input type="checkbox" checked={describe} onChange={(e) => setDescribe(e.target.checked)} />
-                    Also describe what&apos;s on screen
+                    />
+                    {file ? (
+                      <>
+                        <b>{file.name}</b>
+                        <span>{fmtBytes(file.size)} · choose another</span>
+                      </>
+                    ) : (
+                      <>
+                        <b>Choose a file</b>
+                        <span>or drop it here</span>
+                      </>
+                    )}
                   </label>
-                )}
-              </RunForm>
-            ) : (
-              <TaskHistoryList
-                title="Recent parsed files"
-                emptyTitle="No parsed files yet"
-                emptyText="Parse a document, spreadsheet, audio or video file to see your task history here."
-                newLabel="New file"
-                items={history.items}
-                selectedId={history.inspectedId}
-                busy={state.status === "busy"}
-                onNew={() => history.setTab("new")}
-                onInspect={history.inspectTask}
-                onLoadTarget={(target) => {
-                  if (/^https?:\/\//i.test(target)) {
-                    setSource("url");
-                    setUrl(target);
-                  }
-                  history.setTab("new");
-                }}
-                onRerunTarget={(target, snapBody) => {
-                  if (/^https?:\/\//i.test(target)) {
-                    setSource("url");
-                    setUrl(target);
-                    setRan({ url: target, kind: kindOfUrl(target) });
-                    history.clearInspected();
-                    void run("/v1/parse", snapBody ?? { url: target });
-                  }
-                }}
-              />
-            )}
-          </div>
+                </Field>
+              ) : (
+                <Field id="purl" label="File address" help="Web pages, PDFs, data files, audio, video and YouTube links. Pick a sample below or paste your own." error={url && !isUrl(url) ? "Start with https:// and include the domain." : undefined}>
+                  <input id="purl" className="input" inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} />
+                </Field>
+              )}
+              {!usingFile && <div className="sample-groups">
+                {groups.map((g) => (
+                  <div key={g} role="group" aria-label={`${g} samples`} className="sample-group">
+                    <span className="sample-label">{g}</span>
+                    {PARSE_SAMPLES.filter((s) => s.group === g).map((s) => (
+                      <button key={s.label} type="button" className="pill" aria-pressed={url === s.url} onClick={() => setUrl(s.url)}>
+                        {s.label}
+                      </button>
+                    ))}
+                  </div>
+                ))}
+              </div>}
+              {canDescribe && (
+                <label className="check" style={{ marginTop: 12 }}>
+                  <input type="checkbox" checked={describe} onChange={(e) => setDescribe(e.target.checked)} />
+                  Also describe what&apos;s on screen
+                </label>
+              )}
+            </RunForm>
+          ) : (
+            <TaskHistoryList
+              title="Recent parsed files"
+              header={
+                <WorkspaceTabs
+                  active={history.tab}
+                  newLabel="New file"
+                  tasksLabel="Recent files"
+                  count={history.items?.length ?? null}
+                  onSelect={history.setTab}
+                />
+              }
+              emptyTitle="No parsed files yet"
+              emptyText="Parse a document, spreadsheet, audio or video file to see your task history here."
+              newLabel="New file"
+              items={history.items}
+              selectedId={history.inspectedId}
+              busy={state.status === "busy"}
+              onNew={() => history.setTab("new")}
+              onInspect={history.inspectTask}
+              onLoadTarget={(target) => {
+                if (/^https?:\/\//i.test(target)) {
+                  setSource("url");
+                  setUrl(target);
+                }
+                history.setTab("new");
+              }}
+              onRerunTarget={(target, snapBody) => {
+                if (/^https?:\/\//i.test(target)) {
+                  setSource("url");
+                  setUrl(target);
+                  setRan({ url: target, kind: kindOfUrl(target) });
+                  history.clearInspected();
+                  void run("/v1/parse", snapBody ?? { url: target });
+                }
+              }}
+            />
+          )
         }
         result={
           <ResultPanel
@@ -1213,80 +1226,89 @@ export function CrawlView({ refreshUser }: ViewProps) {
       <ViewHead fig="crawl" title="Crawl a website" text="Follow a site's pages from one address and get every page back as clean Markdown." />
       <Work
         form={
-          <div className="stack">
-            <WorkspaceTabs
-              active={history.tab}
-              newLabel="New crawl"
-              tasksLabel="Recent crawls"
-              count={history.items?.length ?? null}
-              onSelect={history.setTab}
-            />
-            {history.tab === "new" ? (
-              <RunForm
-                title="Site"
-                cost="1 credit per page crawled."
-                busy={state.status === "busy"}
-                disabled={!isUrl(url) || !sitemapOk}
-                onRun={() => {
-                  history.clearInspected();
-                  void run("/v1/crawl", body);
-                }}
-              >
-                <Field id="curl" label="Start at" error={url && !isUrl(url) ? "Start with https:// and include the domain." : undefined}>
-                  <input id="curl" className="input" inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} />
+          history.tab === "new" ? (
+            <RunForm
+              title="Site"
+              header={
+                <WorkspaceTabs
+                  active={history.tab}
+                  newLabel="New crawl"
+                  tasksLabel="Recent crawls"
+                  count={history.items?.length ?? null}
+                  onSelect={history.setTab}
+                />
+              }
+              cost="1 credit per page crawled."
+              busy={state.status === "busy"}
+              disabled={!isUrl(url) || !sitemapOk}
+              onRun={() => {
+                history.clearInspected();
+                void run("/v1/crawl", body);
+              }}
+            >
+              <Field id="curl" label="Start at" error={url && !isUrl(url) ? "Start with https:// and include the domain." : undefined}>
+                <input id="curl" className="input" inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} />
+              </Field>
+              <div className="row-even">
+                <Field id="max" label="Pages, at most">
+                  <input id="max" type="number" className="input" min={1} max={100} value={maxPages} onChange={(e) => setMaxPages(Number(e.target.value))} />
+                </Field>
+                <Field id="conc" label="At once">
+                  <input id="conc" type="number" className="input" min={1} max={10} value={concurrency} onChange={(e) => setConcurrency(Number(e.target.value))} />
+                </Field>
+              </div>
+              <label className="check">
+                <input type="checkbox" checked={fresh} onChange={(e) => setFresh(e.target.checked)} />
+                Always fetch fresh copies
+              </label>
+              <details className="more-opts">
+                <summary>Sitemap and paths</summary>
+                <Field id="csitemap" label="Sitemap" help="Optional. Use when the sitemap isn't at /sitemap.xml." error={sitemapOk ? undefined : "Start with https:// and include the domain."}>
+                  <input id="csitemap" className="input" inputMode="url" placeholder="https://example.com/sitemap-docs.xml" value={sitemap} onChange={(e) => setSitemap(e.target.value)} />
                 </Field>
                 <div className="row-even">
-                  <Field id="max" label="Pages, at most">
-                    <input id="max" type="number" className="input" min={1} max={100} value={maxPages} onChange={(e) => setMaxPages(Number(e.target.value))} />
+                  <Field id="cinc" label="Only these paths" help="Comma separated. /blog/*">
+                    <input id="cinc" className="input" placeholder="/docs/*, /blog/*" value={include} onChange={(e) => setInclude(e.target.value)} />
                   </Field>
-                  <Field id="conc" label="At once">
-                    <input id="conc" type="number" className="input" min={1} max={10} value={concurrency} onChange={(e) => setConcurrency(Number(e.target.value))} />
+                  <Field id="cexc" label="Skip these paths" help="Wins over the paths kept.">
+                    <input id="cexc" className="input" placeholder="/tag/*, /author/*" value={exclude} onChange={(e) => setExclude(e.target.value)} />
                   </Field>
                 </div>
-                <label className="check">
-                  <input type="checkbox" checked={fresh} onChange={(e) => setFresh(e.target.checked)} />
-                  Always fetch fresh copies
-                </label>
-                <details className="more-opts">
-                  <summary>Sitemap and paths</summary>
-                  <Field id="csitemap" label="Sitemap" help="Optional. Use when the sitemap isn't at /sitemap.xml." error={sitemapOk ? undefined : "Start with https:// and include the domain."}>
-                    <input id="csitemap" className="input" inputMode="url" placeholder="https://example.com/sitemap-docs.xml" value={sitemap} onChange={(e) => setSitemap(e.target.value)} />
-                  </Field>
-                  <div className="row-even">
-                    <Field id="cinc" label="Only these paths" help="Comma separated. /blog/*">
-                      <input id="cinc" className="input" placeholder="/docs/*, /blog/*" value={include} onChange={(e) => setInclude(e.target.value)} />
-                    </Field>
-                    <Field id="cexc" label="Skip these paths" help="Wins over the paths kept.">
-                      <input id="cexc" className="input" placeholder="/tag/*, /author/*" value={exclude} onChange={(e) => setExclude(e.target.value)} />
-                    </Field>
-                  </div>
-                </details>
-              </RunForm>
-            ) : (
-              <TaskHistoryList
-                title="Recent website crawls"
-                emptyTitle="No crawls yet"
-                emptyText="Crawl a website to see your recent crawl tasks, inspect their pages, or re-run them."
-                newLabel="New crawl"
-                items={history.items}
-                selectedId={history.inspectedId}
-                busy={state.status === "busy"}
-                onNew={() => history.setTab("new")}
-                onInspect={history.inspectTask}
-                onLoadTarget={(target, snapBody) => {
-                  if (/^https?:\/\//i.test(target)) setUrl(target);
-                  if (typeof snapBody?.maxPages === "number") setMaxPages(snapBody.maxPages);
-                  if (typeof snapBody?.concurrency === "number") setConcurrency(snapBody.concurrency);
-                  history.setTab("new");
-                }}
-                onRerunTarget={(target, snapBody) => {
-                  if (/^https?:\/\//i.test(target)) setUrl(target);
-                  history.clearInspected();
-                  void run("/v1/crawl", snapBody ?? { ...body, url: /^https?:\/\//i.test(target) ? target : url.trim() });
-                }}
-              />
-            )}
-          </div>
+              </details>
+            </RunForm>
+          ) : (
+            <TaskHistoryList
+              title="Recent website crawls"
+              header={
+                <WorkspaceTabs
+                  active={history.tab}
+                  newLabel="New crawl"
+                  tasksLabel="Recent crawls"
+                  count={history.items?.length ?? null}
+                  onSelect={history.setTab}
+                />
+              }
+              emptyTitle="No crawls yet"
+              emptyText="Crawl a website to see your recent crawl tasks, inspect their pages, or re-run them."
+              newLabel="New crawl"
+              items={history.items}
+              selectedId={history.inspectedId}
+              busy={state.status === "busy"}
+              onNew={() => history.setTab("new")}
+              onInspect={history.inspectTask}
+              onLoadTarget={(target, snapBody) => {
+                if (/^https?:\/\//i.test(target)) setUrl(target);
+                if (typeof snapBody?.maxPages === "number") setMaxPages(snapBody.maxPages);
+                if (typeof snapBody?.concurrency === "number") setConcurrency(snapBody.concurrency);
+                history.setTab("new");
+              }}
+              onRerunTarget={(target, snapBody) => {
+                if (/^https?:\/\//i.test(target)) setUrl(target);
+                history.clearInspected();
+                void run("/v1/crawl", snapBody ?? { ...body, url: /^https?:\/\//i.test(target) ? target : url.trim() });
+              }}
+            />
+          )
         }
         result={
           <ResultPanel
@@ -1634,20 +1656,21 @@ export function MonitorView({ refreshUser }: ViewProps) {
       />
       <Work
         form={
-          <div className="stack">
-            <WorkspaceTabs
-              active={tab === "watches" ? "tasks" : "new"}
-              newLabel="New watch"
-              tasksLabel="Your watches"
-              count={list?.length ?? null}
-              onSelect={(next) => {
-                setTab(next === "tasks" ? "watches" : "new");
-                setTabTouched(true);
-              }}
-            />
-            {tab === "new" && (
+          tab === "new" ? (
             <RunForm
               title="New watch"
+              header={
+                <WorkspaceTabs
+                  active="new"
+                  newLabel="New watch"
+                  tasksLabel="Your watches"
+                  count={list?.length ?? null}
+                  onSelect={(next) => {
+                    setTab(next === "tasks" ? "watches" : "new");
+                    setTabTouched(true);
+                  }}
+                />
+              }
               cost={`${estCredits} credit${estCredits > 1 ? "s" : ""} per check.`}
               submitLabel="Start watching"
               busy={state.status === "busy"}
@@ -1930,10 +1953,20 @@ export function MonitorView({ refreshUser }: ViewProps) {
                 </Field>
               </div>
             </RunForm>
-            )}
-
-            {tab === "watches" && (
+          ) : (
             <WatchList
+              header={
+                <WorkspaceTabs
+                  active="tasks"
+                  newLabel="New watch"
+                  tasksLabel="Your watches"
+                  count={list?.length ?? null}
+                  onSelect={(next) => {
+                    setTab(next === "tasks" ? "watches" : "new");
+                    setTabTouched(true);
+                  }}
+                />
+              }
               onNew={() => {
                 setTab("new");
                 setTabTouched(true);
@@ -1946,8 +1979,7 @@ export function MonitorView({ refreshUser }: ViewProps) {
               onTogglePause={togglePauseWatch}
               onDelete={deleteWatch}
             />
-            )}
-          </div>
+          )
         }
         result={
           <ResultPanel
@@ -2098,6 +2130,7 @@ const WATCH_PAGE_SIZE = 8;
 type WatchFilter = "all" | "triggered" | "active" | "paused";
 
 function WatchList({
+  header,
   list,
   selectedId,
   busyId,
@@ -2107,6 +2140,7 @@ function WatchList({
   onDelete,
   onNew,
 }: {
+  header?: ReactNode;
   list: Json[] | null;
   selectedId?: string;
   busyId?: string | null;
@@ -2158,13 +2192,17 @@ function WatchList({
   ];
 
   return (
-    <section className="card" aria-labelledby="watch-h">
-      <div className="card-head">
-        <h2 id="watch-h">Your watches</h2>
-        <button type="button" className="btn" style={{ height: 28, fontSize: 12 }} onClick={onNew}>
-          + New watch
-        </button>
-      </div>
+    <section className="card" aria-label="Your watches">
+      {header ? (
+        <div className="card-head-tabs">{header}</div>
+      ) : (
+        <div className="card-head">
+          <h2 id="watch-h">Your watches</h2>
+          <button type="button" className="btn" style={{ height: 28, fontSize: 12, marginLeft: "auto" }} onClick={onNew}>
+            + New watch
+          </button>
+        </div>
+      )}
 
       {list === null ? (
         <div className="card-body help">Loading…</div>
@@ -2185,25 +2223,26 @@ function WatchList({
               className="input"
               type="search"
               aria-label="Search watches"
-              placeholder="Search name, URL or rule"
+              placeholder="Search name, URL or rule…"
               value={query}
               onChange={(e) => {
                 setQuery(e.target.value);
                 setPage(0);
               }}
             />
-            <div className="tabs" role="group" aria-label="Filter by status">
+            <div className="task-filters" role="group" aria-label="Filter by status">
               {filters.map(([val, label]) => (
                 <button
                   key={val}
                   type="button"
+                  className="task-filter-chip"
                   aria-selected={filter === val}
                   onClick={() => {
                     setFilter(val);
                     setPage(0);
                   }}
                 >
-                  {label} {counts[val]}
+                  {label} <span>{counts[val]}</span>
                 </button>
               ))}
             </div>
