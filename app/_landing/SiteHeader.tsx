@@ -17,11 +17,11 @@ export default function SiteHeader({ signedIn }: { signedIn: boolean }) {
           <a href="/use-cases">Use cases</a>
           <a href="/agents">Agents</a>
           <a href="/pricing">Pricing</a>
-          <a href={OPEN_SOURCE_URL} target="_blank" rel="noopener noreferrer" className="nav-gh">
-            <GithubLogo size={16} weight="fill" aria-hidden="true" /> GitHub
-          </a>
         </nav>
         <div className="nav-right">
+          <a href={OPEN_SOURCE_URL} target="_blank" rel="noopener noreferrer" className="nav-link nav-gh">
+            <GithubLogo size={16} weight="fill" aria-hidden="true" /> GitHub
+          </a>
           {!signedIn && <a href="/login" className="nav-link">Log in</a>}
           <a href={signedIn ? "/app" : "/signup"} className="btn btn-sm btn-ink">
             {signedIn ? "Dashboard" : "Get API key"}

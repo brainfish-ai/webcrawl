@@ -50,7 +50,7 @@
 .nav-links a { padding: 6px 10px; border-radius: 8px; transition: background .15s, color .15s; }
 .nav-links a:hover { background: #f4f2ee; color: var(--ink); }
 .nav-link:hover { color: var(--ink); }
-.nav-links .nav-gh { display: inline-flex; align-items: center; gap: 6px; }
+.nav-gh { display: inline-flex; align-items: center; gap: 6px; }
 .nav-right { margin-left: auto; display: flex; align-items: center; gap: 14px; font-size: 14px; color: var(--ink-2); }
 .btn-ink { background: var(--ink); border-color: var(--ink); color: #fff; }
 .btn-ink:hover { background: #2c2548; border-color: #2c2548; }
