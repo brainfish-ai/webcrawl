@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import type { IncomingMessage } from "node:http";
 import { db, type DbApiKey, type DbUser } from "../db/index.js";
 import { mailer } from "./mailer.js";
+import { reviewerLoginCode } from "./reviewer.js";
 
 export { mailer } from "./mailer.js";
 
@@ -61,11 +62,24 @@ export async function sendOtpCode(
     };
   }
 
-  const code = String(crypto.randomInt(100000, 1000000));
+  const reviewerCode = reviewerLoginCode(email);
+  const code = reviewerCode ?? String(crypto.randomInt(100000, 1000000));
   const codeHash = hashOtp(email, code);
   const expiresAt = new Date(Date.now() + OTP_TTL_MS);
 
   await db.insertOtpCode(email, codeHash, expiresAt, ipAddress);
+
+  // Reviewer login: store the fixed code like any other so verify (attempt limit,
+  // expiry) is unchanged, but send no email and never echo the code back.
+  if (reviewerCode) {
+    return {
+      success: true,
+      email,
+      expiresInSeconds: Math.floor(OTP_TTL_MS / 1000),
+      transport: "console",
+    };
+  }
+
   const mailResult = await mailer.sendOtpEmail({
     to: email,
     code,
