@@ -43,7 +43,7 @@ export default async function SupportPage() {
           <h2 id="sp-include">What to include</h2>
           <ul>
             <li>The email address on your Webcrawl account.</li>
-            <li>The tool or endpoint you used (for example <code>web_scrape</code> or <code>/v1/search</code>) and the URL or query.</li>
+            <li>The tool or endpoint you used (for example <code>web_read</code> or <code>/v1/search</code>) and the URL or query.</li>
             <li>The run ID or monitor ID if you have one, and roughly when it happened.</li>
           </ul>
           <p className="sp-note">
