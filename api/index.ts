@@ -72,6 +72,7 @@ import {
 import { checkDemoRateLimit, runDemo } from "../src/demo.js";
 import { escalateToSandboxOrBrowser } from "../src/sandbox.js";
 import { isAntiBotChallenge } from "../src/engine/fetcher.js";
+import { blockedScrapeError, isBlockedScrape, zeroChargeCredits } from "../src/scrape-blocked.js";
 import type { MarkdownOptions } from "../src/engine/markdown.js";
 import {
   formatMonitorConditionJev,
@@ -1744,7 +1745,8 @@ export default async function handler(
       if (
         statusCode >= 200 &&
         statusCode < 400 &&
-        parsed.markdown.length > 0
+        parsed.markdown.length > 0 &&
+        !isBlockedScrape(statusCode, parsed.title, parsed.markdown)
       ) {
         setCachedPage(targetUrl, cacheVariant, {
           title: parsed.title,
@@ -1757,6 +1759,39 @@ export default async function handler(
       }
 
       const latencyMs = Math.round(performance.now() - start);
+
+      // The site still refused us after escalation: report failure, charge nothing.
+      if (isBlockedScrape(statusCode, parsed.title, parsed.markdown)) {
+        const error = blockedScrapeError(statusCode);
+        const credits = zeroChargeCredits(auth.user);
+        sendJson(
+          res,
+          200,
+          {
+            success: false,
+            blocked: true,
+            url: targetUrl,
+            error,
+            title: targetUrl,
+            markdown: "",
+            links: [],
+            cached: false,
+            cacheLayer: "miss",
+            credits,
+            metadata: { statusCode, sourceURL: targetUrl, tier, cacheLayer: "miss", latencyMs, blocked: true },
+            data: { url: targetUrl, title: targetUrl, markdown: "", links: [] },
+          },
+          {
+            "X-Credits-Charged": "0",
+            "X-Credits-Used": String(credits.used),
+            "X-Credits-Remaining": String(credits.remaining),
+            "X-Credits-Limit": String(credits.limit),
+            "X-Cache-Layer": "miss",
+          }
+        );
+        return;
+      }
+
       const meter = await finalizeMeteredRequest({
         auth,
         costInput,
