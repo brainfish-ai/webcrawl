@@ -54,7 +54,6 @@ import {
 } from "../src/billing/stripe.js";
 import {
   checkUrlsStatusBatch,
-  extractWebsiteData,
   fastHtmlToMarkdown,
   fetchWithTlsImpersonation,
   getCachedPageAsync,
@@ -63,6 +62,15 @@ import {
   setCachedPage,
   sha256,
 } from "../src/engine.js";
+import {
+  extractSucceeded,
+  hostedExtractWebsiteData,
+  publicExtractData,
+  type HostedExtractResult,
+} from "../src/extract/hosted.js";
+import { createRequire } from "node:module";
+import path from "node:path";
+import fs from "node:fs";
 import {
   rankDocuments,
   type DecisionModelId,
@@ -116,6 +124,43 @@ import {
   type SearchProviderChoice,
 } from "../src/search/catalog.js";
 import { listTargets } from "../src/targets.js";
+
+const require = createRequire(import.meta.url);
+
+function installedEngineVersion(): string {
+  try {
+    const entry = require.resolve("webcrawl");
+    const pkgJson = path.join(path.dirname(entry), "..", "package.json");
+    const raw = JSON.parse(fs.readFileSync(pkgJson, "utf8")) as { version?: string };
+    return String(raw.version || "unknown");
+  } catch {
+    return "unknown";
+  }
+}
+
+/** Charge nothing for empty/failed extracts; keep the caller's credit balance headers. */
+function extractZeroMeter(auth: RequestAuthContext) {
+  const credits = zeroChargeCredits(auth.user);
+  return {
+    allowed: true,
+    creditsCharged: 0,
+    baseCredits: 0,
+    structuredDataCredits: 0,
+    creditsUsed: credits.used,
+    creditsLimit: credits.limit,
+    creditsRemaining: credits.remaining,
+  };
+}
+
+/**
+ * Extract cache hits bill like scrape cache hits: 1 page credit.
+ * Fresh structured extracts bill the full 3 credits (1 page + 2 structured).
+ */
+function extractCostInput(cacheHit: boolean) {
+  return cacheHit
+    ? ({ endpoint: "/v1/scrape" as const, pagesCount: 1, hasStructuredData: false })
+    : ({ endpoint: "/v1/extract" as const, hasStructuredData: true });
+}
 
 // In-memory store for async extract jobs (`/v1/extract/:jobId` compatibility)
 const extractJobs = new Map<
@@ -372,11 +417,16 @@ async function respondWithParsedFile(p: {
 
   let structuredData: Record<string, unknown> | null = null;
   if (p.hasStructuredData && result.markdown.length > 0) {
-    structuredData = await extractWebsiteData(p.target, {
+    const extracted = await hostedExtractWebsiteData(p.target, {
       prompt: p.body.prompt ? String(p.body.prompt) : undefined,
       schema: (p.body.schema as Record<string, unknown>) || undefined,
       markdown: result.markdown,
     }).catch(() => null);
+    if (extracted && extractSucceeded(extracted)) {
+      structuredData = publicExtractData(extracted);
+      delete structuredData.cached;
+      delete structuredData.cacheLayer;
+    }
   }
 
   const latencyMs = Math.round(performance.now() - p.start);
@@ -515,7 +565,7 @@ export default async function handler(
     const storageDriver = await db.getStorageDriver();
     sendJson(res, 200, {
       name: "webcrawl",
-      version: "1.2.0",
+      version: installedEngineVersion(),
       status: "ok",
       runtime: "vercel-fluid-sandbox",
       storageDriver,
@@ -1490,10 +1540,18 @@ export default async function handler(
         if (cached) {
           let structuredData = cached.structuredData ?? null;
           if (wantsStructured && !structuredData) {
-            structuredData = await extractWebsiteData(targetUrl, {
+            const extracted = await hostedExtractWebsiteData(targetUrl, {
               prompt: body.prompt ? String(body.prompt) : undefined,
               schema: (body.schema as Record<string, unknown>) || undefined,
+              markdown: cached.markdown,
+              title: cached.title,
+              bypassCache: true,
             });
+            if (extractSucceeded(extracted)) {
+              structuredData = publicExtractData(extracted);
+              delete structuredData.cached;
+              delete structuredData.cacheLayer;
+            }
           }
           const latencyMs = Math.round(performance.now() - start);
           const cacheLayer = cached.cacheLayer || "postgres";
@@ -1734,11 +1792,18 @@ export default async function handler(
 
       let structuredData: Record<string, unknown> | null = null;
       if (wantsStructured && parsed.markdown.length > 0) {
-        structuredData = await extractWebsiteData(targetUrl, {
+        const extracted = await hostedExtractWebsiteData(targetUrl, {
           prompt: body.prompt ? String(body.prompt) : undefined,
           schema: (body.schema as Record<string, unknown>) || undefined,
+          markdown: parsed.markdown,
+          title: parsed.title,
           bypassCache: true,
         });
+        if (extractSucceeded(extracted)) {
+          structuredData = publicExtractData(extracted);
+          delete structuredData.cached;
+          delete structuredData.cacheLayer;
+        }
       }
 
       const contentHash = sha256(parsed.markdown);
@@ -2449,6 +2514,7 @@ export default async function handler(
 
     // ========================================================================
     // 7. POST /v1/extract (3 credits: 1 page + 2 structured data extraction)
+    //     Cache hits bill 1 credit (same as scrape cache hits). Empty/error: 0.
     // ========================================================================
     if (pathname === "/v1/extract" || pathname === "/v2/extract") {
       const urls = Array.isArray(body.urls)
@@ -2479,38 +2545,53 @@ export default async function handler(
       }
 
       const start = performance.now();
-      const data = await extractWebsiteData(targetUrl, {
+      const raw = (await hostedExtractWebsiteData(targetUrl, {
         prompt: body.prompt ? String(body.prompt) : undefined,
         schema: (body.schema as Record<string, unknown>) || undefined,
         bypassCache: isCacheDisabled(req, body),
-      });
+      })) as HostedExtractResult;
+      const ok = extractSucceeded(raw);
+      const data = publicExtractData(raw);
       const jobId = crypto.randomUUID();
       extractJobs.set(jobId, {
         id: jobId,
-        status: "completed",
+        status: ok ? "completed" : "failed",
         data,
         url: targetUrl,
         createdAt: Date.now(),
       });
       const latencyMs = Math.round(performance.now() - start);
-      const cacheLayer = data.cached ? data.cacheLayer || "postgres" : "miss";
-      const meter = await finalizeMeteredRequest({
-        auth,
-        costInput: { endpoint: "/v1/extract", hasStructuredData: true },
-        targetUrlOrQuery: targetUrl,
-        cacheHit: Boolean(data.cached),
-        cacheLayer,
-        latencyMs,
-      });
+      const cacheHit = Boolean(raw.cached);
+      const cacheLayer = cacheHit ? raw.cacheLayer || "postgres" : "miss";
+
+      let meter;
+      if (!ok) {
+        // Empty or failed extraction: do not charge.
+        meter = extractZeroMeter(auth);
+      } else {
+        meter = await finalizeMeteredRequest({
+          auth,
+          costInput: extractCostInput(cacheHit),
+          targetUrlOrQuery: targetUrl,
+          cacheHit,
+          cacheLayer,
+          latencyMs,
+          metadata: {
+            extractModel: raw.extractModel,
+          },
+        });
+      }
+
       sendJson(
         res,
         200,
         {
-          success: true,
+          success: ok,
           id: jobId,
-          status: "completed",
+          status: ok ? "completed" : "failed",
           data,
-          cached: Boolean(data.cached),
+          ...(raw.extractError ? { error: raw.extractError } : {}),
+          cached: cacheHit,
           cacheLayer,
           credits: {
             charged: meter.creditsCharged,

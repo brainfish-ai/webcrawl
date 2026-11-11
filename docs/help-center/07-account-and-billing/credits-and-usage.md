@@ -7,7 +7,7 @@ Every request uses credits. Free accounts get 1,000 credits each month. Pro plan
 | Action | Credits |
 | --- | --- |
 | Scrape a page | 1 |
-| Extract structured data | 3 |
+| Extract structured data | 3 (1 on cache hit; 0 when empty or failed) |
 | Crawl | 1 per page read |
 | Map a site | 1 |
 | Search | 1 (+2 for structured category results) |

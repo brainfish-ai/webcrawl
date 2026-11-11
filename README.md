@@ -157,6 +157,21 @@ See **[CONTRIBUTING.md](./CONTRIBUTING.md)** for the 3-step guide to registering
 
 ---
 
+### Hosted extract (webcrawl.app) environment
+
+On the Vercel deployment, prompt/schema extraction uses the AI Gateway. Ensure one of these is available:
+
+| Variable | Purpose |
+| --- | --- |
+| `AI_GATEWAY_API_KEY` | AI Gateway API key (optional on Vercel when OIDC is enabled) |
+| `VERCEL_OIDC_TOKEN` | Set automatically by Vercel OIDC; used when no gateway key is set |
+| `WEBCRAWL_EXTRACT_MODEL` | Override extract model (default `anthropic/claude-haiku-5.5`) |
+| `WEBCRAWL_EXTRACT_FALLBACK_MODEL` | Gateway fallback model (default `openai/gpt-6-luna`) |
+
+Enable AI Gateway for the Vercel project (OIDC) or set `AI_GATEWAY_API_KEY` in project env vars. Without credentials, custom prompt/schema extracts return empty and are not billed.
+
+---
+
 ### License
 
 MIT
