@@ -68,9 +68,7 @@ import {
   publicExtractData,
   type HostedExtractResult,
 } from "../src/extract/hosted.js";
-import { createRequire } from "node:module";
-import path from "node:path";
-import fs from "node:fs";
+import { ENGINE_VERSION } from "../src/engine-version.js";
 import {
   rankDocuments,
   type DecisionModelId,
@@ -124,19 +122,6 @@ import {
   type SearchProviderChoice,
 } from "../src/search/catalog.js";
 import { listTargets } from "../src/targets.js";
-
-const require = createRequire(import.meta.url);
-
-function installedEngineVersion(): string {
-  try {
-    const entry = require.resolve("webcrawl");
-    const pkgJson = path.join(path.dirname(entry), "..", "package.json");
-    const raw = JSON.parse(fs.readFileSync(pkgJson, "utf8")) as { version?: string };
-    return String(raw.version || "unknown");
-  } catch {
-    return "unknown";
-  }
-}
 
 /** Charge nothing for empty/failed extracts; keep the caller's credit balance headers. */
 function extractZeroMeter(auth: RequestAuthContext) {
@@ -565,7 +550,7 @@ export default async function handler(
     const storageDriver = await db.getStorageDriver();
     sendJson(res, 200, {
       name: "webcrawl",
-      version: installedEngineVersion(),
+      version: ENGINE_VERSION,
       status: "ok",
       runtime: "vercel-fluid-sandbox",
       storageDriver,

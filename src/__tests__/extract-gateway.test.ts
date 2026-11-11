@@ -263,9 +263,12 @@ describe("POST /v1/extract billing", () => {
 
 describe("GET /health version", () => {
   it("reports the installed webcrawl engine version", async () => {
+    const { ENGINE_VERSION } = await import("../engine-version.js");
     const res = await invokeApi({ method: "GET", url: "/health" });
     assert.equal(res.status, 200);
     assert.equal(res.json.status, "ok");
-    assert.equal(res.json.version, "1.4.6");
+    assert.equal(res.json.version, ENGINE_VERSION);
+    assert.notEqual(res.json.version, "unknown");
+    assert.match(String(res.json.version), /^\d+\.\d+\.\d+/);
   });
 });

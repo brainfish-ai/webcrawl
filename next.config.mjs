@@ -1,14 +1,30 @@
+import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { withWorkflow } from "workflow/next";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const require = createRequire(import.meta.url);
+
+/** Bake the dependency version into the Next bundle (Vercel functions have no package.json on disk). */
+function readWebcrawlEngineVersion() {
+  try {
+    return String(require("./node_modules/webcrawl/package.json").version || "unknown");
+  } catch {
+    return "unknown";
+  }
+}
+
+const WEBCRAWL_ENGINE_VERSION = readWebcrawlEngineVersion();
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   outputFileTracingRoot: __dirname,
   transpilePackages: ["@webcrawl/mcp", "@webcrawl/client"],
   serverExternalPackages: ["impit", "@vercel/sandbox", "pg", "nodemailer", "@firecrawl/pdf-inspector", "officeparser", "stripe"],
+  env: {
+    WEBCRAWL_ENGINE_VERSION,
+  },
   eslint: {
     ignoreDuringBuilds: true,
   },
