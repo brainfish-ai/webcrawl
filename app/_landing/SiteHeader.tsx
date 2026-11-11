@@ -17,6 +17,7 @@ export default function SiteHeader({ signedIn }: { signedIn: boolean }) {
           <a href="/use-cases">Use cases</a>
           <a href="/agents">Agents</a>
           <a href="/pricing">Pricing</a>
+          <a href="/blog">Blog</a>
         </nav>
         <div className="nav-right">
           <a href={OPEN_SOURCE_URL} target="_blank" rel="noopener noreferrer" className="nav-link nav-gh">

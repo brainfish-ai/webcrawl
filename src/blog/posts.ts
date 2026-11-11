@@ -1,0 +1,113 @@
+import fs from "node:fs";
+import path from "node:path";
+
+const CONTENT_DIR = path.join(process.cwd(), "content", "blog");
+const SITE = "https://webcrawl.app";
+
+export type BlogPostMeta = {
+  slug: string;
+  title: string;
+  description: string;
+  date: string;
+  author: string;
+  authorRole: string;
+  image: string;
+  canonical: string;
+};
+
+export type BlogPost = BlogPostMeta & {
+  body: string;
+};
+
+type Frontmatter = Record<string, string>;
+
+function parseFrontmatter(raw: string): { data: Frontmatter; body: string } {
+  const match = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/);
+  if (!match) return { data: {}, body: raw.trim() };
+  const data: Frontmatter = {};
+  for (const line of match[1].split(/\r?\n/)) {
+    const idx = line.indexOf(":");
+    if (idx === -1) continue;
+    const key = line.slice(0, idx).trim();
+    let value = line.slice(idx + 1).trim();
+    if (
+      (value.startsWith('"') && value.endsWith('"')) ||
+      (value.startsWith("'") && value.endsWith("'"))
+    ) {
+      value = value.slice(1, -1);
+    }
+    data[key] = value;
+  }
+  return { data, body: match[2].trim() };
+}
+
+function requireField(data: Frontmatter, key: string, file: string): string {
+  const value = data[key]?.trim();
+  if (!value) throw new Error(`Missing frontmatter "${key}" in ${file}`);
+  return value;
+}
+
+function toMeta(data: Frontmatter, file: string, slugFallback: string): BlogPostMeta {
+  const slug = data.slug?.trim() || slugFallback;
+  const image = requireField(data, "image", file);
+  return {
+    slug,
+    title: requireField(data, "title", file),
+    description: requireField(data, "description", file),
+    date: requireField(data, "date", file),
+    author: requireField(data, "author", file),
+    authorRole: data.author_role?.trim() || data.authorRole?.trim() || "",
+    image: image.startsWith("/") ? image : `/blog/${slug}/${image.replace(/^\.\//, "")}`,
+    canonical: data.canonical?.trim() || `${SITE}/blog/${slug}`,
+  };
+}
+
+function listMarkdownFiles(): string[] {
+  if (!fs.existsSync(CONTENT_DIR)) return [];
+  return fs
+    .readdirSync(CONTENT_DIR)
+    .filter((name) => name.endsWith(".md") || name.endsWith(".mdx"))
+    .sort();
+}
+
+export function getAllPosts(): BlogPostMeta[] {
+  return listMarkdownFiles()
+    .map((file) => {
+      const raw = fs.readFileSync(path.join(CONTENT_DIR, file), "utf8");
+      const { data } = parseFrontmatter(raw);
+      const slugFallback = file.replace(/\.mdx?$/, "");
+      return toMeta(data, file, slugFallback);
+    })
+    .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+}
+
+export function getPost(slug: string): BlogPost | null {
+  const file = listMarkdownFiles().find((name) => {
+    const stem = name.replace(/\.mdx?$/, "");
+    if (stem === slug) return true;
+    const raw = fs.readFileSync(path.join(CONTENT_DIR, name), "utf8");
+    const { data } = parseFrontmatter(raw);
+    return data.slug?.trim() === slug;
+  });
+  if (!file) return null;
+  const raw = fs.readFileSync(path.join(CONTENT_DIR, file), "utf8");
+  const { data, body } = parseFrontmatter(raw);
+  const slugFallback = file.replace(/\.mdx?$/, "");
+  return { ...toMeta(data, file, slugFallback), body };
+}
+
+export function formatPostDate(iso: string): string {
+  const d = new Date(`${iso}T12:00:00.000Z`);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+export function absoluteUrl(pathOrUrl: string): string {
+  if (pathOrUrl.startsWith("http://") || pathOrUrl.startsWith("https://")) return pathOrUrl;
+  return `${SITE}${pathOrUrl.startsWith("/") ? pathOrUrl : `/${pathOrUrl}`}`;
+}
