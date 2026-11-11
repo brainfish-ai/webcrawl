@@ -13,11 +13,39 @@ export type BlogPostMeta = {
   authorRole: string;
   image: string;
   canonical: string;
+  readingMinutes: number;
 };
 
 export type BlogPost = BlogPostMeta & {
   body: string;
 };
+
+/** Words per minute for estimated read time. */
+const WPM = 230;
+
+/** Strip markdown/video shortcodes down to roughly readable words. */
+export function countWords(markdown: string): number {
+  const text = markdown
+    .replace(/\{\{video:[^}]+\}\}/g, " ")
+    .replace(/```[\s\S]*?```/g, " ")
+    .replace(/`[^`]+`/g, " ")
+    .replace(/!\[[^\]]*\]\([^)]+\)/g, " ")
+    .replace(/\[([^\]]*)\]\([^)]+\)/g, "$1")
+    .replace(/<\/?[^>]+>/g, " ")
+    .replace(/[#>*_~|=-]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!text) return 0;
+  return text.split(/\s+/).length;
+}
+
+export function readingMinutesFromMarkdown(markdown: string): number {
+  return Math.max(1, Math.ceil(countWords(markdown) / WPM));
+}
+
+export function formatReadingTime(minutes: number): string {
+  return `${minutes} min read`;
+}
 
 type Frontmatter = Record<string, string>;
 
@@ -47,7 +75,12 @@ function requireField(data: Frontmatter, key: string, file: string): string {
   return value;
 }
 
-function toMeta(data: Frontmatter, file: string, slugFallback: string): BlogPostMeta {
+function toMeta(
+  data: Frontmatter,
+  file: string,
+  slugFallback: string,
+  body: string
+): BlogPostMeta {
   const slug = data.slug?.trim() || slugFallback;
   const image = requireField(data, "image", file);
   return {
@@ -59,6 +92,7 @@ function toMeta(data: Frontmatter, file: string, slugFallback: string): BlogPost
     authorRole: data.author_role?.trim() || data.authorRole?.trim() || "",
     image: image.startsWith("/") ? image : `/blog/${slug}/${image.replace(/^\.\//, "")}`,
     canonical: data.canonical?.trim() || `${SITE}/blog/${slug}`,
+    readingMinutes: readingMinutesFromMarkdown(body),
   };
 }
 
@@ -74,9 +108,9 @@ export function getAllPosts(): BlogPostMeta[] {
   return listMarkdownFiles()
     .map((file) => {
       const raw = fs.readFileSync(path.join(CONTENT_DIR, file), "utf8");
-      const { data } = parseFrontmatter(raw);
+      const { data, body } = parseFrontmatter(raw);
       const slugFallback = file.replace(/\.mdx?$/, "");
-      return toMeta(data, file, slugFallback);
+      return toMeta(data, file, slugFallback, body);
     })
     .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
 }
@@ -93,7 +127,7 @@ export function getPost(slug: string): BlogPost | null {
   const raw = fs.readFileSync(path.join(CONTENT_DIR, file), "utf8");
   const { data, body } = parseFrontmatter(raw);
   const slugFallback = file.replace(/\.mdx?$/, "");
-  return { ...toMeta(data, file, slugFallback), body };
+  return { ...toMeta(data, file, slugFallback, body), body };
 }
 
 export function formatPostDate(iso: string): string {

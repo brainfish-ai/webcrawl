@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { ArrowRight } from "@phosphor-icons/react/dist/ssr";
-import { formatPostDate, getAllPosts } from "../../src/blog/posts";
+import { formatPostDate, formatReadingTime, getAllPosts } from "../../src/blog/posts";
 import SiteFooter from "../_landing/SiteFooter";
 import SiteHeader from "../_landing/SiteHeader";
 import { getSsrUser } from "../session";
@@ -54,7 +54,8 @@ export default async function BlogIndexPage() {
               <li key={post.slug} className="blog-list-item">
                 <div className="blog-list-meta">
                   <time dateTime={post.date}>{formatPostDate(post.date)}</time>
-                  {post.author ? <span>{post.author}</span> : null}
+                  <span aria-hidden="true">·</span>
+                  <span>{formatReadingTime(post.readingMinutes)}</span>
                 </div>
                 <h2>
                   <a href={`/blog/${post.slug}`}>{post.title}</a>

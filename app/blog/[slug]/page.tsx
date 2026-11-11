@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import {
-  absoluteUrl,
   formatPostDate,
+  formatReadingTime,
   getAllPosts,
   getPost,
 } from "../../../src/blog/posts";
@@ -11,6 +11,7 @@ import SiteHeader from "../../_landing/SiteHeader";
 import { getSsrUser } from "../../session";
 import "../../landing.css";
 import "../blog.css";
+import AuthorCard from "../AuthorCard";
 import PostBody from "../PostBody";
 
 export const runtime = "nodejs";
@@ -29,7 +30,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const post = getPost(slug);
   if (!post) return { title: "Post not found | Webcrawl" };
 
-  const image = absoluteUrl(post.image);
+  // og:image / twitter:image come from opengraph-image.tsx and twitter-image.tsx
+  // (1200x630 via next/og), not the in-post benchmark PNG.
   return {
     title: `${post.title} | Webcrawl`,
     description: post.description,
@@ -43,13 +45,11 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       type: "article",
       publishedTime: post.date,
       authors: [post.author],
-      images: [{ url: image, alt: post.title }],
     },
     twitter: {
       card: "summary_large_image",
       title: post.title,
       description: post.description,
-      images: [image],
     },
   };
 }
@@ -60,6 +60,7 @@ export default async function BlogPostPage({ params }: PageProps) {
   if (!post) notFound();
 
   const user = await getSsrUser();
+  const readLabel = formatReadingTime(post.readingMinutes);
 
   return (
     <div className="lp">
@@ -70,21 +71,19 @@ export default async function BlogPostPage({ params }: PageProps) {
             <p className="blog-kicker">
               <a href="/blog">Blog</a>
               <span aria-hidden="true">/</span>
-              <span>{formatPostDate(post.date)}</span>
+              <span>
+                <time dateTime={post.date}>{formatPostDate(post.date)}</time>
+                {" · "}
+                {readLabel}
+              </span>
             </p>
             <h1>{post.title}</h1>
             <p className="blog-article-dek">{post.description}</p>
-            <div className="blog-byline">
-              <strong>{post.author}</strong>
-              {post.authorRole ? <span>{post.authorRole}</span> : null}
-              <span className="sep" aria-hidden="true">
-                ·
-              </span>
-              <time dateTime={post.date}>{formatPostDate(post.date)}</time>
-            </div>
           </header>
 
           <PostBody body={post.body} slug={post.slug} />
+
+          <AuthorCard />
 
           <footer className="blog-foot">
             <a href="/blog">← All posts</a>
