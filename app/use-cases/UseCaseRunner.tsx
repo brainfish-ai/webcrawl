@@ -1,5 +1,6 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import type { DemoCard } from "../../src/demo";
 import { CategoryIcon } from "../_landing/Icons";
@@ -30,12 +31,15 @@ const sampleFor = (u: UseCase): Out | null => {
 
 const inputOf = (u: UseCase) => (u.mode === "search" ? u.query ?? "" : u.url ?? "");
 
-export default function UseCaseRunner({ initialId }: { initialId: string }) {
-  const [active, setActive] = useState<UseCase>(() => byId(initialId));
-  const [input, setInput] = useState(() => inputOf(byId(initialId)));
+export default function UseCaseRunner({ initialId }: { initialId?: string } = {}) {
+  const params = useSearchParams();
+  const fromQuery = params.get("case") ?? undefined;
+  const startId = USE_CASES.find((u) => u.id === (fromQuery || initialId))?.id ?? USE_CASES[0].id;
+  const [active, setActive] = useState<UseCase>(() => byId(startId));
+  const [input, setInput] = useState(() => inputOf(byId(startId)));
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const [out, setOut] = useState<Out | null>(() => sampleFor(byId(initialId)));
+  const [out, setOut] = useState<Out | null>(() => sampleFor(byId(startId)));
   const [view, setView] = useState<"preview" | "json">("preview");
 
   function pick(u: UseCase) {

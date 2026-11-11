@@ -1,0 +1,152 @@
+# Webcrawl
+
+> Open-source, MIT-licensed Firecrawl alternative for AI agents. Live web search, scrape, crawl, map and extract via REST API or Model Context Protocol (MCP). Built by Brainfish (Brainfish Pty Ltd).
+
+## Why it exists
+
+Agents do better with real web access than guessing from training data, but search and scraping APIs are often paid and expensive. Webcrawl democratizes the web for agents: one MIT-licensed engine for local CLI/MCP use, and a hosted API at https://webcrawl.app with 1,000 free credits a month.
+
+## Facts
+
+- Site: https://webcrawl.app
+- Engine: https://github.com/brainfish-ai/webcrawl-anything (MIT)
+- npm: webcrawl, @webcrawl/mcp, @webcrawl/client (v1.4.6 family)
+- Hosted MCP: https://webcrawl.app/mcp
+- OpenAPI: https://webcrawl.app/openapi.yml
+- Docs: https://webcrawl.app/docs
+- Pricing: https://webcrawl.app/pricing
+- Compare: https://webcrawl.app/compare/firecrawl
+- Blog post: https://webcrawl.app/blog/open-source-firecrawl-alternative
+- Health: https://webcrawl.app/health (includes creditSchedule)
+- llms.txt: https://webcrawl.app/llms.txt
+
+## Install
+
+```bash
+# CLI
+npx webcrawl
+npx webcrawl setup
+npx webcrawl login
+npx webcrawl whoami
+
+# Libraries
+npm install webcrawl
+npm install @webcrawl/client
+
+# Local MCP process
+npx -y @webcrawl/mcp
+```
+
+Skills helper used in docs/blog:
+
+```bash
+npx skills add brainfish-ai/webcrawl-anything
+```
+
+## MCP setup
+
+### Hosted
+
+```json
+{ "mcpServers": { "webcrawl": { "url": "https://webcrawl.app/mcp" } } }
+```
+
+Sign in with email when the client prompts (OAuth on the hosted MCP).
+
+### Claude CLI
+
+```bash
+claude mcp add --transport http webcrawl https://webcrawl.app/mcp
+```
+
+### Local with API key
+
+```json
+{
+  "mcpServers": {
+    "webcrawl": {
+      "command": "npx",
+      "args": ["-y", "@webcrawl/mcp"],
+      "env": { "WEBCRAWL_API_KEY": "YOUR_API_KEY" }
+    }
+  }
+}
+```
+
+ChatGPT: Connectors, developer mode, add https://webcrawl.app/mcp and complete OAuth. Cursor: use hosted JSON config or the one-click deeplink from https://webcrawl.app/agents.
+
+## REST API
+
+Base: https://webcrawl.app
+Auth: Authorization: Bearer YOUR_API_KEY or X-API-Key: YOUR_API_KEY
+Aliases: /v2/* mirrors key /v1 tools (search, scrape, crawl, map, extract, parse, interact, rerank).
+
+### Endpoints and credits
+
+Values match the hosted creditSchedule (also returned by GET /health):
+
+| Endpoint | Credits |
+| --- | --- |
+| POST /v1/search | 1 base; +2 structured vertical; +1 if paid search fallback used |
+| POST /v1/scrape | 1 per page; +2 structured |
+| POST /v1/crawl | 1 per page crawled; +2 if extractStructured |
+| POST /v1/map | 1 |
+| POST /v1/extract | 3 (1 page + 2 structured) |
+| POST /v1/parse | usage-based (native pages, OCR, image, transcript minutes) |
+| POST /v1/interact | 3 for first browser minute; +2 each extra started minute (default session 120s, max 600s) |
+| POST /v1/rerank | 1 |
+| GET/POST monitors | 1 per check |
+| GET /health | free |
+
+Example scrape:
+
+```bash
+curl -s -X POST https://webcrawl.app/v1/scrape \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"url":"https://example.com"}'
+```
+
+## Hosted pricing
+
+From https://webcrawl.app/pricing and src/billing/plans:
+
+- Free: 1,000 credits / month, no card
+- Pro tiers (monthly):
+  - $20 → 10,000 credits
+  - $50 → 27,500 credits (+10% bonus vs 25k base)
+  - $100 → 60,000 credits (+20%)
+  - $250 → 162,500 credits (+30%)
+  - $500 → 350,000 credits (+40%)
+- Base Pro rate: $2 per 1,000 credits
+- Overage: $2 per 1,000 credits, default cap 2× included credits
+- Custom: above 350,000 credits / month, invoicing (hello@ballet.dev)
+
+## How it compares to Firecrawl (factual)
+
+Sources: Firecrawl pricing (https://www.firecrawl.dev/pricing), open source vs cloud docs (https://docs.firecrawl.dev/contributing/open-source-or-cloud), Firecrawl GitHub README license notes (https://github.com/firecrawl/firecrawl), Firecrawl MCP (https://github.com/firecrawl/firecrawl-mcp-server), Firecrawl docs intro (https://docs.firecrawl.dev/).
+
+| Topic | Webcrawl | Firecrawl |
+| --- | --- | --- |
+| License | MIT engine | Core AGPL-3.0; SDKs/some UI MIT; MCP package MIT |
+| Self-host | Yes (MIT repo + npm) | Yes for core scrape/crawl/map/search; some Cloud-only surfaces |
+| MCP | https://webcrawl.app/mcp and @webcrawl/mcp | https://mcp.firecrawl.dev/v2/mcp and firecrawl-mcp |
+| Free credits | 1,000 / month | 1,000 / month |
+| Paid examples | Pro from $20 / 10k credits | Hobby $19 / 5k; Standard $99 / 100k; Growth $399 / 500k; Scale $749 / 1M |
+| Search credits | 1 base (+2 structured) | 2 credits per 10 results |
+| Scrape credits | 1 / page (+2 structured) | 1 / page (+4 JSON format) |
+
+Full citeable page: https://webcrawl.app/compare/firecrawl
+
+## Self-hosting
+
+Clone https://github.com/brainfish-ai/webcrawl-anything and follow that repository README. Do not confuse it with this marketing/hosting site repo. The hosted product at webcrawl.app is a separate Next.js deploy.
+
+## Related pages
+
+- https://webcrawl.app/
+- https://webcrawl.app/docs
+- https://webcrawl.app/agents
+- https://webcrawl.app/use-cases
+- https://webcrawl.app/support
+- https://webcrawl.app/blog/open-source-firecrawl-alternative

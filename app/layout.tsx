@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Fraunces, Geist, Geist_Mono } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
+import { HOME_DESCRIPTION, HOME_TITLE, SITE_URL } from "../src/seo/site";
 import "./globals.css";
 
 const fraunces = Fraunces({
@@ -13,19 +14,26 @@ const geist = Geist({ subsets: ["latin"], variable: "--font-sans", display: "swa
 const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono", display: "swap" });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://webcrawl.app"),
-  title: "Webcrawl: live web data for your AI, in one API",
-  description:
-    "Search shopping, flights, hotels, homes, local businesses and news, or turn any page into clean markdown. One API, 1,000 free credits a month, no card.",
+  metadataBase: new URL(SITE_URL),
+  title: HOME_TITLE,
+  description: HOME_DESCRIPTION,
+  alternates: {
+    types: {
+      "application/rss+xml": "https://webcrawl.app/rss.xml",
+    },
+  },
   openGraph: {
-    title: "Webcrawl: live web data for your AI",
-    description:
-      "Prices, fares, stays, listings and clean page content from one API. Try it without signing up.",
-    url: "https://webcrawl.app",
+    title: HOME_TITLE,
+    description: HOME_DESCRIPTION,
+    url: SITE_URL,
     siteName: "Webcrawl",
     type: "website",
   },
-  twitter: { card: "summary_large_image", title: "Webcrawl: live web data for your AI" },
+  twitter: {
+    card: "summary_large_image",
+    title: HOME_TITLE,
+    description: HOME_DESCRIPTION,
+  },
 };
 
 export const viewport: Viewport = {
@@ -38,6 +46,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       lang="en"
       className={`${fraunces.variable} ${geist.variable} ${geistMono.variable}`}
     >
+      <head>
+        <link
+          rel="alternate"
+          type="application/rss+xml"
+          title="Webcrawl Blog"
+          href="https://webcrawl.app/rss.xml"
+        />
+      </head>
       <body>
         {children}
         <Analytics />

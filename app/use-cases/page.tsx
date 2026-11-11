@@ -1,33 +1,25 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import FinalCta from "../_landing/FinalCta";
 import SiteFooter from "../_landing/SiteFooter";
 import SiteHeader from "../_landing/SiteHeader";
-import { USE_CASES } from "../_landing/useCases";
-import { getSsrUser } from "../session";
+import { pageMetadata } from "../../src/seo/site";
 import UseCaseRunner from "./UseCaseRunner";
 import "../landing.css";
 
 export const runtime = "nodejs";
+export const revalidate = 3600;
 
-export const dynamic = "force-dynamic";
-
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Use cases | Webcrawl",
   description: "Run real Webcrawl searches, scrapes and site maps for the jobs agents do every day.",
-};
+  path: "/use-cases",
+});
 
-export default async function UseCasesPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ case?: string | string[] }>;
-}) {
-  const [user, sp] = await Promise.all([getSsrUser(), searchParams]);
-  const raw = Array.isArray(sp.case) ? sp.case[0] : sp.case;
-  const initial = USE_CASES.find((u) => u.id === raw)?.id ?? USE_CASES[0].id;
-
+export default function UseCasesPage() {
   return (
     <div className="lp">
-      <SiteHeader signedIn={!!user} />
+      <SiteHeader />
       <main>
         <section className="uc-hero">
           <div className="frame">
@@ -38,10 +30,12 @@ export default async function UseCasesPage({
         </section>
         <section className="uc-body">
           <div className="frame">
-            <UseCaseRunner initialId={initial} />
+            <Suspense fallback={null}>
+              <UseCaseRunner />
+            </Suspense>
           </div>
         </section>
-        <FinalCta href={user ? "/app" : "/signup"} label={user ? "Dashboard" : "Start for free"} />
+        <FinalCta />
       </main>
       <SiteFooter />
     </div>

@@ -1,13 +1,14 @@
 import { FREE_MONTHLY_CREDITS, LARGEST_TIER_CREDITS } from "../../src/billing/plans";
+import { AuthCta } from "./authClient";
 import PlanFigure from "./PlanFigure";
 import ProPlan from "./ProPlan";
 
 const fmt = (n: number) => n.toLocaleString("en");
 
 type Props = {
-  /** Free plan CTA (Dashboard when signed in, sign-up otherwise). */
-  cta: { href: string; label: string };
-  proHref: string;
+  /** Free plan CTA (Dashboard when signed in, sign-up otherwise). Optional; defaults to AuthCta. */
+  cta?: { href: string; label: string };
+  proHref?: string;
   proAvailable: boolean;
   /** Controlled Pro tier index; omit to let the slider manage itself. */
   tier?: number;
@@ -33,11 +34,20 @@ export default function PlanCells({ cta, proHref, proAvailable, tier, onTier }: 
           <li>PDFs, Office files, images and recordings</li>
           <li>No card needed</li>
         </ul>
-        <a href={cta.href} className="btn btn-ghost">
-          {cta.label}
-        </a>
+        {cta ? (
+          <a href={cta.href} className="btn btn-ghost">
+            {cta.label}
+          </a>
+        ) : (
+          <AuthCta className="btn btn-ghost" />
+        )}
       </div>
-      <ProPlan href={proHref} available={proAvailable} tier={tier} onTier={onTier} />
+      <ProPlan
+        href={proHref}
+        available={proAvailable}
+        tier={tier}
+        onTier={onTier}
+      />
       <div className="cell plan">
         <div className="plan-stage">
           <span className="plan-no">03</span>

@@ -3,27 +3,26 @@ import SiteFooter from "../_landing/SiteFooter";
 import SiteHeader from "../_landing/SiteHeader";
 import { Logo, LogoMark, MARK_NAMES, Wordmark, type MarkId } from "../_landing/Logo";
 import { IsoWordmark } from "../_landing/IsoWordmark";
-import { getSsrUser } from "../session";
 import "../landing.css";
 import "./brand.css";
 
 export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: "Brand | Webcrawl",
   description: "The Webcrawl mark, wordmark and how to use them.",
   robots: { index: false },
+  alternates: { canonical: "https://webcrawl.app/brand" },
 };
 
 const IDS: MarkId[] = ["lift", "crawl", "drop"];
 const SIZES = [16, 24, 32, 64];
 
-export default async function BrandPage() {
-  const user = await getSsrUser();
+export default function BrandPage() {
   return (
     <div className="lp">
-      <SiteHeader signedIn={!!user} />
+      <SiteHeader />
       <main className="br">
         <header className="br-head">
           <h1>The Webcrawl mark</h1>

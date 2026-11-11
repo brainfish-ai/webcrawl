@@ -1,21 +1,31 @@
+import type { Metadata } from "next";
+import { AuthCta } from "./_landing/authClient";
 import FinalCta from "./_landing/FinalCta";
 import { FeatureFigure } from "./_landing/Figures";
 import HeroDemo from "./_landing/HeroDemo";
+import JsonLd from "./_landing/JsonLd";
 import ResultObject from "./_landing/Objects";
 import PlanCells from "./_landing/PlanCells";
 import SiteFooter from "./_landing/SiteFooter";
 import SiteHeader from "./_landing/SiteHeader";
 import { SAMPLES } from "./_landing/samples";
-import { getSsrUser } from "./session";
 import { billingAvailableFor } from "../src/billing/stripe";
+import { faqPageJsonLd, organizationJsonLd, softwareApplicationJsonLd } from "../src/seo/jsonld";
+import { HOME_DESCRIPTION, HOME_TITLE, pageMetadata } from "../src/seo/site";
 import "./landing.css";
 
 export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
+
+export const metadata: Metadata = pageMetadata({
+  title: HOME_TITLE,
+  description: HOME_DESCRIPTION,
+  path: "/",
+});
 
 const CAPABILITIES = [
   { name: "Search", fig: "search", desc: "Ranked results from the live web, with clean content from each page." },
-  { name: "Scrape", fig: "scrape", desc: "Any URL as clean markdown or JSON. Works on sites that block bots." },
+  { name: "Scrape", fig: "scrape", desc: "Any URL as clean markdown or JSON for your agent context." },
   { name: "Map", fig: "map", desc: "Every URL on a site in one call, even without a sitemap." },
   { name: "Crawl", fig: "crawl", desc: "A whole docs site or catalogue, ready for your agent's context." },
 ] as const;
@@ -40,40 +50,84 @@ const DESK = [
   { id: "business", label: "Local" },
 ] as const;
 
+/** Trim sample cards for the static desk so the homepage HTML stays smaller. */
+function deskCards(id: string) {
+  const sample = SAMPLES[id];
+  if (!sample) return null;
+  return {
+    query: sample.query,
+    cards: sample.cards.slice(0, 4).map((c) => ({
+      kind: c.kind,
+      title: c.title,
+      subtitle: c.subtitle,
+      price: c.price,
+      priceValue: c.priceValue,
+      meta: c.meta?.slice(0, 3),
+      url: c.url,
+      source: c.source,
+      best: c.best,
+      image: c.image,
+    })) as typeof sample.cards,
+  };
+}
+
 const FAQ = [
   ["Who is Webcrawl for?", "AI agents and the developers who build them. Give your agent one tool for anything that needs live web data."],
-  ["Will it work on sites that block bots?", "Yes. Webcrawl gets the page where other tools come back empty."],
-  ["How do I add it to ChatGPT, Cursor or Claude?", "Add the URL https://webcrawl.app/mcp as an MCP server and sign in with your email when asked. Cursor also has a one-click button above. The CLI is coming soon; the REST API works today."],
+  [
+    "Is Webcrawl open source?",
+    "Yes. The engine is MIT licensed at github.com/brainfish-ai/webcrawl-anything. The same code powers the CLI, the MCP server and the hosted API at webcrawl.app.",
+  ],
+  [
+    "How do I add it to ChatGPT, Cursor or Claude?",
+    "Add the URL https://webcrawl.app/mcp as an MCP server and sign in with your email when asked. Cursor also has a one-click button above. Or run npx webcrawl setup. The REST API works today.",
+  ],
   ["Do you respect robots.txt?", "Yes. We follow robots.txt and only read publicly available pages."],
-  ["Can it read PDFs, slides and recordings?", "Yes. Give it a link to a PDF, Word, Excel or PowerPoint file, an image, or audio and video, and you get Markdown back. Scanned pages are read with OCR, and recordings come back as a timestamped transcript. Any page it couldn't read is listed in the response, never guessed."],
-  ["What does it cost?", "Free gives you 1,000 credits a month with no card. Pro starts at $20 a month for 10,000 credits, at $2 per 1,000 credits, and bigger plans include up to 40% bonus credits. If you run past your credits, extra ones cost $2 per 1,000 and show up on your next bill, up to a cap you control. One page or search is 1 credit; structured answers like prices and fares are 3. Files are charged by what they need: 1 credit per 10 text pages, per scanned page, or per minute of audio."],
-];
+  [
+    "Can it read PDFs, slides and recordings?",
+    "Yes. Give it a link to a PDF, Word, Excel or PowerPoint file, an image, or audio and video, and you get Markdown back. Scanned pages are read with OCR, and recordings come back as a timestamped transcript. Any page it couldn't read is listed in the response, never guessed.",
+  ],
+  [
+    "What does it cost?",
+    "Free gives you 1,000 credits a month with no card. Pro starts at $20 a month for 10,000 credits, at $2 per 1,000 credits, and bigger plans include up to 40% bonus credits. If you run past your credits, extra ones cost $2 per 1,000 and show up on your next bill, up to a cap you control. One page or search is 1 credit; structured answers like prices and fares are 3. Files are charged by what they need: 1 credit per 10 text pages, per scanned page, or per minute of audio.",
+  ],
+] as const;
 
-export default async function HomePage() {
-  const user = await getSsrUser();
-  const cta = user ? { href: "/app", label: "Dashboard" } : { href: "/signup", label: "Start for free" };
+export default function HomePage() {
+  const proAvailable = billingAvailableFor(null);
 
   return (
     <div className="lp">
-      <SiteHeader signedIn={!!user} />
+      <JsonLd
+        data={[
+          organizationJsonLd(),
+          softwareApplicationJsonLd(HOME_DESCRIPTION),
+          faqPageJsonLd(FAQ),
+        ]}
+      />
+      <SiteHeader />
 
       <main>
         <section className="hero">
           <div className="frame hero-grid">
             <div className="hero-copy">
-              <a href="/agents" className="pill">
-                <span className="pill-dot" aria-hidden="true" /> Hosted MCP is live. Add it to Cursor, Claude or ChatGPT
+              <a href="/blog/open-source-firecrawl-alternative" className="pill">
+                <span className="pill-dot" aria-hidden="true" /> Open-source MIT Firecrawl alternative. Read why we built it
               </a>
               <h1>The web, as a tool for your agents.</h1>
               <p className="lead">
-                Search, scrape and crawl any site. Your agent gets clean, structured data from one API, even on sites
-                that block bots.
+                Search, scrape, crawl, map and extract through one API or MCP server. Webcrawl is Brainfish&apos;s
+                open-source, MIT-licensed Firecrawl alternative for live web access.
               </p>
               <div className="ctas">
-                <a href={cta.href} className="btn btn-violet">{cta.label}</a>
+                <AuthCta className="btn btn-violet" />
                 <a href="/agents" className="btn btn-ghost">Connect your agent</a>
               </div>
-              <p className="hero-note">1,000 free credits a month. No card.</p>
+              <p className="hero-note">
+                1,000 free credits a month. No card.{" "}
+                <a href="/compare/firecrawl" className="fine-link">Compare to Firecrawl</a>
+                {" · "}
+                <a href="/docs" className="fine-link">Docs</a>
+              </p>
             </div>
             <div className="hero-art">
               <HeroDemo />
@@ -110,7 +164,7 @@ export default async function HomePage() {
             </p>
             <div className="desk">
               {DESK.map((d) => {
-                const s = SAMPLES[d.id];
+                const s = deskCards(d.id);
                 if (!s) return null;
                 return (
                   <figure key={d.id} className={`desk-item desk-${d.id}`}>
@@ -139,11 +193,7 @@ export default async function HomePage() {
           <div className="frame">
             <p className="eyebrow">Pricing</p>
             <h2>Start free. Pay as you grow.</h2>
-            <PlanCells
-              cta={cta}
-              proHref={user ? "/app/billing" : "/login?next=%2Fapp%2Fbilling"}
-              proAvailable={billingAvailableFor(user?.email)}
-            />
+            <PlanCells proAvailable={proAvailable} />
             <p className="fine">
               1 credit = 1 page or 1 search. Structured answers (prices, fares, listings) = 3 credits.{" "}
               <a href="/pricing" className="fine-link">See full pricing</a>
@@ -165,7 +215,7 @@ export default async function HomePage() {
           </div>
         </section>
 
-        <FinalCta href={cta.href} label={cta.label} />
+        <FinalCta />
       </main>
 
       <SiteFooter />

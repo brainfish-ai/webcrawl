@@ -22,8 +22,8 @@ export default function PricingExplorer({
   proHref,
   proAvailable,
 }: {
-  cta: { href: string; label: string };
-  proHref: string;
+  cta?: { href: string; label: string };
+  proHref?: string;
   proAvailable: boolean;
 }) {
   // Start on the $50 tier so the figure has a lifted stack mid-staircase.

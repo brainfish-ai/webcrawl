@@ -1,11 +1,15 @@
+"use client";
+
 // Floating header shared by the landing page and /use-cases.
 // Links are root-relative so they work from any route.
-import { GithubLogo } from "@phosphor-icons/react/dist/ssr";
+import { GithubLogo } from "@phosphor-icons/react";
+import { useSignedIn } from "./authClient";
 import { LogoMark } from "./Logo";
 
 export const OPEN_SOURCE_URL = "https://github.com/brainfish-ai/webcrawl-anything";
 
-export default function SiteHeader({ signedIn }: { signedIn: boolean }) {
+export default function SiteHeader() {
+  const signedIn = useSignedIn();
   return (
     <header className="nav">
       <div className="nav-bar">
@@ -16,6 +20,7 @@ export default function SiteHeader({ signedIn }: { signedIn: boolean }) {
           <a href="/#product">Product</a>
           <a href="/use-cases">Use cases</a>
           <a href="/agents">Agents</a>
+          <a href="/docs">Docs</a>
           <a href="/pricing">Pricing</a>
           <a href="/blog">Blog</a>
         </nav>

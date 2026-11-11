@@ -3,38 +3,25 @@ import { ArrowRight } from "@phosphor-icons/react/dist/ssr";
 import { formatPostDate, formatReadingTime, getAllPosts } from "../../src/blog/posts";
 import SiteFooter from "../_landing/SiteFooter";
 import SiteHeader from "../_landing/SiteHeader";
-import { getSsrUser } from "../session";
+import { pageMetadata } from "../../src/seo/site";
 import "../landing.css";
 import "./blog.css";
 
 export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Blog | Webcrawl",
   description: "Notes on open-source web crawling for agents, hosting on Vercel, and the webcrawl.app product.",
-  alternates: { canonical: "https://webcrawl.app/blog" },
-  openGraph: {
-    title: "Blog | Webcrawl",
-    description: "Notes on open-source web crawling for agents, hosting on Vercel, and the webcrawl.app product.",
-    url: "https://webcrawl.app/blog",
-    siteName: "Webcrawl",
-    type: "website",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Blog | Webcrawl",
-    description: "Notes on open-source web crawling for agents, hosting on Vercel, and the webcrawl.app product.",
-  },
-};
+  path: "/blog",
+});
 
-export default async function BlogIndexPage() {
-  const user = await getSsrUser();
+export default function BlogIndexPage() {
   const posts = getAllPosts();
 
   return (
     <div className="lp">
-      <SiteHeader signedIn={!!user} />
+      <SiteHeader />
       <main className="blog">
         <header className="blog-index-head">
           <p className="blog-kicker">

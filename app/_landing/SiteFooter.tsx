@@ -12,6 +12,8 @@ const PRODUCT = [
   ["Map", "/#map"],
   ["Crawl", "/#crawl"],
   ["Agents (MCP, CLI, API)", "/agents"],
+  ["Docs", "/docs"],
+  ["Compare to Firecrawl", "/compare/firecrawl"],
   ["Pricing", "/pricing"],
   ["Blog", "/blog"],
 ] as const;
@@ -64,6 +66,8 @@ export default function SiteFooter() {
           <nav className="ft-nav ft-nav-fine" aria-label="More">
             <a href={`${BALLET}/webinars`}>Webinars</a>
             <a href="https://www.brainfishai.com">brainfishai.com</a>
+            <a href="/rss.xml">RSS</a>
+            <a href="/llms.txt">llms.txt</a>
           </nav>
         </div>
       </div>

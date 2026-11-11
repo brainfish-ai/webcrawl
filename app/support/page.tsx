@@ -1,32 +1,34 @@
 import type { Metadata } from "next";
 import SiteFooter from "../_landing/SiteFooter";
 import SiteHeader from "../_landing/SiteHeader";
-import { getSsrUser } from "../session";
 import { SUPPORT_EMAIL } from "../../src/site/legal.js";
+import { pageMetadata } from "../../src/seo/site";
 import "../landing.css";
 import "./support.css";
 
 export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Support | Webcrawl",
   description: "Get help with Webcrawl: your account, the API, the MCP server and the ChatGPT plugin.",
-};
+  path: "/support",
+});
 
 const LINKS = [
+  ["Docs and quickstart", "/docs", "Install, REST endpoints, MCP setup and self-hosting."],
   ["Connect an agent (MCP, CLI, API)", "/agents", "Setup for ChatGPT, Claude, Cursor, Codex and the REST API."],
   ["Pricing and credits", "/pricing", "What each plan includes and how credits are counted."],
+  ["Compare to Firecrawl", "/compare/firecrawl", "License, hosting, MCP and pricing side by side."],
   ["Open-source issues", "https://github.com/brainfish-ai/webcrawl-anything/issues", "Bugs and feature requests for the local CLI and MCP server."],
   ["Privacy policy", "/privacy", "How Brainfish handles personal data."],
   ["Terms of service", "/terms", "The terms that apply to your use of Webcrawl."],
 ] as const;
 
-export default async function SupportPage() {
-  const user = await getSsrUser();
+export default function SupportPage() {
   return (
     <div className="lp">
-      <SiteHeader signedIn={!!user} />
+      <SiteHeader />
       <main className="sp">
         <header className="sp-head">
           <h1>Support</h1>

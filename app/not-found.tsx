@@ -5,7 +5,7 @@ import "./landing.css";
 export default function NotFound() {
   return (
     <div className="lp">
-      <SiteHeader signedIn={false} />
+      <SiteHeader />
       <main className="nf grid-bg">
         <div>
           <div className="nf-art">

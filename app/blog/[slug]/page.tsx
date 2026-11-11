@@ -6,16 +6,17 @@ import {
   getAllPosts,
   getPost,
 } from "../../../src/blog/posts";
+import JsonLd from "../../_landing/JsonLd";
 import SiteFooter from "../../_landing/SiteFooter";
 import SiteHeader from "../../_landing/SiteHeader";
-import { getSsrUser } from "../../session";
+import { blogPostingJsonLd, breadcrumbJsonLd } from "../../../src/seo/jsonld";
 import "../../landing.css";
 import "../blog.css";
 import AuthorCard from "../AuthorCard";
 import PostBody from "../PostBody";
 
 export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
 type PageProps = {
   params: Promise<{ slug: string }>;
@@ -30,8 +31,6 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const post = getPost(slug);
   if (!post) return { title: "Post not found | Webcrawl" };
 
-  // og:image / twitter:image come from opengraph-image.tsx and twitter-image.tsx
-  // (1200x630 via next/og), not the in-post benchmark PNG.
   return {
     title: `${post.title} | Webcrawl`,
     description: post.description,
@@ -59,12 +58,28 @@ export default async function BlogPostPage({ params }: PageProps) {
   const post = getPost(slug);
   if (!post) notFound();
 
-  const user = await getSsrUser();
   const readLabel = formatReadingTime(post.readingMinutes);
 
   return (
     <div className="lp">
-      <SiteHeader signedIn={!!user} />
+      <JsonLd
+        data={[
+          blogPostingJsonLd({
+            title: post.title,
+            description: post.description,
+            canonical: post.canonical,
+            date: post.date,
+            author: post.author,
+            image: post.image,
+          }),
+          breadcrumbJsonLd([
+            { name: "Home", path: "/" },
+            { name: "Blog", path: "/blog" },
+            { name: post.title, path: `/blog/${post.slug}` },
+          ]),
+        ]}
+      />
+      <SiteHeader />
       <main className="blog">
         <article>
           <header className="blog-article-head">
@@ -79,6 +94,11 @@ export default async function BlogPostPage({ params }: PageProps) {
             </p>
             <h1>{post.title}</h1>
             <p className="blog-article-dek">{post.description}</p>
+            <p className="blog-article-links">
+              <a href="/compare/firecrawl">Compare to Firecrawl</a>
+              {" · "}
+              <a href="/docs">Docs</a>
+            </p>
           </header>
 
           <PostBody body={post.body} slug={post.slug} />

@@ -31,6 +31,16 @@ const nextConfig = {
   typescript: {
     ignoreBuildErrors: false,
   },
+  async redirects() {
+    return [
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "www.webcrawl.app" }],
+        destination: "https://webcrawl.app/:path*",
+        permanent: true,
+      },
+    ];
+  },
   webpack: (config) => {
     config.resolve.extensionAlias = {
       ...(config.resolve.extensionAlias || {}),

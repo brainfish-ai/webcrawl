@@ -7,7 +7,11 @@ import { getSsrUser } from "../session.js";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Sign up | Webcrawl" };
+export const metadata: Metadata = {
+  title: "Sign up | Webcrawl",
+  robots: { index: false, follow: false },
+  alternates: { canonical: "https://webcrawl.app/signup" },
+};
 
 export default async function SignupPage({
   searchParams,

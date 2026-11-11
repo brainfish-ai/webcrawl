@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 import { PRO_TIERS, tierBonusPercent, tierRatePer1k } from "../../src/billing/plans";
+import { AuthCta } from "./authClient";
 import PlanFigure, { PRO_PLATES } from "./PlanFigure";
 
 const fmt = (n: number) => n.toLocaleString("en");
@@ -13,7 +14,7 @@ export default function ProPlan({
   tier,
   onTier,
 }: {
-  href: string;
+  href?: string;
   available?: boolean;
   /** Controlled tier index (e.g. shared with the /pricing hero figure). */
   tier?: number;
@@ -63,9 +64,19 @@ export default function ProPlan({
         <li>Change or cancel anytime</li>
       </ul>
       {available ? (
-        <a href={href} className="btn btn-violet">
-          Get Pro
-        </a>
+        href ? (
+          <a href={href} className="btn btn-violet">
+            Get Pro
+          </a>
+        ) : (
+          <AuthCta
+            className="btn btn-violet"
+            signedOutHref="/login?next=%2Fapp%2Fbilling"
+            signedInHref="/app/billing"
+            signedOutLabel="Get Pro"
+            signedInLabel="Get Pro"
+          />
+        )
       ) : (
         <a href="mailto:hello@ballet.dev?subject=webcrawl%20Pro" className="btn btn-ghost">
           Coming soon. Get notified

@@ -22,7 +22,7 @@ export default function AuthPage({ mode, nextPath }: { mode: "login" | "signup";
   const swapHref = nextPath ? `${c.swap.href}?next=${encodeURIComponent(nextPath)}` : c.swap.href;
   return (
     <div className="lp">
-      <SiteHeader signedIn={false} />
+      <SiteHeader />
       <main className="auth">
         <div className="frame auth-grid">
           <section className="auth-panel" aria-labelledby="auth-title">

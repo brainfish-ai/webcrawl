@@ -5,17 +5,18 @@ import FinalCta from "../_landing/FinalCta";
 import { FeatureFigure } from "../_landing/Figures";
 import SiteFooter from "../_landing/SiteFooter";
 import SiteHeader from "../_landing/SiteHeader";
-import { getSsrUser } from "../session";
+import { pageMetadata } from "../../src/seo/site";
 import PricingExplorer from "./PricingExplorer";
 import "../landing.css";
 
 export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Pricing | Webcrawl",
-  description: `Start free with ${FREE_MONTHLY_CREDITS.toLocaleString("en")} credits a month. Pro is $2 per 1,000 credits, with up to 40% bonus credits on bigger plans.`,
-};
+  description: `Open-source Firecrawl alternative with ${FREE_MONTHLY_CREDITS.toLocaleString("en")} free credits a month. Pro is $2 per 1,000 credits, with up to 40% bonus credits on bigger plans.`,
+  path: "/pricing",
+});
 
 const RATES = [
   { fig: "search", cost: "1", unit: "credit", what: "A search", note: "Ranked results with clean content from each page." },
@@ -42,16 +43,14 @@ const FAQ = [
   ["Do you offer invoicing?", "Yes, on Custom. Email hello@ballet.dev and tell us roughly how much you crawl each month."],
 ];
 
-export default async function PricingPage() {
-  const user = await getSsrUser();
-  const cta = user ? { href: "/app", label: "Dashboard" } : { href: "/signup", label: "Start for free" };
-  const proHref = user ? "/app/billing" : "/login?next=%2Fapp%2Fbilling";
+export default function PricingPage() {
+  const proAvailable = billingAvailableFor(null);
 
   return (
     <div className="lp">
-      <SiteHeader signedIn={!!user} />
+      <SiteHeader />
       <main>
-        <PricingExplorer cta={cta} proHref={proHref} proAvailable={billingAvailableFor(user?.email)} />
+        <PricingExplorer proAvailable={proAvailable} />
 
         <section className="section" id="credits">
           <div className="frame">
@@ -89,7 +88,7 @@ export default async function PricingPage() {
           </div>
         </section>
 
-        <FinalCta href={cta.href} label={cta.label} />
+        <FinalCta />
       </main>
       <SiteFooter />
     </div>
