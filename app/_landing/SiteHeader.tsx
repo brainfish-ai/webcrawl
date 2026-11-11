@@ -18,6 +18,7 @@ export default function SiteHeader() {
         </a>
         <nav className="nav-links" aria-label="Main">
           <a href="/#product">Product</a>
+          <a href="/tools">Tools</a>
           <a href="/use-cases">Use cases</a>
           <a href="/agents">Agents</a>
           <a href="/docs">Docs</a>

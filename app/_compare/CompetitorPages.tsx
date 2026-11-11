@@ -13,6 +13,8 @@ import { breadcrumbJsonLd, faqPageJsonLd, webPageJsonLd } from "../../src/seo/js
 import { GITHUB_ENGINE } from "../../src/seo/site";
 import { CompareHero } from "./CompareHero";
 import CompareGrid from "./CompareGrid";
+import FirecrawlAlternativesRanked from "./FirecrawlAlternativesRanked";
+import "../tools/tools.css";
 
 type Mode = "compare" | "alternatives";
 
@@ -122,13 +124,18 @@ export function ComparePageBody({ competitor }: { competitor: Competitor }) {
 export function AlternativesPageBody({ competitor }: { competitor: Competitor }) {
   const related = relatedCompetitors(competitor.slug);
   const sources = allSources(competitor);
+  const isFirecrawl = competitor.slug === "firecrawl";
 
   return (
     <main className="cmp">
       <header className="cmp-head cmp-head-split">
         <div className="cmp-head-copy">
           <p className="eyebrow">Alternatives</p>
-          <h1>Best open-source {competitor.altNoun} alternative for AI agents</h1>
+          <h1>
+            {isFirecrawl
+              ? "Best Firecrawl alternatives for AI agents"
+              : `Best open-source ${competitor.altNoun} alternative for AI agents`}
+          </h1>
           <p>{competitor.alternativesIntro}</p>
           <p className="cmp-sub">
             Webcrawl is Brainfish&apos;s MIT-licensed web access API for agents: {WEBCRAWL.endpoints}. Hosted API includes{" "}
@@ -141,6 +148,8 @@ export function AlternativesPageBody({ competitor }: { competitor: Competitor })
         </div>
         <CompareHero competitorName={competitor.name} />
       </header>
+
+      {isFirecrawl ? <FirecrawlAlternativesRanked /> : null}
 
       <section className="cmp-section">
         <h2>What {competitor.name} is</h2>

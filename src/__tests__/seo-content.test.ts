@@ -1,0 +1,99 @@
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
+import path from "node:path";
+import { describe, it } from "node:test";
+import { fileURLToPath } from "node:url";
+import { TOOLS } from "../content/tools";
+import { INTEGRATIONS } from "../content/integrations";
+import { GLOSSARY } from "../content/glossary";
+import { USE_CASE_PAGES } from "../content/use-case-pages";
+import {
+  FIRECRAWL_ALTERNATIVES_INTRO,
+  FIRECRAWL_ALTERNATIVES_RANKED,
+} from "../content/firecrawl-alternatives";
+import { SEO_STATIC_ROUTES } from "../seo/marketing-routes";
+
+const BAD_DASH = /—|--/;
+const BAD_SPA = /\bSPA\b/;
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+
+/** Strip fenced code blocks so CLI flags like `--agent` do not fail the dash rule. */
+function stripCodeFences(md: string): string {
+  return md.replace(/```[\s\S]*?```/g, "\n");
+}
+
+function assertCleanProse(label: string, text: string) {
+  // Drop YAML frontmatter, fenced code, and inline code so CLI flags stay allowed there.
+  const withoutFm = text.replace(/^---[\s\S]*?---\s*/, "");
+  const cleaned = stripCodeFences(withoutFm).replace(/`[^`]+`/g, "");
+  assert.equal(BAD_DASH.test(cleaned), false, `${label}: ${cleaned.match(BAD_DASH)?.[0]} in ${cleaned.slice(0, 160)}`);
+  assert.equal(BAD_SPA.test(cleaned), false, `${label}: contains SPA`);
+}
+
+describe("SEO marketing content rules", () => {
+  it("registers the expected tool, integration, glossary and use-case routes", () => {
+    assert.ok(TOOLS.length >= 5);
+    assert.ok(INTEGRATIONS.some((i) => i.slug === "langchain"));
+    assert.ok(GLOSSARY.some((g) => g.slug === "llms-txt"));
+    assert.ok(USE_CASE_PAGES.some((u) => u.slug === "price-monitoring"));
+    assert.ok(SEO_STATIC_ROUTES.includes("/tools/website-to-markdown"));
+    assert.equal(FIRECRAWL_ALTERNATIVES_RANKED[0]?.name, "Webcrawl");
+  });
+
+  it("keeps glossary definitions in the 150-400 word band", () => {
+    for (const term of GLOSSARY) {
+      const words = term.body.trim().split(/\s+/).length;
+      assert.ok(words >= 150 && words <= 400, `${term.slug}: ${words} words`);
+    }
+  });
+
+  it("forbids em dashes, double hyphens, and SPA in rendered SEO prose", () => {
+    for (const tool of TOOLS) {
+      assertCleanProse(tool.slug, [tool.title, tool.intent, tool.description, tool.blurb, ...tool.faqs.flatMap((f) => [f.question, f.answer])].join("\n"));
+    }
+    for (const item of INTEGRATIONS) {
+      assertCleanProse(
+        item.slug,
+        [item.name, item.title, item.description, item.blurb, ...item.faqs.flatMap((f) => [f.question, f.answer])].join("\n")
+      );
+    }
+    for (const term of GLOSSARY) {
+      assertCleanProse(term.slug, [term.term, term.title, term.description, term.body, term.exampleTitle].join("\n"));
+    }
+    for (const page of USE_CASE_PAGES) {
+      assertCleanProse(
+        page.slug,
+        [
+          page.title,
+          page.description,
+          page.intro,
+          ...page.steps.flatMap((s) => [s.title, s.body]),
+          page.exampleTitle,
+          ...page.faqs.flatMap((f) => [f.question, f.answer]),
+        ].join("\n")
+      );
+    }
+    assertCleanProse("firecrawl-alternatives-intro", FIRECRAWL_ALTERNATIVES_INTRO);
+    for (const row of FIRECRAWL_ALTERNATIVES_RANKED) {
+      assertCleanProse(`firecrawl-alt-${row.rank}`, [row.name, row.license, row.mcp, row.selfHost, row.freeTier, row.bestFor, row.note].join("\n"));
+    }
+  });
+
+  it("forbids em dashes, double hyphens, and SPA in blog posts outside code fences", () => {
+    const dir = path.join(ROOT, "content/blog");
+    const files = readdirSync(dir).filter((f) => f.endsWith(".md"));
+    assert.ok(files.includes("best-open-source-web-scraping-tools.md"));
+    assert.ok(files.includes("best-mcp-servers-for-web-scraping.md"));
+    for (const file of files) {
+      const raw = readFileSync(path.join(dir, file), "utf8");
+      assertCleanProse(file, raw);
+    }
+  });
+
+  it("does not claim an official LangChain or n8n package", () => {
+    const langchain = INTEGRATIONS.find((i) => i.slug === "langchain")!;
+    const n8n = INTEGRATIONS.find((i) => i.slug === "n8n")!;
+    assert.match(langchain.description + langchain.faqs.map((f) => f.answer).join(" "), /no official LangChain/i);
+    assert.match(n8n.description + n8n.faqs.map((f) => f.answer).join(" "), /No official n8n/i);
+  });
+});

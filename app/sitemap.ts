@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { getAllPosts } from "../src/blog/posts";
 import { COMPETITORS } from "../src/content/competitors";
+import { SEO_STATIC_ROUTES } from "../src/seo/marketing-routes";
 import { SITE_URL } from "../src/seo/site";
 
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -14,11 +15,20 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/support",
     "/docs",
     "/alternatives",
+    ...SEO_STATIC_ROUTES,
   ].map((path) => ({
     url: `${SITE_URL}${path}`,
     lastModified: now,
-    changeFrequency: path === "/blog" || path === "/docs" || path === "/alternatives" ? "weekly" : "monthly",
-    priority: path === "" ? 1 : path === "/blog" || path === "/docs" || path === "/alternatives" ? 0.8 : 0.7,
+    changeFrequency:
+      path === "/blog" || path === "/docs" || path === "/alternatives" || path === "/tools" || path === "/integrations"
+        ? "weekly"
+        : "monthly",
+    priority:
+      path === ""
+        ? 1
+        : path === "/blog" || path === "/docs" || path === "/alternatives" || path === "/tools"
+          ? 0.8
+          : 0.7,
   }));
 
   const compareRoutes: MetadataRoute.Sitemap = COMPETITORS.flatMap((c) => [

@@ -10,6 +10,9 @@ Webcrawl democratizes web access for agents. Agents do better with real web acce
 - Docs: https://webcrawl.app/docs
 - Pricing: https://webcrawl.app/pricing
 - Agents / MCP: https://webcrawl.app/agents
+- Free tools: https://webcrawl.app/tools
+- Integrations: https://webcrawl.app/integrations
+- Glossary: https://webcrawl.app/glossary
 - Alternatives hub: https://webcrawl.app/alternatives
 - Compare to Firecrawl: https://webcrawl.app/compare/firecrawl
 - Blog: https://webcrawl.app/blog
@@ -17,6 +20,45 @@ Webcrawl democratizes web access for agents. Agents do better with real web acce
 - Health / creditSchedule: https://webcrawl.app/health
 - Full text for agents: https://webcrawl.app/llms-full.txt
 - RSS: https://webcrawl.app/rss.xml
+
+## Free tools
+
+- https://webcrawl.app/tools
+- https://webcrawl.app/tools/website-to-markdown
+- https://webcrawl.app/tools/llms-txt-generator
+- https://webcrawl.app/tools/website-url-extractor
+- https://webcrawl.app/tools/pdf-to-markdown
+- https://webcrawl.app/tools/youtube-transcript
+
+## Integrations
+
+- https://webcrawl.app/integrations
+- https://webcrawl.app/integrations/claude-code
+- https://webcrawl.app/integrations/cursor
+- https://webcrawl.app/integrations/codex
+- https://webcrawl.app/integrations/vercel-ai-sdk
+- https://webcrawl.app/integrations/langchain
+- https://webcrawl.app/integrations/n8n
+
+## Use cases
+
+- https://webcrawl.app/use-cases
+- https://webcrawl.app/use-cases/rag-knowledge-base
+- https://webcrawl.app/use-cases/price-monitoring
+
+## Glossary
+
+- https://webcrawl.app/glossary
+- https://webcrawl.app/glossary/llms-txt
+- https://webcrawl.app/glossary/web-crawling-vs-web-scraping
+- https://webcrawl.app/glossary/mcp-server
+- https://webcrawl.app/glossary/llm-ready-markdown
+
+## Blog
+
+- https://webcrawl.app/blog/open-source-firecrawl-alternative
+- https://webcrawl.app/blog/best-open-source-web-scraping-tools
+- https://webcrawl.app/blog/best-mcp-servers-for-web-scraping
 
 ## Comparisons
 
@@ -128,5 +170,4 @@ Credit costs (from creditSchedule / health): search 1 (+2 structured); scrape 1/
 
 ## Optional
 
-- Use cases: https://webcrawl.app/use-cases
 - Support: https://webcrawl.app/support

@@ -133,3 +133,78 @@ export function webPageJsonLd(input: {
     },
   };
 }
+
+export function webApplicationJsonLd(input: {
+  name: string;
+  description: string;
+  path: string;
+  applicationCategory?: string;
+}) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    name: input.name,
+    description: input.description,
+    url: absoluteUrl(input.path),
+    applicationCategory: input.applicationCategory ?? "DeveloperApplication",
+    operatingSystem: "Web",
+    offers: {
+      "@type": "Offer",
+      price: "0",
+      priceCurrency: "USD",
+      description: "Capped free preview; signup for 1,000 monthly credits",
+    },
+    provider: {
+      "@type": "Organization",
+      name: ORG_NAME,
+      url: SITE_URL,
+    },
+  };
+}
+
+export function techArticleJsonLd(input: {
+  title: string;
+  description: string;
+  path: string;
+  datePublished?: string;
+}) {
+  const url = absoluteUrl(input.path);
+  return {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    headline: input.title,
+    description: input.description,
+    url,
+    datePublished: input.datePublished ?? "2026-11-11",
+    dateModified: input.datePublished ?? "2026-11-11",
+    author: {
+      "@type": "Organization",
+      name: ORG_NAME,
+      url: SITE_URL,
+    },
+    publisher: {
+      "@type": "Organization",
+      name: ORG_NAME,
+      url: SITE_URL,
+    },
+    mainEntityOfPage: {
+      "@type": "WebPage",
+      "@id": url,
+    },
+  };
+}
+
+export function definedTermJsonLd(input: {
+  term: string;
+  description: string;
+  path: string;
+}) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "DefinedTerm",
+    name: input.term,
+    description: input.description,
+    url: absoluteUrl(input.path),
+    inDefinedTermSet: absoluteUrl("/glossary"),
+  };
+}

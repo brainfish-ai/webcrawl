@@ -155,10 +155,11 @@ cd webcrawl-anything
             <li>Overage on Pro: $2 per 1,000 credits, with a cap you control.</li>
           </ul>
           <p>
-            Full plan table: <a href="/pricing">/pricing</a>. Alternatives hub:{" "}
-            <a href="/alternatives">/alternatives</a>. Side-by-side with Firecrawl:{" "}
-            <a href="/compare/firecrawl">/compare/firecrawl</a>. Agent-readable summary:{" "}
-            <a href="/llms.txt">/llms.txt</a>.
+            Full plan table: <a href="/pricing">/pricing</a>. Free tools:{" "}
+            <a href="/tools">/tools</a>. Integrations: <a href="/integrations">/integrations</a>. Glossary:{" "}
+            <a href="/glossary">/glossary</a>. Alternatives hub: <a href="/alternatives">/alternatives</a>.
+            Side-by-side with Firecrawl: <a href="/compare/firecrawl">/compare/firecrawl</a>. Agent-readable
+            summary: <a href="/llms.txt">/llms.txt</a>.
           </p>
         </section>
       </main>

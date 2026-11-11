@@ -16,8 +16,16 @@ Agents do better with real web access than guessing from training data, but sear
 - Docs: https://webcrawl.app/docs
 - Pricing: https://webcrawl.app/pricing
 - Alternatives hub: https://webcrawl.app/alternatives
+- Best Firecrawl alternatives: https://webcrawl.app/alternatives/firecrawl
 - Compare: https://webcrawl.app/compare/firecrawl
+- Free tools: https://webcrawl.app/tools
+- Integrations: https://webcrawl.app/integrations
+- Glossary: https://webcrawl.app/glossary
 - Blog post: https://webcrawl.app/blog/open-source-firecrawl-alternative
+- Blog: https://webcrawl.app/blog/best-open-source-web-scraping-tools
+- Blog: https://webcrawl.app/blog/best-mcp-servers-for-web-scraping
+- Use case: https://webcrawl.app/use-cases/rag-knowledge-base
+- Use case: https://webcrawl.app/use-cases/price-monitoring
 - Health: https://webcrawl.app/health (includes creditSchedule)
 - llms.txt: https://webcrawl.app/llms.txt
 

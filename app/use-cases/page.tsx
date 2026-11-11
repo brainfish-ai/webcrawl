@@ -26,6 +26,13 @@ export default function UseCasesPage() {
             <p className="eyebrow">Use cases</p>
             <h1>See what your agent gets back.</h1>
             <p className="muted-p">Pick a job, change the query, and run it against the live API.</p>
+            <p className="muted-p" style={{ marginTop: 12 }}>
+              Guides: <a href="/use-cases/rag-knowledge-base">RAG knowledge base</a>
+              {" · "}
+              <a href="/use-cases/price-monitoring">Price monitoring</a>
+              {" · "}
+              <a href="/tools">Free tools</a>
+            </p>
           </div>
         </section>
         <section className="uc-body">

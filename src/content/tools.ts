@@ -1,0 +1,176 @@
+/** Catalog and copy for free SEO tool pages. */
+
+export type ToolFaq = { question: string; answer: string };
+
+export type ToolDef = {
+  slug: string;
+  href: string;
+  title: string;
+  shortTitle: string;
+  /** Primary search intent phrase for H1 / meta. */
+  intent: string;
+  description: string;
+  blurb: string;
+  endpoint: string;
+  faqs: ToolFaq[];
+};
+
+export const TOOLS: ToolDef[] = [
+  {
+    slug: "website-to-markdown",
+    href: "/tools/website-to-markdown",
+    title: "Website to Markdown converter",
+    shortTitle: "Website to Markdown",
+    intent: "website to markdown converter",
+    description:
+      "Convert any public URL to clean Markdown for LLMs. Free preview via Webcrawl scrape, with copy, download, size comparison, curl and MCP snippets.",
+    blurb: "Paste a URL, get LLM-ready Markdown from our scrape API.",
+    endpoint: "POST /v1/scrape",
+    faqs: [
+      {
+        question: "Is this website to Markdown converter free?",
+        answer:
+          "Yes for a capped daily preview on this page. Create a free Webcrawl account for 1,000 credits a month, or self-host the MIT engine.",
+      },
+      {
+        question: "What does Webcrawl return?",
+        answer:
+          "Clean page Markdown from POST /v1/scrape, plus a title when available. The free tool shows a preview and HTML vs Markdown size when the upstream response includes enough data.",
+      },
+      {
+        question: "Can I use this from an agent?",
+        answer:
+          "Yes. Point your MCP client at https://webcrawl.app/mcp, run npx @webcrawl/mcp with WEBCRAWL_API_KEY, or call POST /v1/scrape with your API key.",
+      },
+      {
+        question: "Do you claim JavaScript rendering or anti-bot bypass here?",
+        answer:
+          "No. This free tool converts publicly reachable pages to Markdown through our scrape path. For tougher sites, sign up and use the full hosted API or self-host.",
+      },
+    ],
+  },
+  {
+    slug: "llms-txt-generator",
+    href: "/tools/llms-txt-generator",
+    title: "llms.txt generator",
+    shortTitle: "llms.txt generator",
+    intent: "llms.txt generator",
+    description:
+      "Generate llms.txt and llms-full.txt for a site: map URLs, scrape titles, and build agent-readable indexes. Free preview with Webcrawl map and scrape.",
+    blurb: "Map a site, scrape titles, and build llms.txt plus llms-full.txt.",
+    endpoint: "POST /v1/map + POST /v1/scrape",
+    faqs: [
+      {
+        question: "What is llms.txt?",
+        answer:
+          "llms.txt is a proposed convention for a Markdown index that helps language models find the important pages on a site. See /glossary/llms-txt and our own /llms.txt.",
+      },
+      {
+        question: "How does this generator work?",
+        answer:
+          "We call /v1/map to discover URLs, scrape a small set of pages for titles, then assemble a short llms.txt and a longer llms-full.txt preview.",
+      },
+      {
+        question: "Is the free generator capped?",
+        answer:
+          "Yes. URL discovery and title scrapes are limited per IP and by a daily global budget. Sign up for 1,000 free credits a month for larger jobs.",
+      },
+    ],
+  },
+  {
+    slug: "website-url-extractor",
+    href: "/tools/website-url-extractor",
+    title: "Extract all URLs from a website",
+    shortTitle: "URL extractor",
+    intent: "extract all urls from website",
+    description:
+      "Discover public URLs on a website with Webcrawl map. Free table preview and CSV download for sitemap-style URL extraction.",
+    blurb: "List public URLs on a site with /v1/map and download CSV.",
+    endpoint: "POST /v1/map",
+    faqs: [
+      {
+        question: "How do you extract URLs?",
+        answer:
+          "We call POST /v1/map, which discovers links on a site without reading every page body. The free tool returns a capped table and CSV.",
+      },
+      {
+        question: "Is this a full crawl of every page?",
+        answer:
+          "No. Map is for URL discovery. Use /v1/crawl on a paid or free-credit account when you need page bodies for many URLs.",
+      },
+      {
+        question: "Can I automate this?",
+        answer:
+          "Yes. Use curl, @webcrawl/client, or MCP against /v1/map with your API key after signup.",
+      },
+    ],
+  },
+  {
+    slug: "pdf-to-markdown",
+    href: "/tools/pdf-to-markdown",
+    title: "PDF to Markdown converter",
+    shortTitle: "PDF to Markdown",
+    intent: "pdf to markdown",
+    description:
+      "Turn a public PDF URL into Markdown with Webcrawl parse. Free capped preview for agent-ready document text.",
+    blurb: "Parse a public PDF URL into Markdown via /v1/parse.",
+    endpoint: "POST /v1/parse",
+    faqs: [
+      {
+        question: "Does Webcrawl parse PDFs?",
+        answer:
+          "Yes. POST /v1/parse (and scrape of PDF URLs) converts PDF text to Markdown. Scanned pages may use OCR on the hosted product and cost more credits.",
+      },
+      {
+        question: "Can I upload a file here?",
+        answer:
+          "This free page accepts a public PDF URL. For multipart file uploads, use the API or dashboard after signup.",
+      },
+      {
+        question: "Is the preview limited?",
+        answer:
+          "Yes. Free tool runs are rate limited and truncated for display. Sign up for 1,000 free credits a month.",
+      },
+    ],
+  },
+  {
+    slug: "youtube-transcript",
+    href: "/tools/youtube-transcript",
+    title: "YouTube transcript to Markdown",
+    shortTitle: "YouTube transcript",
+    intent: "youtube transcript",
+    description:
+      "Fetch a YouTube video transcript as Markdown with Webcrawl scrape/parse. Free capped preview when captions are available.",
+    blurb: "Pull caption-based YouTube transcripts as Markdown.",
+    endpoint: "POST /v1/scrape (YouTube URL)",
+    faqs: [
+      {
+        question: "How do YouTube transcripts work in Webcrawl?",
+        answer:
+          "When you scrape or parse a YouTube URL, Webcrawl reads available caption tracks and returns timestamped transcript Markdown.",
+      },
+      {
+        question: "What if a video has no captions?",
+        answer:
+          "Without caption tracks the free tool cannot invent a transcript. Sign up and use media parse flows if you need speech-to-text on uploaded media.",
+      },
+      {
+        question: "Is this free?",
+        answer:
+          "This page offers a capped preview. Hosted YouTube caption parses use credits on your account after signup.",
+      },
+    ],
+  },
+];
+
+export function getTool(slug: string): ToolDef | undefined {
+  return TOOLS.find((t) => t.slug === slug);
+}
+
+export const TOOLS_HUB = {
+  title: "Free web scraping tools",
+  description:
+    "Free Webcrawl tools for website to Markdown, llms.txt generation, URL extraction, PDF to Markdown, and YouTube transcripts. Same MIT engine as the hosted API.",
+  intro:
+    "Try high-intent scrapers in the browser, then graduate to the API, CLI, or MCP with 1,000 free credits a month.",
+} as const;

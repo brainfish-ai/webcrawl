@@ -128,6 +128,8 @@ export default function HomePage() {
                 {" · "}
                 <a href="/alternatives" className="fine-link">Alternatives</a>
                 {" · "}
+                <a href="/tools" className="fine-link">Free tools</a>
+                {" · "}
                 <a href="/docs" className="fine-link">Docs</a>
               </p>
             </div>
