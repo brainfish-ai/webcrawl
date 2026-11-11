@@ -44,6 +44,8 @@ async function loadSansFont(): Promise<{ name: string; data: ArrayBuffer }> {
 export async function blogOgImage(opts: {
   title: string;
   eyebrow?: string;
+  footerLeft?: string;
+  footerRight?: string;
 }): Promise<ImageResponse> {
   const [display, sans] = await Promise.all([loadGoogleFont("Fraunces", 500), loadSansFont()]);
   const sansName = sans.name;
@@ -184,7 +186,7 @@ export async function blogOgImage(opts: {
               letterSpacing: "-0.02em",
             }}
           >
-            Live web data for agents
+            {opts.footerLeft ?? "Live web data for agents"}
           </div>
           <div
             style={{
@@ -195,7 +197,7 @@ export async function blogOgImage(opts: {
               letterSpacing: "-0.02em",
             }}
           >
-            webcrawl.app/blog
+            {opts.footerRight ?? "webcrawl.app/blog"}
           </div>
         </div>
       </div>
@@ -208,4 +210,18 @@ export async function blogOgImage(opts: {
       ],
     }
   );
+}
+
+/** Compare / alternatives OG cards with the same brand sheet and isometric plate mark. */
+export async function compareOgImage(opts: {
+  title: string;
+  eyebrow: string;
+  pathLabel: string;
+}): Promise<ImageResponse> {
+  return blogOgImage({
+    title: opts.title,
+    eyebrow: opts.eyebrow,
+    footerLeft: "Open-source web access for agents",
+    footerRight: opts.pathLabel,
+  });
 }

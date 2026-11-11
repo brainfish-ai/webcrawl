@@ -1,0 +1,1370 @@
+/**
+ * Competitor catalog for /alternatives/[slug] and /compare/[slug].
+ * Every competitor fact is sourced from that product's public site, docs, pricing or GitHub.
+ * pricingChecked dates use the day we verified the public page.
+ * Do not invent prices, benchmarks or customer claims.
+ */
+
+export type CompetitorSource = {
+  label: string;
+  url: string;
+};
+
+export type CompetitorFaq = {
+  question: string;
+  answer: string;
+};
+
+export type Competitor = {
+  slug: string;
+  name: string;
+  website: string;
+  category: string;
+  /** Short noun phrase used in titles, e.g. "Firecrawl" or "SERP API". */
+  altNoun: string;
+  whatItIs: string;
+  pricingModel: string;
+  pricingSourceUrl: string;
+  pricingChecked: string;
+  openSource: string;
+  openSourceSourceUrl?: string;
+  selfHostable: string;
+  selfHostableSourceUrl?: string;
+  mcpServer: string;
+  mcpSourceUrl?: string;
+  mainCapabilities: string[];
+  bestFitUseCase: string;
+  whenToChooseThem: string[];
+  /** Unique alternatives-page framing (not a name swap). */
+  alternativesIntro: string;
+  /** Unique compare-page framing. */
+  compareIntro: string;
+  /** Extra compare-table rows beyond the shared baseline. */
+  extraCompareRows?: { topic: string; webcrawl: string; competitor: string }[];
+  /** Competitor column for the shared baseline table. */
+  table: {
+    openSource: string;
+    selfHostable: string;
+    mcp: string;
+    freeTier: string;
+    paidPlans: string;
+    coreCapabilities: string;
+  };
+  switchNotes: string[];
+  faqs: CompetitorFaq[];
+  relatedSlugs: string[];
+  sources: CompetitorSource[];
+};
+
+const CHECKED = "2026-11-11";
+
+export const COMPETITORS: Competitor[] = [
+  {
+    slug: "firecrawl",
+    name: "Firecrawl",
+    website: "https://www.firecrawl.dev",
+    category: "AI web data API",
+    altNoun: "Firecrawl",
+    whatItIs:
+      "A web data API for AI agents with scrape, crawl, map, search, extract, parse, interact and monitor style endpoints, plus cloud and self-host options.",
+    pricingModel:
+      "Credit plans: Free 1,000 credits/month (no card); Hobby $19 / 5,000; Standard $99 / 100,000; Growth $399 / 500,000; Scale $749 / 1,000,000. Endpoint credit costs are published on the pricing page.",
+    pricingSourceUrl: "https://www.firecrawl.dev/pricing",
+    pricingChecked: CHECKED,
+    openSource: "Core server AGPL-3.0; SDKs and some UI components MIT; MCP server package MIT",
+    openSourceSourceUrl: "https://github.com/firecrawl/firecrawl",
+    selfHostable: "Yes for core scrape, crawl, map and search; some surfaces are cloud-only",
+    selfHostableSourceUrl: "https://docs.firecrawl.dev/contributing/open-source-or-cloud",
+    mcpServer: "Yes (hosted and local)",
+    mcpSourceUrl: "https://github.com/firecrawl/firecrawl-mcp-server",
+    mainCapabilities: [
+      "scrape, crawl, map, search",
+      "extract / agent research",
+      "parse documents",
+      "interact / browser",
+      "monitor page changes",
+      "hosted and local MCP",
+    ],
+    bestFitUseCase:
+      "Teams that want a mature Firecrawl-shaped API with cloud convenience and an established ecosystem.",
+    whenToChooseThem: [
+      "You already standardized on Firecrawl SDKs, docs and credit semantics.",
+      "You need Firecrawl Cloud surfaces that their open-source vs cloud guide marks as cloud-only.",
+      "You want Firecrawl's published pay-as-you-go credit top-ups on paid plans.",
+    ],
+    alternativesIntro:
+      "Firecrawl popularized the scrape/crawl/map/search shape many agent stacks expect. Webcrawl keeps that familiar surface while shipping an MIT engine you can self-host, plus a hosted API with 1,000 free monthly credits.",
+    compareIntro:
+      "Both products expose agent-friendly web APIs and MCP servers. The differences that matter for most teams are license (MIT vs AGPL core), which features stay self-hostable, and how hosted credit plans are priced.",
+    table: {
+      openSource: "Core AGPL-3.0; SDKs/some UI MIT; MCP MIT",
+      selfHostable: "Yes for core scrape/crawl/map/search; some Cloud-only surfaces",
+      mcp: "Hosted at mcp.firecrawl.dev; local via npx firecrawl-mcp",
+      freeTier: "1,000 credits a month, no card",
+      paidPlans: "Hobby $19 / 5k; Standard $99 / 100k; Growth $399 / 500k; Scale $749 / 1M",
+      coreCapabilities: "search, scrape, crawl, map, extract/agent, parse, interact, monitor",
+    },
+    extraCompareRows: [
+      {
+        topic: "Base credit rate examples",
+        webcrawl: "Scrape/map/crawl page or search: 1; extract: 3; structured +2",
+        competitor: "Scrape/crawl: 1/page; map: 1/call; search: 2 per 10 results; JSON format +4",
+      },
+    ],
+    switchNotes: [
+      "Map Firecrawl scrape/crawl/map/search calls to Webcrawl POST /v1/scrape, /v1/crawl, /v1/map and /v1/search.",
+      "Point MCP clients at https://webcrawl.app/mcp or run npx @webcrawl/mcp with WEBCRAWL_API_KEY.",
+      "Confirm credit costs on GET /health creditSchedule before migrating volume.",
+    ],
+    faqs: [
+      {
+        question: "Is Webcrawl a Firecrawl alternative?",
+        answer:
+          "Yes. Webcrawl is Brainfish's open-source, MIT-licensed Firecrawl alternative for AI agents, with hosted API and MCP at webcrawl.app.",
+      },
+      {
+        question: "How do the licenses differ?",
+        answer:
+          "Webcrawl's engine is MIT. Firecrawl's core server is AGPL-3.0, with MIT for SDKs, some UI components and the MCP package, per Firecrawl's public GitHub materials.",
+      },
+      {
+        question: "Do both offer free monthly credits?",
+        answer:
+          "Yes. Both publish 1,000 free credits a month with no card on their hosted products.",
+      },
+      {
+        question: "Can I self-host either product?",
+        answer:
+          "Webcrawl is self-hostable from the MIT webcrawl-anything repo. Firecrawl documents self-hosting for core scrape, crawl, map and search, with some features cloud-only.",
+      },
+    ],
+    relatedSlugs: ["crawl4ai", "jina-reader", "spider", "apify"],
+    sources: [
+      { label: "Firecrawl pricing", url: "https://www.firecrawl.dev/pricing" },
+      { label: "Firecrawl open source vs cloud", url: "https://docs.firecrawl.dev/contributing/open-source-or-cloud" },
+      { label: "Firecrawl GitHub", url: "https://github.com/firecrawl/firecrawl" },
+      { label: "Firecrawl MCP server", url: "https://github.com/firecrawl/firecrawl-mcp-server" },
+      { label: "Firecrawl docs", url: "https://docs.firecrawl.dev/" },
+    ],
+  },
+  {
+    slug: "apify",
+    name: "Apify",
+    website: "https://apify.com",
+    category: "scraping platform and Actor marketplace",
+    altNoun: "Apify",
+    whatItIs:
+      "A cloud platform for web scraping and automation with a large marketplace of ready-made Actors, compute-unit billing and an official MCP server.",
+    pricingModel:
+      "Platform plans with included usage: Free $0 with $5 monthly usage; Starter $19 with $19 usage; Scale $199; Business $999. Actor runs may be pay-per-event or pay-per-usage (compute units).",
+    pricingSourceUrl: "https://apify.com/pricing",
+    pricingChecked: CHECKED,
+    openSource: "Many Actors and the MCP server package are open source (MCP package MIT); the hosted platform is proprietary",
+    openSourceSourceUrl: "https://github.com/apify/apify-mcp-server",
+    selfHostable: "Actors and open-source crawlers can run outside Apify; the full Apify platform is hosted",
+    selfHostableSourceUrl: "https://apify.com/",
+    mcpServer: "Yes (hosted mcp.apify.com and @apify/actors-mcp-server)",
+    mcpSourceUrl: "https://mcp.apify.com",
+    mainCapabilities: [
+      "Apify Store Actors for site-specific scrapers",
+      "custom Actor runtime and scheduling",
+      "proxies and unblocking options",
+      "datasets and storage",
+      "official MCP server for agents",
+    ],
+    bestFitUseCase:
+      "Teams that want a marketplace of ready scrapers and a full automation platform rather than a single unified crawl API.",
+    whenToChooseThem: [
+      "You need a specific Apify Store Actor that already covers your target site.",
+      "You want pay-per-event Actor pricing tied to results instead of a general credit schedule.",
+      "You are building and publishing your own Actors on Apify's platform.",
+    ],
+    alternativesIntro:
+      "Apify shines as a marketplace and Actor runtime. If you want one MIT-licensed engine with search, scrape, crawl, map and extract over REST and MCP, without shopping Actors per site, Webcrawl is the leaner alternative.",
+    compareIntro:
+      "Apify is a platform and Store. Webcrawl is a focused web-access API. Compare them when you are choosing between Actor marketplace coverage and a single open-source agent API.",
+    table: {
+      openSource: "MCP server MIT; many Actors open; platform proprietary",
+      selfHostable: "Actors can run elsewhere; full platform is hosted",
+      mcp: "Yes, https://mcp.apify.com and @apify/actors-mcp-server",
+      freeTier: "Free plan with $5 monthly platform usage",
+      paidPlans: "Starter $19; Scale $199; Business $999 (included usage matches fee)",
+      coreCapabilities: "Actors, Store, proxies, scheduling, datasets, MCP",
+    },
+    switchNotes: [
+      "Replace Actor-specific scrapes with Webcrawl /v1/scrape or /v1/crawl when you need generic page markdown.",
+      "Use /v1/search when you previously chained a SERP Actor plus fetch.",
+      "Connect agents to Webcrawl MCP instead of mcp.apify.com when you want the unified tool set.",
+    ],
+    faqs: [
+      {
+        question: "Is Webcrawl an Apify alternative?",
+        answer:
+          "For teams that want a unified search/scrape/crawl API and MIT self-hosting, yes. Apify remains a better fit when you need Store Actors or platform-native scheduling.",
+      },
+      {
+        question: "Does Apify have an MCP server?",
+        answer:
+          "Yes. Apify publishes a hosted MCP server at mcp.apify.com and an open-source package @apify/actors-mcp-server.",
+      },
+      {
+        question: "How does pricing differ?",
+        answer:
+          "Apify bills platform plans plus Actor usage (pay-per-event or compute units). Webcrawl bills monthly credits on a published creditSchedule.",
+      },
+      {
+        question: "When should we stay on Apify?",
+        answer:
+          "Stay when a Store Actor already solves your target, or when you publish Actors that other teams consume on Apify.",
+      },
+    ],
+    relatedSlugs: ["firecrawl", "scrapingbee", "bright-data", "zyte"],
+    sources: [
+      { label: "Apify pricing", url: "https://apify.com/pricing" },
+      { label: "Apify MCP", url: "https://mcp.apify.com" },
+      { label: "Apify MCP GitHub", url: "https://github.com/apify/apify-mcp-server" },
+      { label: "Apify home", url: "https://apify.com/" },
+    ],
+  },
+  {
+    slug: "scrapingbee",
+    name: "ScrapingBee",
+    website: "https://www.scrapingbee.com",
+    category: "web scraping API",
+    altNoun: "ScrapingBee",
+    whatItIs:
+      "A managed web scraping API focused on HTML fetching with optional JavaScript rendering, proxy tiers, extraction helpers and dedicated site APIs, plus an MCP server.",
+    pricingModel:
+      "Monthly credit plans from Hobby $19 / 75,000 credits; Freelance $49 / 250,000; Startup $99 / 1,000,000; Business $249 / 3,000,000, plus larger enterprise tiers. Signup offers 1,000 free credits. Credit cost depends on proxy and render options.",
+    pricingSourceUrl: "https://www.scrapingbee.com/pricing/",
+    pricingChecked: CHECKED,
+    openSource: "No (proprietary SaaS)",
+    selfHostable: "No",
+    mcpServer: "Yes (mcp.scrapingbee.com)",
+    mcpSourceUrl: "https://mcp.scrapingbee.com/",
+    mainCapabilities: [
+      "HTML API with optional headless rendering",
+      "premium and stealth proxy options",
+      "screenshots and extraction rules",
+      "dedicated APIs (Google, Amazon, Walmart, YouTube and others)",
+      "MCP server for agents",
+    ],
+    bestFitUseCase:
+      "Teams that need a proxy-backed HTML scraper API with dedicated vertical endpoints and managed unblocking features.",
+    whenToChooseThem: [
+      "You primarily need HTML/raw page fetch with explicit proxy tier control.",
+      "You want ScrapingBee's dedicated Google, Amazon, Walmart or YouTube APIs.",
+      "You prefer their credit multipliers for JS rendering and premium proxies.",
+    ],
+    alternativesIntro:
+      "ScrapingBee is built around HTML fetch, proxies and dedicated scrapers. Webcrawl is built around agent workflows: search, scrape to markdown, crawl, map, extract and MCP, with an MIT engine you can self-host.",
+    compareIntro:
+      "Choose ScrapingBee when proxy-tier HTML scraping is the product. Choose Webcrawl when you want an open-source agent web API with crawl/map/search and hosted MCP.",
+    table: {
+      openSource: "No (proprietary)",
+      selfHostable: "No",
+      mcp: "Yes, https://mcp.scrapingbee.com/",
+      freeTier: "1,000 free credits on signup (per ScrapingBee marketing/MCP pages)",
+      paidPlans: "Hobby $19 / 75k credits; Startup $99 / 1M; Business $249 / 3M; larger enterprise tiers",
+      coreCapabilities: "HTML API, JS rendering options, proxies, dedicated scrapers, MCP",
+    },
+    switchNotes: [
+      "Swap HTML API calls for Webcrawl /v1/scrape when you need markdown or JSON for agents.",
+      "Use /v1/crawl and /v1/map for multi-page discovery instead of hand-rolled URL queues.",
+      "Point MCP clients at https://webcrawl.app/mcp with the same agent client you used for ScrapingBee MCP.",
+    ],
+    faqs: [
+      {
+        question: "Is Webcrawl a ScrapingBee alternative?",
+        answer:
+          "Yes for agent-oriented search/scrape/crawl workflows. ScrapingBee remains stronger when you need their proxy tiers or dedicated retailer/search APIs.",
+      },
+      {
+        question: "Does ScrapingBee offer MCP?",
+        answer:
+          "Yes. ScrapingBee documents an MCP server at mcp.scrapingbee.com that uses your ScrapingBee API key.",
+      },
+      {
+        question: "Is ScrapingBee open source?",
+        answer:
+          "No. ScrapingBee is a proprietary hosted scraping API. Webcrawl's engine is MIT and self-hostable.",
+      },
+      {
+        question: "How do free tiers compare?",
+        answer:
+          "ScrapingBee advertises 1,000 free credits on signup. Webcrawl includes 1,000 free credits every month on the hosted product.",
+      },
+    ],
+    relatedSlugs: ["scraperapi", "scrapfly", "zyte", "firecrawl"],
+    sources: [
+      { label: "ScrapingBee pricing", url: "https://www.scrapingbee.com/pricing/" },
+      { label: "ScrapingBee docs", url: "https://www.scrapingbee.com/documentation/" },
+      { label: "ScrapingBee MCP", url: "https://mcp.scrapingbee.com/" },
+      { label: "ScrapingBee home", url: "https://www.scrapingbee.com/" },
+    ],
+  },
+  {
+    slug: "scraperapi",
+    name: "ScraperAPI",
+    website: "https://www.scraperapi.com",
+    category: "web scraping API",
+    altNoun: "ScraperAPI",
+    whatItIs:
+      "A proxy and rendering scraping API that returns page HTML or structured data through a single endpoint, with geotargeting and anti-bot handling as managed features.",
+    pricingModel:
+      "7-day trial with 5,000 API credits; Free plan with 1,000 credits. Paid from Hobby $49 / 100,000 credits; Startup $149 / 1,000,000; Business $299 / 3,000,000; Scaling $475 / 5,000,000, plus larger tiers. Credit cost varies by domain and parameters.",
+    pricingSourceUrl: "https://www.scraperapi.com/pricing/",
+    pricingChecked: CHECKED,
+    openSource: "No (proprietary SaaS)",
+    selfHostable: "No",
+    mcpServer: "Not published as a first-party MCP product on their public pricing/docs we checked",
+    mainCapabilities: [
+      "single scraping API endpoint",
+      "JS rendering",
+      "premium residential and mobile proxies",
+      "geotargeting",
+      "structured data / parsing helpers",
+      "crawler access on paid plans",
+    ],
+    bestFitUseCase:
+      "Production scraping pipelines that want one API for proxies, rendering and retries without running browsers.",
+    whenToChooseThem: [
+      "You need ScraperAPI's domain-specific credit pricing and Ultra Premium options.",
+      "Your workload is mostly URL-in HTML-out with high concurrency threads.",
+      "You rely on their DataPipeline or structured parsing products.",
+    ],
+    alternativesIntro:
+      "ScraperAPI is a classic scraper-proxy API. Webcrawl is an open-source agent web stack: search, scrape, crawl, map, extract and MCP, with MIT self-hosting when you want the engine in your own infra.",
+    compareIntro:
+      "ScraperAPI optimizes for managed fetching at scale. Webcrawl optimizes for agent-ready endpoints and an MIT license. Use this page when you are weighing proxy-API scraping against an agent web toolkit.",
+    table: {
+      openSource: "No (proprietary)",
+      selfHostable: "No",
+      mcp: "No first-party MCP listed on public pricing/docs we checked",
+      freeTier: "1,000 free credits; 7-day trial with 5,000 credits",
+      paidPlans: "Hobby $49 / 100k; Startup $149 / 1M; Business $299 / 3M; Scaling $475 / 5M+",
+      coreCapabilities: "scrape API, JS rendering, proxies, geotargeting, crawler, parsing",
+    },
+    switchNotes: [
+      "Replace ScraperAPI fetch calls with POST /v1/scrape for markdown-oriented agent input.",
+      "Use /v1/crawl when you previously scripted multi-URL batches yourself.",
+      "Add Webcrawl MCP so agents call search/scrape tools without a custom wrapper.",
+    ],
+    faqs: [
+      {
+        question: "Is Webcrawl a ScraperAPI alternative?",
+        answer:
+          "Yes for teams that want crawl/search/extract and open-source self-hosting. ScraperAPI is a better fit for proxy-centric HTML scraping with their concurrency and domain pricing model.",
+      },
+      {
+        question: "Does ScraperAPI publish open source?",
+        answer:
+          "ScraperAPI is a proprietary hosted service. Webcrawl publishes an MIT engine on GitHub.",
+      },
+      {
+        question: "How do starting paid plans compare?",
+        answer:
+          "ScraperAPI's Hobby plan is $49 / 100,000 credits. Webcrawl Pro starts at $20 / 10,000 credits. Credit definitions differ, so compare workloads on each vendor's schedule.",
+      },
+      {
+        question: "Does Webcrawl replace proxy management?",
+        answer:
+          "Webcrawl gives you hosted endpoints and a self-hostable engine. If your primary need is buying residential proxy capacity as a product, ScraperAPI's model may fit better.",
+      },
+    ],
+    relatedSlugs: ["scrapingbee", "scrapfly", "oxylabs", "bright-data"],
+    sources: [
+      { label: "ScraperAPI pricing", url: "https://www.scraperapi.com/pricing/" },
+      { label: "ScraperAPI home", url: "https://www.scraperapi.com/" },
+    ],
+  },
+  {
+    slug: "bright-data",
+    name: "Bright Data",
+    website: "https://brightdata.com",
+    category: "proxy and web data infrastructure",
+    altNoun: "Bright Data",
+    whatItIs:
+      "An enterprise web data company offering proxy networks, Web Scraper API, SERP API, unlocking tools, datasets and an MCP server for agent access.",
+    pricingModel:
+      "Product-specific pricing. Web Scraper API: Free 5K records/month; pay as you go $1.5 / 1K records; Scale $499 / month with 384,000 records. MCP Server: Free 5K requests/month; pay as you go $1.5 / 1K requests; Scale $499 / month.",
+    pricingSourceUrl: "https://brightdata.com/pricing/web-scraper",
+    pricingChecked: CHECKED,
+    openSource: "No (proprietary platform; some tools/SDKs may be public)",
+    selfHostable: "No for the Bright Data platform",
+    mcpServer: "Yes",
+    mcpSourceUrl: "https://brightdata.com/pricing/mcp-server",
+    mainCapabilities: [
+      "residential and other proxy networks",
+      "Web Scraper API",
+      "SERP API",
+      "Web Unlocker and Scraping Browser",
+      "datasets and MCP server",
+    ],
+    bestFitUseCase:
+      "Enterprises that need proxy infrastructure, unlocking and large-scale web data collection under one vendor.",
+    whenToChooseThem: [
+      "You need Bright Data's proxy networks as a primary product.",
+      "You want their Scraping Browser or Web Unlocker stack.",
+      "You require enterprise contracting, datasets or compliance packaging they advertise.",
+    ],
+    alternativesIntro:
+      "Bright Data is infrastructure-heavy: proxies, unlockers and scraper APIs. Webcrawl is a lightweight MIT agent API for search, scrape, crawl, map and extract when you want open-source ownership and simple credit pricing.",
+    compareIntro:
+      "Bright Data competes on network scale and unlocking. Webcrawl competes on open-source agent ergonomics. Pick based on whether you are buying infrastructure or a developer web toolkit.",
+    table: {
+      openSource: "Proprietary platform",
+      selfHostable: "No (hosted platform)",
+      mcp: "Yes (Bright Data MCP Server product)",
+      freeTier: "Web Scraper API: 5K records/month; MCP: 5K requests/month",
+      paidPlans: "Scraper API PAYG $1.5/1K records; Scale $499/mo with 384k records (similar MCP tiers)",
+      coreCapabilities: "proxies, scraper API, SERP, unlocker, browser, datasets, MCP",
+    },
+    switchNotes: [
+      "If you only need page markdown and site crawls for agents, map those jobs to Webcrawl /v1/scrape and /v1/crawl.",
+      "Use Webcrawl MCP for a single agent tool surface instead of Bright Data MCP when proxy networks are not required.",
+      "Keep Bright Data when residential IP inventory itself is the requirement.",
+    ],
+    faqs: [
+      {
+        question: "Is Webcrawl a Bright Data alternative?",
+        answer:
+          "For agent search/scrape/crawl APIs, yes. For buying proxy networks or unlocking browsers as infrastructure, Bright Data remains the closer fit.",
+      },
+      {
+        question: "Does Bright Data have MCP?",
+        answer:
+          "Yes. Bright Data publishes MCP Server pricing with a free tier of 5,000 requests a month and paid tiers.",
+      },
+      {
+        question: "How does free usage compare?",
+        answer:
+          "Bright Data's Web Scraper API free tier lists 5,000 records a month. Webcrawl lists 1,000 free credits a month. Units differ; compare against your workload.",
+      },
+      {
+        question: "Is Bright Data open source?",
+        answer:
+          "Bright Data's platform is proprietary. Webcrawl's engine is MIT-licensed and self-hostable.",
+      },
+    ],
+    relatedSlugs: ["oxylabs", "zyte", "scraperapi", "browserbase"],
+    sources: [
+      { label: "Bright Data Web Scraper API pricing", url: "https://brightdata.com/pricing/web-scraper" },
+      { label: "Bright Data MCP pricing", url: "https://brightdata.com/pricing/mcp-server" },
+      { label: "Bright Data pricing hub", url: "https://brightdata.com/pricing" },
+    ],
+  },
+  {
+    slug: "jina-reader",
+    name: "Jina Reader",
+    website: "https://jina.ai/reader",
+    category: "URL-to-markdown reader API",
+    altNoun: "Jina Reader",
+    whatItIs:
+      "Jina AI's Reader API converts URLs to LLM-friendly markdown via r.jina.ai, with search via s.jina.ai and a remote MCP server at mcp.jina.ai.",
+    pricingModel:
+      "Token-based API billing across Jina Search Foundation products. Reader works without a key at low RPM; free and paid API keys raise rate limits. Search requests consume a fixed token amount starting from 10,000 tokens per Jina's public table.",
+    pricingSourceUrl: "https://jina.ai/api-dashboard/pricing/",
+    pricingChecked: CHECKED,
+    openSource: "Reader service code Apache-2.0 on GitHub; some Reader models use CC-BY-NC (not OSI open source)",
+    openSourceSourceUrl: "https://github.com/jina-ai/reader",
+    selfHostable: "Reader GitHub project is available; hosted API is the common path",
+    selfHostableSourceUrl: "https://github.com/jina-ai/reader",
+    mcpServer: "Yes (https://mcp.jina.ai/v1)",
+    mcpSourceUrl: "https://github.com/jina-ai/mcp",
+    mainCapabilities: [
+      "r.jina.ai URL to markdown",
+      "s.jina.ai web search",
+      "embeddings and reranker APIs on the same key family",
+      "remote MCP tools for read/search/rerank",
+    ],
+    bestFitUseCase:
+      "Quick URL-to-markdown grounding and search for LLM apps, especially when you already use Jina embeddings or rerankers.",
+    whenToChooseThem: [
+      "You want the r.jina.ai prepend pattern for one-off URL reads.",
+      "You already buy Jina tokens for embeddings/rerank and want Reader on the same key.",
+      "You need Jina's search foundation tools through mcp.jina.ai.",
+    ],
+    alternativesIntro:
+      "Jina Reader is excellent for URL-to-markdown. Webcrawl adds a full agent toolkit (crawl, map, extract, interact, monitors) under MIT, with a hosted credit plan that is not token-metered the Jina way.",
+    compareIntro:
+      "Reader solves page-to-markdown cleanly. Webcrawl covers that job plus crawl/map/search/extract in one MIT product. Compare when your agents outgrow single-URL reads.",
+    table: {
+      openSource: "Reader repo Apache-2.0; some models CC-BY-NC",
+      selfHostable: "Code available on GitHub; hosted API common",
+      mcp: "Yes, https://mcp.jina.ai/v1",
+      freeTier: "Works without key at limited RPM; free API key raises limits; free tokens on new keys",
+      paidPlans: "Token top-ups for Search Foundation APIs (see Jina pricing dashboard)",
+      coreCapabilities: "read URL, search, embeddings, rerank, MCP",
+    },
+    switchNotes: [
+      "Replace r.jina.ai reads with POST /v1/scrape for authenticated, credit-scheduled fetches.",
+      "Use /v1/search when you previously called s.jina.ai.",
+      "Keep Jina embeddings/rerank if needed, and use Webcrawl for crawl/map/extract.",
+    ],
+    faqs: [
+      {
+        question: "Is Webcrawl a Jina Reader alternative?",
+        answer:
+          "Yes for reading pages into LLM-friendly text and for broader crawl/search workflows. Jina may still be preferable if you standardize on Jina tokens and embeddings.",
+      },
+      {
+        question: "Is Jina Reader open source?",
+        answer:
+          "The Reader GitHub project is Apache-2.0. Jina notes some Reader models are CC-BY-NC, which is not an OSI open-source license for commercial model weights.",
+      },
+      {
+        question: "Does Jina offer MCP?",
+        answer:
+          "Yes. Jina publishes a remote MCP server at mcp.jina.ai with read, search and related tools.",
+      },
+      {
+        question: "How is billing different?",
+        answer:
+          "Jina bills tokens across Search Foundation APIs. Webcrawl bills endpoint credits published on /health and /pricing.",
+      },
+    ],
+    relatedSlugs: ["firecrawl", "crawl4ai", "tavily", "exa"],
+    sources: [
+      { label: "Jina Reader", url: "https://jina.ai/reader" },
+      { label: "Jina API pricing", url: "https://jina.ai/api-dashboard/pricing/" },
+      { label: "Jina Reader GitHub", url: "https://github.com/jina-ai/reader" },
+      { label: "Jina MCP GitHub", url: "https://github.com/jina-ai/mcp" },
+    ],
+  },
+  {
+    slug: "crawl4ai",
+    name: "Crawl4AI",
+    website: "https://docs.crawl4ai.com/",
+    category: "open-source LLM crawler",
+    altNoun: "Crawl4AI",
+    whatItIs:
+      "An Apache-2.0 Python crawler for LLM-ready markdown, with optional self-hosting and a Crawl4AI Cloud API that adds hosted scrape, extract, search and MCP.",
+    pricingModel:
+      "Open-source library and self-hosting are free (you pay infra). Crawl4AI Cloud: 1,000 free credits every month; paid plans from $10/month with higher rate limits, per their docs homepage.",
+    pricingSourceUrl: "https://docs.crawl4ai.com/",
+    pricingChecked: CHECKED,
+    openSource: "Yes (Apache-2.0)",
+    openSourceSourceUrl: "https://github.com/unclecode/crawl4ai",
+    selfHostable: "Yes (pip package and Docker)",
+    selfHostableSourceUrl: "https://docs.crawl4ai.com/",
+    mcpServer: "Yes on Crawl4AI Cloud (api.crawl4ai.com/mcp)",
+    mcpSourceUrl: "https://docs.crawl4ai.com/",
+    mainCapabilities: [
+      "local AsyncWebCrawler to markdown",
+      "structured extraction strategies",
+      "Docker self-host server",
+      "Cloud /scrape, /extract, /search, /serp, /answer",
+      "Cloud MCP",
+    ],
+    bestFitUseCase:
+      "Python teams that want an Apache-2.0 crawler in-process or in Docker, with an optional hosted cloud API.",
+    whenToChooseThem: [
+      "Your stack is Python-first and you want AsyncWebCrawler in-process.",
+      "You prefer Apache-2.0 over MIT and already invest in Crawl4AI configs.",
+      "You want their adaptive crawling and extraction strategy ecosystem.",
+    ],
+    alternativesIntro:
+      "Crawl4AI and Webcrawl are both open-source crawlers for agents. Webcrawl's MIT engine ships npm packages, a TypeScript-friendly hosted API and MCP at webcrawl.app, while Crawl4AI centers on Python and Apache-2.0.",
+    compareIntro:
+      "Two open-source options. Crawl4AI is Python/Apache-2.0 with a new cloud. Webcrawl is MIT with npm packages and a hosted credit API. Compare licenses, language fit and hosted plans.",
+    table: {
+      openSource: "Apache-2.0",
+      selfHostable: "Yes (pip and Docker)",
+      mcp: "Yes on Cloud (api.crawl4ai.com/mcp)",
+      freeTier: "Library free; Cloud 1,000 credits/month",
+      paidPlans: "Cloud plans from $10/month (per Crawl4AI docs homepage)",
+      coreCapabilities: "local crawl, extract, Cloud scrape/search/serp/answer, MCP",
+    },
+    switchNotes: [
+      "If you used Cloud /scrape, call Webcrawl /v1/scrape with the same URL list pattern.",
+      "For local engines, evaluate webcrawl CLI/MCP packages alongside Crawl4AI's Python API.",
+      "Move agent MCP config from api.crawl4ai.com/mcp to https://webcrawl.app/mcp when hosting on Webcrawl.",
+    ],
+    faqs: [
+      {
+        question: "Is Webcrawl a Crawl4AI alternative?",
+        answer:
+          "Yes. Both are open-source crawlers aimed at LLM/agent use. Language ecosystem and license (MIT vs Apache-2.0) are the main forks.",
+      },
+      {
+        question: "Which is more self-host friendly?",
+        answer:
+          "Both are. Crawl4AI documents pip and Docker self-hosting. Webcrawl documents self-hosting from webcrawl-anything and npm packages.",
+      },
+      {
+        question: "Do both offer free cloud credits?",
+        answer:
+          "Crawl4AI Cloud and Webcrawl both publish 1,000 free credits a month on their hosted products.",
+      },
+      {
+        question: "Does Crawl4AI have MCP?",
+        answer:
+          "Crawl4AI Cloud documents an MCP endpoint at api.crawl4ai.com/mcp. Webcrawl hosts MCP at webcrawl.app/mcp.",
+      },
+    ],
+    relatedSlugs: ["firecrawl", "jina-reader", "spider", "apify"],
+    sources: [
+      { label: "Crawl4AI docs", url: "https://docs.crawl4ai.com/" },
+      { label: "Crawl4AI GitHub", url: "https://github.com/unclecode/crawl4ai" },
+    ],
+  },
+  {
+    slug: "tavily",
+    name: "Tavily",
+    website: "https://tavily.com",
+    category: "AI web search API",
+    altNoun: "Tavily",
+    whatItIs:
+      "A web layer for AI agents focused on real-time search, extraction, crawling/mapping and research, with an official MCP integration.",
+    pricingModel:
+      "Researcher free plan with 1,000 API credits/month; Project from $30 / 4,000 credits; higher monthly plans; pay as you go at $0.008 per credit. Credit costs vary by search/extract/crawl depth.",
+    pricingSourceUrl: "https://docs.tavily.com/documentation/api-credits",
+    pricingChecked: CHECKED,
+    openSource: "No (proprietary API; client SDKs may be public)",
+    selfHostable: "No",
+    mcpServer: "Yes (mcp.tavily.com)",
+    mcpSourceUrl: "https://docs.tavily.com/",
+    mainCapabilities: [
+      "Tavily Search",
+      "Extract",
+      "Crawl and Map",
+      "Research-style workflows",
+      "MCP for agent clients",
+    ],
+    bestFitUseCase:
+      "Agent frameworks that need grounded web search and extraction with simple credit billing.",
+    whenToChooseThem: [
+      "Your primary job is agent web search with Tavily's relevance stack.",
+      "You are already integrated with Tavily SDKs in LangChain-style tooling.",
+      "You want Tavily's published search-depth credit model.",
+    ],
+    alternativesIntro:
+      "Tavily is search-first for agents. Webcrawl covers search too, and adds an MIT self-hostable engine with scrape, crawl, map, extract, parse, interact and monitors on one creditSchedule.",
+    compareIntro:
+      "Both target AI agents. Tavily leans search/research. Webcrawl leans open-source breadth across scrape/crawl/map/extract with MIT licensing.",
+    table: {
+      openSource: "Proprietary API",
+      selfHostable: "No",
+      mcp: "Yes, https://mcp.tavily.com/mcp/",
+      freeTier: "1,000 API credits / month",
+      paidPlans: "Project $30 / 4k credits; Bootstrap $100 / 15k; higher tiers; PAYG $0.008/credit",
+      coreCapabilities: "search, extract, crawl, map, research, MCP",
+    },
+    switchNotes: [
+      "Map Tavily search calls to POST /v1/search.",
+      "Map extract/crawl flows to /v1/scrape, /v1/extract and /v1/crawl.",
+      "Update MCP config from mcp.tavily.com to https://webcrawl.app/mcp.",
+    ],
+    faqs: [
+      {
+        question: "Is Webcrawl a Tavily alternative?",
+        answer:
+          "Yes when you want search plus broader crawl/extract tools and MIT self-hosting. Tavily remains a strong choice for search-centric agent grounding.",
+      },
+      {
+        question: "Do both include free monthly credits?",
+        answer:
+          "Yes. Tavily's Researcher plan and Webcrawl's free hosted plan both include 1,000 credits a month.",
+      },
+      {
+        question: "Does Tavily support MCP?",
+        answer:
+          "Yes. Tavily documents MCP setup via https://mcp.tavily.com/mcp/.",
+      },
+      {
+        question: "Is Tavily open source?",
+        answer:
+          "Tavily's API is proprietary. Webcrawl publishes an MIT engine you can self-host.",
+      },
+    ],
+    relatedSlugs: ["exa", "serper", "serpapi", "firecrawl"],
+    sources: [
+      { label: "Tavily pricing page", url: "https://tavily.com/pricing" },
+      { label: "Tavily API credits docs", url: "https://docs.tavily.com/documentation/api-credits" },
+      { label: "Tavily docs / MCP", url: "https://docs.tavily.com/" },
+    ],
+  },
+  {
+    slug: "exa",
+    name: "Exa",
+    website: "https://exa.ai",
+    category: "neural web search API",
+    altNoun: "Exa",
+    whatItIs:
+      "A search and contents API for AI agents with neural/web search, contents, answer, monitors, agent APIs and a hosted MCP server.",
+    pricingModel:
+      "Pay-as-you-go credits. Free tier: $10 in credits that reset monthly (up to 2,500 Lite searches per their pricing docs). Search from $4 / 1k requests (lite); Contents $1 / 1k pages; Answer $5 / 1k; deeper search and Agent priced higher.",
+    pricingSourceUrl: "https://exa.ai/pricing",
+    pricingChecked: CHECKED,
+    openSource: "No (proprietary API; SDKs public)",
+    selfHostable: "No",
+    mcpServer: "Yes (mcp.exa.ai/mcp)",
+    mcpSourceUrl: "https://exa.ai/pricing",
+    mainCapabilities: [
+      "Search API (lite/fast/deep variants)",
+      "Contents API",
+      "Answer API",
+      "Monitors and Agent API",
+      "hosted MCP",
+    ],
+    bestFitUseCase:
+      "Applications that need high-quality neural search and token-efficient page contents for agents.",
+    whenToChooseThem: [
+      "Search quality and Exa's index are the product requirement.",
+      "You want Exa Agent / Websets style research workflows.",
+      "You prefer dollar PAYG search pricing over crawl credits.",
+    ],
+    alternativesIntro:
+      "Exa is a search company. Webcrawl is an open-source web-access engine that includes search alongside scrape, crawl, map and extract, with MIT self-hosting for teams that want the full path under one roof.",
+    compareIntro:
+      "Use Exa when search quality is everything. Use Webcrawl when you also need crawling/extraction and an MIT engine. This page stays factual about each public pricing model.",
+    table: {
+      openSource: "Proprietary API",
+      selfHostable: "No",
+      mcp: "Yes, https://mcp.exa.ai/mcp",
+      freeTier: "$10 free credits monthly (resets); signup bonus described on pricing docs",
+      paidPlans: "PAYG: Search from $4/1k; Contents $1/1k pages; Answer $5/1k; Agent effort-based",
+      coreCapabilities: "search, contents, answer, monitors, agent, MCP",
+    },
+    switchNotes: [
+      "Replace Exa search with POST /v1/search for Webcrawl-hosted search.",
+      "Replace contents fetches with /v1/scrape when you already have URLs.",
+      "Point MCP clients to https://webcrawl.app/mcp when consolidating tools.",
+    ],
+    faqs: [
+      {
+        question: "Is Webcrawl an Exa alternative?",
+        answer:
+          "For teams that need search plus crawl/extract in one open-source stack, yes. Exa is the better pure-play when neural search quality is the main purchase.",
+      },
+      {
+        question: "How do free tiers differ?",
+        answer:
+          "Exa documents $10 in free credits that reset monthly. Webcrawl documents 1,000 free credits a month. Units are not 1:1.",
+      },
+      {
+        question: "Does Exa offer MCP?",
+        answer:
+          "Yes. Exa documents a hosted MCP server at https://mcp.exa.ai/mcp.",
+      },
+      {
+        question: "Can I self-host Exa?",
+        answer:
+          "Exa is a hosted API. Webcrawl can be self-hosted from its MIT GitHub engine.",
+      },
+    ],
+    relatedSlugs: ["tavily", "serper", "serpapi", "jina-reader"],
+    sources: [
+      { label: "Exa pricing", url: "https://exa.ai/pricing" },
+      { label: "Exa home", url: "https://exa.ai/" },
+    ],
+  },
+  {
+    slug: "serper",
+    name: "Serper",
+    website: "https://serper.dev",
+    category: "Google SERP API",
+    altNoun: "Serper",
+    whatItIs:
+      "A Google Search results API that returns structured SERP JSON for web, images, news, maps, places, videos, shopping, scholar, patents and autocomplete.",
+    pricingModel:
+      "Prepaid credit packs (not a monthly subscription). 2,500 free queries on signup. Paid packs from $50 / 50,000 credits ($1.00 per 1,000) up to $3,750 / 12.5M credits ($0.30 per 1,000). Credits valid 6 months.",
+    pricingSourceUrl: "https://serper.dev/",
+    pricingChecked: CHECKED,
+    openSource: "No",
+    selfHostable: "No",
+    mcpServer: "No first-party MCP documented on serper.dev",
+    mainCapabilities: [
+      "Google organic SERP JSON",
+      "images, news, maps, places, videos, shopping",
+      "scholar, patents, autocomplete",
+      "location and language parameters",
+    ],
+    bestFitUseCase:
+      "Apps that need fast, low-cost Google SERP JSON without building a scraper.",
+    whenToChooseThem: [
+      "You specifically need Google SERP fields Serper returns.",
+      "Prepaid packs at their published per-1k rates beat other SERP vendors for your volume.",
+      "You do not need crawl/extract beyond search results.",
+    ],
+    alternativesIntro:
+      "Serper is a SERP specialist. Webcrawl is a broader MIT agent web API. If you need search plus page scrape/crawl/extract, or self-hosting, Webcrawl covers more of the pipeline after the SERP.",
+    compareIntro:
+      "Serper wins on focused Google SERP pricing. Webcrawl wins when search is one step in a larger open-source scrape/crawl/extract workflow.",
+    table: {
+      openSource: "No",
+      selfHostable: "No",
+      mcp: "No first-party MCP on serper.dev",
+      freeTier: "2,500 free queries on signup",
+      paidPlans: "Prepaid packs from $50 / 50k credits; credits last 6 months",
+      coreCapabilities: "Google SERP endpoints (search, images, news, maps, ...)",
+    },
+    switchNotes: [
+      "Use POST /v1/search for live web search in Webcrawl.",
+      "Follow with /v1/scrape on result URLs when you need full page markdown.",
+      "Add Webcrawl MCP if your agents previously called Serper through a custom tool.",
+    ],
+    faqs: [
+      {
+        question: "Is Webcrawl a Serper alternative?",
+        answer:
+          "Partially. Webcrawl includes web search, but Serper is specialized for Google SERP JSON shapes. Choose based on whether you need Google SERP fields or a full crawl toolkit.",
+      },
+      {
+        question: "Does Serper have an official MCP server?",
+        answer:
+          "We did not find a first-party MCP product on serper.dev. Webcrawl hosts MCP at webcrawl.app/mcp.",
+      },
+      {
+        question: "How does pricing work on Serper?",
+        answer:
+          "Serper sells prepaid credit packs with a 6-month validity window, plus 2,500 free queries on signup.",
+      },
+      {
+        question: "When should we keep Serper?",
+        answer:
+          "Keep Serper when Google SERP fidelity and their pack pricing are the entire requirement.",
+      },
+    ],
+    relatedSlugs: ["serpapi", "tavily", "exa", "oxylabs"],
+    sources: [
+      { label: "Serper home / pricing", url: "https://serper.dev/" },
+    ],
+  },
+  {
+    slug: "serpapi",
+    name: "SerpAPI",
+    website: "https://serpapi.com",
+    category: "search engine results API",
+    altNoun: "SerpAPI",
+    whatItIs:
+      "A search engine results API with monthly plans, structured SERP parsing across many engines and enterprise options like Legal Shield and ZeroTrace on higher tiers.",
+    pricingModel:
+      "Monthly plans from Free 250 searches; Starter $25 / 1,000; Developer $75 / 5,000; Production $150 / 15,000; then higher volume tiers up to multi-million Cloud plans. Optional speed modes multiply price.",
+    pricingSourceUrl: "https://serpapi.com/pricing",
+    pricingChecked: CHECKED,
+    openSource: "No",
+    selfHostable: "No",
+    mcpServer: "No first-party MCP found in public docs we checked",
+    mainCapabilities: [
+      "multi-engine SERP APIs",
+      "structured JSON parsers",
+      "throughput guarantees by plan",
+      "Legal Shield / ZeroTrace on eligible plans",
+    ],
+    bestFitUseCase:
+      "Teams that need reliable, structured search-engine results with plan-based throughput and compliance add-ons.",
+    whenToChooseThem: [
+      "You need SerpAPI's engine coverage and parser library.",
+      "Legal Shield or ZeroTrace features matter for your program.",
+      "You want monthly search quotas with stated throughput/hr.",
+    ],
+    alternativesIntro:
+      "SerpAPI is a SERP platform. Webcrawl is an MIT agent web API that can search and then scrape/crawl/extract the pages you care about, which is a different job than full SERP parsing.",
+    compareIntro:
+      "Compare SerpAPI and Webcrawl when deciding whether you are buying SERP JSON infrastructure or an open-source agent web toolkit that includes search as one endpoint.",
+    table: {
+      openSource: "No",
+      selfHostable: "No",
+      mcp: "No first-party MCP found on public docs we checked",
+      freeTier: "250 searches / month",
+      paidPlans: "Starter $25 / 1k searches; Developer $75 / 5k; Production $150 / 15k; higher Cloud tiers",
+      coreCapabilities: "SERP APIs across engines, parsers, enterprise plan features",
+    },
+    switchNotes: [
+      "Use /v1/search for Webcrawl search, knowing result schema will differ from SerpAPI parsers.",
+      "Pipeline result URLs into /v1/scrape or /v1/crawl for full content.",
+      "Use Webcrawl MCP for agent access without maintaining a SerpAPI wrapper.",
+    ],
+    faqs: [
+      {
+        question: "Is Webcrawl a SerpAPI alternative?",
+        answer:
+          "Only for workflows that need web search plus page fetching. SerpAPI remains the specialist for multi-engine SERP parsing and related plan features.",
+      },
+      {
+        question: "Does SerpAPI offer a free plan?",
+        answer:
+          "Yes. SerpAPI lists a Free plan with 250 searches a month. Webcrawl lists 1,000 free credits a month for its broader API.",
+      },
+      {
+        question: "Can I self-host SerpAPI?",
+        answer:
+          "SerpAPI is hosted. Webcrawl's engine is MIT and self-hostable.",
+      },
+      {
+        question: "When is SerpAPI the better choice?",
+        answer:
+          "When you need their SERP parsers, throughput tiers or compliance-oriented plan options.",
+      },
+    ],
+    relatedSlugs: ["serper", "tavily", "exa", "oxylabs"],
+    sources: [
+      { label: "SerpAPI pricing", url: "https://serpapi.com/pricing" },
+      { label: "SerpAPI home", url: "https://serpapi.com/" },
+    ],
+  },
+  {
+    slug: "spider",
+    name: "Spider",
+    website: "https://spider.cloud",
+    category: "AI web crawler API",
+    altNoun: "Spider",
+    whatItIs:
+      "A web crawler API for agents and RAG with scrape, crawl and search, plus a browser and proxy network on the same key, and an MCP server.",
+    pricingModel:
+      "Pay as you go: $1 per GB plus $0.0001 per CPU minute (failed/blocked/timed out $0). Unlimited plan from $40/month starting at 2 concurrent requests. New accounts can receive 2,500 free credits worth $0.25 if signup checks pass.",
+    pricingSourceUrl: "https://spider.cloud/",
+    pricingChecked: CHECKED,
+    openSource: "Not claimed as a fully open-source hosted platform on spider.cloud; treat the cloud API as proprietary unless a specific GitHub component LICENSE says otherwise",
+    openSourceSourceUrl: "https://spider.cloud/",
+    selfHostable: "Hosted API, browser and proxy network; not presented as a full self-host of spider.cloud",
+    mcpServer: "Yes (mcp.spider.cloud/mcp)",
+    mcpSourceUrl: "https://spider.cloud/",
+    mainCapabilities: [
+      "scrape, crawl, search APIs",
+      "streaming markdown/JSONL",
+      "Spider browser engine",
+      "proxy network",
+      "MCP and agent skill docs",
+    ],
+    bestFitUseCase:
+      "High-throughput crawl/scrape workloads that want bandwidth-style pricing and an integrated browser/proxy stack.",
+    whenToChooseThem: [
+      "GB + CPU-minute pricing fits your traffic better than per-page credits.",
+      "You want Spider's browser and proxy products on one key.",
+      "You need their streaming crawl throughput model.",
+    ],
+    alternativesIntro:
+      "Spider.cloud sells crawl infrastructure with bandwidth pricing. Webcrawl sells an MIT agent API with straightforward credit costs and npm/MCP packages that are easy to drop into TypeScript agent stacks.",
+    compareIntro:
+      "Spider emphasizes throughput and its own browser/proxy network. Webcrawl emphasizes MIT licensing and a Firecrawl-like credit API for agents. Both offer MCP.",
+    table: {
+      openSource: "Cloud API treated as proprietary on public marketing pages",
+      selfHostable: "Hosted API/browser/proxy; not a drop-in full self-host of spider.cloud",
+      mcp: "Yes, https://mcp.spider.cloud/mcp",
+      freeTier: "Up to 2,500 free credits ($0.25) when signup checks pass",
+      paidPlans: "PAYG $1/GB + $0.0001/CPU min; Unlimited from $40/mo",
+      coreCapabilities: "scrape, crawl, search, browser, proxy, MCP",
+    },
+    switchNotes: [
+      "Map Spider scrape/crawl to Webcrawl /v1/scrape and /v1/crawl.",
+      "Compare credit vs GB pricing on a sample of your URLs before switching.",
+      "Move MCP from mcp.spider.cloud to https://webcrawl.app/mcp.",
+    ],
+    faqs: [
+      {
+        question: "Is Webcrawl a Spider.cloud alternative?",
+        answer:
+          "Yes for agent scrape/crawl/search APIs. Spider may still fit better when you want their browser/proxy network and GB-based pricing.",
+      },
+      {
+        question: "Does Spider offer MCP?",
+        answer:
+          "Yes. Spider documents an MCP endpoint at https://mcp.spider.cloud/mcp.",
+      },
+      {
+        question: "How does pricing differ?",
+        answer:
+          "Spider prices bandwidth and CPU time (and an unlimited concurrency plan). Webcrawl prices endpoint credits on a published schedule.",
+      },
+      {
+        question: "Which is open source?",
+        answer:
+          "Webcrawl's engine is MIT and self-hostable. Spider.cloud is a hosted API with browser and proxy products; we do not claim it is fully open source from their marketing site alone.",
+      },
+    ],
+    relatedSlugs: ["firecrawl", "crawl4ai", "scrapfly", "browserbase"],
+    sources: [
+      { label: "Spider.cloud home / pricing", url: "https://spider.cloud/" },
+    ],
+  },
+  {
+    slug: "browserbase",
+    name: "Browserbase",
+    website: "https://www.browserbase.com",
+    category: "browser infrastructure for agents",
+    altNoun: "Browserbase",
+    whatItIs:
+      "A cloud browser platform for AI agents with hosted browsers, Stagehand, fetch/search helpers, captcha/identity features and plan-based browser hours.",
+    pricingModel:
+      "Free: 3 concurrent browsers, 1 browser hour, 1,000 Search and Fetch calls. Developer $20/mo with 100 browser hours then $0.12/hr. Startup $99/mo with 500 browser hours then $0.10/hr. Scale is custom.",
+    pricingSourceUrl: "https://www.browserbase.com/pricing",
+    pricingChecked: CHECKED,
+    openSource: "Stagehand SDK is open; Browserbase cloud is proprietary",
+    openSourceSourceUrl: "https://www.browserbase.com/pricing",
+    selfHostable: "No on-prem Browserbase; cloud-first (per their FAQ)",
+    selfHostableSourceUrl: "https://www.browserbase.com/pricing",
+    mcpServer: "Integrates with agent frameworks; treat first-party MCP availability as product-specific (confirm in current Browserbase docs)",
+    mainCapabilities: [
+      "hosted headless browsers",
+      "Playwright/Puppeteer/Selenium compatibility",
+      "Stagehand AI automation",
+      "Fetch and Search APIs",
+      "proxies and captcha options on paid plans",
+    ],
+    bestFitUseCase:
+      "Teams building browser agents that need durable remote browsers more than a crawl API.",
+    whenToChooseThem: [
+      "You need fleets of cloud browsers with session control.",
+      "Stagehand and Browserbase identity/captcha features are core to the product.",
+      "Your workload is browser-hour driven rather than page-credit driven.",
+    ],
+    alternativesIntro:
+      "Browserbase is browser infrastructure. Webcrawl is a web data API for agents (including an interact endpoint) when you want scrape/crawl/search first and MIT self-hosting, not a full browser cloud.",
+    compareIntro:
+      "These products overlap at the edges (fetch/search/interact) but differ in center of gravity: browsers vs crawl API. Be explicit about which layer you are buying.",
+    table: {
+      openSource: "Stagehand open; Browserbase cloud proprietary",
+      selfHostable: "No on-prem Browserbase (cloud-first FAQ)",
+      mcp: "Confirm current first-party MCP in Browserbase docs; strong agent framework support",
+      freeTier: "Free plan with 1 browser hour and 1,000 Search/Fetch calls",
+      paidPlans: "Developer $20; Startup $99; Scale custom",
+      coreCapabilities: "cloud browsers, Stagehand, fetch/search, proxies, captcha",
+    },
+    switchNotes: [
+      "If you used Browserbase mainly to fetch page text, try Webcrawl /v1/scrape first.",
+      "For multi-page sites, prefer /v1/crawl and /v1/map over driving a full browser session.",
+      "Keep Browserbase when the product truly needs remote browser control.",
+    ],
+    faqs: [
+      {
+        question: "Is Webcrawl a Browserbase alternative?",
+        answer:
+          "Only for fetch/scrape oriented workflows. Browserbase is the better fit for full browser-agent infrastructure.",
+      },
+      {
+        question: "Does Browserbase offer a free plan?",
+        answer:
+          "Yes. Their pricing page lists a Free plan with limited browser hours and included Search/Fetch calls.",
+      },
+      {
+        question: "Can I self-host Browserbase?",
+        answer:
+          "Browserbase states it is cloud-first and does not offer on-prem deployment on the pricing FAQ we checked. Webcrawl's engine is self-hostable under MIT.",
+      },
+      {
+        question: "When should we choose Webcrawl instead?",
+        answer:
+          "Choose Webcrawl when you need an open-source search/scrape/crawl/extract API and MCP without operating a browser fleet.",
+      },
+    ],
+    relatedSlugs: ["firecrawl", "spider", "bright-data", "apify"],
+    sources: [
+      { label: "Browserbase pricing", url: "https://www.browserbase.com/pricing" },
+    ],
+  },
+  {
+    slug: "diffbot",
+    name: "Diffbot",
+    website: "https://www.diffbot.com",
+    category: "structured web data and knowledge graph",
+    altNoun: "Diffbot",
+    whatItIs:
+      "A web data platform combining automatic page extraction, crawl, natural language APIs and a Knowledge Graph with credit-based plans.",
+    pricingModel:
+      "Free plan with about 10,000 credits/month (plan table lists 10,000; calculator breakdown shows mixed product credits). Startup $299 / 250,000 credits; Plus $899 / 1,000,000 credits; Enterprise custom. Page extract is typically 1 credit.",
+    pricingSourceUrl: "https://www.diffbot.com/pricing/",
+    pricingChecked: CHECKED,
+    openSource: "No",
+    selfHostable: "No",
+    mcpServer: "No first-party MCP found on public pricing pages we checked",
+    mainCapabilities: [
+      "Extract API for pages",
+      "Crawl",
+      "Natural Language API",
+      "Knowledge Graph queries and enhance",
+      "Web Search",
+    ],
+    bestFitUseCase:
+      "Products that want automatic structured extraction and Knowledge Graph features beyond raw markdown.",
+    whenToChooseThem: [
+      "Knowledge Graph entity queries are central to the product.",
+      "You want Diffbot's automatic extractors rather than prompt/schema extract.",
+      "You need their NLP document APIs on the same credit pool.",
+    ],
+    alternativesIntro:
+      "Diffbot is strongest on automatic structure and Knowledge Graph. Webcrawl is stronger as an MIT agent toolkit for search/scrape/crawl/map/extract when you want simple credits and self-hosting.",
+    compareIntro:
+      "Diffbot and Webcrawl both extract web content, but Diffbot's KG/NLP suite is a different category from Webcrawl's open-source agent API.",
+    table: {
+      openSource: "No",
+      selfHostable: "No",
+      mcp: "No first-party MCP found on public pricing pages we checked",
+      freeTier: "Free plan with 10,000 credits / month",
+      paidPlans: "Startup $299 / 250k credits; Plus $899 / 1M; Enterprise custom",
+      coreCapabilities: "Extract, Crawl, NLP, Knowledge Graph, Web Search",
+    },
+    switchNotes: [
+      "Map Diffbot extract jobs to Webcrawl /v1/extract or /v1/scrape depending on whether you need schema output or markdown.",
+      "Use /v1/crawl for site-wide collection instead of Diffbot Crawl when KG features are unused.",
+      "Adopt Webcrawl MCP for agent access if you do not need KG APIs.",
+    ],
+    faqs: [
+      {
+        question: "Is Webcrawl a Diffbot alternative?",
+        answer:
+          "Yes for crawl/extract style agent workflows. Diffbot remains preferable for Knowledge Graph and its automatic extract product line.",
+      },
+      {
+        question: "How do free plans compare?",
+        answer:
+          "Diffbot lists a Free plan with 10,000 credits a month. Webcrawl lists 1,000 free credits a month. Credit definitions differ by product.",
+      },
+      {
+        question: "Is Diffbot open source?",
+        answer:
+          "Diffbot is a proprietary platform. Webcrawl's engine is MIT-licensed.",
+      },
+      {
+        question: "When should we keep Diffbot?",
+        answer:
+          "Keep Diffbot when KG entity exports/enhance or Diffbot NLP are required outputs.",
+      },
+    ],
+    relatedSlugs: ["firecrawl", "zyte", "apify", "scrapfly"],
+    sources: [
+      { label: "Diffbot pricing", url: "https://www.diffbot.com/pricing/" },
+    ],
+  },
+  {
+    slug: "zyte",
+    name: "Zyte",
+    website: "https://www.zyte.com",
+    category: "web scraping API",
+    altNoun: "Zyte",
+    whatItIs:
+      "Zyte API is a managed scraping service with tiered website pricing for HTTP and browser-rendered responses, proxies and unblocking included in the response price.",
+    pricingModel:
+      "Trial with $5 free credit. Pay as you go or monthly commitments from $100+. HTTP responses from about $0.13 to $1.27 per 1,000 on PAYG depending on site tier; browser rendered from about $1.01 to $16.08 per 1,000 on PAYG. Higher commitments lower unit prices.",
+    pricingSourceUrl: "https://www.zyte.com/pricing/",
+    pricingChecked: CHECKED,
+    openSource: "Scrapy and some tooling are open source historically; Zyte API is proprietary SaaS",
+    selfHostable: "Scrapy stacks can be self-hosted; Zyte API is hosted",
+    mcpServer: "No first-party MCP found on the public pricing page we checked",
+    mainCapabilities: [
+      "Zyte API HTTP and browser responses",
+      "automatic ban handling / unblocking",
+      "geo and session options",
+      "actions for clicks and forms",
+      "project cost calculator by website",
+    ],
+    bestFitUseCase:
+      "Scraping teams that want per-website tier pricing with success-oriented billing and managed unblocking.",
+    whenToChooseThem: [
+      "Zyte's per-site tier calculator matches your target domains well.",
+      "You are invested in Scrapy/Zyte tooling and Smart Proxy-like workflows.",
+      "You want commitment discounts on high volume HTTP fetches.",
+    ],
+    alternativesIntro:
+      "Zyte prices by website difficulty tiers. Webcrawl prices by a transparent creditSchedule and ships MIT self-hosting for agent search/scrape/crawl/extract workloads.",
+    compareIntro:
+      "Zyte is a scraping operations API. Webcrawl is an open-source agent web API. Compare when deciding between tiered website pricing and credit-based agent endpoints.",
+    table: {
+      openSource: "Zyte API proprietary; Scrapy ecosystem open",
+      selfHostable: "Scrapy yes; Zyte API no",
+      mcp: "No first-party MCP found on pricing page we checked",
+      freeTier: "$5 free trial credit",
+      paidPlans: "PAYG or commitments from $100+/mo; per-1k prices vary by site tier",
+      coreCapabilities: "HTTP/browser fetch, unblocking, sessions, actions, geo",
+    },
+    switchNotes: [
+      "Replace Zyte API fetches with /v1/scrape for markdown-centric agent input.",
+      "Use /v1/map and /v1/crawl for discovery instead of maintaining separate schedulers when possible.",
+      "Add Webcrawl MCP for agent-native tool calling.",
+    ],
+    faqs: [
+      {
+        question: "Is Webcrawl a Zyte alternative?",
+        answer:
+          "Yes for agent-oriented scrape/crawl APIs. Zyte is often better when you need their website-tier unblocking pricing model.",
+      },
+      {
+        question: "How does free usage compare?",
+        answer:
+          "Zyte offers $5 free trial credit. Webcrawl offers 1,000 free credits every month on the hosted product.",
+      },
+      {
+        question: "Is Zyte open source?",
+        answer:
+          "Zyte API is proprietary. Parts of the broader Scrapy ecosystem are open source. Webcrawl's engine is MIT.",
+      },
+      {
+        question: "When should we stay with Zyte?",
+        answer:
+          "Stay when per-site tier pricing and Zyte's unblocking stack are the buying criteria.",
+      },
+    ],
+    relatedSlugs: ["scrapingbee", "scraperapi", "oxylabs", "scrapfly"],
+    sources: [
+      { label: "Zyte pricing", url: "https://www.zyte.com/pricing/" },
+    ],
+  },
+  {
+    slug: "oxylabs",
+    name: "Oxylabs",
+    website: "https://oxylabs.io",
+    category: "proxies and web API suite",
+    altNoun: "Oxylabs",
+    whatItIs:
+      "A web data collection company offering search/scrape Web APIs, multiple proxy products, Web Unblocker and Agent Browser under a single subscription-style pricing grid.",
+    pricingModel:
+      "Welcome credits: $5 free. Plans from Starter $15/mo, Basic $100/mo, Flexible $500/mo, Enterprise custom. Web API examples: /Search $1 per 1K searches; /Scrape from $0.50 per 1K results on lower plans, with volume discounts. Proxy products priced per GB or per IP.",
+    pricingSourceUrl: "https://oxylabs.io/pricing",
+    pricingChecked: CHECKED,
+    openSource: "No (proprietary)",
+    selfHostable: "No",
+    mcpServer: "No first-party MCP found on the public pricing page we checked",
+    mainCapabilities: [
+      "Web Scraper / Search APIs",
+      "residential, mobile, ISP, datacenter proxies",
+      "Web Unblocker",
+      "Agent Browser",
+      "LLM scrapers for selected targets",
+    ],
+    bestFitUseCase:
+      "Companies buying proxies and scraper APIs together from an enterprise web-data vendor.",
+    whenToChooseThem: [
+      "Proxy inventory (residential/mobile/ISP) is a core purchase.",
+      "You need Oxylabs' target-specific scraper SKUs.",
+      "Enterprise contracting and their unified subscription matter.",
+    ],
+    alternativesIntro:
+      "Oxylabs packages proxies and scraper APIs for enterprise collection. Webcrawl is an MIT agent API for teams that want search/scrape/crawl/extract and MCP without buying a proxy portfolio.",
+    compareIntro:
+      "Oxylabs is infrastructure + scraper SKUs. Webcrawl is a developer agent toolkit. The honest split is proxies/enterprise collection versus open-source agent web access.",
+    table: {
+      openSource: "No",
+      selfHostable: "No",
+      mcp: "No first-party MCP found on pricing page we checked",
+      freeTier: "$5 welcome credits",
+      paidPlans: "Starter $15; Basic $100; Flexible $500; Enterprise custom; per-product unit rates",
+      coreCapabilities: "search/scrape APIs, proxies, unblocker, agent browser",
+    },
+    switchNotes: [
+      "Move generic scrape/search jobs to Webcrawl /v1/scrape and /v1/search.",
+      "Keep Oxylabs when you still need to purchase proxy bandwidth as a product.",
+      "Use Webcrawl MCP for agent tooling on top of the MIT engine.",
+    ],
+    faqs: [
+      {
+        question: "Is Webcrawl an Oxylabs alternative?",
+        answer:
+          "For agent scrape/search APIs, yes. For residential proxy networks and related enterprise SKUs, Oxylabs is the closer product.",
+      },
+      {
+        question: "Does Oxylabs include free credits?",
+        answer:
+          "Oxylabs lists $5 welcome credits on its pricing page. Webcrawl lists 1,000 free credits each month.",
+      },
+      {
+        question: "Is Oxylabs open source?",
+        answer:
+          "Oxylabs products are proprietary. Webcrawl's engine is MIT-licensed.",
+      },
+      {
+        question: "When should we choose Oxylabs?",
+        answer:
+          "Choose Oxylabs when proxies, unblocker bandwidth or their target APIs are the requirement.",
+      },
+    ],
+    relatedSlugs: ["bright-data", "scraperapi", "serper", "zyte"],
+    sources: [
+      { label: "Oxylabs pricing", url: "https://oxylabs.io/pricing" },
+    ],
+  },
+  {
+    slug: "scrapfly",
+    name: "Scrapfly",
+    website: "https://scrapfly.io",
+    category: "web scraping platform",
+    altNoun: "Scrapfly",
+    whatItIs:
+      "A scraping platform with Web Scraping API, Cloud Browser, Screenshot, Extraction and Crawler APIs on one credit balance, including anti-scraping protection features.",
+    pricingModel:
+      "Free: 1,000 API credits on signup. Discovery $30 / 200,000 credits; Pro $100 / 1,000,000; Startup $250 / 2,500,000; Enterprise $500 / 5,500,000; Custom from $1,200+. Extra credits sold in 10k packs at plan rates.",
+    pricingSourceUrl: "https://scrapfly.io/pricing",
+    pricingChecked: CHECKED,
+    openSource: "No (proprietary SaaS)",
+    selfHostable: "No",
+    mcpServer: "Not highlighted as a first-party MCP product on the public pricing page we checked",
+    mainCapabilities: [
+      "Web Scraping API with Unblocker",
+      "Cloud Browser (Playwright/Puppeteer/CDP)",
+      "Screenshot API",
+      "Extraction API",
+      "Crawler API",
+    ],
+    bestFitUseCase:
+      "Teams that want scraping, cloud browsers, screenshots and crawlers on one credit wallet.",
+    whenToChooseThem: [
+      "You need Scrapfly Cloud Browser sessions driven by Playwright/CDP.",
+      "Their Unblocker and proxy pool features are decisive.",
+      "You want screenshots and extraction on the same credit balance.",
+    ],
+    alternativesIntro:
+      "Scrapfly is a full scraping suite with cloud browsers. Webcrawl is a focused MIT agent API for search/scrape/crawl/map/extract with simple hosted credits and self-hosting.",
+    compareIntro:
+      "Scrapfly packs scraping plus cloud browser products. Webcrawl packs open-source agent web endpoints. Compare feature breadth versus license and self-host control.",
+    table: {
+      openSource: "No",
+      selfHostable: "No",
+      mcp: "No first-party MCP highlighted on pricing page we checked",
+      freeTier: "1,000 API credits on signup",
+      paidPlans: "Discovery $30 / 200k; Pro $100 / 1M; Startup $250 / 2.5M; Enterprise $500 / 5.5M",
+      coreCapabilities: "scrape, unblocker, cloud browser, screenshot, extraction, crawler",
+    },
+    switchNotes: [
+      "Map Scrapfly scrape/crawler calls to Webcrawl /v1/scrape and /v1/crawl.",
+      "Use /v1/extract for schema/prompt extraction jobs.",
+      "Prefer Webcrawl when MIT self-hosting matters more than cloud browser pools.",
+    ],
+    faqs: [
+      {
+        question: "Is Webcrawl a Scrapfly alternative?",
+        answer:
+          "Yes for scrape/crawl/extract agent APIs. Scrapfly remains stronger if you need their Cloud Browser and Unblocker suite.",
+      },
+      {
+        question: "How do free credits compare?",
+        answer:
+          "Scrapfly grants 1,000 API credits on signup. Webcrawl grants 1,000 free credits every month on the hosted product.",
+      },
+      {
+        question: "Is Scrapfly open source?",
+        answer:
+          "Scrapfly is proprietary. Webcrawl's engine is MIT and self-hostable.",
+      },
+      {
+        question: "When should we keep Scrapfly?",
+        answer:
+          "Keep Scrapfly when Cloud Browser, screenshots and Unblocker on one wallet are required.",
+      },
+    ],
+    relatedSlugs: ["scrapingbee", "scraperapi", "spider", "zyte"],
+    sources: [
+      { label: "Scrapfly pricing", url: "https://scrapfly.io/pricing" },
+    ],
+  },
+];
+
+export const COMPETITOR_BY_SLUG: Record<string, Competitor> = Object.fromEntries(
+  COMPETITORS.map((c) => [c.slug, c]),
+);
+
+export function getCompetitor(slug: string): Competitor | undefined {
+  return COMPETITOR_BY_SLUG[slug];
+}
+
+export function allCompetitorSlugs(): string[] {
+  return COMPETITORS.map((c) => c.slug);
+}
+
+export function relatedCompetitors(slug: string): Competitor[] {
+  const current = getCompetitor(slug);
+  if (!current) return [];
+  return current.relatedSlugs
+    .map((s) => getCompetitor(s))
+    .filter((c): c is Competitor => Boolean(c));
+}

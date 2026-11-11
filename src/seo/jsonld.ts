@@ -113,3 +113,23 @@ export function breadcrumbJsonLd(items: readonly { name: string; path: string }[
     })),
   };
 }
+
+export function webPageJsonLd(input: {
+  title: string;
+  description: string;
+  path: string;
+}) {
+  const url = absoluteUrl(input.path);
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    name: input.title,
+    description: input.description,
+    url,
+    isPartOf: {
+      "@type": "WebSite",
+      name: SITE_NAME,
+      url: SITE_URL,
+    },
+  };
+}

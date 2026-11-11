@@ -1,0 +1,357 @@
+import JsonLd from "../_landing/JsonLd";
+import type { Competitor } from "../../src/content/competitors";
+import { relatedCompetitors } from "../../src/content/competitors";
+import {
+  WEBCRAWL,
+  WEBCRAWL_MCP_HOSTED,
+  WEBCRAWL_MCP_LOCAL,
+  WEBCRAWL_SOURCES,
+  WEBCRAWL_SWITCH_CURL,
+  WEBCRAWL_SWITCH_SEARCH_CURL,
+} from "../../src/content/webcrawl-facts";
+import { breadcrumbJsonLd, faqPageJsonLd, webPageJsonLd } from "../../src/seo/jsonld";
+import { GITHUB_ENGINE } from "../../src/seo/site";
+import { CompareHero } from "./CompareHero";
+import CompareGrid from "./CompareGrid";
+
+type Mode = "compare" | "alternatives";
+
+function allSources(competitor: Competitor) {
+  const seen = new Set<string>();
+  const out: { label: string; url: string }[] = [];
+  for (const s of [...WEBCRAWL_SOURCES, ...competitor.sources, { label: `${competitor.name} pricing (checked ${competitor.pricingChecked})`, url: competitor.pricingSourceUrl }]) {
+    if (seen.has(s.url)) continue;
+    seen.add(s.url);
+    out.push(s);
+  }
+  return out;
+}
+
+export function competitorJsonLd(mode: Mode, competitor: Competitor, title: string, description: string, path: string) {
+  const crumbs =
+    mode === "compare"
+      ? [
+          { name: "Home", path: "/" },
+          { name: "Compare", path: "/alternatives" },
+          { name: `Webcrawl vs ${competitor.name}`, path },
+        ]
+      : [
+          { name: "Home", path: "/" },
+          { name: "Alternatives", path: "/alternatives" },
+          { name: `${competitor.name} alternative`, path },
+        ];
+  return [
+    webPageJsonLd({ title, description, path }),
+    breadcrumbJsonLd(crumbs),
+    faqPageJsonLd(competitor.faqs.map((f) => [f.question, f.answer] as const)),
+  ];
+}
+
+export function ComparePageBody({ competitor }: { competitor: Competitor }) {
+  const related = relatedCompetitors(competitor.slug);
+  const sources = allSources(competitor);
+
+  return (
+    <main className="cmp">
+      <header className="cmp-head cmp-head-split">
+        <div className="cmp-head-copy">
+          <p className="eyebrow">Compare</p>
+          <h1>Webcrawl vs {competitor.name}</h1>
+          <p>{competitor.compareIntro}</p>
+          <p className="cmp-sub">
+            About {competitor.name}: {competitor.whatItIs} Pricing details below were checked on {competitor.pricingChecked}{" "}
+            from{" "}
+            <a href={competitor.pricingSourceUrl} target="_blank" rel="noopener noreferrer">
+              {competitor.name}&apos;s public pricing
+            </a>
+            . If a claim is not clearly published there, we omit it.
+          </p>
+        </div>
+        <CompareHero competitorName={competitor.name} />
+      </header>
+
+      <CompareGrid competitor={competitor} />
+
+      <section className="cmp-section">
+        <h2>When to choose {competitor.name} instead</h2>
+        <ul>
+          {competitor.whenToChooseThem.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="cmp-section">
+        <h2>Best fit</h2>
+        <p>{competitor.bestFitUseCase}</p>
+        <p>
+          Webcrawl best fit: teams that want an MIT-licensed search/scrape/crawl/map/extract API with hosted credits and MCP, or who want to self-host the engine from{" "}
+          <a href={GITHUB_ENGINE} target="_blank" rel="noopener noreferrer">
+            webcrawl-anything
+          </a>
+          .
+        </p>
+      </section>
+
+      <SwitchSection competitorName={competitor.name} notes={competitor.switchNotes} />
+
+      <FaqSection faqs={competitor.faqs} />
+
+      <RelatedSection mode="compare" related={related} />
+
+      <SourcesSection sources={sources} />
+
+      <p className="cmp-more">
+        <a href={`/alternatives/${competitor.slug}`} className="btn btn-ghost">
+          {competitor.name} alternative overview
+        </a>
+        <a href="/docs" className="btn btn-ghost">
+          Read the docs
+        </a>
+        <a href="/pricing" className="btn btn-ghost">
+          Pricing
+        </a>
+        <a href="/signup" className="btn btn-violet">
+          Start for free
+        </a>
+      </p>
+    </main>
+  );
+}
+
+export function AlternativesPageBody({ competitor }: { competitor: Competitor }) {
+  const related = relatedCompetitors(competitor.slug);
+  const sources = allSources(competitor);
+
+  return (
+    <main className="cmp">
+      <header className="cmp-head cmp-head-split">
+        <div className="cmp-head-copy">
+          <p className="eyebrow">Alternatives</p>
+          <h1>Best open-source {competitor.altNoun} alternative for AI agents</h1>
+          <p>{competitor.alternativesIntro}</p>
+          <p className="cmp-sub">
+            Webcrawl is Brainfish&apos;s MIT-licensed web access API for agents: {WEBCRAWL.endpoints}. Hosted API includes{" "}
+            {WEBCRAWL.freeCredits}. Engine:{" "}
+            <a href={GITHUB_ENGINE} target="_blank" rel="noopener noreferrer">
+              {GITHUB_ENGINE}
+            </a>
+            .
+          </p>
+        </div>
+        <CompareHero competitorName={competitor.name} />
+      </header>
+
+      <section className="cmp-section">
+        <h2>What {competitor.name} is</h2>
+        <p>{competitor.whatItIs}</p>
+        <ul>
+          <li>
+            Pricing model ({competitor.pricingChecked}): {competitor.pricingModel}{" "}
+            <a href={competitor.pricingSourceUrl} target="_blank" rel="noopener noreferrer">
+              Source
+            </a>
+          </li>
+          <li>
+            Open source: {competitor.openSource}
+            {competitor.openSourceSourceUrl ? (
+              <>
+                {" "}
+                <a href={competitor.openSourceSourceUrl} target="_blank" rel="noopener noreferrer">
+                  Source
+                </a>
+              </>
+            ) : null}
+          </li>
+          <li>
+            Self-hostable: {competitor.selfHostable}
+            {competitor.selfHostableSourceUrl ? (
+              <>
+                {" "}
+                <a href={competitor.selfHostableSourceUrl} target="_blank" rel="noopener noreferrer">
+                  Source
+                </a>
+              </>
+            ) : null}
+          </li>
+          <li>
+            MCP server: {competitor.mcpServer}
+            {competitor.mcpSourceUrl ? (
+              <>
+                {" "}
+                <a href={competitor.mcpSourceUrl} target="_blank" rel="noopener noreferrer">
+                  Source
+                </a>
+              </>
+            ) : null}
+          </li>
+          <li>Best-fit use case: {competitor.bestFitUseCase}</li>
+        </ul>
+      </section>
+
+      <section className="cmp-section">
+        <h2>Main capabilities ({competitor.name})</h2>
+        <ul>
+          {competitor.mainCapabilities.map((cap) => (
+            <li key={cap}>{cap}</li>
+          ))}
+        </ul>
+      </section>
+
+      <CompareGrid competitor={competitor} />
+
+      <section className="cmp-section">
+        <h2>When to choose {competitor.name} instead</h2>
+        <ul>
+          {competitor.whenToChooseThem.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
+      </section>
+
+      <SwitchSection competitorName={competitor.name} notes={competitor.switchNotes} />
+
+      <FaqSection faqs={competitor.faqs} />
+
+      <RelatedSection mode="alternatives" related={related} />
+
+      <SourcesSection sources={sources} />
+
+      <p className="cmp-more">
+        <a href={`/compare/${competitor.slug}`} className="btn btn-ghost">
+          Webcrawl vs {competitor.name}
+        </a>
+        <a href="/docs" className="btn btn-ghost">
+          Read the docs
+        </a>
+        <a href="/pricing" className="btn btn-ghost">
+          Pricing
+        </a>
+        <a href={GITHUB_ENGINE} className="btn btn-ghost" target="_blank" rel="noopener noreferrer">
+          GitHub
+        </a>
+        <a href="/signup" className="btn btn-violet">
+          Start for free
+        </a>
+      </p>
+    </main>
+  );
+}
+
+function SwitchSection({ competitorName, notes }: { competitorName: string; notes: string[] }) {
+  return (
+    <section className="cmp-section" id="switch">
+      <h2>How to switch to Webcrawl</h2>
+      <ul>
+        {notes.map((n) => (
+          <li key={n}>{n}</li>
+        ))}
+      </ul>
+      <p>Scrape example (hosted REST):</p>
+      <pre>
+        <code>{WEBCRAWL_SWITCH_CURL}</code>
+      </pre>
+      <p>Search example:</p>
+      <pre>
+        <code>{WEBCRAWL_SWITCH_SEARCH_CURL}</code>
+      </pre>
+      <p>Hosted MCP config:</p>
+      <pre>
+        <code>{WEBCRAWL_MCP_HOSTED}</code>
+      </pre>
+      <p>Local MCP with API key:</p>
+      <pre>
+        <code>{WEBCRAWL_MCP_LOCAL}</code>
+      </pre>
+      <p>
+        Auth uses <code>Authorization: Bearer</code> or <code>X-API-Key</code>. See <a href="/docs">/docs</a>,{" "}
+        <a href="/pricing">/pricing</a>, and credit costs on <a href="/health">/health</a>. Moving off {competitorName}{" "}
+        does not require matching their SDK; start with scrape/search and grow into crawl/map/extract.
+      </p>
+    </section>
+  );
+}
+
+function FaqSection({ faqs }: { faqs: Competitor["faqs"] }) {
+  return (
+    <section className="cmp-section" id="faq">
+      <h2>FAQ</h2>
+      <dl className="cmp-faq">
+        {faqs.map((f) => (
+          <div key={f.question} className="cmp-faq-item">
+            <dt>{f.question}</dt>
+            <dd>{f.answer}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+function RelatedSection({ mode, related }: { mode: Mode; related: Competitor[] }) {
+  if (related.length === 0) return null;
+  return (
+    <section className="cmp-section">
+      <h2>Related comparisons</h2>
+      <ul className="cmp-related">
+        {related.map((c) => (
+          <li key={c.slug}>
+            {mode === "compare" ? (
+              <>
+                <a href={`/compare/${c.slug}`}>Webcrawl vs {c.name}</a>
+                {" · "}
+                <a href={`/alternatives/${c.slug}`}>{c.name} alternative</a>
+              </>
+            ) : (
+              <>
+                <a href={`/alternatives/${c.slug}`}>{c.name} alternative</a>
+                {" · "}
+                <a href={`/compare/${c.slug}`}>Webcrawl vs {c.name}</a>
+              </>
+            )}
+          </li>
+        ))}
+        <li>
+          <a href="/alternatives">All alternatives</a>
+          {" · "}
+          <a href="/docs">Docs</a>
+          {" · "}
+          <a href="/blog">Blog</a>
+        </li>
+      </ul>
+    </section>
+  );
+}
+
+function SourcesSection({ sources }: { sources: { label: string; url: string }[] }) {
+  return (
+    <section className="cmp-section">
+      <h2>Sources</h2>
+      <ol className="cmp-sources">
+        {sources.map((s) => (
+          <li key={s.url}>
+            <a href={s.url} target="_blank" rel="noopener noreferrer">
+              {s.label}
+            </a>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+export function CompetitorJsonLd({
+  mode,
+  competitor,
+  title,
+  description,
+  path,
+}: {
+  mode: Mode;
+  competitor: Competitor;
+  title: string;
+  description: string;
+  path: string;
+}) {
+  return <JsonLd data={competitorJsonLd(mode, competitor, title, description, path)} />;
+}

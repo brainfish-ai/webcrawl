@@ -13,6 +13,7 @@ const PRODUCT = [
   ["Crawl", "/#crawl"],
   ["Agents (MCP, CLI, API)", "/agents"],
   ["Docs", "/docs"],
+  ["Alternatives", "/alternatives"],
   ["Compare to Firecrawl", "/compare/firecrawl"],
   ["Pricing", "/pricing"],
   ["Blog", "/blog"],

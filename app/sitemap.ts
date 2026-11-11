@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { getAllPosts } from "../src/blog/posts";
+import { COMPETITORS } from "../src/content/competitors";
 import { SITE_URL } from "../src/seo/site";
 
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -12,13 +13,28 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/use-cases",
     "/support",
     "/docs",
-    "/compare/firecrawl",
+    "/alternatives",
   ].map((path) => ({
     url: `${SITE_URL}${path}`,
     lastModified: now,
-    changeFrequency: path === "/blog" || path === "/docs" ? "weekly" : "monthly",
-    priority: path === "" ? 1 : path === "/blog" || path === "/docs" ? 0.8 : 0.7,
+    changeFrequency: path === "/blog" || path === "/docs" || path === "/alternatives" ? "weekly" : "monthly",
+    priority: path === "" ? 1 : path === "/blog" || path === "/docs" || path === "/alternatives" ? 0.8 : 0.7,
   }));
+
+  const compareRoutes: MetadataRoute.Sitemap = COMPETITORS.flatMap((c) => [
+    {
+      url: `${SITE_URL}/compare/${c.slug}`,
+      lastModified: now,
+      changeFrequency: "monthly" as const,
+      priority: 0.7,
+    },
+    {
+      url: `${SITE_URL}/alternatives/${c.slug}`,
+      lastModified: now,
+      changeFrequency: "monthly" as const,
+      priority: 0.7,
+    },
+  ]);
 
   const posts = getAllPosts().map((post) => ({
     url: `${SITE_URL}/blog/${post.slug}`,
@@ -27,5 +43,5 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.7,
   }));
 
-  return [...staticRoutes, ...posts];
+  return [...staticRoutes, ...compareRoutes, ...posts];
 }

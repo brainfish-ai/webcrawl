@@ -30,7 +30,10 @@ export default function BlogIndexPage() {
             <span>Blog</span>
           </p>
           <h1>Blog</h1>
-          <p>Updates from the team building live web access for agents.</p>
+          <p>
+            Updates from the team building live web access for agents. Looking for product comparisons? See the{" "}
+            <a href="/alternatives">alternatives hub</a>.
+          </p>
         </header>
 
         {posts.length === 0 ? (

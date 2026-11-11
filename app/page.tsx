@@ -126,6 +126,8 @@ export default function HomePage() {
                 1,000 free credits a month. No card.{" "}
                 <a href="/compare/firecrawl" className="fine-link">Compare to Firecrawl</a>
                 {" · "}
+                <a href="/alternatives" className="fine-link">Alternatives</a>
+                {" · "}
                 <a href="/docs" className="fine-link">Docs</a>
               </p>
             </div>

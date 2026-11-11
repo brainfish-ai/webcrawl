@@ -15,6 +15,7 @@ Agents do better with real web access than guessing from training data, but sear
 - OpenAPI: https://webcrawl.app/openapi.yml
 - Docs: https://webcrawl.app/docs
 - Pricing: https://webcrawl.app/pricing
+- Alternatives hub: https://webcrawl.app/alternatives
 - Compare: https://webcrawl.app/compare/firecrawl
 - Blog post: https://webcrawl.app/blog/open-source-firecrawl-alternative
 - Health: https://webcrawl.app/health (includes creditSchedule)
@@ -138,6 +139,30 @@ Sources: Firecrawl pricing (https://www.firecrawl.dev/pricing), open source vs c
 
 Full citeable page: https://webcrawl.app/compare/firecrawl
 
+## Comparisons
+
+Programmatic alternatives and Webcrawl vs pages. Competitor facts are taken from each vendor's public pricing/docs/GitHub and include source links on the page. Hub: https://webcrawl.app/alternatives
+
+| Competitor | Alternative page | Compare page |
+| --- | --- | --- |
+| Firecrawl | https://webcrawl.app/alternatives/firecrawl | https://webcrawl.app/compare/firecrawl |
+| Apify | https://webcrawl.app/alternatives/apify | https://webcrawl.app/compare/apify |
+| ScrapingBee | https://webcrawl.app/alternatives/scrapingbee | https://webcrawl.app/compare/scrapingbee |
+| ScraperAPI | https://webcrawl.app/alternatives/scraperapi | https://webcrawl.app/compare/scraperapi |
+| Bright Data | https://webcrawl.app/alternatives/bright-data | https://webcrawl.app/compare/bright-data |
+| Jina Reader | https://webcrawl.app/alternatives/jina-reader | https://webcrawl.app/compare/jina-reader |
+| Crawl4AI | https://webcrawl.app/alternatives/crawl4ai | https://webcrawl.app/compare/crawl4ai |
+| Tavily | https://webcrawl.app/alternatives/tavily | https://webcrawl.app/compare/tavily |
+| Exa | https://webcrawl.app/alternatives/exa | https://webcrawl.app/compare/exa |
+| Serper | https://webcrawl.app/alternatives/serper | https://webcrawl.app/compare/serper |
+| SerpAPI | https://webcrawl.app/alternatives/serpapi | https://webcrawl.app/compare/serpapi |
+| Spider | https://webcrawl.app/alternatives/spider | https://webcrawl.app/compare/spider |
+| Browserbase | https://webcrawl.app/alternatives/browserbase | https://webcrawl.app/compare/browserbase |
+| Diffbot | https://webcrawl.app/alternatives/diffbot | https://webcrawl.app/compare/diffbot |
+| Zyte | https://webcrawl.app/alternatives/zyte | https://webcrawl.app/compare/zyte |
+| Oxylabs | https://webcrawl.app/alternatives/oxylabs | https://webcrawl.app/compare/oxylabs |
+| Scrapfly | https://webcrawl.app/alternatives/scrapfly | https://webcrawl.app/compare/scrapfly |
+
 ## Self-hosting
 
 Clone https://github.com/brainfish-ai/webcrawl-anything and follow that repository README. Do not confuse it with this marketing/hosting site repo. The hosted product at webcrawl.app is a separate Next.js deploy.
@@ -146,6 +171,7 @@ Clone https://github.com/brainfish-ai/webcrawl-anything and follow that reposito
 
 - https://webcrawl.app/
 - https://webcrawl.app/docs
+- https://webcrawl.app/alternatives
 - https://webcrawl.app/agents
 - https://webcrawl.app/use-cases
 - https://webcrawl.app/support

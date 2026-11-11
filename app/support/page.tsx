@@ -19,6 +19,7 @@ const LINKS = [
   ["Docs and quickstart", "/docs", "Install, REST endpoints, MCP setup and self-hosting."],
   ["Connect an agent (MCP, CLI, API)", "/agents", "Setup for ChatGPT, Claude, Cursor, Codex and the REST API."],
   ["Pricing and credits", "/pricing", "What each plan includes and how credits are counted."],
+  ["Alternatives", "/alternatives", "Citeable alternatives and Webcrawl vs competitor pages."],
   ["Compare to Firecrawl", "/compare/firecrawl", "License, hosting, MCP and pricing side by side."],
   ["Open-source issues", "https://github.com/brainfish-ai/webcrawl-anything/issues", "Bugs and feature requests for the local CLI and MCP server."],
   ["Privacy policy", "/privacy", "How Brainfish handles personal data."],
