@@ -11,7 +11,7 @@ canonical: https://webcrawl.app/blog/best-mcp-servers-for-web-scraping
 
 MCP (Model Context Protocol) lets an agent call scrape, search, and crawl tools without pasting curl into the prompt. This post lists MCP servers that actually expose web access, what is hosted vs local, and how to wire Webcrawl. Checked **2026-11-11**.
 
-For a broader open-source scraping shortlist, see [best open-source web scraping tools](/blog/best-open-source-web-scraping-tools). For the MCP glossary entry, see [what is an MCP server](/glossary/mcp-server).
+For a broader open-source scraping shortlist, see [best open-source web scraping tools](/blog/best-open-source-web-scraping-tools). For LLM-oriented APIs, see [best web scraping APIs for LLMs](/blog/best-web-scraping-apis-for-llms). For setup steps, see [how to give your AI agent web access](/blog/how-to-give-ai-agent-web-access). For the MCP glossary entry, see [what is an MCP server](/glossary/mcp-server).
 
 ## What “good” looks like
 

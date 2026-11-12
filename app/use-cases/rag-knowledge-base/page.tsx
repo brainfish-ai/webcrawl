@@ -67,7 +67,9 @@ export default function RagKnowledgeBasePage() {
         <p>
           Related free tools: <a href="/tools/website-to-markdown">website to Markdown</a>,{" "}
           <a href="/tools/website-url-extractor">URL extractor</a>,{" "}
-          <a href="/tools/pdf-to-markdown">PDF to Markdown</a>.
+          <a href="/tools/pdf-to-markdown">PDF to Markdown</a>. Related guides:{" "}
+          <a href="/use-cases/documentation-ingestion">documentation ingestion</a>,{" "}
+          <a href="/integrations/llamaindex">LlamaIndex</a>.
         </p>
       </section>
 

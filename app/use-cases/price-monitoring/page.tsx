@@ -65,8 +65,10 @@ export default function PriceMonitoringPage() {
           <code>{page.example}</code>
         </pre>
         <p>
-          Automate webhook handling in <a href="/integrations/n8n">n8n</a>, or scrape on demand from{" "}
-          <a href="/integrations/claude-code">Claude Code</a> / <a href="/integrations/cursor">Cursor</a>.
+          Automate webhook handling in <a href="/integrations/n8n">n8n</a>, <a href="/integrations/make">Make</a>, or{" "}
+          <a href="/integrations/zapier">Zapier</a>. Scrape on demand from{" "}
+          <a href="/integrations/claude-code">Claude Code</a> / <a href="/integrations/cursor">Cursor</a>. Related:{" "}
+          <a href="/use-cases/competitor-monitoring">competitor monitoring</a>.
         </p>
       </section>
 

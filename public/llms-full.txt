@@ -24,8 +24,16 @@ Agents do better with real web access than guessing from training data, but sear
 - Blog post: https://webcrawl.app/blog/open-source-firecrawl-alternative
 - Blog: https://webcrawl.app/blog/best-open-source-web-scraping-tools
 - Blog: https://webcrawl.app/blog/best-mcp-servers-for-web-scraping
+- Blog: https://webcrawl.app/blog/how-to-give-ai-agent-web-access
+- Blog: https://webcrawl.app/blog/best-web-scraping-apis-for-llms
 - Use case: https://webcrawl.app/use-cases/rag-knowledge-base
 - Use case: https://webcrawl.app/use-cases/price-monitoring
+- Use case: https://webcrawl.app/use-cases/lead-enrichment
+- Use case: https://webcrawl.app/use-cases/competitor-monitoring
+- Use case: https://webcrawl.app/use-cases/ai-agent-web-access
+- Use case: https://webcrawl.app/use-cases/documentation-ingestion
+- Integrations hub: https://webcrawl.app/integrations
+- Glossary hub: https://webcrawl.app/glossary
 - Health: https://webcrawl.app/health (includes creditSchedule)
 - llms.txt: https://webcrawl.app/llms.txt
 
@@ -182,5 +190,10 @@ Clone https://github.com/brainfish-ai/webcrawl-anything and follow that reposito
 - https://webcrawl.app/alternatives
 - https://webcrawl.app/agents
 - https://webcrawl.app/use-cases
+- https://webcrawl.app/integrations
+- https://webcrawl.app/glossary
+- https://webcrawl.app/tools
 - https://webcrawl.app/support
 - https://webcrawl.app/blog/open-source-firecrawl-alternative
+- https://webcrawl.app/blog/how-to-give-ai-agent-web-access
+- https://webcrawl.app/blog/best-web-scraping-apis-for-llms

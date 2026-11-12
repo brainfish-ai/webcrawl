@@ -67,8 +67,8 @@ export default function IntegrationsHubPage() {
           <li>Hosted REST + MCP at webcrawl.app</li>
         </ul>
         <p>
-          We do not publish official LangChain or n8n packages. Those pages show honest wrappers and HTTP Request
-          examples instead.
+          We do not publish official LangChain, LlamaIndex, Mastra, OpenAI Agents SDK, CrewAI, n8n, Make, or Zapier
+          packages. Those pages show honest wrappers and HTTP examples instead.
         </p>
       </section>
     </SeoShell>

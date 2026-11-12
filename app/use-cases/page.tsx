@@ -31,6 +31,14 @@ export default function UseCasesPage() {
               {" · "}
               <a href="/use-cases/price-monitoring">Price monitoring</a>
               {" · "}
+              <a href="/use-cases/lead-enrichment">Lead enrichment</a>
+              {" · "}
+              <a href="/use-cases/competitor-monitoring">Competitor monitoring</a>
+              {" · "}
+              <a href="/use-cases/ai-agent-web-access">AI agent web access</a>
+              {" · "}
+              <a href="/use-cases/documentation-ingestion">Documentation ingestion</a>
+              {" · "}
               <a href="/tools">Free tools</a>
             </p>
           </div>

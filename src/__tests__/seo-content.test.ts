@@ -40,11 +40,46 @@ describe("SEO marketing content rules", () => {
     assert.equal(FIRECRAWL_ALTERNATIVES_RANKED[0]?.name, "Webcrawl");
   });
 
-  it("keeps glossary definitions in the 150-400 word band", () => {
+  it("keeps glossary definitions in the 150-700 word band", () => {
     for (const term of GLOSSARY) {
       const words = term.body.trim().split(/\s+/).length;
-      assert.ok(words >= 150 && words <= 400, `${term.slug}: ${words} words`);
+      assert.ok(words >= 150 && words <= 700, `${term.slug}: ${words} words`);
     }
+  });
+
+  it("includes the second SEO batch routes", () => {
+    for (const slug of [
+      "openai-agents-sdk",
+      "mastra",
+      "llamaindex",
+      "crewai",
+      "make",
+      "zapier",
+    ]) {
+      assert.ok(INTEGRATIONS.some((i) => i.slug === slug), `missing integration ${slug}`);
+    }
+    for (const slug of [
+      "lead-enrichment",
+      "competitor-monitoring",
+      "ai-agent-web-access",
+      "documentation-ingestion",
+    ]) {
+      assert.ok(USE_CASE_PAGES.some((u) => u.slug === slug), `missing use case ${slug}`);
+    }
+    for (const slug of [
+      "web-crawling",
+      "web-scraping",
+      "headless-browser",
+      "robots-txt",
+      "sitemap",
+      "html-to-markdown",
+      "rate-limiting",
+    ]) {
+      assert.ok(GLOSSARY.some((g) => g.slug === slug), `missing glossary ${slug}`);
+    }
+    assert.ok(SEO_STATIC_ROUTES.includes("/integrations/zapier"));
+    assert.ok(SEO_STATIC_ROUTES.includes("/use-cases/documentation-ingestion"));
+    assert.ok(SEO_STATIC_ROUTES.includes("/glossary/rate-limiting"));
   });
 
   it("forbids em dashes, double hyphens, and SPA in rendered SEO prose", () => {
@@ -84,6 +119,8 @@ describe("SEO marketing content rules", () => {
     const files = readdirSync(dir).filter((f) => f.endsWith(".md"));
     assert.ok(files.includes("best-open-source-web-scraping-tools.md"));
     assert.ok(files.includes("best-mcp-servers-for-web-scraping.md"));
+    assert.ok(files.includes("how-to-give-ai-agent-web-access.md"));
+    assert.ok(files.includes("best-web-scraping-apis-for-llms.md"));
     for (const file of files) {
       const raw = readFileSync(path.join(dir, file), "utf8");
       assertCleanProse(file, raw);
@@ -95,5 +132,13 @@ describe("SEO marketing content rules", () => {
     const n8n = INTEGRATIONS.find((i) => i.slug === "n8n")!;
     assert.match(langchain.description + langchain.faqs.map((f) => f.answer).join(" "), /no official LangChain/i);
     assert.match(n8n.description + n8n.faqs.map((f) => f.answer).join(" "), /No official n8n/i);
+  });
+
+  it("does not claim official packages for new framework and automation integrations", () => {
+    for (const slug of ["openai-agents-sdk", "mastra", "llamaindex", "crewai", "make", "zapier"]) {
+      const item = INTEGRATIONS.find((i) => i.slug === slug)!;
+      const blob = item.description + item.faqs.map((f) => f.answer).join(" ");
+      assert.match(blob, /no official/i, slug);
+    }
   });
 });

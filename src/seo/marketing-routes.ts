@@ -18,4 +18,6 @@ export const SEO_STATIC_ROUTES = [
 export const SEO_BLOG_SLUGS = [
   "best-open-source-web-scraping-tools",
   "best-mcp-servers-for-web-scraping",
+  "how-to-give-ai-agent-web-access",
+  "best-web-scraping-apis-for-llms",
 ] as const;

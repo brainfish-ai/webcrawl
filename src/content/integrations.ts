@@ -177,6 +177,168 @@ export const INTEGRATIONS: IntegrationDef[] = [
       },
     ],
   },
+  {
+    slug: "openai-agents-sdk",
+    href: "/integrations/openai-agents-sdk",
+    name: "OpenAI Agents SDK",
+    title: "Webcrawl + OpenAI Agents SDK",
+    description:
+      "Give OpenAI Agents SDK tools live web access with @webcrawl/client or REST. No official Webcrawl Agents SDK package; wrap scrape and search yourself.",
+    blurb: "Wrap /v1/scrape and /v1/search as custom Agents SDK tools.",
+    packages: ["@webcrawl/client", "webcrawl"],
+    faqs: [
+      {
+        question: "Is there an official Webcrawl package for the OpenAI Agents SDK?",
+        answer:
+          "No. Call @webcrawl/client or REST from tool functions you define in the OpenAI Agents SDK. We do not publish a separate OpenAI Agents integration package.",
+      },
+      {
+        question: "Which endpoints should agent tools call?",
+        answer:
+          "Start with POST /v1/search to find URLs, POST /v1/scrape for Markdown, and POST /v1/map when you need a site URL list. Use POST /v1/extract when you need structured fields.",
+      },
+      {
+        question: "Can I use MCP instead of custom tools?",
+        answer:
+          "Yes, when your runtime speaks MCP. Prefer hosted https://webcrawl.app/mcp or npx @webcrawl/mcp. Use Agents SDK tool wrappers when you already standardize on that SDK.",
+      },
+    ],
+  },
+  {
+    slug: "mastra",
+    href: "/integrations/mastra",
+    name: "Mastra",
+    title: "Webcrawl + Mastra",
+    description:
+      "Connect Webcrawl to Mastra agents with @webcrawl/client inside custom tools. Honest guide: no official @webcrawl/mastra package.",
+    blurb: "Use @webcrawl/client inside Mastra tools for scrape and map.",
+    packages: ["@webcrawl/client", "webcrawl"],
+    faqs: [
+      {
+        question: "Do you ship an official Mastra integration?",
+        answer:
+          "No. Use @webcrawl/client or REST inside Mastra tools you maintain. There is no @webcrawl/mastra package.",
+      },
+      {
+        question: "How do I keep the API key safe?",
+        answer:
+          "Store WEBCRAWL_API_KEY in server env and only call Webcrawl from tool execute handlers that run on the server.",
+      },
+      {
+        question: "What is a good first tool?",
+        answer:
+          "A scrape tool that posts to /v1/scrape and returns markdown, plus an optional map tool for docs discovery.",
+      },
+    ],
+  },
+  {
+    slug: "llamaindex",
+    href: "/integrations/llamaindex",
+    name: "LlamaIndex",
+    title: "Webcrawl + LlamaIndex",
+    description:
+      "Ingest web pages into LlamaIndex with Webcrawl scrape, crawl, and map. No official LlamaIndex Webcrawl package; wrap @webcrawl/client or REST.",
+    blurb: "Fetch LLM-ready Markdown for LlamaIndex indexes via Webcrawl.",
+    packages: ["@webcrawl/client", "webcrawl"],
+    faqs: [
+      {
+        question: "Is there an official LlamaIndex Webcrawl reader?",
+        answer:
+          "No. Webcrawl does not publish an official LlamaIndex package. Scrape Markdown with @webcrawl/client or REST, then load documents with your own reader or Document objects.",
+      },
+      {
+        question: "How should I discover docs URLs?",
+        answer:
+          "Call POST /v1/map on the docs origin, filter the list, then scrape or crawl the pages you want in the index.",
+      },
+      {
+        question: "Can I include PDFs?",
+        answer:
+          "Yes. POST /v1/parse (or scrape of a PDF URL) returns Markdown you can store beside HTML page Markdown.",
+      },
+    ],
+  },
+  {
+    slug: "crewai",
+    href: "/integrations/crewai",
+    name: "CrewAI",
+    title: "Webcrawl + CrewAI",
+    description:
+      "Give CrewAI agents web scrape and search via the Webcrawl REST API. No official CrewAI package from Webcrawl; use HTTP tools you own.",
+    blurb: "Call /v1/scrape and /v1/search from CrewAI tools over REST.",
+    packages: ["webcrawl (REST)"],
+    faqs: [
+      {
+        question: "Is there an official CrewAI integration?",
+        answer:
+          "No. CrewAI tools should call https://webcrawl.app/v1/* with your API key, or shell out to the webcrawl CLI when that fits your runtime.",
+      },
+      {
+        question: "Python or TypeScript?",
+        answer:
+          "CrewAI is commonly Python. Use requests or httpx against the REST API. TypeScript agents can use @webcrawl/client the same way.",
+      },
+      {
+        question: "Which tools should a crew expose?",
+        answer:
+          "A search tool (POST /v1/search), a scrape tool (POST /v1/scrape), and optionally map (POST /v1/map) for site discovery.",
+      },
+    ],
+  },
+  {
+    slug: "make",
+    href: "/integrations/make",
+    name: "Make",
+    title: "Webcrawl + Make.com",
+    description:
+      "Call Webcrawl from Make (make.com) with the HTTP module. Scrape and map examples. No official Make app from Webcrawl.",
+    blurb: "Automate scrape and map with Make HTTP modules.",
+    packages: ["webcrawl (REST)"],
+    faqs: [
+      {
+        question: "Do you ship an official Make app?",
+        answer:
+          "No. Use Make's HTTP module against https://webcrawl.app/v1/* with Authorization Bearer YOUR_API_KEY.",
+      },
+      {
+        question: "Which endpoints work well in Make?",
+        answer:
+          "POST /v1/scrape for one page Markdown, POST /v1/map for URL lists, and POST /v1/extract when you need structured fields.",
+      },
+      {
+        question: "Can Make receive monitor webhooks?",
+        answer:
+          "Yes. Create a Make webhook trigger and point a Webcrawl monitor webhook URL at it. See the price monitoring use case for the monitor pattern.",
+      },
+    ],
+  },
+  {
+    slug: "zapier",
+    href: "/integrations/zapier",
+    name: "Zapier",
+    title: "Webcrawl + Zapier",
+    description:
+      "Call Webcrawl from Zapier with Webhooks by Zapier or Code by Zapier. No official Zapier app from Webcrawl; use the real REST API.",
+    blurb: "Scrape pages from Zaps with Webhooks or Code steps.",
+    packages: ["webcrawl (REST)"],
+    faqs: [
+      {
+        question: "Is there an official Webcrawl Zapier app?",
+        answer:
+          "No. Use Webhooks by Zapier (Custom Request) or Code by Zapier to POST https://webcrawl.app/v1/scrape with your API key.",
+      },
+      {
+        question: "Where do I store the API key?",
+        answer:
+          "Keep WEBCRAWL_API_KEY in Zapier secrets or environment fields. Do not put the key in publicly shared Zap templates.",
+      },
+      {
+        question: "Can Zapier react to page changes?",
+        answer:
+          "Yes. Point a Webcrawl monitor webhook at a Zapier Catch Hook, or schedule a scrape Zap on an interval.",
+      },
+    ],
+  },
 ];
 
 export function getIntegration(slug: string): IntegrationDef | undefined {
@@ -186,9 +348,9 @@ export function getIntegration(slug: string): IntegrationDef | undefined {
 export const INTEGRATIONS_HUB = {
   title: "Webcrawl integrations",
   description:
-    "Connect Webcrawl to Claude Code, Cursor, Codex, Vercel AI SDK, LangChain, and n8n with verified install commands and configs.",
+    "Connect Webcrawl to Claude Code, Cursor, Codex, Vercel AI SDK, LangChain, n8n, OpenAI Agents SDK, Mastra, LlamaIndex, CrewAI, Make, and Zapier with verified commands.",
   intro:
-    "Real setup for agents and automation. We only document packages and commands that exist: webcrawl, @webcrawl/mcp, @webcrawl/client, and the hosted API.",
+    "Real setup for agents and automation. We only document packages and commands that exist: webcrawl, @webcrawl/mcp, @webcrawl/client, and the hosted API. Framework pages show honest wrappers when we do not ship an official package.",
 } as const;
 
 export const SETUP_COMMANDS = {
@@ -268,3 +430,59 @@ export const N8N_WORKFLOW_JSON = `{
     }
   }
 }`;
+
+export const CLIENT_SEARCH_TS = `import { createClient } from "@webcrawl/client";
+
+const client = createClient({ apiKey: process.env.WEBCRAWL_API_KEY });
+const results = await client.search({ query: "webcrawl MCP setup", limit: 5 });
+console.log(results);`;
+
+export const CLIENT_MAP_TS = `import { createClient } from "@webcrawl/client";
+
+const client = createClient({ apiKey: process.env.WEBCRAWL_API_KEY });
+const mapped = await client.map({ url: "https://example.com/docs" });
+console.log(mapped);`;
+
+export const CREWAI_SCRAPE_PY = `import os
+import requests
+
+def webcrawl_scrape(url: str) -> str:
+    res = requests.post(
+        "https://webcrawl.app/v1/scrape",
+        headers={
+            "Authorization": f"Bearer {os.environ['WEBCRAWL_API_KEY']}",
+            "Content-Type": "application/json",
+        },
+        json={"url": url},
+        timeout=60,
+    )
+    res.raise_for_status()
+    data = res.json()
+    return data.get("markdown") or data.get("data", {}).get("markdown") or str(data)
+
+# Wire webcrawl_scrape into a CrewAI tool/action you maintain.`;
+
+export const MAKE_HTTP_STEPS = `# Make.com HTTP module (Make a request)
+# 1) URL: https://webcrawl.app/v1/scrape
+# 2) Method: POST
+# 3) Headers:
+#    Authorization: Bearer YOUR_API_KEY
+#    Content-Type: application/json
+# 4) Body type: Raw / JSON
+{
+  "url": "https://example.com"
+}`;
+
+export const ZAPIER_CODE_JS = `const res = await fetch("https://webcrawl.app/v1/scrape", {
+  method: "POST",
+  headers: {
+    Authorization: \`Bearer \${process.env.WEBCRAWL_API_KEY}\`,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({ url: inputData.url || "https://example.com" }),
+});
+if (!res.ok) {
+  throw new Error(\`Webcrawl scrape failed: \${res.status}\`);
+}
+const data = await res.json();
+output = { markdown: data.markdown || data.data?.markdown || JSON.stringify(data) };`;

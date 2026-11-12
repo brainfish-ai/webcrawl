@@ -11,7 +11,7 @@ canonical: https://webcrawl.app/blog/best-open-source-web-scraping-tools
 
 Teams shopping for web scraping tools for AI agents usually want the same four answers: Can we read the license? Can we self-host? Is there MCP? Is there a free tier while we prototype? This list sticks to those facts, sourced from public docs and our [competitors content](/alternatives). Checked **2026-11-11**.
 
-We include Webcrawl because we build it. We also include tools that beat us for specific jobs. For a Firecrawl-shaped shopping list with a summary table, see [best Firecrawl alternatives](/alternatives/firecrawl). For the story of why we open-sourced Webcrawl and a hosted race, see [our open-source Firecrawl alternative post](/blog/open-source-firecrawl-alternative).
+We include Webcrawl because we build it. We also include tools that beat us for specific jobs. For a Firecrawl-shaped shopping list with a summary table, see [best Firecrawl alternatives](/alternatives/firecrawl). For hosted API shopping (including proprietary options), see [best web scraping APIs for LLMs](/blog/best-web-scraping-apis-for-llms). For the story of why we open-sourced Webcrawl and a hosted race, see [our open-source Firecrawl alternative post](/blog/open-source-firecrawl-alternative).
 
 ## How we ranked
 
