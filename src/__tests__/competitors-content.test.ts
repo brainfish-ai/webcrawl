@@ -20,11 +20,24 @@ function collectStrings(value: unknown, out: string[] = []): string[] {
 }
 
 describe("competitors content", () => {
-  it("includes firecrawl and unique slugs", () => {
+  it("includes firecrawl, scrapling and unique slugs", () => {
     const slugs = COMPETITORS.map((c) => c.slug);
     assert.ok(slugs.includes("firecrawl"));
+    assert.ok(slugs.includes("scrapling"));
     assert.equal(new Set(slugs).size, slugs.length);
     assert.ok(slugs.length >= 10);
+  });
+
+  it("keeps scrapling facts sourced and related", () => {
+    const scrapling = COMPETITORS.find((c) => c.slug === "scrapling");
+    assert.ok(scrapling);
+    assert.match(scrapling.openSource, /BSD-3/i);
+    assert.match(scrapling.mcpServer, /mcp/i);
+    assert.ok(scrapling.sources.some((s) => /github\.com\/D4Vinci\/Scrapling/i.test(s.url)));
+    assert.ok(scrapling.sources.some((s) => /scrapling\.readthedocs\.io/i.test(s.url)));
+    assert.ok(scrapling.relatedSlugs.includes("crawl4ai"));
+    const crawl4ai = COMPETITORS.find((c) => c.slug === "crawl4ai");
+    assert.ok(crawl4ai?.relatedSlugs.includes("scrapling"));
   });
 
   it("requires sourced pricing and page-specific FAQs", () => {

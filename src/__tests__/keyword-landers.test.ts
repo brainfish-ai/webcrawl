@@ -134,11 +134,15 @@ describe("keyword landers", () => {
     }
     assert.match(llms, /compare\/firecrawl/);
     assert.match(llms, /compare\/crawl4ai/);
+    assert.match(llms, /compare\/scrapling/);
     assert.match(llms, /compare\/tavily/);
+    assert.match(llms, /alternatives\/scrapling/);
+    assert.match(full, /alternatives\/scrapling/);
+    assert.match(full, /compare\/scrapling/);
   });
 
-  it("keeps compare pages for firecrawl, tavily and crawl4ai", () => {
-    for (const slug of ["firecrawl", "tavily", "crawl4ai"]) {
+  it("keeps compare pages for firecrawl, tavily, crawl4ai and scrapling", () => {
+    for (const slug of ["firecrawl", "tavily", "crawl4ai", "scrapling"]) {
       assert.ok(getCompetitor(slug), slug);
       assert.ok(COMPETITORS.some((c) => c.slug === slug));
       const mirror = getMarkdownMirror(`/compare/${slug}`);
@@ -146,5 +150,8 @@ describe("keyword landers", () => {
     }
     const firecrawlMd = getMarkdownMirror("/compare/firecrawl")!;
     assert.match(firecrawlMd, /Open-source Firecrawl alternative/);
+    const scraplingMd = getMarkdownMirror("/compare/scrapling")!;
+    assert.match(scraplingMd, /Webcrawl vs Scrapling/);
+    assert.match(scraplingMd, /BSD-3/);
   });
 });

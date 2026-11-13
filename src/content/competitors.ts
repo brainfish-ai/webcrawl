@@ -138,7 +138,7 @@ export const COMPETITORS: Competitor[] = [
           "Webcrawl is self-hostable from the MIT webcrawl-anything repo. Firecrawl documents self-hosting for core scrape, crawl, map and search, with some features cloud-only.",
       },
     ],
-    relatedSlugs: ["crawl4ai", "tavily", "jina-reader", "spider"],
+    relatedSlugs: ["crawl4ai", "scrapling", "tavily", "jina-reader"],
     sources: [
       { label: "Firecrawl pricing", url: "https://www.firecrawl.dev/pricing" },
       { label: "Firecrawl open source vs cloud", url: "https://docs.firecrawl.dev/contributing/open-source-or-cloud" },
@@ -524,7 +524,7 @@ export const COMPETITORS: Competitor[] = [
           "Jina bills tokens across Search Foundation APIs. Webcrawl bills endpoint credits published on /health and /pricing.",
       },
     ],
-    relatedSlugs: ["firecrawl", "crawl4ai", "tavily", "exa"],
+    relatedSlugs: ["firecrawl", "crawl4ai", "scrapling", "exa"],
     sources: [
       { label: "Jina Reader", url: "https://jina.ai/reader" },
       { label: "Jina API pricing", url: "https://jina.ai/api-dashboard/pricing/" },
@@ -603,10 +603,92 @@ export const COMPETITORS: Competitor[] = [
           "Crawl4AI Cloud documents an MCP endpoint at api.crawl4ai.com/mcp. Webcrawl hosts MCP at webcrawl.app/mcp.",
       },
     ],
-    relatedSlugs: ["firecrawl", "tavily", "jina-reader", "spider"],
+    relatedSlugs: ["firecrawl", "scrapling", "tavily", "jina-reader"],
     sources: [
       { label: "Crawl4AI docs", url: "https://docs.crawl4ai.com/" },
       { label: "Crawl4AI GitHub", url: "https://github.com/unclecode/crawl4ai" },
+    ],
+  },
+  {
+    slug: "scrapling",
+    name: "Scrapling",
+    website: "https://scrapling.readthedocs.io/en/latest/",
+    category: "open-source Python scraping framework",
+    altNoun: "Scrapling",
+    whatItIs:
+      "A BSD-3-Clause Python web scraping framework with HTTP and stealth fetchers, adaptive parsing, spiders, CLI, Docker images, and a local MCP server for AI agents.",
+    pricingModel:
+      "Open-source library: free via PyPI and Docker (you pay your own infra). Scrapling's docs describe no per-use library fees. Optional GitHub Sponsors support the project. No Scrapling-hosted credit SaaS is published on their docs or GitHub.",
+    pricingSourceUrl: "https://scrapling.readthedocs.io/en/latest/tutorials/replacing_ai.html",
+    pricingChecked: CHECKED,
+    openSource: "Yes (BSD-3-Clause)",
+    openSourceSourceUrl: "https://github.com/D4Vinci/Scrapling/blob/main/LICENSE",
+    selfHostable: "Yes (pip package and Docker images)",
+    selfHostableSourceUrl: "https://scrapling.readthedocs.io/en/latest/",
+    mcpServer: "Yes (local via scrapling mcp / scrapling[ai])",
+    mcpSourceUrl: "https://scrapling.readthedocs.io/en/latest/ai/mcp-server.html",
+    mainCapabilities: [
+      "Fetcher and StealthyFetcher sessions",
+      "adaptive parsing and CSS/XPath selection",
+      "spiders with concurrent crawl and exports",
+      "RAG-ready markdown via page.markdown()",
+      "CLI and interactive shell",
+      "local MCP server for agents",
+    ],
+    bestFitUseCase:
+      "Python teams that want an in-process scraping framework with stealth fetchers, adaptive parsing and a self-run MCP server.",
+    whenToChooseThem: [
+      "Your stack is Python-first and you want Scrapling's Fetcher/StealthyFetcher API in-process.",
+      "You need adaptive element tracking and spider templates inside a library, not a hosted credit API.",
+      "You want to run Scrapling's MCP locally with pip install scrapling[ai] or their Docker image.",
+    ],
+    alternativesIntro:
+      "Scrapling is a strong Python scraping framework. We position Webcrawl for teams that want agents to scrape to markdown, crawl, map, search and extract through a hosted or self-hosted API, CLI and MCP under MIT, with 1,000 free monthly credits on webcrawl.app.",
+    compareIntro:
+      "Scrapling is a BSD-3 Python library you run yourself. Webcrawl is an MIT agent web-access API with hosted credits plus self-host. Choose Scrapling for in-process Python scraping; choose Webcrawl when you want a Firecrawl-shaped API/MCP surface for agents.",
+    table: {
+      openSource: "BSD-3-Clause",
+      selfHostable: "Yes (pip and Docker)",
+      mcp: "Yes, local scrapling mcp (pip install scrapling[ai])",
+      freeTier: "Library and Docker free (you pay infra)",
+      paidPlans: "No Scrapling-hosted credit SaaS published; optional GitHub Sponsors",
+      coreCapabilities: "fetchers, stealth, adaptive parse, spiders, markdown, CLI, local MCP",
+    },
+    switchNotes: [
+      "Map Scrapling page fetches to Webcrawl POST /v1/scrape when you want hosted markdown over REST.",
+      "Map spider-style site collection to POST /v1/crawl and /v1/map.",
+      "Point agent MCP clients at https://webcrawl.app/mcp or npx @webcrawl/mcp instead of a local scrapling mcp process when you want a hosted MCP.",
+    ],
+    faqs: [
+      {
+        question: "Is Webcrawl a Scrapling alternative?",
+        answer:
+          "Yes when you want a hosted or self-hosted API and MCP for agents with markdown output. Scrapling remains a better fit when you want a Python scraping framework in-process.",
+      },
+      {
+        question: "Is Scrapling open source?",
+        answer:
+          "Yes. Scrapling is licensed under the BSD-3-Clause License per its GitHub LICENSE and docs.",
+      },
+      {
+        question: "Does Scrapling have an MCP server?",
+        answer:
+          "Yes. Scrapling documents a local MCP server (pip install scrapling[ai], then scrapling mcp). Webcrawl offers hosted MCP at webcrawl.app/mcp and local @webcrawl/mcp.",
+      },
+      {
+        question: "How does hosting and pricing differ?",
+        answer:
+          "Scrapling is a free library and Docker image you run yourself. Webcrawl publishes a hosted credit API with 1,000 free credits a month, plus MIT self-hosting from webcrawl-anything.",
+      },
+    ],
+    relatedSlugs: ["crawl4ai", "firecrawl", "jina-reader", "spider"],
+    sources: [
+      { label: "Scrapling docs", url: "https://scrapling.readthedocs.io/en/latest/" },
+      { label: "Scrapling GitHub", url: "https://github.com/D4Vinci/Scrapling" },
+      { label: "Scrapling LICENSE (BSD-3-Clause)", url: "https://github.com/D4Vinci/Scrapling/blob/main/LICENSE" },
+      { label: "Scrapling MCP server guide", url: "https://scrapling.readthedocs.io/en/latest/ai/mcp-server.html" },
+      { label: "Scrapling cost comparison tutorial", url: "https://scrapling.readthedocs.io/en/latest/tutorials/replacing_ai.html" },
+      { label: "Scrapling on PyPI", url: "https://pypi.org/project/scrapling/" },
     ],
   },
   {
@@ -975,7 +1057,7 @@ export const COMPETITORS: Competitor[] = [
           "Webcrawl's engine is MIT and self-hostable. Spider.cloud is a hosted API with browser and proxy products; we do not claim it is fully open source from their marketing site alone.",
       },
     ],
-    relatedSlugs: ["firecrawl", "crawl4ai", "scrapfly", "browserbase"],
+    relatedSlugs: ["firecrawl", "crawl4ai", "scrapling", "browserbase"],
     sources: [
       { label: "Spider.cloud home / pricing", url: "https://spider.cloud/" },
     ],

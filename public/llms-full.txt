@@ -35,6 +35,7 @@ Agents do better with real web access than guessing from training data, but sear
 - Best Firecrawl alternatives: https://webcrawl.app/alternatives/firecrawl
 - Open-source Firecrawl alternative (compare): https://webcrawl.app/compare/firecrawl
 - Compare Crawl4AI: https://webcrawl.app/compare/crawl4ai
+- Compare Scrapling: https://webcrawl.app/compare/scrapling
 - Compare Tavily: https://webcrawl.app/compare/tavily
 - Free tools: https://webcrawl.app/tools
 - Integrations: https://webcrawl.app/integrations
@@ -187,6 +188,7 @@ Programmatic alternatives and Webcrawl vs pages. Competitor facts are taken from
 | Bright Data | https://webcrawl.app/alternatives/bright-data | https://webcrawl.app/compare/bright-data |
 | Jina Reader | https://webcrawl.app/alternatives/jina-reader | https://webcrawl.app/compare/jina-reader |
 | Crawl4AI | https://webcrawl.app/alternatives/crawl4ai | https://webcrawl.app/compare/crawl4ai |
+| Scrapling | https://webcrawl.app/alternatives/scrapling | https://webcrawl.app/compare/scrapling |
 | Tavily | https://webcrawl.app/alternatives/tavily | https://webcrawl.app/compare/tavily |
 | Exa | https://webcrawl.app/alternatives/exa | https://webcrawl.app/compare/exa |
 | Serper | https://webcrawl.app/alternatives/serper | https://webcrawl.app/compare/serper |

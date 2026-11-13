@@ -28,7 +28,7 @@ function openSourceMark(text: string): Mark {
   ) {
     return "partial";
   }
-  if (t.includes("mit") || t.includes("apache") || t.startsWith("yes")) return "yes";
+  if (t.includes("mit") || t.includes("apache") || t.includes("bsd") || t.startsWith("yes")) return "yes";
   return "partial";
 }
 
@@ -69,6 +69,7 @@ function freeTierMark(text: string): Mark {
 function shortOpenSource(text: string): string {
   if (/MIT/i.test(text) && !/AGPL/i.test(text)) return "MIT";
   if (/Apache/i.test(text)) return "Apache-2.0";
+  if (/BSD/i.test(text)) return "BSD-3-Clause";
   if (/AGPL/i.test(text)) return "AGPL core";
   if (/^No/i.test(text)) return "Proprietary";
   if (/Stagehand/i.test(text)) return "Partial";

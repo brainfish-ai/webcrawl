@@ -23,6 +23,7 @@ Webcrawl democratizes web access for agents. Agents do better with real web acce
 - Alternatives hub: https://webcrawl.app/alternatives
 - Open-source Firecrawl alternative: https://webcrawl.app/compare/firecrawl
 - Compare Crawl4AI: https://webcrawl.app/compare/crawl4ai
+- Compare Scrapling: https://webcrawl.app/compare/scrapling
 - Compare Tavily: https://webcrawl.app/compare/tavily
 - Blog: https://webcrawl.app/blog
 - OpenAPI: https://webcrawl.app/openapi.yml
@@ -60,6 +61,7 @@ Public content pages also serve clean Markdown at the same path with a `.md` suf
 - https://webcrawl.app/blog/open-source-firecrawl-alternative.md
 - https://webcrawl.app/compare/firecrawl.md
 - https://webcrawl.app/compare/crawl4ai.md
+- https://webcrawl.app/compare/scrapling.md
 - https://webcrawl.app/compare/tavily.md
 - https://webcrawl.app/integrations/cursor.md
 - https://webcrawl.app/use-cases/rag-knowledge-base.md
@@ -142,6 +144,8 @@ Citeable alternatives and Webcrawl vs pages (facts sourced from each vendor's pu
 - https://webcrawl.app/compare/jina-reader
 - https://webcrawl.app/alternatives/crawl4ai
 - https://webcrawl.app/compare/crawl4ai
+- https://webcrawl.app/alternatives/scrapling
+- https://webcrawl.app/compare/scrapling
 - https://webcrawl.app/alternatives/tavily
 - https://webcrawl.app/compare/tavily
 - https://webcrawl.app/alternatives/exa
