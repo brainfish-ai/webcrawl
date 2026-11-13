@@ -63,3 +63,7 @@ jobs:
               exit 1
             fi
           done
+
+      - name: Submit sitemap URLs to IndexNow
+        continue-on-error: true
+        run: npm run indexnow

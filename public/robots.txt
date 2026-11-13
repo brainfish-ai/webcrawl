@@ -1,0 +1,7 @@
+# LLM-readable summary: https://webcrawl.app/llms.txt
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /oauth/
+
+Sitemap: https://webcrawl.app/sitemap.xml

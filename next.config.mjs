@@ -41,6 +41,16 @@ const nextConfig = {
       },
     ];
   },
+  async headers() {
+    const noindex = [{ key: "X-Robots-Tag", value: "noindex" }];
+    return [
+      { source: "/app", headers: noindex },
+      { source: "/app/:path*", headers: noindex },
+      { source: "/login", headers: noindex },
+      { source: "/signup", headers: noindex },
+      { source: "/oauth/:path*", headers: noindex },
+    ];
+  },
   webpack: (config) => {
     config.resolve.extensionAlias = {
       ...(config.resolve.extensionAlias || {}),
