@@ -13,6 +13,7 @@ import {
 } from "../content/firecrawl-alternatives";
 import { DOCS_PAGES } from "../content/docs-pages";
 import { PRODUCT_LANDERS } from "../content/product-landers";
+import { KEYWORD_LANDERS } from "../content/keyword-landers";
 import { SEO_STATIC_ROUTES } from "../seo/marketing-routes";
 import { getMarkdownMirror, listMarkdownMirrorPaths } from "../seo/markdown-mirrors";
 
@@ -73,16 +74,22 @@ describe("SEO marketing content rules", () => {
       "/crawl",
       "/search",
       "/map",
+      "/url-to-markdown",
+      "/web-scraping-api",
+      "/mcp/web-search",
     ]) {
       assert.ok((SEO_STATIC_ROUTES as readonly string[]).includes(href), `missing route ${href}`);
     }
     assert.equal(DOCS_PAGES.length, 10);
     assert.equal(PRODUCT_LANDERS.length, 4);
+    assert.equal(KEYWORD_LANDERS.length, 3);
     assert.ok(listMarkdownMirrorPaths().includes("/"));
     assert.ok(listMarkdownMirrorPaths().includes("/docs/scrape"));
+    assert.ok(listMarkdownMirrorPaths().includes("/url-to-markdown"));
     assert.ok(getMarkdownMirror("/")?.includes("Webcrawl"));
     assert.ok(getMarkdownMirror("/docs/scrape")?.includes("POST /v1/scrape"));
     assert.ok(getMarkdownMirror("/scrape")?.includes("Agents perform better"));
+    assert.ok(getMarkdownMirror("/url-to-markdown")?.includes("POST /v1/scrape"));
   });
 
   it("includes the second SEO batch routes", () => {
@@ -158,6 +165,23 @@ describe("SEO marketing content rules", () => {
           page.lead,
           ...page.valueProps,
           page.exampleTitle,
+          ...page.faqs.flatMap((f) => [f.question, f.answer]),
+        ].join("\n")
+      );
+    }
+    for (const page of KEYWORD_LANDERS) {
+      assertCleanProse(
+        `keyword-${page.slug}`,
+        [
+          page.title,
+          page.description,
+          page.headline,
+          page.lead,
+          page.whyHeading,
+          ...page.valueProps,
+          ...page.sections.flatMap((s) => [s.title, s.body]),
+          ...page.examples.map((e) => e.title),
+          page.endpointNote,
           ...page.faqs.flatMap((f) => [f.question, f.answer]),
         ].join("\n")
       );

@@ -113,7 +113,7 @@ Full plan table: [/pricing](/pricing). Free tools: [/tools](/tools). Integration
 
 \`POST /v1/scrape\` fetches a page and returns its main content as Markdown. Costs 1 credit per page, plus 2 when structured extraction is requested. Matching \`/v2/scrape\` and \`/api/v1/scrape\` aliases exist.
 
-Product page: [/scrape](/scrape).
+Product page: [/scrape](/scrape). URL to Markdown guide: [/url-to-markdown](/url-to-markdown). Web scraping API overview: [/web-scraping-api](/web-scraping-api).
 
 ## Example
 
@@ -313,7 +313,7 @@ curl -s -X POST https://webcrawl.app/v1/extract \\
       "Connect Webcrawl over Model Context Protocol. Hosted MCP at https://webcrawl.app/mcp or local npx @webcrawl/mcp.",
     markdown: `# MCP server
 
-Hosted MCP URL: \`https://webcrawl.app/mcp\`. Sign in with email when your client asks. See also [/agents](/agents).
+Hosted MCP URL: \`https://webcrawl.app/mcp\`. Sign in with email when your client asks. See also [/agents](/agents) and the [/mcp/web-search](/mcp/web-search) setup guide for Claude Desktop, Cursor and other clients.
 
 ## Hosted (Cursor, Claude, ChatGPT and other MCP clients)
 

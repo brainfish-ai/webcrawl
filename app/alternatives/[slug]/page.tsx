@@ -27,7 +27,7 @@ export async function generateMetadata({
     return pageMetadata({
       title: "Best Firecrawl alternatives for AI agents (2026) | Webcrawl",
       description:
-        "Ranked Firecrawl alternatives for AI agents: license, MCP, self-host, and free tier. Webcrawl, Crawl4AI, Jina Reader, Spider, Apify, ScrapingBee. Checked 2026-11-11.",
+        "Ranked Firecrawl alternatives for AI agents: license, MCP, self-host, and free tier. Webcrawl, Crawl4AI, Jina Reader, Spider, Apify, ScrapingBee. Checked 2026-11-13.",
       path: `/alternatives/${competitor.slug}`,
     });
   }
@@ -49,7 +49,7 @@ export default async function AlternativesSlugPage({ params }: { params: Promise
       : `Best open-source ${competitor.altNoun} alternative for AI agents | Webcrawl`;
   const description =
     competitor.slug === "firecrawl"
-      ? "Ranked Firecrawl alternatives for AI agents with license, MCP, self-host and free tier facts checked 2026-11-11."
+      ? "Ranked Firecrawl alternatives for AI agents with license, MCP, self-host and free tier facts checked 2026-11-13."
       : `Webcrawl is an open-source ${competitor.name} alternative for AI agents with MIT licensing, hosted API, MCP and factual sourced comparison details.`;
   const path = `/alternatives/${competitor.slug}`;
 

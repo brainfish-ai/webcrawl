@@ -42,7 +42,7 @@ export const WEBCRAWL = {
   healthPath: "/health",
   docsPath: "/docs",
   overage: `$${overagePer1k} per 1,000 credits on Pro`,
-  pricingChecked: "2026-11-11",
+  pricingChecked: "2026-11-13",
 } as const;
 
 export const WEBCRAWL_SWITCH_CURL = `curl -s -X POST https://webcrawl.app/v1/scrape \\

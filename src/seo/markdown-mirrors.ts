@@ -8,6 +8,7 @@ import { DOCS_NAV, DOCS_PAGES, getDocsPageByHref } from "../content/docs-pages";
 import { GLOSSARY, getGlossaryTerm } from "../content/glossary";
 import { INTEGRATIONS, getIntegration } from "../content/integrations";
 import { PRODUCT_LANDERS, getProductLander } from "../content/product-landers";
+import { KEYWORD_LANDERS, getKeywordLanderByHref } from "../content/keyword-landers";
 import { USE_CASE_PAGES, getUseCasePage } from "../content/use-case-pages";
 import { WEBCRAWL } from "../content/webcrawl-facts";
 import {
@@ -40,6 +41,9 @@ function homeMarkdown(): string {
     `- ${mdLink("Crawl", "/crawl")}`,
     `- ${mdLink("Search", "/search")}`,
     `- ${mdLink("Map", "/map")}`,
+    `- ${mdLink("URL to Markdown", "/url-to-markdown")}`,
+    `- ${mdLink("Web scraping API", "/web-scraping-api")}`,
+    `- ${mdLink("Web search MCP", "/mcp/web-search")}`,
     `- ${mdLink("Docs", "/docs")}`,
     `- ${mdLink("Pricing", "/pricing")}`,
     `- ${mdLink("Agents / MCP", "/agents")}`,
@@ -98,6 +102,38 @@ function landerMarkdown(slug: string): string | null {
     `Docs: ${mdLink(page.docsHref, page.docsHref)}.`,
     `GitHub: ${WEBCRAWL.github}.`,
     `Sign up: ${mdLink("/signup", "/signup")}.`,
+    "",
+    faqBlock(page.faqs),
+    `HTML: ${absoluteUrl(page.href)}`,
+    "",
+  ].join("\n");
+}
+
+function keywordLanderMarkdown(href: string): string | null {
+  const page = getKeywordLanderByHref(href);
+  if (!page) return null;
+  return [
+    `# ${page.name}`,
+    "",
+    page.lead,
+    "",
+    `## ${page.whyHeading}`,
+    "",
+    ...page.valueProps.map((v) => `- ${v}`),
+    "",
+    ...page.sections.flatMap((s) => [`## ${s.title}`, "", s.body, ""]),
+    "## Examples",
+    "",
+    ...page.examples.flatMap((ex) => [`### ${ex.title}`, "", "```", ex.code, "```", ""]),
+    page.endpointNote,
+    "",
+    `Docs: ${mdLink(page.docsHref, page.docsHref)}.`,
+    `GitHub: ${WEBCRAWL.github}.`,
+    `Sign up: ${mdLink("/signup", "/signup")}.`,
+    "",
+    page.related.length
+      ? `Related: ${page.related.map((r) => mdLink(r.label, r.href)).join(", ")}.`
+      : "",
     "",
     faqBlock(page.faqs),
     `HTML: ${absoluteUrl(page.href)}`,
@@ -244,9 +280,12 @@ function glossaryIndexMarkdown(): string {
 function compareMarkdown(slug: string): string | null {
   const competitor = getCompetitor(slug);
   if (!competitor) return null;
+  const heading =
+    competitor.slug === "firecrawl" ? "Open-source Firecrawl alternative" : `Webcrawl vs ${competitor.name}`;
   return [
-    `# Webcrawl vs ${competitor.name}`,
+    `# ${heading}`,
     "",
+    ...(competitor.slug === "firecrawl" ? ["Webcrawl vs Firecrawl.", ""] : []),
     competitor.compareIntro,
     "",
     `## What ${competitor.name} is`,
@@ -291,6 +330,9 @@ export function getMarkdownMirror(pathname: string): string | null {
   const lander = PRODUCT_LANDERS.find((p) => p.href === path);
   if (lander) return landerMarkdown(lander.slug);
 
+  const keyword = KEYWORD_LANDERS.find((p) => p.href === path);
+  if (keyword) return keywordLanderMarkdown(keyword.href);
+
   if (path === "/blog") return blogIndexMarkdown();
   if (path.startsWith("/blog/")) return blogMarkdown(path.slice("/blog/".length));
 
@@ -314,6 +356,7 @@ export function listMarkdownMirrorPaths(): string[] {
   paths.add("/");
   for (const page of DOCS_PAGES) paths.add(page.href);
   for (const page of PRODUCT_LANDERS) paths.add(page.href);
+  for (const page of KEYWORD_LANDERS) paths.add(page.href);
   paths.add("/blog");
   for (const post of getAllPosts()) paths.add(`/blog/${post.slug}`);
   paths.add("/integrations");

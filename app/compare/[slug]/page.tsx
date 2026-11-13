@@ -23,8 +23,12 @@ export async function generateMetadata({
   const { slug } = await params;
   const competitor = getCompetitor(slug);
   if (!competitor) return {};
+  const title =
+    competitor.slug === "firecrawl"
+      ? "Open-source Firecrawl alternative"
+      : `Webcrawl vs ${competitor.name}`;
   return pageMetadata({
-    title: `Webcrawl vs ${competitor.name} | Webcrawl`,
+    title,
     description: `Factual Webcrawl vs ${competitor.name} comparison: open source, self-hosting, MCP, pricing model and capabilities, with sources. Checked ${competitor.pricingChecked}.`,
     path: `/compare/${competitor.slug}`,
     markdownAlternate: true,
@@ -36,7 +40,10 @@ export default async function CompareSlugPage({ params }: { params: Promise<{ sl
   const competitor = getCompetitor(slug);
   if (!competitor) notFound();
 
-  const title = `Webcrawl vs ${competitor.name} | Webcrawl`;
+  const title =
+    competitor.slug === "firecrawl"
+      ? "Open-source Firecrawl alternative | Webcrawl"
+      : `Webcrawl vs ${competitor.name} | Webcrawl`;
   const description = `Factual Webcrawl vs ${competitor.name} comparison: open source, self-hosting, MCP, pricing model and capabilities, with sources.`;
   const path = `/compare/${competitor.slug}`;
 

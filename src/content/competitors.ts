@@ -56,7 +56,7 @@ export type Competitor = {
   sources: CompetitorSource[];
 };
 
-const CHECKED = "2026-11-11";
+const CHECKED = "2026-11-13";
 
 export const COMPETITORS: Competitor[] = [
   {
@@ -138,7 +138,7 @@ export const COMPETITORS: Competitor[] = [
           "Webcrawl is self-hostable from the MIT webcrawl-anything repo. Firecrawl documents self-hosting for core scrape, crawl, map and search, with some features cloud-only.",
       },
     ],
-    relatedSlugs: ["crawl4ai", "jina-reader", "spider", "apify"],
+    relatedSlugs: ["crawl4ai", "tavily", "jina-reader", "spider"],
     sources: [
       { label: "Firecrawl pricing", url: "https://www.firecrawl.dev/pricing" },
       { label: "Firecrawl open source vs cloud", url: "https://docs.firecrawl.dev/contributing/open-source-or-cloud" },
@@ -603,7 +603,7 @@ export const COMPETITORS: Competitor[] = [
           "Crawl4AI Cloud documents an MCP endpoint at api.crawl4ai.com/mcp. Webcrawl hosts MCP at webcrawl.app/mcp.",
       },
     ],
-    relatedSlugs: ["firecrawl", "jina-reader", "spider", "apify"],
+    relatedSlugs: ["firecrawl", "tavily", "jina-reader", "spider"],
     sources: [
       { label: "Crawl4AI docs", url: "https://docs.crawl4ai.com/" },
       { label: "Crawl4AI GitHub", url: "https://github.com/unclecode/crawl4ai" },
@@ -678,7 +678,7 @@ export const COMPETITORS: Competitor[] = [
           "Tavily's API is proprietary. Webcrawl publishes an MIT engine you can self-host.",
       },
     ],
-    relatedSlugs: ["exa", "serper", "serpapi", "firecrawl"],
+    relatedSlugs: ["exa", "firecrawl", "crawl4ai", "serper"],
     sources: [
       { label: "Tavily pricing page", url: "https://tavily.com/pricing" },
       { label: "Tavily API credits docs", url: "https://docs.tavily.com/documentation/api-credits" },

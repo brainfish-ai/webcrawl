@@ -1,0 +1,150 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { describe, it } from "node:test";
+import { fileURLToPath } from "node:url";
+import { KEYWORD_LANDERS } from "../content/keyword-landers";
+import { COMPETITORS, getCompetitor } from "../content/competitors";
+import { breadcrumbJsonLd, faqPageJsonLd } from "../seo/jsonld";
+import { SEO_STATIC_ROUTES } from "../seo/marketing-routes";
+import { getMarkdownMirror, listMarkdownMirrorPaths } from "../seo/markdown-mirrors";
+import { brandedPageTitle, pageMetadata, TITLE_BRAND_SUFFIX } from "../seo/site";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const BAD_DASH = /—|--/;
+
+function stripCodeFences(md: string): string {
+  return md.replace(/```[\s\S]*?```/g, "\n");
+}
+
+function assertCleanProse(label: string, text: string) {
+  const cleaned = stripCodeFences(text).replace(/`[^`]+`/g, "");
+  assert.equal(BAD_DASH.test(cleaned), false, `${label}: ${cleaned.match(BAD_DASH)?.[0]}`);
+}
+
+describe("keyword landers", () => {
+  it("registers the three keyword routes with | Webcrawl titles", () => {
+    assert.equal(KEYWORD_LANDERS.length, 3);
+    const hrefs = KEYWORD_LANDERS.map((p) => p.href);
+    assert.deepEqual(hrefs.sort(), ["/mcp/web-search", "/url-to-markdown", "/web-scraping-api"].sort());
+    for (const page of KEYWORD_LANDERS) {
+      assert.ok((SEO_STATIC_ROUTES as readonly string[]).includes(page.href), page.href);
+      const meta = pageMetadata({
+        title: page.title,
+        description: page.description,
+        path: page.href,
+        markdownAlternate: true,
+      });
+      assert.equal(meta.title, page.title);
+      assert.equal(meta.openGraph.title, brandedPageTitle(page.title));
+      assert.match(meta.openGraph.title as string, new RegExp(`${TITLE_BRAND_SUFFIX}$`));
+      assert.equal(meta.alternates.types?.["text/markdown"], `https://webcrawl.app${page.href}.md`);
+      assert.ok(page.faqs.length >= 3);
+      assert.ok(page.examples.length >= 1);
+    }
+  });
+
+  it("emits valid FAQPage and BreadcrumbList JSON-LD", () => {
+    for (const page of KEYWORD_LANDERS) {
+      const crumbs = breadcrumbJsonLd([
+        { name: "Home", path: "/" },
+        { name: page.name, path: page.href },
+      ]);
+      const faq = faqPageJsonLd(page.faqs.map((f) => [f.question, f.answer] as const));
+      for (const block of [crumbs, faq]) {
+        assert.doesNotThrow(() => JSON.parse(JSON.stringify(block)));
+        assert.equal(BAD_DASH.test(JSON.stringify(block)), false);
+      }
+      assert.equal(crumbs["@type"], "BreadcrumbList");
+      assert.equal(faq["@type"], "FAQPage");
+      assert.ok(Array.isArray(faq.mainEntity) && faq.mainEntity.length === page.faqs.length);
+    }
+  });
+
+  it("serves markdown mirrors and lists them", () => {
+    for (const page of KEYWORD_LANDERS) {
+      assert.ok(listMarkdownMirrorPaths().includes(page.href), page.href);
+      const mirror = getMarkdownMirror(page.href);
+      assert.ok(mirror, page.href);
+      assert.match(mirror!, new RegExp(`^# ${page.name}`));
+      assert.match(mirror!, /Agents do better|Agents perform better|open source|MIT/i);
+      assertCleanProse(`${page.slug}.md`, mirror!);
+    }
+  });
+
+  it("documents real scrape and MCP facts", () => {
+    const urlMd = KEYWORD_LANDERS.find((p) => p.slug === "url-to-markdown")!;
+    assert.match(urlMd.examples.map((e) => e.code).join("\n"), /POST https:\/\/webcrawl\.app\/v1\/scrape/);
+    assert.match(urlMd.examples.map((e) => e.code).join("\n"), /"markdown"/);
+    assert.match(urlMd.examples.map((e) => e.code).join("\n"), /@webcrawl\/client/);
+    assert.match(urlMd.sections.map((s) => s.title + " " + s.body).join(" "), /RAG/i);
+
+    const scrapeApi = KEYWORD_LANDERS.find((p) => p.slug === "web-scraping-api")!;
+    for (const verb of ["scrape", "crawl", "map", "search", "extract"]) {
+      assert.match(scrapeApi.sections.map((s) => s.title + s.body).join(" ").toLowerCase(), new RegExp(verb));
+    }
+
+    const mcp = KEYWORD_LANDERS.find((p) => p.slug === "mcp-web-search")!;
+    for (const tool of [
+      "web_search",
+      "web_read",
+      "web_parse",
+      "web_parse_status",
+      "web_map",
+      "web_crawl",
+      "web_extract",
+      "web_rerank",
+      "web_monitor",
+      "search_categories",
+    ]) {
+      assert.match(mcp.sections.map((s) => s.body).join(" ") + mcp.faqs.map((f) => f.answer).join(" "), new RegExp(tool));
+    }
+    assert.match(mcp.examples.map((e) => e.code).join("\n"), /@webcrawl\/mcp/);
+    assert.match(mcp.examples.map((e) => e.code).join("\n"), /https:\/\/webcrawl\.app\/mcp/);
+  });
+
+  it("keeps prose free of em dashes and double hyphens outside code", () => {
+    for (const page of KEYWORD_LANDERS) {
+      assertCleanProse(
+        page.slug,
+        [
+          page.title,
+          page.description,
+          page.headline,
+          page.lead,
+          page.whyHeading,
+          ...page.valueProps,
+          ...page.sections.flatMap((s) => [s.title, s.body]),
+          ...page.examples.map((e) => e.title),
+          page.endpointNote,
+          ...page.faqs.flatMap((f) => [f.question, f.answer]),
+          ...page.related.map((r) => r.label),
+        ].join("\n")
+      );
+    }
+  });
+
+  it("includes new pages in llms.txt and llms-full.txt", () => {
+    const llms = readFileSync(path.join(ROOT, "public/llms.txt"), "utf8");
+    const full = readFileSync(path.join(ROOT, "public/llms-full.txt"), "utf8");
+    for (const href of ["/url-to-markdown", "/web-scraping-api", "/mcp/web-search"]) {
+      assert.match(llms, new RegExp(`https://webcrawl\\.app${href}`));
+      assert.match(full, new RegExp(`https://webcrawl\\.app${href}`));
+      assert.match(llms, new RegExp(`https://webcrawl\\.app${href}\\.md`));
+    }
+    assert.match(llms, /compare\/firecrawl/);
+    assert.match(llms, /compare\/crawl4ai/);
+    assert.match(llms, /compare\/tavily/);
+  });
+
+  it("keeps compare pages for firecrawl, tavily and crawl4ai", () => {
+    for (const slug of ["firecrawl", "tavily", "crawl4ai"]) {
+      assert.ok(getCompetitor(slug), slug);
+      assert.ok(COMPETITORS.some((c) => c.slug === slug));
+      const mirror = getMarkdownMirror(`/compare/${slug}`);
+      assert.ok(mirror, slug);
+    }
+    const firecrawlMd = getMarkdownMirror("/compare/firecrawl")!;
+    assert.match(firecrawlMd, /Open-source Firecrawl alternative/);
+  });
+});

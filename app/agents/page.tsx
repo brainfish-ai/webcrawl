@@ -45,7 +45,13 @@ export default function AgentsPage() {
                   Connect an agent <ArrowRight size={16} />
                 </a>
               </div>
-              <p className="hero-note">MCP, REST API, and CLI access. 1,000 free credits a month.</p>
+              <p className="hero-note">
+                MCP, REST API, and CLI access. 1,000 free credits a month.{" "}
+                <a href="/mcp/web-search" className="fine-link">
+                  Web search MCP setup
+                </a>
+                .
+              </p>
             </div>
             <div className="agents-hero-art">
               <AgentStory />

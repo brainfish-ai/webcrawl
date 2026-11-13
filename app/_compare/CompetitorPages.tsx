@@ -58,7 +58,16 @@ export function ComparePageBody({ competitor }: { competitor: Competitor }) {
       <header className="cmp-head cmp-head-split">
         <div className="cmp-head-copy">
           <p className="eyebrow">Compare</p>
-          <h1>Webcrawl vs {competitor.name}</h1>
+          <h1>
+            {competitor.slug === "firecrawl"
+              ? "Open-source Firecrawl alternative"
+              : `Webcrawl vs ${competitor.name}`}
+          </h1>
+          {competitor.slug === "firecrawl" ? (
+            <p className="cmp-sub" style={{ marginTop: 0 }}>
+              Webcrawl vs Firecrawl
+            </p>
+          ) : null}
           <p>{competitor.compareIntro}</p>
           <p className="cmp-sub">
             About {competitor.name}: {competitor.whatItIs} Pricing details below were checked on {competitor.pricingChecked}{" "}

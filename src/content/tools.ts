@@ -40,7 +40,7 @@ export const TOOLS: ToolDef[] = [
       {
         question: "Can I use this from an agent?",
         answer:
-          "Yes. Point your MCP client at https://webcrawl.app/mcp, run npx @webcrawl/mcp with WEBCRAWL_API_KEY, or call POST /v1/scrape with your API key.",
+          "Yes. Point your MCP client at https://webcrawl.app/mcp, run npx @webcrawl/mcp with WEBCRAWL_API_KEY, or call POST /v1/scrape with your API key. For the full URL to Markdown API guide see /url-to-markdown.",
       },
       {
         question: "Do you claim JavaScript rendering or anti-bot bypass here?",

@@ -6,6 +6,7 @@ import { GLOSSARY } from "../content/glossary";
 import { USE_CASE_PAGES } from "../content/use-case-pages";
 import { DOCS_PAGES } from "../content/docs-pages";
 import { PRODUCT_LANDERS } from "../content/product-landers";
+import { KEYWORD_LANDERS } from "../content/keyword-landers";
 
 export const SEO_STATIC_ROUTES = [
   "/tools",
@@ -16,6 +17,7 @@ export const SEO_STATIC_ROUTES = [
   "/glossary",
   ...GLOSSARY.map((g) => g.href),
   ...PRODUCT_LANDERS.map((p) => p.href),
+  ...KEYWORD_LANDERS.map((p) => p.href),
   ...DOCS_PAGES.filter((p) => p.href !== "/docs").map((p) => p.href),
 ] as const;
 

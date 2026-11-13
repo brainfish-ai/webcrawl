@@ -70,6 +70,11 @@ export const PRODUCT_LANDERS: ProductLander[] = [
         question: "How do I get started?",
         answer: `Create a free account for ${freeCredits} credits a month with no card, or connect the hosted MCP URL at https://webcrawl.app/mcp.`,
       },
+      {
+        question: "Looking for URL to Markdown or a full web scraping API?",
+        answer:
+          "See /url-to-markdown for website to Markdown and RAG, and /web-scraping-api for scrape, crawl, map, search and extract in one API.",
+      },
     ],
   },
   {
@@ -158,7 +163,7 @@ export const PRODUCT_LANDERS: ProductLander[] = [
       {
         question: "How do agents connect?",
         answer:
-          "Use the hosted MCP URL https://webcrawl.app/mcp, run npx @webcrawl/mcp with an API key, or call REST with @webcrawl/client.",
+          "Use the hosted MCP URL https://webcrawl.app/mcp, run npx @webcrawl/mcp with an API key, or call REST with @webcrawl/client. Setup details for Claude Desktop and Cursor are on /mcp/web-search.",
       },
     ],
   },
