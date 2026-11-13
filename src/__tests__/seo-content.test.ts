@@ -78,7 +78,9 @@ describe("SEO marketing content rules", () => {
     }
     assert.equal(DOCS_PAGES.length, 10);
     assert.equal(PRODUCT_LANDERS.length, 4);
+    assert.ok(listMarkdownMirrorPaths().includes("/"));
     assert.ok(listMarkdownMirrorPaths().includes("/docs/scrape"));
+    assert.ok(getMarkdownMirror("/")?.includes("Webcrawl"));
     assert.ok(getMarkdownMirror("/docs/scrape")?.includes("POST /v1/scrape"));
     assert.ok(getMarkdownMirror("/scrape")?.includes("Agents perform better"));
   });

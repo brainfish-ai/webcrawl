@@ -44,7 +44,7 @@ export const DOCS_PAGES: DocsPage[] = [
   {
     slug: "overview",
     href: "/docs",
-    title: "Docs | Webcrawl",
+    title: "Docs",
     heading: "Build with Webcrawl",
     description:
       "Quickstart, REST API endpoints, MCP setup for Claude, Cursor and ChatGPT, and self-hosting the MIT-licensed webcrawl engine.",
@@ -105,7 +105,7 @@ Full plan table: [/pricing](/pricing). Free tools: [/tools](/tools). Integration
   {
     slug: "scrape",
     href: "/docs/scrape",
-    title: "Scrape API | Webcrawl Docs",
+    title: "Scrape API",
     heading: "Scrape",
     description:
       "POST /v1/scrape fetches a URL as clean markdown or JSON. 1 credit per page, plus 2 when structured extraction is requested.",
@@ -150,7 +150,7 @@ Optional header \`X-Retain-Images: none\` strips images from the Markdown. Send 
   {
     slug: "crawl",
     href: "/docs/crawl",
-    title: "Crawl API | Webcrawl Docs",
+    title: "Crawl API",
     heading: "Crawl",
     description:
       "POST /v1/crawl finds and reads pages from a start URL. 1 credit per page crawled. Supports async runs.",
@@ -190,7 +190,7 @@ curl -s -X POST https://webcrawl.app/v1/crawl \\
   {
     slug: "map",
     href: "/docs/map",
-    title: "Map API | Webcrawl Docs",
+    title: "Map API",
     heading: "Map",
     description:
       "POST /v1/map returns page URLs for a site without reading bodies. Costs 1 credit.",
@@ -231,7 +231,7 @@ curl -s -X POST https://webcrawl.app/v1/map \\
   {
     slug: "search",
     href: "/docs/search",
-    title: "Search API | Webcrawl Docs",
+    title: "Search API",
     heading: "Search",
     description:
       "POST /v1/search runs live web search with optional structured categories. 1 credit base, plus 2 for structured verticals.",
@@ -272,7 +272,7 @@ curl -s -X POST https://webcrawl.app/v1/search \\
   {
     slug: "extract",
     href: "/docs/extract",
-    title: "Extract API | Webcrawl Docs",
+    title: "Extract API",
     heading: "Extract",
     description:
       "POST /v1/extract returns structured data from a page using a prompt and optional JSON schema. Costs 3 credits.",
@@ -307,7 +307,7 @@ curl -s -X POST https://webcrawl.app/v1/extract \\
   {
     slug: "mcp",
     href: "/docs/mcp",
-    title: "MCP server | Webcrawl Docs",
+    title: "MCP server",
     heading: "MCP server",
     description:
       "Connect Webcrawl over Model Context Protocol. Hosted MCP at https://webcrawl.app/mcp or local npx @webcrawl/mcp.",
@@ -353,7 +353,7 @@ Package: [\`@webcrawl/mcp\`](https://www.npmjs.com/package/@webcrawl/mcp).
   {
     slug: "self-hosting",
     href: "/docs/self-hosting",
-    title: "Self-hosting | Webcrawl Docs",
+    title: "Self-hosting",
     heading: "Self-hosting",
     description:
       "Self-host the MIT-licensed Webcrawl engine from github.com/brainfish-ai/webcrawl-anything and the npm packages webcrawl, @webcrawl/mcp and @webcrawl/client.",
@@ -379,7 +379,7 @@ The hosted API at webcrawl.app runs the same engine with billing, dashboards and
   {
     slug: "sdks",
     href: "/docs/sdks",
-    title: "SDKs and CLI | Webcrawl Docs",
+    title: "SDKs and CLI",
     heading: "SDKs and CLI",
     description:
       "Install the webcrawl CLI, @webcrawl/client TypeScript client, and @webcrawl/mcp local MCP server from npm.",
@@ -422,7 +422,7 @@ Set \`WEBCRAWL_API_KEY\` in the process env. For hosted MCP without a local proc
   {
     slug: "api",
     href: "/docs/api",
-    title: "API reference | Webcrawl Docs",
+    title: "API reference",
     heading: "API reference",
     description:
       "REST endpoints under /v1/* for search, scrape, crawl, map, extract, parse, interact and rerank. OpenAPI at /openapi.yml.",

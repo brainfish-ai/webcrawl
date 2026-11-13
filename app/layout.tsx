@@ -15,7 +15,10 @@ const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono", disp
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: HOME_TITLE,
+  title: {
+    default: HOME_TITLE,
+    template: "%s | Webcrawl",
+  },
   description: HOME_DESCRIPTION,
   alternates: {
     types: {

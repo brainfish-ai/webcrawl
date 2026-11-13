@@ -9,7 +9,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Dashboard | Webcrawl",
+  title: "Dashboard",
   robots: { index: false, follow: false },
 };
 

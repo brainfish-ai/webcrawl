@@ -1,4 +1,17 @@
-import { GITHUB_ENGINE, MCP_URL, ORG_NAME, SITE_NAME, SITE_URL, absoluteUrl } from "./site";
+import {
+  GITHUB_ENGINE,
+  MCP_URL,
+  NPM_MCP,
+  NPM_WEBCRAWL,
+  ORG_NAME,
+  ORG_URL,
+  SITE_ALTERNATE_NAME,
+  SITE_NAME,
+  SITE_URL,
+  SOFTWARE_LICENSE,
+  X_PROFILE,
+  absoluteUrl,
+} from "./site";
 
 export type FaqPair = readonly [question: string, answer: string];
 
@@ -6,11 +19,31 @@ export function organizationJsonLd() {
   return {
     "@context": "https://schema.org",
     "@type": "Organization",
-    name: ORG_NAME,
-    alternateName: SITE_NAME,
+    name: SITE_NAME,
+    alternateName: SITE_ALTERNATE_NAME,
     url: SITE_URL,
     logo: absoluteUrl("/icon.svg"),
-    sameAs: [GITHUB_ENGINE, "https://x.com/ajainvivek"],
+    sameAs: [GITHUB_ENGINE, NPM_WEBCRAWL, NPM_MCP, X_PROFILE],
+    parentOrganization: {
+      "@type": "Organization",
+      name: ORG_NAME,
+      url: ORG_URL,
+    },
+  };
+}
+
+export function websiteJsonLd() {
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: SITE_NAME,
+    alternateName: SITE_ALTERNATE_NAME,
+    url: SITE_URL,
+    publisher: {
+      "@type": "Organization",
+      name: SITE_NAME,
+      url: SITE_URL,
+    },
   };
 }
 
@@ -23,6 +56,9 @@ export function softwareApplicationJsonLd(description: string) {
     operatingSystem: "Web",
     url: SITE_URL,
     description,
+    isAccessibleForFree: true,
+    license: SOFTWARE_LICENSE,
+    codeRepository: GITHUB_ENGINE,
     offers: {
       "@type": "Offer",
       price: "0",
@@ -32,10 +68,10 @@ export function softwareApplicationJsonLd(description: string) {
     provider: {
       "@type": "Organization",
       name: ORG_NAME,
-      url: SITE_URL,
+      url: ORG_URL,
     },
     softwareHelp: absoluteUrl("/docs"),
-    installUrl: "https://www.npmjs.com/package/webcrawl",
+    installUrl: NPM_WEBCRAWL,
     featureList: [
       "Web search",
       "Scrape to markdown",
@@ -45,7 +81,7 @@ export function softwareApplicationJsonLd(description: string) {
       "MCP server",
       "Self-hostable MIT engine",
     ],
-    sameAs: [GITHUB_ENGINE, MCP_URL],
+    sameAs: [GITHUB_ENGINE, NPM_WEBCRAWL, NPM_MCP, MCP_URL],
   };
 }
 
@@ -86,7 +122,7 @@ export function blogPostingJsonLd(post: {
     publisher: {
       "@type": "Organization",
       name: ORG_NAME,
-      url: SITE_URL,
+      url: ORG_URL,
       logo: {
         "@type": "ImageObject",
         url: absoluteUrl("/icon.svg"),
@@ -157,7 +193,7 @@ export function webApplicationJsonLd(input: {
     provider: {
       "@type": "Organization",
       name: ORG_NAME,
-      url: SITE_URL,
+      url: ORG_URL,
     },
   };
 }
@@ -180,12 +216,12 @@ export function techArticleJsonLd(input: {
     author: {
       "@type": "Organization",
       name: ORG_NAME,
-      url: SITE_URL,
+      url: ORG_URL,
     },
     publisher: {
       "@type": "Organization",
       name: ORG_NAME,
-      url: SITE_URL,
+      url: ORG_URL,
     },
     mainEntityOfPage: {
       "@type": "WebPage",

@@ -29,10 +29,11 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
   const post = getPost(slug);
-  if (!post) return { title: "Post not found | Webcrawl" };
+  if (!post) return { title: "Post not found" };
 
+  const branded = `${post.title} | Webcrawl`;
   return {
-    title: `${post.title} | Webcrawl`,
+    title: post.title,
     description: post.description,
     authors: [{ name: post.author }],
     alternates: {
@@ -42,7 +43,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       },
     },
     openGraph: {
-      title: post.title,
+      title: branded,
       description: post.description,
       url: post.canonical,
       siteName: "Webcrawl",
@@ -52,7 +53,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     },
     twitter: {
       card: "summary_large_image",
-      title: post.title,
+      title: branded,
       description: post.description,
     },
   };

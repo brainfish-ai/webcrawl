@@ -10,7 +10,12 @@ import SiteFooter from "./_landing/SiteFooter";
 import SiteHeader from "./_landing/SiteHeader";
 import { SAMPLES } from "./_landing/samples";
 import { billingAvailableFor } from "../src/billing/stripe";
-import { faqPageJsonLd, organizationJsonLd, softwareApplicationJsonLd } from "../src/seo/jsonld";
+import {
+  faqPageJsonLd,
+  organizationJsonLd,
+  softwareApplicationJsonLd,
+  websiteJsonLd,
+} from "../src/seo/jsonld";
 import { HOME_DESCRIPTION, HOME_TITLE, pageMetadata } from "../src/seo/site";
 import "./landing.css";
 
@@ -21,6 +26,8 @@ export const metadata: Metadata = pageMetadata({
   title: HOME_TITLE,
   description: HOME_DESCRIPTION,
   path: "/",
+  absoluteTitle: true,
+  markdownAlternate: true,
 });
 
 const CAPABILITIES = [
@@ -100,6 +107,7 @@ export default function HomePage() {
       <JsonLd
         data={[
           organizationJsonLd(),
+          websiteJsonLd(),
           softwareApplicationJsonLd(HOME_DESCRIPTION),
           faqPageJsonLd(FAQ),
         ]}
@@ -113,7 +121,7 @@ export default function HomePage() {
               <a href="/blog/open-source-firecrawl-alternative" className="pill">
                 <span className="pill-dot" aria-hidden="true" /> Open-source MIT Firecrawl alternative. Read why we built it
               </a>
-              <h1>The web, as a tool for your agents.</h1>
+              <h1>Webcrawl: the web, as a tool for your agents.</h1>
               <p className="lead">
                 Search, scrape, crawl, map and extract through one API or MCP server. Webcrawl is Brainfish&apos;s
                 open-source, MIT-licensed Firecrawl alternative for live web access.

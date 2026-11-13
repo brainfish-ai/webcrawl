@@ -10,11 +10,49 @@ import { INTEGRATIONS, getIntegration } from "../content/integrations";
 import { PRODUCT_LANDERS, getProductLander } from "../content/product-landers";
 import { USE_CASE_PAGES, getUseCasePage } from "../content/use-case-pages";
 import { WEBCRAWL } from "../content/webcrawl-facts";
-import { absoluteUrl, SITE_NAME, SITE_URL } from "./site";
+import {
+  absoluteUrl,
+  GITHUB_ENGINE,
+  HOME_DESCRIPTION,
+  HOME_TITLE,
+  NPM_MCP,
+  NPM_WEBCRAWL,
+  SITE_NAME,
+  SITE_URL,
+} from "./site";
 
 function stripTrailingSlash(path: string): string {
   if (path.length > 1 && path.endsWith("/")) return path.slice(0, -1);
   return path;
+}
+
+function homeMarkdown(): string {
+  return [
+    `# ${HOME_TITLE}`,
+    "",
+    HOME_DESCRIPTION,
+    "",
+    "Webcrawl is Brainfish's open-source, MIT-licensed Firecrawl alternative. Agents get live web access through scrape, crawl, map, search and extract on one API or MCP server. Hosted at webcrawl.app, or self-host the engine.",
+    "",
+    "## Product",
+    "",
+    `- ${mdLink("Scrape", "/scrape")}`,
+    `- ${mdLink("Crawl", "/crawl")}`,
+    `- ${mdLink("Search", "/search")}`,
+    `- ${mdLink("Map", "/map")}`,
+    `- ${mdLink("Docs", "/docs")}`,
+    `- ${mdLink("Pricing", "/pricing")}`,
+    `- ${mdLink("Agents / MCP", "/agents")}`,
+    "",
+    "## Open source",
+    "",
+    `- Engine: ${GITHUB_ENGINE}`,
+    `- npm: ${NPM_WEBCRAWL}`,
+    `- MCP package: ${NPM_MCP}`,
+    "",
+    `HTML: ${SITE_URL}/`,
+    "",
+  ].join("\n");
 }
 
 function mdLink(label: string, path: string): string {
@@ -246,6 +284,8 @@ export function htmlPathFromMarkdownRequest(pathname: string): string {
 export function getMarkdownMirror(pathname: string): string | null {
   const path = htmlPathFromMarkdownRequest(pathname);
 
+  if (path === "/" || path === "/index") return homeMarkdown();
+
   if (path === "/docs" || path.startsWith("/docs/")) return docsMarkdown(path);
 
   const lander = PRODUCT_LANDERS.find((p) => p.href === path);
@@ -271,6 +311,7 @@ export function getMarkdownMirror(pathname: string): string | null {
 /** HTML paths that have a .md mirror (for llms.txt). Does not include sitemap. */
 export function listMarkdownMirrorPaths(): string[] {
   const paths = new Set<string>();
+  paths.add("/");
   for (const page of DOCS_PAGES) paths.add(page.href);
   for (const page of PRODUCT_LANDERS) paths.add(page.href);
   paths.add("/blog");

@@ -1,6 +1,6 @@
-# Webcrawl
+# Webcrawl: Open-source Firecrawl alternative for AI agents
 
-> Open-source, MIT-licensed Firecrawl alternative for AI agents. Live web search, scrape, crawl, map and extract via REST API or Model Context Protocol (MCP). Built by Brainfish (Brainfish Pty Ltd).
+> webcrawl.app gives AI agents web access to scrape, crawl, map, search and extract. Open source and self-hostable. Built by Brainfish (Brainfish Pty Ltd).
 
 ## Why it exists
 
