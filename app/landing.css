@@ -236,7 +236,8 @@
 
 /* FIG panels (Linear-style) */
 .figs { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 48px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-.fig { position: relative; padding: 20px 24px 28px; background: var(--card); }
+.fig { position: relative; padding: 20px 24px 28px; background: var(--card); color: inherit; text-decoration: none; display: block; }
+a.fig:hover h3 { color: var(--violet); }
 .fig + .fig { border-left: 1px solid var(--line); }
 .fig-no { font: 400 11px var(--font-mono), monospace; color: var(--ink-3); letter-spacing: .04em; }
 .fig-art { height: 180px; display: grid; place-items: center; margin: 12px 0 20px; }

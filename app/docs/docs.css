@@ -1,7 +1,57 @@
-.docs {
-  max-width: 820px;
+.docs-layout {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 32px;
+  max-width: 1100px;
   margin: 0 auto;
   padding: 72px 24px 96px;
+  align-items: start;
+}
+
+.docs-side {
+  position: sticky;
+  top: 88px;
+  padding: 4px 0 24px;
+}
+.docs-side-label {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-3);
+  margin: 0 0 12px;
+}
+.docs-side ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+.docs-side a {
+  display: block;
+  padding: 7px 10px;
+  border-radius: 8px;
+  color: var(--ink-2);
+  font-size: 14px;
+  text-decoration: none;
+}
+.docs-side a:hover {
+  color: var(--ink);
+  background: #f4f2ee;
+}
+.docs-side a[aria-current="page"] {
+  color: var(--ink);
+  background: #efeaf8;
+  font-weight: 600;
+}
+
+.docs {
+  max-width: 820px;
+  margin: 0;
+  padding: 0;
+}
+.docs-main {
+  min-width: 0;
 }
 .docs-head { margin-bottom: 28px; }
 .docs-head h1 {
@@ -16,48 +66,36 @@
 }
 .docs-head a { color: var(--violet); text-decoration: underline; text-underline-offset: 2px; }
 
-.docs-toc {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 14px;
-  padding: 14px 0 28px;
-  border-bottom: 1px solid var(--line);
-  margin-bottom: 8px;
-  font-size: 14px;
-}
-.docs-toc a {
-  color: var(--ink-2);
-  padding: 4px 0;
-}
-.docs-toc a:hover { color: var(--ink); }
-
-.docs-section {
-  padding: 36px 0;
-  border-bottom: 1px solid var(--line);
-}
-.docs-section:last-child { border-bottom: 0; }
-.docs-section h2 {
+.docs-body h2 {
   font-size: 28px;
-  margin: 0 0 12px;
+  margin: 36px 0 12px;
+  padding-top: 28px;
+  border-top: 1px solid var(--line);
 }
-.docs-section h3 {
+.docs-body h2:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+.docs-body h3 {
   font-size: 18px;
   margin: 22px 0 10px;
 }
-.docs-section p,
-.docs-section li {
+.docs-body p,
+.docs-body li {
   color: var(--ink-2);
   font-size: 15px;
   line-height: 1.6;
 }
-.docs-section a { color: var(--violet); text-decoration: underline; text-underline-offset: 2px; }
-.docs-section ul {
+.docs-body a { color: var(--violet); text-decoration: underline; text-underline-offset: 2px; }
+.docs-body ul,
+.docs-body ol {
   margin: 12px 0 0;
   padding-left: 1.2em;
   display: grid;
   gap: 8px;
 }
-.docs-section pre {
+.docs-body pre {
   margin: 16px 0;
   padding: 16px 18px;
   background: #1b1631;
@@ -67,47 +105,63 @@
   font-size: 13px;
   line-height: 1.55;
 }
-.docs-section code {
+.docs-body code {
   font-family: var(--font-mono), ui-monospace, monospace;
   font-size: 0.92em;
 }
-.docs-section p code,
-.docs-section li code,
-.docs-section td code {
+.docs-body p code,
+.docs-body li code,
+.docs-body td code {
   background: #f4f2ee;
   border: 1px solid var(--line);
   border-radius: 6px;
   padding: 1px 6px;
 }
-.docs-section pre code {
+.docs-body pre code {
   background: transparent;
   border: 0;
   padding: 0;
   color: inherit;
 }
-
-.docs-table-wrap {
-  overflow-x: auto;
-  margin-top: 16px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-}
-.docs-table-wrap table {
+.docs-body table {
   width: 100%;
   border-collapse: collapse;
   font-size: 14px;
+  margin: 16px 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
 }
-.docs-table-wrap th,
-.docs-table-wrap td {
+.docs-body th,
+.docs-body td {
   text-align: left;
   padding: 12px 14px;
   border-bottom: 1px solid var(--line);
   vertical-align: top;
 }
-.docs-table-wrap th {
+.docs-body th {
   background: #f7f5f1;
   color: var(--ink);
   font-weight: 600;
 }
-.docs-table-wrap tr:last-child td { border-bottom: 0; }
-.docs-table-wrap td { color: var(--ink-2); }
+.docs-body tr:last-child td { border-bottom: 0; }
+.docs-body td { color: var(--ink-2); }
+
+@media (max-width: 860px) {
+  .docs-layout {
+    grid-template-columns: 1fr;
+    padding-top: 48px;
+  }
+  .docs-side {
+    position: static;
+    top: auto;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 16px;
+    margin-bottom: 8px;
+  }
+  .docs-side ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+}

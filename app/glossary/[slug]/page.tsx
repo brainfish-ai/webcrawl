@@ -30,6 +30,7 @@ export async function generateMetadata({
     title: `${term.title} | Webcrawl`,
     description: term.description,
     path: term.href,
+    markdownAlternate: true,
   });
 }
 

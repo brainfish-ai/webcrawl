@@ -27,6 +27,7 @@ export async function generateMetadata({
     title: `Webcrawl vs ${competitor.name} | Webcrawl`,
     description: `Factual Webcrawl vs ${competitor.name} comparison: open source, self-hosting, MCP, pricing model and capabilities, with sources. Checked ${competitor.pricingChecked}.`,
     path: `/compare/${competitor.slug}`,
+    markdownAlternate: true,
   });
 }
 

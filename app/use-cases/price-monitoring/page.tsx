@@ -20,6 +20,7 @@ export const metadata: Metadata = pageMetadata({
   description: page.description,
   path: page.href,
   type: "article",
+  markdownAlternate: true,
 });
 
 export default function PriceMonitoringPage() {

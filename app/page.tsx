@@ -24,10 +24,10 @@ export const metadata: Metadata = pageMetadata({
 });
 
 const CAPABILITIES = [
-  { name: "Search", fig: "search", desc: "Ranked results from the live web, with clean content from each page." },
-  { name: "Scrape", fig: "scrape", desc: "Any URL as clean markdown or JSON for your agent context." },
-  { name: "Map", fig: "map", desc: "Every URL on a site in one call, even without a sitemap." },
-  { name: "Crawl", fig: "crawl", desc: "A whole docs site or catalogue, ready for your agent's context." },
+  { name: "Search", fig: "search", href: "/search", desc: "Ranked results from the live web, with clean content from each page." },
+  { name: "Scrape", fig: "scrape", href: "/scrape", desc: "Any URL as clean markdown or JSON for your agent context." },
+  { name: "Map", fig: "map", href: "/map", desc: "Every URL on a site in one call, even without a sitemap." },
+  { name: "Crawl", fig: "crawl", href: "/crawl", desc: "A whole docs site or catalogue, ready for your agent's context." },
 ] as const;
 
 const CATEGORIES = [
@@ -145,14 +145,14 @@ export default function HomePage() {
             <h2>Four tools. Everything on the web.</h2>
             <div className="figs">
               {CAPABILITIES.map((c, k) => (
-                <div key={c.name} id={c.fig} className="fig">
+                <a key={c.name} id={c.fig} className="fig" href={c.href}>
                   <span className="fig-no">FIG 0.{k + 1}</span>
                   <div className="fig-art">
                     <FeatureFigure name={c.fig} />
                   </div>
                   <h3>{c.name}</h3>
                   <p>{c.desc}</p>
-                </div>
+                </a>
               ))}
             </div>
           </div>

@@ -45,6 +45,7 @@ export async function generateMetadata({
     description: item.description,
     path: item.href,
     type: "article",
+    markdownAlternate: true,
   });
 }
 

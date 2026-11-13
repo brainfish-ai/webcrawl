@@ -7,6 +7,10 @@ Webcrawl democratizes web access for agents. Agents do better with real web acce
 ## Product
 
 - Hosted API: https://webcrawl.app
+- Scrape: https://webcrawl.app/scrape
+- Crawl: https://webcrawl.app/crawl
+- Search: https://webcrawl.app/search
+- Map: https://webcrawl.app/map
 - Docs: https://webcrawl.app/docs
 - Pricing: https://webcrawl.app/pricing
 - Agents / MCP: https://webcrawl.app/agents
@@ -20,6 +24,35 @@ Webcrawl democratizes web access for agents. Agents do better with real web acce
 - Health / creditSchedule: https://webcrawl.app/health
 - Full text for agents: https://webcrawl.app/llms-full.txt
 - RSS: https://webcrawl.app/rss.xml
+
+## Docs
+
+- https://webcrawl.app/docs
+- https://webcrawl.app/docs/scrape
+- https://webcrawl.app/docs/crawl
+- https://webcrawl.app/docs/map
+- https://webcrawl.app/docs/search
+- https://webcrawl.app/docs/extract
+- https://webcrawl.app/docs/mcp
+- https://webcrawl.app/docs/self-hosting
+- https://webcrawl.app/docs/sdks
+- https://webcrawl.app/docs/api
+
+## Markdown mirrors
+
+Public content pages also serve clean Markdown at the same path with a `.md` suffix (`text/markdown; charset=utf-8`). Examples:
+
+- https://webcrawl.app/docs.md
+- https://webcrawl.app/docs/scrape.md
+- https://webcrawl.app/scrape.md
+- https://webcrawl.app/crawl.md
+- https://webcrawl.app/search.md
+- https://webcrawl.app/map.md
+- https://webcrawl.app/blog/open-source-firecrawl-alternative.md
+- https://webcrawl.app/compare/firecrawl.md
+- https://webcrawl.app/integrations/cursor.md
+- https://webcrawl.app/use-cases/rag-knowledge-base.md
+- https://webcrawl.app/glossary/llms-txt.md
 
 ## Free tools
 

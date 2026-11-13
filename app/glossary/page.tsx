@@ -13,6 +13,7 @@ export const metadata: Metadata = pageMetadata({
   title: `${GLOSSARY_HUB.title} | Webcrawl`,
   description: GLOSSARY_HUB.description,
   path: "/glossary",
+  markdownAlternate: true,
 });
 
 export default function GlossaryHubPage() {

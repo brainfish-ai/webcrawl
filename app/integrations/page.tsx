@@ -13,6 +13,7 @@ export const metadata: Metadata = pageMetadata({
   title: `${INTEGRATIONS_HUB.title} | Webcrawl`,
   description: INTEGRATIONS_HUB.description,
   path: "/integrations",
+  markdownAlternate: true,
 });
 
 export default function IntegrationsHubPage() {

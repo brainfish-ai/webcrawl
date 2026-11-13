@@ -3,5 +3,6 @@ User-agent: *
 Allow: /
 Disallow: /api/
 Disallow: /oauth/
+Content-Signal: search=yes, ai-input=yes, ai-train=yes
 
 Sitemap: https://webcrawl.app/sitemap.xml

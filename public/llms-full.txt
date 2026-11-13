@@ -14,6 +14,19 @@ Agents do better with real web access than guessing from training data, but sear
 - Hosted MCP: https://webcrawl.app/mcp
 - OpenAPI: https://webcrawl.app/openapi.yml
 - Docs: https://webcrawl.app/docs
+- Docs scrape: https://webcrawl.app/docs/scrape
+- Docs crawl: https://webcrawl.app/docs/crawl
+- Docs map: https://webcrawl.app/docs/map
+- Docs search: https://webcrawl.app/docs/search
+- Docs extract: https://webcrawl.app/docs/extract
+- Docs MCP: https://webcrawl.app/docs/mcp
+- Docs self-hosting: https://webcrawl.app/docs/self-hosting
+- Docs SDKs: https://webcrawl.app/docs/sdks
+- Docs API: https://webcrawl.app/docs/api
+- Product scrape: https://webcrawl.app/scrape
+- Product crawl: https://webcrawl.app/crawl
+- Product search: https://webcrawl.app/search
+- Product map: https://webcrawl.app/map
 - Pricing: https://webcrawl.app/pricing
 - Alternatives hub: https://webcrawl.app/alternatives
 - Best Firecrawl alternatives: https://webcrawl.app/alternatives/firecrawl
@@ -36,6 +49,7 @@ Agents do better with real web access than guessing from training data, but sear
 - Glossary hub: https://webcrawl.app/glossary
 - Health: https://webcrawl.app/health (includes creditSchedule)
 - llms.txt: https://webcrawl.app/llms.txt
+- Markdown mirrors: append .md to content paths (for example https://webcrawl.app/docs/scrape.md)
 
 ## Install
 

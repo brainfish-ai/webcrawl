@@ -11,7 +11,10 @@ import {
   FIRECRAWL_ALTERNATIVES_INTRO,
   FIRECRAWL_ALTERNATIVES_RANKED,
 } from "../content/firecrawl-alternatives";
+import { DOCS_PAGES } from "../content/docs-pages";
+import { PRODUCT_LANDERS } from "../content/product-landers";
 import { SEO_STATIC_ROUTES } from "../seo/marketing-routes";
+import { getMarkdownMirror, listMarkdownMirrorPaths } from "../seo/markdown-mirrors";
 
 const BAD_DASH = /—|--/;
 const BAD_SPA = /\bSPA\b/;
@@ -22,10 +25,18 @@ function stripCodeFences(md: string): string {
   return md.replace(/```[\s\S]*?```/g, "\n");
 }
 
+/** Drop markdown table separator rows (`| --- | --- |`) from prose checks. */
+function stripTableSeparators(md: string): string {
+  return md
+    .split("\n")
+    .filter((line) => !/^\s*\|?\s*:?-{3,}/.test(line))
+    .join("\n");
+}
+
 function assertCleanProse(label: string, text: string) {
   // Drop YAML frontmatter, fenced code, and inline code so CLI flags stay allowed there.
   const withoutFm = text.replace(/^---[\s\S]*?---\s*/, "");
-  const cleaned = stripCodeFences(withoutFm).replace(/`[^`]+`/g, "");
+  const cleaned = stripTableSeparators(stripCodeFences(withoutFm)).replace(/`[^`]+`/g, "");
   assert.equal(BAD_DASH.test(cleaned), false, `${label}: ${cleaned.match(BAD_DASH)?.[0]} in ${cleaned.slice(0, 160)}`);
   assert.equal(BAD_SPA.test(cleaned), false, `${label}: contains SPA`);
 }
@@ -45,6 +56,31 @@ describe("SEO marketing content rules", () => {
       const words = term.body.trim().split(/\s+/).length;
       assert.ok(words >= 150 && words <= 700, `${term.slug}: ${words} words`);
     }
+  });
+
+  it("includes docs split pages and product landers in SEO routes", () => {
+    for (const href of [
+      "/docs/scrape",
+      "/docs/crawl",
+      "/docs/map",
+      "/docs/search",
+      "/docs/extract",
+      "/docs/mcp",
+      "/docs/self-hosting",
+      "/docs/sdks",
+      "/docs/api",
+      "/scrape",
+      "/crawl",
+      "/search",
+      "/map",
+    ]) {
+      assert.ok((SEO_STATIC_ROUTES as readonly string[]).includes(href), `missing route ${href}`);
+    }
+    assert.equal(DOCS_PAGES.length, 10);
+    assert.equal(PRODUCT_LANDERS.length, 4);
+    assert.ok(listMarkdownMirrorPaths().includes("/docs/scrape"));
+    assert.ok(getMarkdownMirror("/docs/scrape")?.includes("POST /v1/scrape"));
+    assert.ok(getMarkdownMirror("/scrape")?.includes("Agents perform better"));
   });
 
   it("includes the second SEO batch routes", () => {
@@ -103,6 +139,22 @@ describe("SEO marketing content rules", () => {
           page.description,
           page.intro,
           ...page.steps.flatMap((s) => [s.title, s.body]),
+          page.exampleTitle,
+          ...page.faqs.flatMap((f) => [f.question, f.answer]),
+        ].join("\n")
+      );
+    }
+    for (const page of DOCS_PAGES) {
+      assertCleanProse(`docs-${page.slug}`, [page.title, page.heading, page.description, page.markdown].join("\n"));
+    }
+    for (const page of PRODUCT_LANDERS) {
+      assertCleanProse(
+        `lander-${page.slug}`,
+        [
+          page.title,
+          page.headline,
+          page.lead,
+          ...page.valueProps,
           page.exampleTitle,
           ...page.faqs.flatMap((f) => [f.question, f.answer]),
         ].join("\n")

@@ -7,10 +7,10 @@ const BALLET = "https://ballet.dev";
 
 // webcrawl's own tools. Root-relative anchors so they also work from /login and the 404 page.
 const PRODUCT = [
-  ["Search", "/#search"],
-  ["Scrape", "/#scrape"],
-  ["Map", "/#map"],
-  ["Crawl", "/#crawl"],
+  ["Search", "/search"],
+  ["Scrape", "/scrape"],
+  ["Map", "/map"],
+  ["Crawl", "/crawl"],
   ["Agents (MCP, CLI, API)", "/agents"],
   ["Free tools", "/tools"],
   ["Integrations", "/integrations"],

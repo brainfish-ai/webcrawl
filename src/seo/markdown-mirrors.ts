@@ -1,0 +1,294 @@
+/**
+ * Clean markdown mirrors for public content pages, served at the same path with a .md suffix.
+ */
+
+import { getAllPosts, getPost } from "../blog/posts";
+import { COMPETITORS, getCompetitor } from "../content/competitors";
+import { DOCS_NAV, DOCS_PAGES, getDocsPageByHref } from "../content/docs-pages";
+import { GLOSSARY, getGlossaryTerm } from "../content/glossary";
+import { INTEGRATIONS, getIntegration } from "../content/integrations";
+import { PRODUCT_LANDERS, getProductLander } from "../content/product-landers";
+import { USE_CASE_PAGES, getUseCasePage } from "../content/use-case-pages";
+import { WEBCRAWL } from "../content/webcrawl-facts";
+import { absoluteUrl, SITE_NAME, SITE_URL } from "./site";
+
+function stripTrailingSlash(path: string): string {
+  if (path.length > 1 && path.endsWith("/")) return path.slice(0, -1);
+  return path;
+}
+
+function mdLink(label: string, path: string): string {
+  return `[${label}](${absoluteUrl(path)})`;
+}
+
+function faqBlock(faqs: { question: string; answer: string }[]): string {
+  if (!faqs.length) return "";
+  return [
+    "## FAQ",
+    "",
+    ...faqs.flatMap((f) => [`### ${f.question}`, "", f.answer, ""]),
+  ].join("\n");
+}
+
+function docsMarkdown(href: string): string | null {
+  const page = getDocsPageByHref(href);
+  if (!page) return null;
+  const nav = DOCS_NAV.map((item) => `- ${mdLink(item.nav, item.href)}`).join("\n");
+  return `${page.markdown.trim()}\n\n## Docs index\n\n${nav}\n\nHTML: ${absoluteUrl(page.href)}\n`;
+}
+
+function landerMarkdown(slug: string): string | null {
+  const page = getProductLander(slug);
+  if (!page) return null;
+  return [
+    `# ${page.name}`,
+    "",
+    page.lead,
+    "",
+    "## Why agents use it",
+    "",
+    ...page.valueProps.map((v) => `- ${v}`),
+    "",
+    `## ${page.exampleTitle}`,
+    "",
+    "```bash",
+    page.example,
+    "```",
+    "",
+    `Endpoint: \`${page.endpoint}\`. Credits: ${page.credits}.`,
+    "",
+    `Docs: ${mdLink(page.docsHref, page.docsHref)}.`,
+    `GitHub: ${WEBCRAWL.github}.`,
+    `Sign up: ${mdLink("/signup", "/signup")}.`,
+    "",
+    faqBlock(page.faqs),
+    `HTML: ${absoluteUrl(page.href)}`,
+    "",
+  ].join("\n");
+}
+
+function blogMarkdown(slug: string): string | null {
+  const post = getPost(slug);
+  if (!post) return null;
+  return [
+    `# ${post.title}`,
+    "",
+    post.description,
+    "",
+    `Published: ${post.date}`,
+    `Author: ${post.author}`,
+    "",
+    post.body.trim(),
+    "",
+    `HTML: ${absoluteUrl(`/blog/${post.slug}`)}`,
+    "",
+  ].join("\n");
+}
+
+function blogIndexMarkdown(): string {
+  const posts = getAllPosts();
+  return [
+    `# ${SITE_NAME} blog`,
+    "",
+    "Posts about open-source web access for AI agents.",
+    "",
+    ...posts.map((p) => `- ${mdLink(p.title, `/blog/${p.slug}`)} (${p.date})`),
+    "",
+    `HTML: ${absoluteUrl("/blog")}`,
+    "",
+  ].join("\n");
+}
+
+function integrationMarkdown(slug: string): string | null {
+  const item = getIntegration(slug);
+  if (!item) return null;
+  return [
+    `# ${item.title}`,
+    "",
+    item.blurb,
+    "",
+    item.description,
+    "",
+    `Packages: ${item.packages.map((p) => `\`${p}\``).join(", ")}.`,
+    "",
+    faqBlock(item.faqs),
+    `HTML: ${absoluteUrl(item.href)}`,
+    "",
+  ].join("\n");
+}
+
+function integrationsIndexMarkdown(): string {
+  return [
+    `# Integrations`,
+    "",
+    "Connect Webcrawl to agents, frameworks and automation tools.",
+    "",
+    ...INTEGRATIONS.map((i) => `- ${mdLink(i.name, i.href)}: ${i.blurb}`),
+    "",
+    `HTML: ${absoluteUrl("/integrations")}`,
+    "",
+  ].join("\n");
+}
+
+function useCaseMarkdown(slug: string): string | null {
+  const page = getUseCasePage(slug);
+  if (!page) return null;
+  return [
+    `# ${page.title}`,
+    "",
+    page.intro,
+    "",
+    "## Workflow",
+    "",
+    ...page.steps.map((s, i) => `${i + 1}. **${s.title}.** ${s.body}`),
+    "",
+    `## ${page.exampleTitle}`,
+    "",
+    "```bash",
+    page.example,
+    "```",
+    "",
+    faqBlock(page.faqs),
+    `HTML: ${absoluteUrl(page.href)}`,
+    "",
+  ].join("\n");
+}
+
+function useCasesIndexMarkdown(): string {
+  return [
+    `# Use cases`,
+    "",
+    "Practical ways to give agents live web access with Webcrawl.",
+    "",
+    ...USE_CASE_PAGES.map((u) => `- ${mdLink(u.title, u.href)}`),
+    "",
+    `HTML: ${absoluteUrl("/use-cases")}`,
+    "",
+  ].join("\n");
+}
+
+function glossaryMarkdown(slug: string): string | null {
+  const term = getGlossaryTerm(slug);
+  if (!term) return null;
+  return [
+    `# ${term.title}`,
+    "",
+    term.body.trim(),
+    "",
+    `## ${term.exampleTitle}`,
+    "",
+    "```",
+    term.example,
+    "```",
+    "",
+    term.related.length
+      ? `Related: ${term.related.map((r) => mdLink(r.term, r.href)).join(", ")}.`
+      : "",
+    "",
+    `HTML: ${absoluteUrl(term.href)}`,
+    "",
+  ].join("\n");
+}
+
+function glossaryIndexMarkdown(): string {
+  return [
+    `# Glossary`,
+    "",
+    "Definitions for web crawling, scraping and LLM-ready content.",
+    "",
+    ...GLOSSARY.map((g) => `- ${mdLink(g.term, g.href)}`),
+    "",
+    `HTML: ${absoluteUrl("/glossary")}`,
+    "",
+  ].join("\n");
+}
+
+function compareMarkdown(slug: string): string | null {
+  const competitor = getCompetitor(slug);
+  if (!competitor) return null;
+  return [
+    `# Webcrawl vs ${competitor.name}`,
+    "",
+    competitor.compareIntro,
+    "",
+    `## What ${competitor.name} is`,
+    "",
+    competitor.whatItIs,
+    "",
+    "## Comparison snapshot",
+    "",
+    `| Topic | Webcrawl | ${competitor.name} |`,
+    `| --- | --- | --- |`,
+    `| Open source | ${WEBCRAWL.openSource} | ${competitor.table.openSource} |`,
+    `| Self-hostable | ${WEBCRAWL.selfHostable} | ${competitor.table.selfHostable} |`,
+    `| MCP | ${WEBCRAWL.mcp} | ${competitor.table.mcp} |`,
+    `| Free tier | ${WEBCRAWL.freeCredits} | ${competitor.table.freeTier} |`,
+    `| Paid plans | ${WEBCRAWL.paidPlans} | ${competitor.table.paidPlans} |`,
+    `| Capabilities | ${WEBCRAWL.endpoints} | ${competitor.table.coreCapabilities} |`,
+    "",
+    faqBlock(competitor.faqs),
+    `Sources checked ${competitor.pricingChecked}.`,
+    "",
+    `HTML: ${absoluteUrl(`/compare/${competitor.slug}`)}`,
+    "",
+  ].join("\n");
+}
+
+/** Normalize a request path that may include a trailing .md */
+export function htmlPathFromMarkdownRequest(pathname: string): string {
+  let path = stripTrailingSlash(pathname);
+  if (path.endsWith(".md")) path = path.slice(0, -3);
+  if (!path.startsWith("/")) path = `/${path}`;
+  if (path === "") path = "/";
+  return path;
+}
+
+export function getMarkdownMirror(pathname: string): string | null {
+  const path = htmlPathFromMarkdownRequest(pathname);
+
+  if (path === "/docs" || path.startsWith("/docs/")) return docsMarkdown(path);
+
+  const lander = PRODUCT_LANDERS.find((p) => p.href === path);
+  if (lander) return landerMarkdown(lander.slug);
+
+  if (path === "/blog") return blogIndexMarkdown();
+  if (path.startsWith("/blog/")) return blogMarkdown(path.slice("/blog/".length));
+
+  if (path === "/integrations") return integrationsIndexMarkdown();
+  if (path.startsWith("/integrations/")) return integrationMarkdown(path.slice("/integrations/".length));
+
+  if (path === "/use-cases") return useCasesIndexMarkdown();
+  if (path.startsWith("/use-cases/")) return useCaseMarkdown(path.slice("/use-cases/".length));
+
+  if (path === "/glossary") return glossaryIndexMarkdown();
+  if (path.startsWith("/glossary/")) return glossaryMarkdown(path.slice("/glossary/".length));
+
+  if (path.startsWith("/compare/")) return compareMarkdown(path.slice("/compare/".length));
+
+  return null;
+}
+
+/** HTML paths that have a .md mirror (for llms.txt). Does not include sitemap. */
+export function listMarkdownMirrorPaths(): string[] {
+  const paths = new Set<string>();
+  for (const page of DOCS_PAGES) paths.add(page.href);
+  for (const page of PRODUCT_LANDERS) paths.add(page.href);
+  paths.add("/blog");
+  for (const post of getAllPosts()) paths.add(`/blog/${post.slug}`);
+  paths.add("/integrations");
+  for (const item of INTEGRATIONS) paths.add(item.href);
+  paths.add("/use-cases");
+  for (const page of USE_CASE_PAGES) paths.add(page.href);
+  paths.add("/glossary");
+  for (const term of GLOSSARY) paths.add(term.href);
+  for (const c of COMPETITORS) paths.add(`/compare/${c.slug}`);
+  return [...paths].sort();
+}
+
+export function markdownUrlForPath(path: string): string {
+  const clean = stripTrailingSlash(path === "/" ? "/" : path);
+  if (clean === "/") return `${SITE_URL}/index.md`;
+  return `${SITE_URL}${clean}.md`;
+}
+
+export const MARKDOWN_CONTENT_TYPE = "text/markdown; charset=utf-8";

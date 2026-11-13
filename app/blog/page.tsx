@@ -14,6 +14,7 @@ export const metadata: Metadata = pageMetadata({
   title: "Blog | Webcrawl",
   description: "Notes on open-source web crawling for agents, hosting on Vercel, and the webcrawl.app product.",
   path: "/blog",
+  markdownAlternate: true,
 });
 
 export default function BlogIndexPage() {

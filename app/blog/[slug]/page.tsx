@@ -35,7 +35,12 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     title: `${post.title} | Webcrawl`,
     description: post.description,
     authors: [{ name: post.author }],
-    alternates: { canonical: post.canonical },
+    alternates: {
+      canonical: post.canonical,
+      types: {
+        "text/markdown": `${post.canonical}.md`,
+      },
+    },
     openGraph: {
       title: post.title,
       description: post.description,

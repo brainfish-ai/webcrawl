@@ -19,17 +19,35 @@ export function absoluteUrl(path = "/"): string {
   return path.startsWith("http") ? path : `${SITE_URL}${path.startsWith("/") ? path : `/${path}`}`;
 }
 
+export function markdownAlternateHref(path: string): string {
+  if (!path || path === "/") return absoluteUrl("/index.md");
+  const clean = path.endsWith("/") && path.length > 1 ? path.slice(0, -1) : path;
+  return absoluteUrl(`${clean}.md`);
+}
+
 export function pageMetadata(input: {
   title: string;
   description: string;
   path: string;
   type?: "website" | "article";
+  /** When true, advertise a text/markdown alternate at path.md */
+  markdownAlternate?: boolean;
 }) {
   const url = absoluteUrl(input.path);
+  const includeMd = input.markdownAlternate === true;
   return {
     title: input.title,
     description: input.description,
-    alternates: { canonical: url },
+    alternates: {
+      canonical: url,
+      ...(includeMd
+        ? {
+            types: {
+              "text/markdown": markdownAlternateHref(input.path),
+            },
+          }
+        : {}),
+    },
     openGraph: {
       title: input.title,
       description: input.description,

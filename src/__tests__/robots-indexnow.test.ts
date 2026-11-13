@@ -21,6 +21,7 @@ describe("robots.txt", () => {
     assert.match(robots, /Sitemap:\s*https:\/\/webcrawl\.app\/sitemap\.xml/);
     assert.match(robots, /Disallow:\s*\/api\//);
     assert.match(robots, /Disallow:\s*\/oauth\//);
+    assert.match(robots, /Content-Signal:\s*search=yes,\s*ai-input=yes,\s*ai-train=yes/);
     // Google must be able to fetch /app, /login, /signup to honor noindex.
     assert.equal(/Disallow:\s*\/app\/?/m.test(robots), false);
     assert.equal(/Disallow:\s*\/login/m.test(robots), false);

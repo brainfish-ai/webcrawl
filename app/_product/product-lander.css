@@ -1,0 +1,30 @@
+.product-lander .product-lander-art {
+  display: grid;
+  place-items: center;
+  min-height: 280px;
+}
+.product-lander .product-lander-art .fig-art {
+  width: min(100%, 320px);
+}
+.product-lander .product-code {
+  margin: 16px 0 0;
+  padding: 16px 18px;
+  background: #1b1631;
+  color: #f4f1ea;
+  border-radius: 12px;
+  overflow-x: auto;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.product-lander .product-code code {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  color: inherit;
+}
+.product-lander .muted-p code {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  background: #f4f2ee;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 1px 6px;
+  font-size: 0.92em;
+}

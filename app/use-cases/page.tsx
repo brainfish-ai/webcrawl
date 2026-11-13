@@ -14,6 +14,7 @@ export const metadata: Metadata = pageMetadata({
   title: "Use cases | Webcrawl",
   description: "Run real Webcrawl searches, scrapes and site maps for the jobs agents do every day.",
   path: "/use-cases",
+  markdownAlternate: true,
 });
 
 export default function UseCasesPage() {
