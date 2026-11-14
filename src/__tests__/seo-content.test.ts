@@ -8,6 +8,13 @@ import { INTEGRATIONS } from "../content/integrations";
 import { GLOSSARY } from "../content/glossary";
 import { USE_CASE_PAGES } from "../content/use-case-pages";
 import {
+  ALTERNATIVES_HUB_DESCRIPTION,
+  ALTERNATIVES_HUB_FAQS,
+  ALTERNATIVES_HUB_H1,
+  ALTERNATIVES_HUB_INTRO,
+  ALTERNATIVES_HUB_TITLE,
+} from "../content/alternatives-hub";
+import {
   FIRECRAWL_ALTERNATIVES_INTRO,
   FIRECRAWL_ALTERNATIVES_RANKED,
 } from "../content/firecrawl-alternatives";
@@ -190,6 +197,28 @@ describe("SEO marketing content rules", () => {
     for (const row of FIRECRAWL_ALTERNATIVES_RANKED) {
       assertCleanProse(`firecrawl-alt-${row.rank}`, [row.name, row.license, row.mcp, row.selfHost, row.freeTier, row.bestFor, row.note].join("\n"));
     }
+    assertCleanProse(
+      "alternatives-hub",
+      [
+        ALTERNATIVES_HUB_TITLE,
+        ALTERNATIVES_HUB_DESCRIPTION,
+        ALTERNATIVES_HUB_H1,
+        ALTERNATIVES_HUB_INTRO,
+        ...ALTERNATIVES_HUB_FAQS.flatMap((f) => [f.question, f.answer, ...f.links.map((l) => l.label)]),
+      ].join("\n")
+    );
+  });
+
+  it("keeps alternatives hub title and description within SEO length bands", () => {
+    assert.ok(ALTERNATIVES_HUB_TITLE.endsWith("| Webcrawl"));
+    assert.ok(ALTERNATIVES_HUB_TITLE.length <= 60, `title length ${ALTERNATIVES_HUB_TITLE.length}`);
+    assert.ok(ALTERNATIVES_HUB_DESCRIPTION.length <= 155, `description length ${ALTERNATIVES_HUB_DESCRIPTION.length}`);
+    assert.ok(ALTERNATIVES_HUB_FAQS.length >= 2 && ALTERNATIVES_HUB_FAQS.length <= 4);
+    const hubMd = getMarkdownMirror("/alternatives");
+    assert.ok(hubMd);
+    assert.match(hubMd!, /ScraperAPI alternative/);
+    assert.match(hubMd!, /Webcrawl vs Zyte/);
+    assert.ok(listMarkdownMirrorPaths().includes("/alternatives"));
   });
 
   it("forbids em dashes, double hyphens, and SPA in blog posts outside code fences", () => {

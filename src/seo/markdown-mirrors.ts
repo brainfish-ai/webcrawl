@@ -3,6 +3,14 @@
  */
 
 import { getAllPosts, getPost } from "../blog/posts";
+import {
+  ALTERNATIVES_HUB_DESCRIPTION,
+  ALTERNATIVES_HUB_FAQS,
+  ALTERNATIVES_HUB_H1,
+  ALTERNATIVES_HUB_INTRO,
+  ALTERNATIVES_HUB_TITLE,
+  alternativesHubCompetitors,
+} from "../content/alternatives-hub";
 import { COMPETITORS, getCompetitor } from "../content/competitors";
 import { DOCS_NAV, DOCS_PAGES, getDocsPageByHref } from "../content/docs-pages";
 import { GLOSSARY, getGlossaryTerm } from "../content/glossary";
@@ -277,6 +285,35 @@ function glossaryIndexMarkdown(): string {
   ].join("\n");
 }
 
+function alternativesHubMarkdown(): string {
+  const competitors = alternativesHubCompetitors();
+  const faqMd = ALTERNATIVES_HUB_FAQS.flatMap((f) => {
+    const links = f.links.map((l) => mdLink(l.label, l.href)).join("; ");
+    return [`### ${f.question}`, "", `${f.answer} See ${links}.`, ""];
+  });
+  return [
+    `# ${ALTERNATIVES_HUB_H1}`,
+    "",
+    ALTERNATIVES_HUB_TITLE,
+    "",
+    ALTERNATIVES_HUB_DESCRIPTION,
+    "",
+    ALTERNATIVES_HUB_INTRO,
+    "",
+    "## Alternatives and comparisons",
+    "",
+    ...competitors.flatMap((c) => [
+      `- ${mdLink(`${c.name} alternative`, `/alternatives/${c.slug}`)} · ${mdLink(`Webcrawl vs ${c.name}`, `/compare/${c.slug}`)}`,
+    ]),
+    "",
+    "## FAQ",
+    "",
+    ...faqMd,
+    `HTML: ${absoluteUrl("/alternatives")}`,
+    "",
+  ].join("\n");
+}
+
 function compareMarkdown(slug: string): string | null {
   const competitor = getCompetitor(slug);
   if (!competitor) return null;
@@ -345,6 +382,8 @@ export function getMarkdownMirror(pathname: string): string | null {
   if (path === "/glossary") return glossaryIndexMarkdown();
   if (path.startsWith("/glossary/")) return glossaryMarkdown(path.slice("/glossary/".length));
 
+  if (path === "/alternatives") return alternativesHubMarkdown();
+
   if (path.startsWith("/compare/")) return compareMarkdown(path.slice("/compare/".length));
 
   return null;
@@ -365,6 +404,7 @@ export function listMarkdownMirrorPaths(): string[] {
   for (const page of USE_CASE_PAGES) paths.add(page.href);
   paths.add("/glossary");
   for (const term of GLOSSARY) paths.add(term.href);
+  paths.add("/alternatives");
   for (const c of COMPETITORS) paths.add(`/compare/${c.slug}`);
   return [...paths].sort();
 }

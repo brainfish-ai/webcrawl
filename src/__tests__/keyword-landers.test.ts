@@ -139,6 +139,10 @@ describe("keyword landers", () => {
     assert.match(llms, /alternatives\/scrapling/);
     assert.match(full, /alternatives\/scrapling/);
     assert.match(full, /compare\/scrapling/);
+    assert.match(llms, /Free open-source alternative to paid scrapers/);
+    assert.match(llms, /alternatives\.md/);
+    assert.match(full, /Free open-source alternative to paid scrapers/);
+    assert.match(full, /alternatives\.md/);
   });
 
   it("keeps compare pages for firecrawl, tavily, crawl4ai and scrapling", () => {

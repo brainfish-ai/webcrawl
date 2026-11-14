@@ -3,8 +3,18 @@ import SiteFooter from "../_landing/SiteFooter";
 import SiteHeader from "../_landing/SiteHeader";
 import JsonLd from "../_landing/JsonLd";
 import { AlternativesHubHero } from "../_compare/CompareHero";
-import { COMPETITORS } from "../../src/content/competitors";
-import { breadcrumbJsonLd, webPageJsonLd } from "../../src/seo/jsonld";
+import {
+  ALTERNATIVES_HUB_DESCRIPTION,
+  ALTERNATIVES_HUB_FAQS,
+  ALTERNATIVES_HUB_H1,
+  ALTERNATIVES_HUB_INTRO,
+  ALTERNATIVES_HUB_PRIORITY_SLUGS,
+  ALTERNATIVES_HUB_TITLE,
+  alternativesHubCompetitors,
+  alternativesHubFaqPairs,
+  alternativesHubListItems,
+} from "../../src/content/alternatives-hub";
+import { breadcrumbJsonLd, faqPageJsonLd, itemListJsonLd, webPageJsonLd } from "../../src/seo/jsonld";
 import { pageMetadata } from "../../src/seo/site";
 import "../landing.css";
 import "../compare/compare.css";
@@ -13,26 +23,37 @@ export const runtime = "nodejs";
 export const revalidate = 3600;
 
 export const metadata: Metadata = pageMetadata({
-  title: "Webcrawl alternatives and comparisons | Webcrawl",
-  description:
-    "Citeable alternatives and Webcrawl vs competitor pages for Firecrawl, Apify, ScrapingBee, Tavily, Exa, Crawl4AI and more. Facts sourced from each vendor's public site.",
+  title: ALTERNATIVES_HUB_TITLE,
+  description: ALTERNATIVES_HUB_DESCRIPTION,
   path: "/alternatives",
+  markdownAlternate: true,
 });
 
 export default function AlternativesIndexPage() {
-  const title = "Webcrawl alternatives and comparisons | Webcrawl";
-  const description =
-    "Citeable alternatives and Webcrawl vs competitor pages with sourced pricing, license and MCP facts.";
+  const competitors = alternativesHubCompetitors();
+  const prioritySlugs = new Set<string>(ALTERNATIVES_HUB_PRIORITY_SLUGS);
+  const priority = competitors.filter((c) => prioritySlugs.has(c.slug));
 
   return (
     <div className="lp">
       <JsonLd
         data={[
-          webPageJsonLd({ title, description, path: "/alternatives" }),
+          webPageJsonLd({
+            title: ALTERNATIVES_HUB_TITLE,
+            description: ALTERNATIVES_HUB_DESCRIPTION,
+            path: "/alternatives",
+          }),
           breadcrumbJsonLd([
             { name: "Home", path: "/" },
             { name: "Alternatives", path: "/alternatives" },
           ]),
+          itemListJsonLd({
+            name: "Webcrawl alternatives and comparisons",
+            description: ALTERNATIVES_HUB_DESCRIPTION,
+            path: "/alternatives",
+            items: alternativesHubListItems(),
+          }),
+          faqPageJsonLd(alternativesHubFaqPairs()),
         ]}
       />
       <SiteHeader />
@@ -40,15 +61,24 @@ export default function AlternativesIndexPage() {
         <header className="cmp-head cmp-head-split">
           <div className="cmp-head-copy">
             <p className="eyebrow">Alternatives</p>
-            <h1>Open-source alternatives and comparisons</h1>
-            <p>
-              High-quality, citeable pages for teams evaluating Webcrawl against other web data, scraping and agent
-              search products. Every competitor fact links to that vendor&apos;s public docs or pricing. We do not invent
-              benchmarks or unpublished prices.
-            </p>
+            <h1>{ALTERNATIVES_HUB_H1}</h1>
+            <p>{ALTERNATIVES_HUB_INTRO}</p>
           </div>
           <AlternativesHubHero />
         </header>
+
+        <section className="cmp-section" aria-labelledby="hub-start">
+          <h2 id="hub-start">Start with these comparisons</h2>
+          <ul className="cmp-related">
+            {priority.map((c) => (
+              <li key={c.slug}>
+                <a href={`/alternatives/${c.slug}`}>{c.name} alternative</a>
+                {" · "}
+                <a href={`/compare/${c.slug}`}>Webcrawl vs {c.name}</a>
+              </li>
+            ))}
+          </ul>
+        </section>
 
         <div className="cmp-table-wrap cmp-hub-table">
           <table>
@@ -60,7 +90,7 @@ export default function AlternativesIndexPage() {
               </tr>
             </thead>
             <tbody>
-              {COMPETITORS.map((c) => (
+              {competitors.map((c) => (
                 <tr key={c.slug}>
                   <th scope="row">{c.name}</th>
                   <td>{c.category}</td>
@@ -87,6 +117,27 @@ export default function AlternativesIndexPage() {
               <a href="https://github.com/brainfish-ai/webcrawl-anything">MIT engine repo</a>.
             </li>
           </ul>
+        </section>
+
+        <section className="cmp-section" id="faq">
+          <h2>FAQ</h2>
+          <dl className="cmp-faq">
+            {ALTERNATIVES_HUB_FAQS.map((f) => (
+              <div key={f.question} className="cmp-faq-item">
+                <dt>{f.question}</dt>
+                <dd>
+                  {f.answer} See{" "}
+                  {f.links.map((l, i) => (
+                    <span key={l.href}>
+                      {i > 0 ? " · " : null}
+                      <a href={l.href}>{l.label}</a>
+                    </span>
+                  ))}
+                  .
+                </dd>
+              </div>
+            ))}
+          </dl>
         </section>
 
         <p className="cmp-more">

@@ -150,6 +150,29 @@ export function breadcrumbJsonLd(items: readonly { name: string; path: string }[
   };
 }
 
+export function itemListJsonLd(input: {
+  name: string;
+  description?: string;
+  path: string;
+  items: readonly { name: string; path: string }[];
+}) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name: input.name,
+    ...(input.description ? { description: input.description } : {}),
+    url: absoluteUrl(input.path),
+    numberOfItems: input.items.length,
+    itemListElement: input.items.map((item, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: item.name,
+      url: absoluteUrl(item.path),
+      item: absoluteUrl(item.path),
+    })),
+  };
+}
+
 export function webPageJsonLd(input: {
   title: string;
   description: string;
