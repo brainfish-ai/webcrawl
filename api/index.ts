@@ -54,14 +54,17 @@ import {
 } from "../src/billing/stripe.js";
 import {
   checkUrlsStatusBatch,
-  fastHtmlToMarkdown,
   fetchWithTlsImpersonation,
   getCachedPageAsync,
   mapWebsiteUrls,
-  needsBrowserEscalation,
   setCachedPage,
   sha256,
 } from "../src/engine.js";
+import {
+  fastHtmlToMarkdown,
+  type MarkdownOptions,
+} from "../src/engine/markdown.js";
+import { needsBrowserEscalation } from "../src/engine/needs-browser.js";
 import {
   extractSucceeded,
   hostedExtractWebsiteData,
@@ -79,7 +82,6 @@ import { checkDemoRateLimit, runDemo } from "../src/demo.js";
 import { escalateToSandboxOrBrowser } from "../src/sandbox.js";
 import { isAntiBotChallenge } from "../src/engine/fetcher.js";
 import { blockedScrapeError, isBlockedScrape, zeroChargeCredits } from "../src/scrape-blocked.js";
-import type { MarkdownOptions } from "../src/engine/markdown.js";
 import {
   formatMonitorConditionJev,
   parseMonitorCondition,
@@ -1505,20 +1507,24 @@ export default async function handler(
 
       const asList = (v: unknown): string[] =>
         Array.isArray(v) ? v.map(String).map((x) => x.trim()).filter(Boolean).slice(0, 50) : [];
+      // Default is full-page markdown. onlyMainContent:true opts into a trimmed extract.
+      const onlyMainContent =
+        body.onlyMainContent === true || body.onlyMainContent === "true";
       const mdOptions: MarkdownOptions = {
         retainImages: retainImages as "all" | "none",
-        onlyMainContent: body.onlyMainContent === false || body.onlyMainContent === "false" ? false : undefined,
+        onlyMainContent,
         includeTags: asList(body.includeTags),
         excludeTags: asList(body.excludeTags),
       };
       const hasCustomMd =
-        mdOptions.onlyMainContent === false ||
+        onlyMainContent ||
         (mdOptions.includeTags?.length ?? 0) > 0 ||
         (mdOptions.excludeTags?.length ?? 0) > 0;
       // Results shaped by custom options must not share cache entries with the default shape.
+      // `|full` bumps the default cache namespace after switching away from main-content-only.
       const cacheVariant = hasCustomMd
         ? `${retainImages}|${sha256(JSON.stringify(mdOptions)).slice(0, 12)}`
-        : retainImages;
+        : `${retainImages}|full`;
 
       if (!bypassCache) {
         const cached = await getCachedPageAsync(targetUrl, cacheVariant);

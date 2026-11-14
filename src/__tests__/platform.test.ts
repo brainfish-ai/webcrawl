@@ -333,9 +333,10 @@ describe("WebCrawl Platform: Email OTP Auth, API Keys, 1,000 Credits, L3 Postgre
     assert.equal(parseRes.headers["x-credits-charged"], "3");
     assert.equal(parseRes.headers["x-credits-remaining"], "997");
 
-    // 5d. Pre-populate a URL in cache and call POST /v1/scrape -> should hit cache and charge 1 credit
+    // 5d. Pre-populate a URL in cache and call POST /v1/scrape -> should hit cache and charge 1 credit.
+    // Default scrape cache variant is `${retainImages}|full` (full-page markdown default).
     const cachedTargetUrl = `https://www.brainfish.ai/cached-${Date.now()}`;
-    setCachedPage(cachedTargetUrl, "all", {
+    setCachedPage(cachedTargetUrl, "all|full", {
       title: "Brainfish Cached Page",
       markdown: "# Brainfish Cached Page\n\nInstant response from cache.",
       links: ["https://www.brainfish.ai/pricing"],

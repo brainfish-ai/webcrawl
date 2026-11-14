@@ -9,7 +9,6 @@
 import { isIP } from "node:net";
 import { lookup } from "node:dns/promises";
 import {
-  fastHtmlToMarkdown,
   fetchWithTlsImpersonation,
   getCachedPageAsync,
   isAntiBotChallenge,
@@ -17,6 +16,7 @@ import {
   setCachedPage,
   sha256,
 } from "./engine.js";
+import { fastHtmlToMarkdown } from "./engine/markdown.js";
 import { isAwsWafChallenge } from "./engine/awswaf.js";
 import { escalateToSandboxOrBrowser } from "./sandbox.js";
 import { isPrivateAddress } from "./engine/safe-url.js";

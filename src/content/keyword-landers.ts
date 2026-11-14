@@ -81,7 +81,7 @@ export const KEYWORD_LANDERS: KeywordLander[] = [
       },
       {
         title: "Website to Markdown in one call",
-        body: "Send a URL. Get title, Markdown of the main content, outbound links, cache status and credits charged. Use onlyMainContent (default true), includeTags, excludeTags and retainImages when you need tighter control. Matching /v2/scrape and /api/v1/scrape aliases exist.",
+        body: "Send a URL. Get title, Markdown of the full page, outbound links, cache status and credits charged. Use onlyMainContent (default false; set true to trim chrome), includeTags, excludeTags and retainImages when you need tighter control. Matching /v2/scrape and /api/v1/scrape aliases exist.",
       },
     ],
     examples: [
@@ -90,7 +90,7 @@ export const KEYWORD_LANDERS: KeywordLander[] = [
         code: `curl -s -X POST https://webcrawl.app/v1/scrape \\
   -H "Authorization: Bearer YOUR_API_KEY" \\
   -H "Content-Type: application/json" \\
-  -d '{"url":"https://example.com","onlyMainContent":true}'`,
+  -d '{"url":"https://example.com"}'`,
       },
       {
         title: "Response shape (illustrative)",

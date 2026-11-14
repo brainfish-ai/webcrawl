@@ -1,13 +1,13 @@
 # Choose what to keep or remove
 
-By default a scrape returns only the main content of a page. You can change that.
+By default a scrape returns the **full page** — navigation, headers, footers, tables, buttons, and accordion/FAQ text that is present in the static HTML. You can trim that when you want a tighter extract.
 
-## Keep the whole page
+## Keep only the main content
 
-Set `onlyMainContent` to `false` to keep menus, headers and footers.
+Set `onlyMainContent` to `true` to drop menus, headers and footers (Firecrawl-style trim).
 
 ```json
-{ "url": "https://example.com", "onlyMainContent": false }
+{ "url": "https://example.com", "onlyMainContent": true }
 ```
 
 ## Keep only certain parts

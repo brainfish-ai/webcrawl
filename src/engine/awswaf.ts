@@ -15,7 +15,8 @@
  *   - `aws-waf-token` cookie reference
  *   - `<div id="challenge-container">` + `/__challenge_<id>/.../challenge.js`
  */
-import { fetchWithTlsImpersonation, fastHtmlToMarkdown, isAntiBotChallenge } from "../engine.js";
+import { fetchWithTlsImpersonation, isAntiBotChallenge } from "../engine.js";
+import { fastHtmlToMarkdown } from "./markdown.js";
 
 /** Markers that only appear on an AWS WAF challenge interstitial. */
 const AWS_WAF_MARKERS = [

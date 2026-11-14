@@ -1,12 +1,12 @@
 import type { DbMonitorTargetSnapshot, DbWebMonitor } from "../db/schema.js";
 import {
-  fastHtmlToMarkdown,
   fetchWithTlsImpersonation,
   getCachedPageAsync,
   mapWebsiteUrls,
   setCachedPage,
   sha256,
 } from "../engine.js";
+import { fastHtmlToMarkdown } from "../engine/markdown.js";
 import { assertSafeUrl } from "../engine/safe-url.js";
 import {
   computeLineDiff,

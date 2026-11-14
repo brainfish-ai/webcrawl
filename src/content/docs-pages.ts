@@ -111,7 +111,7 @@ Full plan table: [/pricing](/pricing). Free tools: [/tools](/tools). Integration
       "POST /v1/scrape fetches a URL as clean markdown or JSON. 1 credit per page, plus 2 when structured extraction is requested.",
     markdown: `# Scrape
 
-\`POST /v1/scrape\` fetches a page and returns its main content as Markdown. Costs 1 credit per page, plus 2 when structured extraction is requested. Matching \`/v2/scrape\` and \`/api/v1/scrape\` aliases exist.
+\`POST /v1/scrape\` fetches a page and returns its content as Markdown (full page by default). Costs 1 credit per page, plus 2 when structured extraction is requested. Matching \`/v2/scrape\` and \`/api/v1/scrape\` aliases exist.
 
 Product page: [/scrape](/scrape). URL to Markdown guide: [/url-to-markdown](/url-to-markdown). Web scraping API overview: [/web-scraping-api](/web-scraping-api).
 
@@ -121,13 +121,13 @@ Product page: [/scrape](/scrape). URL to Markdown guide: [/url-to-markdown](/url
 curl -s -X POST https://webcrawl.app/v1/scrape \\
   -H "Authorization: Bearer YOUR_API_KEY" \\
   -H "Content-Type: application/json" \\
-  -d '{"url":"https://example.com","onlyMainContent":true}'
+  -d '{"url":"https://example.com"}'
 \`\`\`
 
 ## Request body
 
 - **\`url\`** (string (required)): Page to fetch
-- **\`onlyMainContent\`** (boolean): Default \`true\`. Set \`false\` to keep navigation, headers and footers
+- **\`onlyMainContent\`** (boolean): Default \`false\` (full page). Set \`true\` to keep only the main content and drop navigation, headers and footers
 - **\`includeTags\`** (string[]): Keep only elements matching these CSS selectors
 - **\`excludeTags\`** (string[]): Remove elements matching these CSS selectors
 - **\`retainImages\`** (all or none): Default \`all\`

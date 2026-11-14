@@ -89,7 +89,7 @@ paths:
             schema: { $ref: "#/components/schemas/ScrapeRequest" }
             example:
               url: https://example.com/blog/hello
-              onlyMainContent: true
+              onlyMainContent: false
               excludeTags: [nav, footer]
       responses:
         "200":
@@ -851,8 +851,8 @@ components:
         url: { type: string, format: uri }
         onlyMainContent:
           type: boolean
-          default: true
-          description: Set to `false` to keep navigation, headers and footers.
+          default: false
+          description: Default `false` returns the full page. Set to `true` to keep only the main content and drop navigation, headers and footers.
         includeTags:
           type: array
           maxItems: 50

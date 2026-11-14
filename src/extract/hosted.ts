@@ -7,9 +7,9 @@ import {
   getCachedPageAsync,
   setCachedPage,
   sha256,
-  fastHtmlToMarkdown,
   fetchWithTlsImpersonation,
 } from "../engine.js";
+import { fastHtmlToMarkdown } from "../engine/markdown.js";
 import {
   hasCustomExtractRequest,
   isEmptyExtractResult,
