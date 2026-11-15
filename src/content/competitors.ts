@@ -57,6 +57,13 @@ export type Competitor = {
 };
 
 const CHECKED = "2026-11-13";
+/** Re-verified Firecrawl pricing, open-source vs cloud, GitHub license and MCP on this date. */
+const FIRECRAWL_CHECKED = "2026-11-15";
+
+/** CTR-focused compare metadata for /compare/firecrawl (title gets "| Webcrawl" via pageMetadata). */
+export const FIRECRAWL_COMPARE_TITLE = "MIT Firecrawl alternative: scrape API";
+export const FIRECRAWL_COMPARE_DESCRIPTION =
+  "MIT open-source Firecrawl alternative: self-hostable scrape, crawl, map, search API and MCP. URL to markdown for agents. 1,000 free credits, no card.";
 
 export const COMPETITORS: Competitor[] = [
   {
@@ -70,7 +77,7 @@ export const COMPETITORS: Competitor[] = [
     pricingModel:
       "Credit plans: Free 1,000 credits/month (no card); Hobby $19 / 5,000; Standard $99 / 100,000; Growth $399 / 500,000; Scale $749 / 1,000,000. Endpoint credit costs are published on the pricing page.",
     pricingSourceUrl: "https://www.firecrawl.dev/pricing",
-    pricingChecked: CHECKED,
+    pricingChecked: FIRECRAWL_CHECKED,
     openSource: "Core server AGPL-3.0; SDKs and some UI components MIT; MCP server package MIT",
     openSourceSourceUrl: "https://github.com/firecrawl/firecrawl",
     selfHostable: "Yes for core scrape, crawl, map and search; some surfaces are cloud-only",
@@ -95,7 +102,7 @@ export const COMPETITORS: Competitor[] = [
     alternativesIntro:
       "Firecrawl popularized the scrape/crawl/map/search shape many agent stacks expect. Webcrawl keeps that familiar surface while shipping an MIT engine you can self-host, plus a hosted API with 1,000 free monthly credits.",
     compareIntro:
-      "Both products expose agent-friendly web APIs and MCP servers. The differences that matter for most teams are license (MIT vs AGPL core), which features stay self-hostable, and how hosted credit plans are priced.",
+      "We built Webcrawl as an MIT, self-hostable Firecrawl alternative with scrape, crawl, map, search and extract over REST and MCP. Compare license, self-hosting, MCP, pricing and API migration below.",
     table: {
       openSource: "Core AGPL-3.0; SDKs/some UI MIT; MCP MIT",
       selfHostable: "Yes for core scrape/crawl/map/search; some Cloud-only surfaces",
@@ -118,32 +125,37 @@ export const COMPETITORS: Competitor[] = [
     ],
     faqs: [
       {
-        question: "Is Webcrawl a Firecrawl alternative?",
+        question: "Is Webcrawl an open-source Firecrawl alternative?",
         answer:
-          "Yes. Webcrawl is Brainfish's open-source, MIT-licensed Firecrawl alternative for AI agents, with hosted API and MCP at webcrawl.app.",
+          "Yes. We ship an MIT-licensed scrape, crawl, map, search and extract API with hosted credits and MCP at webcrawl.app, plus self-hosting from the webcrawl-anything repo. Firecrawl's core server is AGPL-3.0 on GitHub, with MIT SDKs and MCP package.",
       },
       {
-        question: "How do the licenses differ?",
+        question: "How do Webcrawl and Firecrawl pricing models differ?",
         answer:
-          "Webcrawl's engine is MIT. Firecrawl's core server is AGPL-3.0, with MIT for SDKs, some UI components and the MCP package, per Firecrawl's public GitHub materials.",
+          "Both use monthly credit plans with 1,000 free credits and no card. Firecrawl publishes Hobby $19 / 5,000, Standard $99 / 100,000, Growth $399 / 500,000 and Scale $749 / 1,000,000 on their pricing page. Our Pro tiers start at $20 / 10,000 credits on /pricing, with live endpoint costs on GET /health.",
       },
       {
-        question: "Do both offer free monthly credits?",
+        question: "Can I self-host Webcrawl or Firecrawl?",
         answer:
-          "Yes. Both publish 1,000 free credits a month with no card on their hosted products.",
+          "Yes for both. We are self-hostable from the MIT webcrawl-anything repo. Firecrawl documents self-hosting for core scrape, crawl, map and search, while Agent, Browser, Interact, dashboard and enterprise controls are Cloud-only in their open source vs cloud guide.",
       },
       {
-        question: "Can I self-host either product?",
+        question: "How do I migrate from the Firecrawl API to Webcrawl?",
         answer:
-          "Webcrawl is self-hostable from the MIT webcrawl-anything repo. Firecrawl documents self-hosting for core scrape, crawl, map and search, with some features cloud-only.",
+          "Map scrape, crawl, map and search calls to our POST /v1/scrape, /v1/crawl, /v1/map and /v1/search endpoints. Point MCP clients at https://webcrawl.app/mcp or run npx @webcrawl/mcp with WEBCRAWL_API_KEY. Auth uses Authorization: Bearer or X-API-Key. See /docs and /scrape to start.",
+      },
+      {
+        question: "Does Webcrawl support MCP, and what output formats do we return?",
+        answer:
+          "Yes. Hosted MCP is at https://webcrawl.app/mcp, and local MCP is npx @webcrawl/mcp. Scrape returns Markdown by default, with optional JSON structured extraction. Firecrawl also documents markdown and JSON scrape output and ships hosted plus local MCP.",
       },
     ],
     relatedSlugs: ["crawl4ai", "scrapling", "tavily", "jina-reader"],
     sources: [
       { label: "Firecrawl pricing", url: "https://www.firecrawl.dev/pricing" },
       { label: "Firecrawl open source vs cloud", url: "https://docs.firecrawl.dev/contributing/open-source-or-cloud" },
-      { label: "Firecrawl GitHub", url: "https://github.com/firecrawl/firecrawl" },
-      { label: "Firecrawl MCP server", url: "https://github.com/firecrawl/firecrawl-mcp-server" },
+      { label: "Firecrawl GitHub (AGPL-3.0)", url: "https://github.com/firecrawl/firecrawl" },
+      { label: "Firecrawl MCP server (MIT)", url: "https://github.com/firecrawl/firecrawl-mcp-server" },
       { label: "Firecrawl docs", url: "https://docs.firecrawl.dev/" },
     ],
   },

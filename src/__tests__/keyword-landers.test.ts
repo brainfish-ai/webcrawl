@@ -153,7 +153,10 @@ describe("keyword landers", () => {
       assert.ok(mirror, slug);
     }
     const firecrawlMd = getMarkdownMirror("/compare/firecrawl")!;
-    assert.match(firecrawlMd, /Open-source Firecrawl alternative/);
+    assert.match(firecrawlMd, /MIT Firecrawl alternative: scrape API/);
+    assert.match(firecrawlMd, /migrate from the Firecrawl API/i);
+    assert.match(firecrawlMd, /\/alternatives\/firecrawl/);
+    assert.match(firecrawlMd, /\/web-scraping-api/);
     const scraplingMd = getMarkdownMirror("/compare/scrapling")!;
     assert.match(scraplingMd, /Webcrawl vs Scrapling/);
     assert.match(scraplingMd, /BSD-3/);

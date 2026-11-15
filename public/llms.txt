@@ -21,7 +21,7 @@ Webcrawl democratizes web access for agents. Agents do better with real web acce
 - Integrations: https://webcrawl.app/integrations
 - Glossary: https://webcrawl.app/glossary
 - Alternatives hub: https://webcrawl.app/alternatives
-- Open-source Firecrawl alternative: https://webcrawl.app/compare/firecrawl
+- MIT Firecrawl alternative: scrape API: https://webcrawl.app/compare/firecrawl
 - Compare Crawl4AI: https://webcrawl.app/compare/crawl4ai
 - Compare Scrapling: https://webcrawl.app/compare/scrapling
 - Compare Tavily: https://webcrawl.app/compare/tavily

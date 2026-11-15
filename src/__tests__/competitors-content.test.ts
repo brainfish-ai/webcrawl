@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { COMPETITORS } from "../content/competitors";
+import {
+  COMPETITORS,
+  FIRECRAWL_COMPARE_DESCRIPTION,
+  FIRECRAWL_COMPARE_TITLE,
+} from "../content/competitors";
+import { TITLE_BRAND_SUFFIX } from "../seo/site";
 
 const BAD_DASH = /—|--/;
 
@@ -58,5 +63,30 @@ describe("competitors content", () => {
         assert.equal(BAD_DASH.test(s), false, `${c.slug}: ${s.slice(0, 120)}`);
       }
     }
+    for (const s of [FIRECRAWL_COMPARE_TITLE, FIRECRAWL_COMPARE_DESCRIPTION]) {
+      assert.equal(BAD_DASH.test(s), false, s.slice(0, 120));
+    }
+  });
+
+  it("keeps Firecrawl compare title and description CTR-sized with developer value", () => {
+    const fullTitle = `${FIRECRAWL_COMPARE_TITLE}${TITLE_BRAND_SUFFIX}`;
+    assert.ok(fullTitle.length <= 60, `title length ${fullTitle.length}`);
+    assert.ok(
+      FIRECRAWL_COMPARE_DESCRIPTION.length >= 140 && FIRECRAWL_COMPARE_DESCRIPTION.length <= 165,
+      `description length ${FIRECRAWL_COMPARE_DESCRIPTION.length}`
+    );
+    assert.match(FIRECRAWL_COMPARE_TITLE, /Firecrawl/i);
+    assert.match(FIRECRAWL_COMPARE_TITLE, /MIT|scrape|MCP/i);
+    assert.match(FIRECRAWL_COMPARE_DESCRIPTION, /self-host/i);
+    assert.match(FIRECRAWL_COMPARE_DESCRIPTION, /MCP/i);
+    assert.match(FIRECRAWL_COMPARE_DESCRIPTION, /markdown/i);
+
+    const firecrawl = COMPETITORS.find((c) => c.slug === "firecrawl");
+    assert.ok(firecrawl);
+    const faqBlob = firecrawl.faqs.map((f) => `${f.question}\n${f.answer}`).join("\n");
+    for (const topic of [/pric/i, /self-host/i, /migrat/i, /MCP/i, /markdown|JSON|format/i]) {
+      assert.match(faqBlob, topic);
+    }
+    assert.equal(firecrawl.faqs.length, 5);
   });
 });

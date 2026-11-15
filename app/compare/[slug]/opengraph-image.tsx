@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { COMPETITORS, getCompetitor } from "../../../src/content/competitors";
+import { COMPETITORS, FIRECRAWL_COMPARE_TITLE, getCompetitor } from "../../../src/content/competitors";
 import { compareOgImage, OG_CONTENT_TYPE, OG_SIZE } from "../../../src/blog/og";
 
 export const runtime = "nodejs";
@@ -15,7 +15,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
   const competitor = getCompetitor(slug);
   if (!competitor) notFound();
   return compareOgImage({
-    title: `Webcrawl vs ${competitor.name}`,
+    title: competitor.slug === "firecrawl" ? FIRECRAWL_COMPARE_TITLE : `Webcrawl vs ${competitor.name}`,
     eyebrow: "webcrawl.app/compare",
     pathLabel: `webcrawl.app/compare/${competitor.slug}`,
   });

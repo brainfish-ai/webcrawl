@@ -133,6 +133,7 @@ export const KEYWORD_LANDERS: KeywordLander[] = [
       { label: "Website to Markdown tool", href: "/tools/website-to-markdown" },
       { label: "RAG use case", href: "/use-cases/rag-knowledge-base" },
       { label: "Web scraping API", href: "/web-scraping-api" },
+      { label: "Compare Firecrawl", href: "/compare/firecrawl" },
     ],
   },
   {

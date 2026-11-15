@@ -3,8 +3,13 @@ import { notFound } from "next/navigation";
 import SiteFooter from "../../_landing/SiteFooter";
 import SiteHeader from "../../_landing/SiteHeader";
 import { ComparePageBody, CompetitorJsonLd } from "../../_compare/CompetitorPages";
-import { COMPETITORS, getCompetitor } from "../../../src/content/competitors";
-import { pageMetadata } from "../../../src/seo/site";
+import {
+  COMPETITORS,
+  FIRECRAWL_COMPARE_DESCRIPTION,
+  FIRECRAWL_COMPARE_TITLE,
+  getCompetitor,
+} from "../../../src/content/competitors";
+import { brandedPageTitle, pageMetadata } from "../../../src/seo/site";
 import "../../landing.css";
 import "../compare.css";
 
@@ -15,6 +20,19 @@ export function generateStaticParams() {
   return COMPETITORS.map((c) => ({ slug: c.slug }));
 }
 
+function compareMeta(competitor: NonNullable<ReturnType<typeof getCompetitor>>) {
+  if (competitor.slug === "firecrawl") {
+    return {
+      title: FIRECRAWL_COMPARE_TITLE,
+      description: FIRECRAWL_COMPARE_DESCRIPTION,
+    };
+  }
+  return {
+    title: `Webcrawl vs ${competitor.name}`,
+    description: `Factual Webcrawl vs ${competitor.name} comparison: open source, self-hosting, MCP, pricing model and capabilities, with sources. Checked ${competitor.pricingChecked}.`,
+  };
+}
+
 export async function generateMetadata({
   params,
 }: {
@@ -23,13 +41,10 @@ export async function generateMetadata({
   const { slug } = await params;
   const competitor = getCompetitor(slug);
   if (!competitor) return {};
-  const title =
-    competitor.slug === "firecrawl"
-      ? "Open-source Firecrawl alternative"
-      : `Webcrawl vs ${competitor.name}`;
+  const { title, description } = compareMeta(competitor);
   return pageMetadata({
     title,
-    description: `Factual Webcrawl vs ${competitor.name} comparison: open source, self-hosting, MCP, pricing model and capabilities, with sources. Checked ${competitor.pricingChecked}.`,
+    description,
     path: `/compare/${competitor.slug}`,
     markdownAlternate: true,
   });
@@ -40,11 +55,8 @@ export default async function CompareSlugPage({ params }: { params: Promise<{ sl
   const competitor = getCompetitor(slug);
   if (!competitor) notFound();
 
-  const title =
-    competitor.slug === "firecrawl"
-      ? "Open-source Firecrawl alternative | Webcrawl"
-      : `Webcrawl vs ${competitor.name} | Webcrawl`;
-  const description = `Factual Webcrawl vs ${competitor.name} comparison: open source, self-hosting, MCP, pricing model and capabilities, with sources.`;
+  const { title: baseTitle, description } = compareMeta(competitor);
+  const title = brandedPageTitle(baseTitle);
   const path = `/compare/${competitor.slug}`;
 
   return (

@@ -55,7 +55,7 @@ On price, both services have a free tier of 1,000 credits a month, at 1 credit p
 
 ## Try it
 
-The fastest way in is the hosted MCP endpoint. Add `https://webcrawl.app/mcp` as an MCP server in Claude, Cursor, Codex or another client, or get an API key at [webcrawl.app](https://webcrawl.app). The free plan is 1,000 credits a month, and it does not need a card.
+The fastest way in is the hosted MCP endpoint. Add `https://webcrawl.app/mcp` as an MCP server in Claude, Cursor, Codex or another client, or get an API key at [webcrawl.app](https://webcrawl.app). The free plan is 1,000 credits a month, and it does not need a card. For a sourced head-to-head on license, self-hosting, MCP and pricing, see [Webcrawl vs Firecrawl](/compare/firecrawl).
 
 To register the MCP server and agent skills for Claude Code, Cursor, Codex and other agents that read `SKILL.md`:
 

@@ -11,7 +11,7 @@ import {
   ALTERNATIVES_HUB_TITLE,
   alternativesHubCompetitors,
 } from "../content/alternatives-hub";
-import { COMPETITORS, getCompetitor } from "../content/competitors";
+import { COMPETITORS, FIRECRAWL_COMPARE_TITLE, getCompetitor } from "../content/competitors";
 import { DOCS_NAV, DOCS_PAGES, getDocsPageByHref } from "../content/docs-pages";
 import { GLOSSARY, getGlossaryTerm } from "../content/glossary";
 import { INTEGRATIONS, getIntegration } from "../content/integrations";
@@ -317,12 +317,12 @@ function alternativesHubMarkdown(): string {
 function compareMarkdown(slug: string): string | null {
   const competitor = getCompetitor(slug);
   if (!competitor) return null;
-  const heading =
-    competitor.slug === "firecrawl" ? "Open-source Firecrawl alternative" : `Webcrawl vs ${competitor.name}`;
+  const isFirecrawl = competitor.slug === "firecrawl";
+  const heading = isFirecrawl ? FIRECRAWL_COMPARE_TITLE : `Webcrawl vs ${competitor.name}`;
   return [
     `# ${heading}`,
     "",
-    ...(competitor.slug === "firecrawl" ? ["Webcrawl vs Firecrawl.", ""] : []),
+    ...(isFirecrawl ? ["Webcrawl vs Firecrawl.", ""] : []),
     competitor.compareIntro,
     "",
     `## What ${competitor.name} is`,
@@ -341,6 +341,19 @@ function compareMarkdown(slug: string): string | null {
     `| Capabilities | ${WEBCRAWL.endpoints} | ${competitor.table.coreCapabilities} |`,
     "",
     faqBlock(competitor.faqs),
+    ...(isFirecrawl
+      ? [
+          "## Related pages",
+          "",
+          `- ${mdLink("Best Firecrawl alternatives", "/alternatives/firecrawl")}`,
+          `- ${mdLink("Alternatives hub", "/alternatives")}`,
+          `- ${mdLink("Open-source Firecrawl alternative blog", "/blog/open-source-firecrawl-alternative")}`,
+          `- ${mdLink("Web scraping API", "/web-scraping-api")}`,
+          `- ${mdLink("Scrape", "/scrape")}`,
+          `- ${mdLink("Docs", "/docs")}`,
+          "",
+        ]
+      : []),
     `Sources checked ${competitor.pricingChecked}.`,
     "",
     `HTML: ${absoluteUrl(`/compare/${competitor.slug}`)}`,
