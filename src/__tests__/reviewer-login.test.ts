@@ -67,7 +67,7 @@ describe("reviewer sign-in", () => {
 
   it("does nothing once switched off", async () => {
     const sent = await sendOtpCode(REVIEWER);
-    assert.notEqual(sent.devCode, undefined); // no SMTP in tests, so a random code is echoed
+    assert.notEqual(sent.devCode, undefined); // no mail provider in tests, so a random code is echoed
     if (sent.devCode !== CODE) {
       assert.equal((await verifyOtpCode(REVIEWER, CODE)).success, false);
     }

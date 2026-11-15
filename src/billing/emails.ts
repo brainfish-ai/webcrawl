@@ -342,7 +342,7 @@ export function renderBillingEmail(e: BillingEmail): Pick<SendMailOptions, "subj
 type Transport = (opts: SendMailOptions) => Promise<SendMailResult>;
 let transport: Transport = (opts) => mailer.sendMail(opts);
 
-/** Tests swap the transport to capture mail instead of hitting SMTP. */
+/** Tests swap the transport to capture mail instead of hitting Resend. */
 export function setBillingEmailTransportForTests(t: Transport | null): void {
   transport = t ?? ((opts) => mailer.sendMail(opts));
 }

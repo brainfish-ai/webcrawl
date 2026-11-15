@@ -21,7 +21,7 @@ let failNext = false;
 setBillingEmailTransportForTests(async (m) => {
   if (failNext) {
     failNext = false;
-    return { sent: false, transport: "smtp" };
+    return { sent: false, transport: "resend" };
   }
   outbox.push(m);
   return { sent: true, transport: "console" };

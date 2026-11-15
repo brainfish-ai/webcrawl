@@ -166,8 +166,11 @@ export async function sendMonitorNotifications(params: {
   if (recipient && recipient.includes("@")) {
     try {
       const rendered = renderMonitorAlertEmail(monitor, checkResult);
+      const monitorFrom =
+        process.env.RESEND_MONITOR_FROM_EMAIL || "WebCrawl Agent <agent@webcrawl.app>";
       const res = await mailer.sendMail({
         to: recipient,
+        from: monitorFrom,
         ...rendered,
       });
       emailSent = res.sent;

@@ -1,7 +1,6 @@
-import nodemailer, { type Transporter } from "nodemailer";
-
 export interface SendMailOptions {
   to: string;
+  from?: string;
   replyTo?: string;
   subject: string;
   previewText?: string;
@@ -9,116 +8,34 @@ export interface SendMailOptions {
   html: string;
 }
 
+export type MailTransport = "resend" | "console";
+
 export interface SendMailResult {
   sent: boolean;
-  transport: "smtp" | "ethereal" | "console";
+  transport: MailTransport;
   previewUrl?: string;
 }
 
 /**
- * Brainfish-compatible SMTP Mailer ported from `server/emails/mailer.tsx`.
- * Uses identical environment variables:
- * - SMTP_HOST
- * - SMTP_PORT
- * - SMTP_USERNAME
- * - SMTP_PASSWORD
- * - SMTP_FROM_EMAIL
- * - SMTP_REPLY_EMAIL
- * - SMTP_TLS_CIPHERS
- * - SMTP_SECURE
+ * Outbound mailer powered by Resend (`RESEND_API_KEY`), falling back to
+ * console no-op in local dev/tests when no API key is configured.
  */
 export class Mailer {
-  private transporter: Transporter | undefined;
-  private transportKind: "smtp" | "ethereal" | "console" = "console";
-  private initPromise: Promise<void> | null = null;
-
-  constructor() {
-    if (process.env.SMTP_HOST) {
-      this.transporter = nodemailer.createTransport(this.getSmtpOptions());
-      this.transportKind = "smtp";
-    }
-  }
-
-  private getSmtpOptions() {
-    const isProduction = process.env.NODE_ENV === "production";
-    const smtpSecure =
-      process.env.SMTP_SECURE !== undefined
-        ? process.env.SMTP_SECURE === "true" || process.env.SMTP_SECURE === "1"
-        : isProduction;
-    const smtpPort = process.env.SMTP_PORT
-      ? Number(process.env.SMTP_PORT)
-      : smtpSecure
-        ? 465
-        : 587;
-
-    return {
-      host: process.env.SMTP_HOST,
-      port: smtpPort,
-      secure: smtpSecure,
-      auth: process.env.SMTP_USERNAME
-        ? {
-            user: process.env.SMTP_USERNAME,
-            pass: process.env.SMTP_PASSWORD,
-          }
-        : undefined,
-      tls: smtpSecure
-        ? process.env.SMTP_TLS_CIPHERS
-          ? {
-              ciphers: process.env.SMTP_TLS_CIPHERS,
-            }
-          : undefined
-        : {
-            rejectUnauthorized: false,
-          },
-    };
-  }
-
-  private async ensureTransporter(): Promise<void> {
-    if (this.transporter) {
-      return;
-    }
-    if (process.env.SMTP_HOST) {
-      this.transporter = nodemailer.createTransport(this.getSmtpOptions());
-      this.transportKind = "smtp";
-      return;
-    }
-    if (
-      process.env.NODE_ENV === "test" ||
-      process.env.WEBCRAWL_DISABLE_ETHEREAL === "true"
-    ) {
-      this.transportKind = "console";
-      return;
-    }
-    if (!this.initPromise) {
-      this.initPromise = (async () => {
-        try {
-          const testAccount = await nodemailer.createTestAccount();
-          this.transporter = nodemailer.createTransport({
-            host: "smtp.ethereal.email",
-            port: 587,
-            secure: false,
-            auth: {
-              user: testAccount.user,
-              pass: testAccount.pass,
-            },
-          });
-          this.transportKind = "ethereal";
-        } catch {
-          this.transportKind = "console";
-        }
-      })();
-    }
-    await this.initPromise;
-  }
-
   async sendMail(data: SendMailOptions): Promise<SendMailResult> {
-    await this.ensureTransporter();
     const fromEmail =
-      process.env.SMTP_FROM_EMAIL || "noreply@brainfish.ai";
+      data.from ||
+      process.env.RESEND_FROM_EMAIL ||
+      "hello@webcrawl.app";
     const replyTo =
-      data.replyTo || process.env.SMTP_REPLY_EMAIL || fromEmail;
+      data.replyTo ||
+      process.env.RESEND_REPLY_EMAIL ||
+      fromEmail;
+    const from = fromEmail.includes("<")
+      ? fromEmail
+      : `WebCrawl <${fromEmail}>`;
 
-    if (!this.transporter) {
+    const resendKey = process.env.RESEND_API_KEY?.trim();
+    if (!resendKey) {
       return {
         sent: true,
         transport: "console",
@@ -126,28 +43,30 @@ export class Mailer {
     }
 
     try {
-      const info = await this.transporter.sendMail({
-        from: `WebCrawl by Brainfish <${fromEmail}>`,
-        replyTo,
-        to: data.to,
-        subject: data.subject,
-        html: data.html,
-        text: data.text,
+      const res = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${resendKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          from,
+          to: [data.to],
+          reply_to: replyTo,
+          subject: data.subject,
+          html: data.html,
+          text: data.text,
+        }),
       });
-      const previewUrl =
-        this.transportKind === "ethereal"
-          ? nodemailer.getTestMessageUrl(info) || undefined
-          : undefined;
-      return {
-        sent: true,
-        transport: this.transportKind,
-        previewUrl,
-      };
-    } catch {
-      return {
-        sent: false,
-        transport: this.transportKind,
-      };
+      if (!res.ok) {
+        const errText = await res.text().catch(() => "");
+        console.error("[mailer] Resend API error", res.status, errText.slice(0, 200));
+        return { sent: false, transport: "resend" };
+      }
+      return { sent: true, transport: "resend" };
+    } catch (err) {
+      console.error("[mailer] Resend request failed", (err as Error).message);
+      return { sent: false, transport: "resend" };
     }
   }
 

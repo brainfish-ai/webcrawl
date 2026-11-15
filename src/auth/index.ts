@@ -1,10 +1,10 @@
 import crypto from "node:crypto";
 import type { IncomingMessage } from "node:http";
 import { db, type DbApiKey, type DbUser } from "../db/index.js";
-import { mailer } from "./mailer.js";
+import { mailer, type MailTransport } from "./mailer.js";
 import { reviewerLoginCode } from "./reviewer.js";
 
-export { mailer } from "./mailer.js";
+export { mailer, Mailer } from "./mailer.js";
 
 const OTP_TTL_MS = 10 * 60 * 1000; // 10 minutes
 const MAX_OTP_ATTEMPTS = 5;
@@ -37,7 +37,7 @@ export function isValidEmail(email: string): boolean {
 }
 
 /**
- * Generates and sends a 6-digit OTP verification code via Brainfish SMTP mailer.
+ * Generates and sends a 6-digit OTP verification code via Resend.
  */
 export async function sendOtpCode(
   rawEmail: string,
@@ -46,7 +46,7 @@ export async function sendOtpCode(
   success: boolean;
   email: string;
   expiresInSeconds: number;
-  transport: "smtp" | "ethereal" | "console";
+  transport: MailTransport;
   previewUrl?: string;
   devCode?: string;
   error?: string;
@@ -86,11 +86,11 @@ export async function sendOtpCode(
     expiresInMinutes: 10,
   });
 
-  // Expose `devCode` when SMTP_HOST is not configured so local Docker / preview sign-in is frictionless
+  // Expose `devCode` when RESEND_API_KEY is not configured so local Docker / preview sign-in is frictionless
   const includeDevCode =
-    !process.env.SMTP_HOST ||
+    !process.env.RESEND_API_KEY ||
     process.env.WEBCRAWL_EXPOSE_DEV_OTP === "true" ||
-    mailResult.transport !== "smtp";
+    mailResult.transport !== "resend";
 
   return {
     success: true,
