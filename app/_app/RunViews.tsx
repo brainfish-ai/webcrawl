@@ -1,6 +1,7 @@
 "use client";
 
 import { Play } from "@phosphor-icons/react/dist/ssr";
+import posthog from "posthog-js";
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { CategoryIcon, Favicon } from "../_landing/Icons";
 import MarkdownView from "../_landing/Markdown";
@@ -1596,6 +1597,7 @@ export function MonitorView({ refreshUser }: ViewProps) {
       const { data } = await api(`/v1/monitors/${m.id}/check`, { method: "POST" });
       if (data.success) {
         setSelectedResult(data);
+        posthog.capture("monitor_checked", { monitor_scope: m.mode });
         await Promise.all([refreshUser(), load()]);
       }
     } finally {
@@ -1612,6 +1614,7 @@ export function MonitorView({ refreshUser }: ViewProps) {
         body: { status: nextStatus },
       });
       if (data.success) {
+        posthog.capture("monitor_status_changed", { monitor_status: nextStatus });
         await load();
         if (selectedResult?.monitor?.id === m.id) {
           setSelectedResult({ ...selectedResult, monitor: data.monitor });
@@ -1627,6 +1630,7 @@ export function MonitorView({ refreshUser }: ViewProps) {
     try {
       const { data } = await api(`/v1/monitors/${m.id}`, { method: "DELETE" });
       if (data.success) {
+        posthog.capture("monitor_deleted", { monitor_scope: m.mode });
         if (selectedResult?.monitor?.id === m.id) {
           setSelectedResult(null);
         }

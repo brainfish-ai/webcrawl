@@ -7,6 +7,7 @@
  */
 import { createGateway } from "@ai-sdk/gateway";
 import { generateObject, jsonSchema, type JSONSchema7 } from "ai";
+import { withAiObservabilityTrace } from "../ai-observability.js";
 import { hasCustomExtractRequest, isEmptyExtractResult } from "webcrawl/extract/structured.js";
 
 /** Default: strong structured-output reliability at $0.10 / $0.50 per M tokens. */
@@ -99,6 +100,8 @@ export type GatewayExtractInput = {
   prompt?: string;
   schema?: Record<string, unknown>;
   signal?: AbortSignal;
+  /** Authenticated user UUID for PostHog AI trace attribution. */
+  aiDistinctId?: string;
 };
 
 export type GatewayExtractResult = {
@@ -126,30 +129,41 @@ export async function extractStructuredViaGateway(input: GatewayExtractInput): P
   const hasSchema = Boolean(input.schema && Object.keys(input.schema).length > 0);
   const gw = deps.createGateway({ apiKey: key });
 
-  const result = await deps.generateObject({
-    model: gw(modelId),
-    schema: jsonSchema(asJsonSchema(input.schema)),
-    schemaName: "webcrawl_extract",
-    schemaDescription: input.prompt?.trim() || "Structured extraction from a web page",
-    system: systemPrompt(input.prompt, hasSchema),
-    prompt: [
-      `URL: ${input.url}`,
-      `Title: ${input.title || ""}`,
-      "",
-      "Page Markdown:",
-      markdown,
-    ].join("\n"),
-    temperature: 0,
-    maxRetries: 1,
-    abortSignal: input.signal ?? AbortSignal.timeout(45_000),
-    providerOptions: fallback
-      ? {
-          gateway: {
-            models: [fallback],
-          },
-        }
-      : undefined,
-  });
+  const provider = modelId.split("/", 1)[0] || "gateway";
+  const result = await withAiObservabilityTrace(
+    { distinctId: input.aiDistinctId, provider },
+    () =>
+      deps.generateObject({
+        model: gw(modelId),
+        schema: jsonSchema(asJsonSchema(input.schema)),
+        schemaName: "webcrawl_extract",
+        schemaDescription: input.prompt?.trim() || "Structured extraction from a web page",
+        system: systemPrompt(input.prompt, hasSchema),
+        prompt: [
+          `URL: ${input.url}`,
+          `Title: ${input.title || ""}`,
+          "",
+          "Page Markdown:",
+          markdown,
+        ].join("\n"),
+        temperature: 0,
+        maxRetries: 1,
+        abortSignal: input.signal ?? AbortSignal.timeout(45_000),
+        telemetry: {
+          isEnabled: true,
+          functionId: "webcrawl_extract",
+          recordInputs: false,
+          recordOutputs: false,
+        },
+        providerOptions: fallback
+          ? {
+              gateway: {
+                models: [fallback],
+              },
+            }
+          : undefined,
+      })
+  );
 
   const data =
     result.object && typeof result.object === "object" && !Array.isArray(result.object)

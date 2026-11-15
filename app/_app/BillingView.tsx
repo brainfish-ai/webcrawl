@@ -1,5 +1,6 @@
 "use client";
 
+import posthog from "posthog-js";
 import { useCallback, useEffect, useId, useState, type FormEvent } from "react";
 import { PRO_TIERS, tierBonusPercent, tierRatePer1k, type ProTier } from "../../src/billing/plans";
 import { api, fmtNum, type Json } from "./types";
@@ -50,8 +51,15 @@ export function BillingView({ refreshUser }: { refreshUser: () => Promise<void> 
     setError(null);
     try {
       const { data } = await api(path, { method: "POST", body });
-      if (data.url) window.location.assign(data.url);
-      else setError(data.error || "Something went wrong. Try again.");
+      if (data.url) {
+        if (path === "/v1/billing/checkout") {
+          const tier = (body as { tier?: unknown }).tier;
+          posthog.capture("checkout_started", {
+            ...(typeof tier === "string" ? { subscription_tier: tier } : {}),
+          });
+        }
+        window.location.assign(data.url);
+      } else setError(data.error || "Something went wrong. Try again.");
     } finally {
       setBusy(null);
     }
@@ -195,6 +203,7 @@ function ChangeTier({ b, onChanged, onDone }: { b: Json; onChanged: (next: Json)
     setSaving(false);
     if (data.success) {
       onChanged(data);
+      posthog.capture("subscription_tier_changed", { subscription_tier: t.id });
       await onDone();
       setMsg(`You're now on ${usd(t.priceCents)}/mo.`);
     } else setMsg(data.error || "Couldn't change plan.");
@@ -250,6 +259,7 @@ function CapForm({ b, onSaved }: { b: Json; onSaved: (next: Json) => void }) {
     setSaving(false);
     if (data.success) {
       onSaved(data);
+      posthog.capture("overage_cap_saved", { cap_mode: mode });
       setMsg("Saved.");
     } else setMsg(data.error || "Couldn't save.");
   };

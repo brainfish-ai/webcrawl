@@ -408,6 +408,7 @@ async function respondWithParsedFile(p: {
       prompt: p.body.prompt ? String(p.body.prompt) : undefined,
       schema: (p.body.schema as Record<string, unknown>) || undefined,
       markdown: result.markdown,
+      aiDistinctId: p.auth.user?.id,
     }).catch(() => null);
     if (extracted && extractSucceeded(extracted)) {
       structuredData = publicExtractData(extracted);
@@ -1537,6 +1538,7 @@ export default async function handler(
               markdown: cached.markdown,
               title: cached.title,
               bypassCache: true,
+              aiDistinctId: auth.user?.id,
             });
             if (extractSucceeded(extracted)) {
               structuredData = publicExtractData(extracted);
@@ -1789,6 +1791,7 @@ export default async function handler(
           markdown: parsed.markdown,
           title: parsed.title,
           bypassCache: true,
+          aiDistinctId: auth.user?.id,
         });
         if (extractSucceeded(extracted)) {
           structuredData = publicExtractData(extracted);
@@ -2540,6 +2543,7 @@ export default async function handler(
         prompt: body.prompt ? String(body.prompt) : undefined,
         schema: (body.schema as Record<string, unknown>) || undefined,
         bypassCache: isCacheDisabled(req, body),
+        aiDistinctId: auth.user?.id,
       })) as HostedExtractResult;
       const ok = extractSucceeded(raw);
       const data = publicExtractData(raw);

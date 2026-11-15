@@ -18,6 +18,7 @@ import {
 } from "@phosphor-icons/react/dist/ssr";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import posthog from "posthog-js";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { Mark } from "../_landing/SiteHeader";
 import { Coin } from "./Coin";
@@ -81,6 +82,13 @@ export default function AppShell({ initialUser, children }: { initialUser: SsrUs
     return () => window.removeEventListener("keydown", onKey);
   }, [navOpen]);
 
+  useEffect(() => {
+    posthog.identify(user.id, {
+      email: user.email,
+      ...(user.name ? { name: user.name } : {}),
+    });
+  }, [user.id, user.email, user.name]);
+
   const refreshUser = useCallback(async () => {
     try {
       const { data } = await api("/v1/auth/me");
@@ -94,6 +102,7 @@ export default function AppShell({ initialUser, children }: { initialUser: SsrUs
   }, []);
 
   const logout = async () => {
+    posthog.reset();
     await fetch("/v1/auth/logout", { method: "POST", credentials: "same-origin" });
     window.location.assign("/login");
   };

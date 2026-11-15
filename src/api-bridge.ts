@@ -2,6 +2,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { EventEmitter } from "node:events";
 import handler from "../api/index.js";
 import { registerStealthSessionStore } from "./db/stealth-sessions.js";
+import { flushPostHogLogs, logApiRequestCompletion } from "./posthog-logs.js";
 
 // Persist engine stealth sessions (warm sandboxes + solved cookies) in Postgres
 // so repeat queries reuse them across serverless instances. No-op on engine
@@ -63,6 +64,7 @@ async function readUpload(
 }
 
 export async function handleWebRequest(request: Request): Promise<Response> {
+  const startedAt = performance.now();
   const url = new URL(request.url);
   const hasBody =
     request.method !== "GET" &&
@@ -151,6 +153,12 @@ export async function handleWebRequest(request: Request): Promise<Response> {
         body: ReadableStream<Uint8Array>
       ) {
         for (const [k, v] of Object.entries(hdrs)) responseHeaders.set(k, v);
+        logApiRequestCompletion({
+          method: request.method,
+          route: url.pathname,
+          statusCode: status,
+          durationMs: Math.round(performance.now() - startedAt),
+        });
         resolve(new Response(body, { status, headers: responseHeaders }));
       },
       end(chunk?: string | Buffer) {
@@ -160,24 +168,34 @@ export async function handleWebRequest(request: Request): Promise<Response> {
           );
         }
         const bodyBuf = Buffer.concat(chunks);
-        resolve(
-          new Response(bodyBuf, {
-            status: statusCode,
-            headers: responseHeaders,
-          })
-        );
+        logApiRequestCompletion({
+          method: request.method,
+          route: url.pathname,
+          statusCode,
+          durationMs: Math.round(performance.now() - startedAt),
+        });
+        const response = new Response(bodyBuf, {
+          status: statusCode,
+          headers: responseHeaders,
+        });
+        void flushPostHogLogs().then(() => resolve(response));
         return this;
       },
     } as unknown as ServerResponse;
 
     Promise.resolve(handler(fakeReq, fakeRes)).catch((err: unknown) => {
       const msg = err instanceof Error ? err.message : String(err);
-      resolve(
-        Response.json(
-          { success: false, error: msg },
-          { status: 500 }
-        )
+      logApiRequestCompletion({
+        method: request.method,
+        route: url.pathname,
+        statusCode: 500,
+        durationMs: Math.round(performance.now() - startedAt),
+      });
+      const response = Response.json(
+        { success: false, error: msg },
+        { status: 500 }
       );
+      void flushPostHogLogs().then(() => resolve(response));
     });
   });
 }

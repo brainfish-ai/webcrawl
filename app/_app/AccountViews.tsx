@@ -1,6 +1,7 @@
 "use client";
 
 import { CaretLeft, CaretRight, Key, Plus } from "@phosphor-icons/react/dist/ssr";
+import posthog from "posthog-js";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { AppFigure } from "./AppFigures";
 import { Coin } from "./Coin";
@@ -257,6 +258,7 @@ export function KeysView() {
       if (data.success && data.apiKey) {
         setSecret(typeof data.apiKey === "string" ? data.apiKey : data.apiKey.secret);
         setName("");
+        posthog.capture("api_key_created");
         await reload();
       } else setMsg(data.error || "Couldn't create the key.");
     } finally {
@@ -266,7 +268,8 @@ export function KeysView() {
 
   const revoke = async (id: string, label: string) => {
     if (!window.confirm(`Revoke "${label}"? Apps using it will stop working straight away.`)) return;
-    await api(`/v1/account/keys/${id}`, { method: "DELETE" });
+    const { data } = await api(`/v1/account/keys/${id}`, { method: "DELETE" });
+    if (data.success) posthog.capture("api_key_revoked");
     await reload();
   };
 
@@ -376,6 +379,7 @@ export function SettingsView({ user, refreshUser }: ViewProps & { user: SsrUser 
     const { data } = await api("/v1/account/settings", { method: "PATCH", body: { name: name.trim() } });
     if (data.success) {
       setState("saved");
+      posthog.capture("account_settings_saved");
       await refreshUser();
       setTimeout(() => setState("idle"), 2000);
     } else setState("error");

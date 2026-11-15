@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import posthog from "posthog-js";
 
 type Mode = "login" | "signup";
 
@@ -61,6 +62,19 @@ export default function AuthForm({ mode, nextPath }: { mode: Mode; nextPath?: st
         setError(data.error || "That code is wrong or has expired.");
         return;
       }
+
+      const user = data.user as { id?: unknown; email?: unknown; name?: unknown } | undefined;
+      if (typeof user?.id === "string" && user.id) {
+        posthog.identify(user.id, {
+          ...(typeof user.email === "string" ? { email: user.email } : {}),
+          ...(typeof user.name === "string" && user.name ? { name: user.name } : {}),
+        });
+        posthog.capture("authentication_completed", {
+          authentication_mode: mode,
+          is_new_user: data.isNewUser === true,
+        });
+      }
+
       window.location.assign(nextPath || "/app");
     } catch {
       setError("Network error. Try again.");

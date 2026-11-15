@@ -26,6 +26,8 @@ export type HostedExtractOptions = {
   markdown?: string;
   html?: string;
   title?: string;
+  /** Authenticated user UUID, forwarded only to PostHog AI trace attribution. */
+  aiDistinctId?: string;
 };
 
 export type HostedExtractResult = Record<string, unknown> & {
@@ -184,6 +186,7 @@ export async function hostedExtractWebsiteData(
       markdown: page.markdown,
       prompt: options.prompt,
       schema: options.schema,
+      aiDistinctId: options.aiDistinctId,
     });
 
     if (!empty) {

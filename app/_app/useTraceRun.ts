@@ -1,5 +1,6 @@
 "use client";
 
+import posthog from "posthog-js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { RunEvent, Span } from "../../src/interact/spans";
 import { foldSpans } from "../../src/interact/spans";
@@ -130,6 +131,10 @@ export function useTraceRun(after?: () => Promise<void> | void) {
         const credits = typeof result?.credits?.charged === "number" ? result.credits.charged : undefined;
         if (view.status === "completed" && result?.success !== false) {
           setState({ status: "done", data: view, ms: elapsed(), credits, cached: false });
+          posthog.capture("async_tool_run_completed", {
+            tool_endpoint: endpoint,
+            ...(typeof credits === "number" ? { credits_charged: credits } : {}),
+          });
         } else {
           setState({
             status: "error",

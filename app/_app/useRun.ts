@@ -1,5 +1,6 @@
 "use client";
 
+import posthog from "posthog-js";
 import { useCallback, useState } from "react";
 import { api, type Json } from "./types";
 
@@ -30,7 +31,13 @@ export function useRun(after?: () => Promise<void> | void) {
           const layer = res.headers.get("X-Cache-Layer") || data?.data?.cacheLayer || data?.cacheLayer;
           const header = res.headers.get("X-Credits-Charged");
           const credits = header !== null ? Number(header) : typeof data.creditsCharged === "number" ? data.creditsCharged : undefined;
-          setState({ status: "done", data, ms, credits, cached: Boolean(layer && layer !== "miss") });
+          const cached = Boolean(layer && layer !== "miss");
+          setState({ status: "done", data, ms, credits, cached });
+          posthog.capture("tool_run_completed", {
+            tool_endpoint: endpoint,
+            cache_hit: cached,
+            ...(typeof credits === "number" ? { credits_charged: credits } : {}),
+          });
         }
       } catch (err) {
         setState({
