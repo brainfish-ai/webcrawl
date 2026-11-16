@@ -20,6 +20,11 @@ import {
 } from "../billing/index.js";
 import { db } from "../db/index.js";
 import {
+  resetPostHogServerClientForTests,
+  setPostHogAnalyticsSinkForTests,
+  type PostHogAnalyticsClient,
+} from "../posthog-analytics.js";
+import {
   getCachedMapAsync,
   getCachedPageAsync,
   setCachedMap,
@@ -150,30 +155,64 @@ describe("WebCrawl Platform: Email OTP Auth, API Keys, 1,000 Credits, L3 Postgre
   });
 
   it("2. sends 6-digit Email OTP, verifies login, grants 1,000 monthly credits, and provisions API key", async () => {
-    const testEmail = `ajain.test.${Date.now()}@brainfish.ai`;
-    const otpSent = await sendOtpCode(testEmail, "127.0.0.1");
-    assert.equal(otpSent.success, true);
-    assert.ok(otpSent.devCode && /^\d{6}$/.test(otpSent.devCode));
+    const captureCalls: Array<Record<string, unknown>> = [];
+    const sink: PostHogAnalyticsClient = {
+      capture(payload) {
+        captureCalls.push(payload);
+      },
+      identify() {},
+      async flush() {},
+    };
+    setPostHogAnalyticsSinkForTests(sink);
 
-    // Wrong code should fail
-    const badVerify = await verifyOtpCode(testEmail, "000000");
-    assert.equal(badVerify.success, false);
+    try {
+      const testEmail = `ajain.test.${Date.now()}@brainfish.ai`;
+      const otpSent = await sendOtpCode(testEmail, "127.0.0.1");
+      assert.equal(otpSent.success, true);
+      assert.ok(otpSent.devCode && /^\d{6}$/.test(otpSent.devCode));
 
-    // Valid 6-digit code succeeds
-    const goodVerify = await verifyOtpCode(testEmail, otpSent.devCode!, {
-      name: "Ajain Vivek",
-      ipAddress: "127.0.0.1",
-    });
-    assert.equal(goodVerify.success, true);
-    assert.equal(goodVerify.isNewUser, true);
-    assert.ok(goodVerify.user);
-    assert.equal(goodVerify.user!.email, testEmail);
-    assert.equal(goodVerify.user!.creditsLimit, 1000);
-    assert.equal(goodVerify.user!.creditsUsed, 0);
-    assert.ok(goodVerify.sessionToken);
-    assert.ok(
-      goodVerify.apiKey && goodVerify.apiKey.startsWith("wc_live_")
-    );
+      // Wrong code should fail
+      const badVerify = await verifyOtpCode(testEmail, "000000");
+      assert.equal(badVerify.success, false);
+
+      // Valid 6-digit code succeeds
+      const goodVerify = await verifyOtpCode(testEmail, otpSent.devCode!, {
+        name: "Ajain Vivek",
+        ipAddress: "127.0.0.1",
+      });
+      assert.equal(goodVerify.success, true);
+      assert.equal(goodVerify.isNewUser, true);
+      assert.ok(goodVerify.user);
+      assert.equal(goodVerify.user!.email, testEmail);
+      assert.equal(goodVerify.user!.creditsLimit, 1000);
+      assert.equal(goodVerify.user!.creditsUsed, 0);
+      assert.ok(goodVerify.sessionToken);
+      assert.ok(
+        goodVerify.apiKey && goodVerify.apiKey.startsWith("wc_live_")
+      );
+
+      const events = captureCalls.map((c) => c.event);
+      assert.ok(events.includes("api_key_created"));
+      assert.ok(events.includes("user_signed_up"));
+      assert.ok(!events.includes("user_logged_in"));
+      const signup = captureCalls.find((c) => c.event === "user_signed_up");
+      assert.equal(signup?.distinctId, goodVerify.user!.id);
+      const keyEvent = captureCalls.find((c) => c.event === "api_key_created");
+      assert.equal((keyEvent?.properties as { source?: string })?.source, "signup_default");
+      assert.ok(!(keyEvent?.properties as Record<string, unknown>)?.api_key);
+      assert.ok(!(keyEvent?.properties as Record<string, unknown>)?.rawKey);
+
+      // Returning verify should fire user_logged_in, not another user_signed_up.
+      captureCalls.length = 0;
+      const otpAgain = await sendOtpCode(testEmail);
+      const returning = await verifyOtpCode(testEmail, otpAgain.devCode!);
+      assert.equal(returning.isNewUser, false);
+      const returningEvents = captureCalls.map((c) => c.event);
+      assert.ok(returningEvents.includes("user_logged_in"));
+      assert.ok(!returningEvents.includes("user_signed_up"));
+    } finally {
+      resetPostHogServerClientForTests();
+    }
   });
 
   it("3. creates, authenticates, and revokes API keys", async () => {

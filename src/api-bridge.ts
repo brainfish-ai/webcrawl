@@ -2,7 +2,12 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { EventEmitter } from "node:events";
 import handler from "../api/index.js";
 import { registerStealthSessionStore } from "./db/stealth-sessions.js";
+import { flushPostHogAnalytics } from "./posthog-analytics.js";
 import { flushPostHogLogs, logApiRequestCompletion } from "./posthog-logs.js";
+
+async function flushPostHogSideEffects(): Promise<void> {
+  await Promise.all([flushPostHogLogs(), flushPostHogAnalytics()]);
+}
 
 // Persist engine stealth sessions (warm sandboxes + solved cookies) in Postgres
 // so repeat queries reuse them across serverless instances. No-op on engine
@@ -178,7 +183,7 @@ export async function handleWebRequest(request: Request): Promise<Response> {
           status: statusCode,
           headers: responseHeaders,
         });
-        void flushPostHogLogs().then(() => resolve(response));
+        void flushPostHogSideEffects().then(() => resolve(response));
         return this;
       },
     } as unknown as ServerResponse;
@@ -195,7 +200,7 @@ export async function handleWebRequest(request: Request): Promise<Response> {
         { success: false, error: msg },
         { status: 500 }
       );
-      void flushPostHogLogs().then(() => resolve(response));
+      void flushPostHogSideEffects().then(() => resolve(response));
     });
   });
 }

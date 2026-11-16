@@ -85,16 +85,23 @@ export default function AppShell({ initialUser, children }: { initialUser: SsrUs
   useEffect(() => {
     posthog.identify(user.id, {
       email: user.email,
+      signup_method: "email_otp",
+      provider: "email",
+      ...(user.createdAt ? { created_at: user.createdAt } : {}),
       ...(user.name ? { name: user.name } : {}),
     });
-  }, [user.id, user.email, user.name]);
+  }, [user.id, user.email, user.name, user.createdAt]);
 
   const refreshUser = useCallback(async () => {
     try {
       const { data } = await api("/v1/auth/me");
       if (data.authenticated && data.user) {
         // The API names this `creditsLimit`; the SSR user uses `monthlyCreditLimit`.
-        setUser({ ...data.user, monthlyCreditLimit: data.user.monthlyCreditLimit ?? data.user.creditsLimit ?? 0 });
+        setUser({
+          ...data.user,
+          monthlyCreditLimit: data.user.monthlyCreditLimit ?? data.user.creditsLimit ?? 0,
+          createdAt: data.user.createdAt ?? null,
+        });
       }
     } catch {
       // keep the last known user; the next run will retry

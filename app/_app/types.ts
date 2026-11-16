@@ -2,6 +2,7 @@ export interface SsrUser {
   id: string;
   email: string;
   name?: string | null;
+  createdAt?: string | null;
   monthlyCreditLimit: number;
   creditsUsed: number;
   creditsRemaining: number;

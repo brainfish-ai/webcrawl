@@ -258,7 +258,7 @@ export function KeysView() {
       if (data.success && data.apiKey) {
         setSecret(typeof data.apiKey === "string" ? data.apiKey : data.apiKey.secret);
         setName("");
-        posthog.capture("api_key_created");
+        // api_key_created is captured server-side in createApiKeyForUser.
         await reload();
       } else setMsg(data.error || "Couldn't create the key.");
     } finally {

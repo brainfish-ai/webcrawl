@@ -63,15 +63,23 @@ export default function AuthForm({ mode, nextPath }: { mode: Mode; nextPath?: st
         return;
       }
 
-      const user = data.user as { id?: unknown; email?: unknown; name?: unknown } | undefined;
+      const user = data.user as {
+        id?: unknown;
+        email?: unknown;
+        name?: unknown;
+        createdAt?: unknown;
+      } | undefined;
+      // Link anonymous pageviews to this account. Signup/login product events
+      // are captured server-side in verifyOtpCode (covers CLI as well).
       if (typeof user?.id === "string" && user.id) {
         posthog.identify(user.id, {
           ...(typeof user.email === "string" ? { email: user.email } : {}),
+          signup_method: "email_otp",
+          provider: "email",
+          ...(typeof user.createdAt === "string" && user.createdAt
+            ? { created_at: user.createdAt }
+            : {}),
           ...(typeof user.name === "string" && user.name ? { name: user.name } : {}),
-        });
-        posthog.capture("authentication_completed", {
-          authentication_mode: mode,
-          is_new_user: data.isNewUser === true,
         });
       }
 

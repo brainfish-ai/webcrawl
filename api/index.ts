@@ -830,7 +830,9 @@ export default async function handler(
         const scopes = Array.isArray(body.scopes)
           ? body.scopes.map(String)
           : undefined;
-        const created = await createApiKeyForUser(auth.user.id, name, scopes);
+        const created = await createApiKeyForUser(auth.user.id, name, scopes, {
+          source: "dashboard",
+        });
         sendJson(res, 200, {
           success: true,
           apiKey: created.rawKey,

@@ -1,6 +1,12 @@
 import crypto from "node:crypto";
 import type { IncomingMessage } from "node:http";
 import { db, type DbApiKey, type DbUser } from "../db/index.js";
+import {
+  trackApiKeyCreated,
+  trackUserLoggedIn,
+  trackUserSignedUp,
+  type ApiKeySource,
+} from "../posthog-analytics.js";
 import { mailer, type MailTransport } from "./mailer.js";
 import { reviewerLoginCode } from "./reviewer.js";
 
@@ -172,11 +178,15 @@ export async function verifyOtpCode(
   let newlyCreatedRawKey: string | undefined;
 
   if (activeKeys.length === 0) {
-    const created = await createApiKeyForUser(user.id, "Default API Key");
+    const created = await createApiKeyForUser(user.id, "Default API Key", undefined, {
+      source: "signup_default",
+    });
     newlyCreatedRawKey = created.rawKey;
     existingKeys = await db.listApiKeysByUser(user.id);
   } else if (meta?.userAgent?.includes("webcrawl-cli") || meta?.userAgent?.includes("webcrawl-client")) {
-    const created = await createApiKeyForUser(user.id, "CLI API Key");
+    const created = await createApiKeyForUser(user.id, "CLI API Key", undefined, {
+      source: "cli",
+    });
     newlyCreatedRawKey = created.rawKey;
     existingKeys = await db.listApiKeysByUser(user.id);
   }
@@ -191,6 +201,13 @@ export async function verifyOtpCode(
     meta?.ipAddress
   );
 
+  // Server-side so CLI/MCP OTP verify is covered; isNewUser is the DB insert flag.
+  if (isNewUser) {
+    trackUserSignedUp(user);
+  } else {
+    trackUserLoggedIn(user);
+  }
+
   return {
     success: true,
     user,
@@ -204,7 +221,8 @@ export async function verifyOtpCode(
 export async function createApiKeyForUser(
   userId: string,
   name = "API Key",
-  scopes?: string[]
+  scopes?: string[],
+  options?: { source?: ApiKeySource }
 ): Promise<{ rawKey: string; record: Omit<DbApiKey, "keyHash"> }> {
   const randomSecret = crypto.randomBytes(20).toString("hex");
   const rawKey = `wc_live_${randomSecret}`;
@@ -220,6 +238,16 @@ export async function createApiKeyForUser(
   );
   invalidateAuthCache();
   const { keyHash: _kh, ...record } = created;
+
+  if (options?.source) {
+    trackApiKeyCreated(userId, {
+      source: options.source,
+      keyId: record.id,
+      keyName: record.name,
+      keyPrefix: record.keyPrefix,
+    });
+  }
+
   return { rawKey, record };
 }
 
