@@ -12,7 +12,7 @@ Webcrawl democratizes web access for agents. Agents do better with real web acce
 - Search: https://webcrawl.app/search
 - Map: https://webcrawl.app/map
 - URL to Markdown API: https://webcrawl.app/url-to-markdown
-- Web scraping API: https://webcrawl.app/web-scraping-api
+- Web Scraping API: URL to markdown: https://webcrawl.app/web-scraping-api
 - Web search MCP server: https://webcrawl.app/mcp/web-search
 - Docs: https://webcrawl.app/docs
 - Pricing: https://webcrawl.app/pricing

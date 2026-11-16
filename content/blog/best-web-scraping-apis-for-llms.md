@@ -125,4 +125,4 @@ npx webcrawl setup
 npx webcrawl login
 ```
 
-Or scrape via REST with the free hosted credits from [webcrawl.app](https://webcrawl.app). For agent setup detail, read [how to give your AI agent web access](/blog/how-to-give-ai-agent-web-access).
+Or scrape via REST with the free hosted credits from [webcrawl.app](https://webcrawl.app). For a product overview of scrape, crawl, map, search and extract, see the [Web Scraping API](/web-scraping-api) page. For agent setup detail, read [how to give your AI agent web access](/blog/how-to-give-ai-agent-web-access).

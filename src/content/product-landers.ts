@@ -119,6 +119,11 @@ export const PRODUCT_LANDERS: ProductLander[] = [
         question: "Is there a free tier?",
         answer: `Yes. Free includes ${freeCredits} credits a month with no card. See /pricing for Pro plans.`,
       },
+      {
+        question: "Need scrape, map, search or a full web scraping API?",
+        answer:
+          "See /scrape for a single URL, /map to discover URLs, /search for live web search, and /web-scraping-api for scrape, crawl, map, search and extract in one API.",
+      },
     ],
   },
   {
@@ -164,6 +169,11 @@ export const PRODUCT_LANDERS: ProductLander[] = [
         question: "How do agents connect?",
         answer:
           "Use the hosted MCP URL https://webcrawl.app/mcp, run npx @webcrawl/mcp with an API key, or call REST with @webcrawl/client. Setup details for Claude Desktop and Cursor are on /mcp/web-search.",
+      },
+      {
+        question: "Looking for a full web scraping API?",
+        answer:
+          "See /web-scraping-api for scrape, crawl, map, search and extract in one API, /url-to-markdown for website to Markdown, and /docs for the REST reference.",
       },
     ],
   },

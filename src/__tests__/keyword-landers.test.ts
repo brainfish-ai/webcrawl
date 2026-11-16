@@ -72,6 +72,49 @@ describe("keyword landers", () => {
     }
   });
 
+  it("keeps web-scraping-api title and description CTR-sized with developer value", () => {
+    const scrapeApi = KEYWORD_LANDERS.find((p) => p.slug === "web-scraping-api")!;
+    const fullTitle = brandedPageTitle(scrapeApi.title);
+    assert.ok(fullTitle.length <= 60, `title length ${fullTitle.length}`);
+    assert.match(fullTitle, /Web Scraping API/i);
+    assert.match(fullTitle, new RegExp(`${TITLE_BRAND_SUFFIX}$`));
+    assert.ok(
+      scrapeApi.description.length >= 140 && scrapeApi.description.length <= 160,
+      `description length ${scrapeApi.description.length}`
+    );
+    assert.match(scrapeApi.description, /markdown/i);
+    assert.match(scrapeApi.description, /JSON/i);
+    assert.match(scrapeApi.description, /MCP/i);
+    assert.match(scrapeApi.description, /self-host/i);
+    assert.match(scrapeApi.lead, /POST \/v1\/scrape/);
+    assert.match(scrapeApi.lead, /free/i);
+
+    const faqBlob = scrapeApi.faqs.map((f) => `${f.question}\n${f.answer}`).join("\n");
+    for (const topic of [/what is a web scraping API/i, /pric|free/i, /markdown|JSON|format/i, /MCP|agent/i, /self-host/i]) {
+      assert.match(faqBlob, topic);
+    }
+    assert.equal(scrapeApi.faqs.length, 5);
+
+    const relatedHrefs = scrapeApi.related.map((r) => r.href);
+    for (const href of [
+      "/url-to-markdown",
+      "/scrape",
+      "/crawl",
+      "/search",
+      "/docs",
+      "/compare/firecrawl",
+      "/alternatives",
+      "/blog/best-web-scraping-apis-for-llms",
+    ]) {
+      assert.ok(relatedHrefs.includes(href), href);
+    }
+
+    const mirror = getMarkdownMirror("/web-scraping-api")!;
+    assert.match(mirror, /Web Scraping API/);
+    assert.match(mirror, /\/blog\/best-web-scraping-apis-for-llms/);
+    assert.match(mirror, /What is a web scraping API/);
+  });
+
   it("documents real scrape and MCP facts", () => {
     const urlMd = KEYWORD_LANDERS.find((p) => p.slug === "url-to-markdown")!;
     assert.match(urlMd.examples.map((e) => e.code).join("\n"), /POST https:\/\/webcrawl\.app\/v1\/scrape/);
@@ -143,6 +186,8 @@ describe("keyword landers", () => {
     assert.match(llms, /alternatives\.md/);
     assert.match(full, /Free open-source alternative to paid scrapers/);
     assert.match(full, /alternatives\.md/);
+    assert.match(llms, /Web Scraping API: URL to markdown/);
+    assert.match(full, /Web Scraping API: URL to markdown/);
   });
 
   it("keeps compare pages for firecrawl, tavily, crawl4ai and scrapling", () => {

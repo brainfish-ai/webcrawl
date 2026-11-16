@@ -141,6 +141,9 @@ export default function AlternativesIndexPage() {
         </section>
 
         <p className="cmp-more">
+          <a href="/web-scraping-api" className="btn btn-ghost">
+            Web Scraping API
+          </a>
           <a href="/docs" className="btn btn-ghost">
             Docs
           </a>

@@ -141,18 +141,18 @@ export const KEYWORD_LANDERS: KeywordLander[] = [
     href: "/web-scraping-api",
     docsHref: "/docs/api",
     fig: "crawl",
-    name: "Web scraping API",
-    title: "Web scraping API for AI agents",
-    description: `Best-fit open-source web scraping API for AI agents: scrape, crawl, map, search and extract in one API. MIT, self-hostable, MCP, and ${freeCredits} free credits a month.`,
-    eyebrow: "Web scraping API",
-    headline: "One API for scrape, crawl, map, search and extract.",
-    lead: `Agents do better with live web access than guessing from training data, and paid scraping and search APIs get expensive. Webcrawl is an open-source, self-hostable web scraping API for AI agents: scrape, crawl, map, search and extract on one creditSchedule, with hosted REST, MCP and npm packages.`,
-    whyHeading: "Why teams pick this web scraping API.",
+    name: "Web Scraping API",
+    title: "Web Scraping API: URL to markdown",
+    description: `One call turns any URL into clean, LLM-ready markdown or JSON. MIT open source, self-hostable, with MCP for agents. ${freeCredits} free credits, no card.`,
+    eyebrow: "Web Scraping API",
+    headline: "Any URL to clean markdown or JSON.",
+    lead: `POST /v1/scrape turns any URL into clean, LLM-ready markdown or JSON in one call. The same MIT API also covers crawl, map, search and extract over REST and MCP. Self-host the engine, or start free with ${freeCredits} credits a month and no card.`,
+    whyHeading: "Why developers pick this web scraping API.",
     valueProps: [
+      "One POST /v1/scrape call returns Markdown by default, with optional JSON structured extraction",
       "Scrape, crawl, map, search and extract in one MIT-licensed API surface",
+      "Hosted MCP for agents, plus @webcrawl/client and the webcrawl CLI",
       "Hosted credits with a free monthly allowance, or self-host the same engine",
-      "MCP tools for agents plus @webcrawl/client and the webcrawl CLI",
-      "OpenAPI at /openapi.yml and live credit costs on GET /health",
     ],
     sections: [
       {
@@ -178,7 +178,7 @@ export const KEYWORD_LANDERS: KeywordLander[] = [
     ],
     examples: [
       {
-        title: "Scrape",
+        title: "Scrape a URL to markdown",
         code: `curl -s -X POST https://webcrawl.app/v1/scrape \\
   -H "Authorization: Bearer YOUR_API_KEY" \\
   -H "Content-Type: application/json" \\
@@ -200,36 +200,37 @@ export const KEYWORD_LANDERS: KeywordLander[] = [
       "Credits from creditSchedule: scrape/map/crawl page or search 1; extract 3; structured surcharge +2. See GET /health.",
     faqs: [
       {
-        question: "What makes a good web scraping API for AI agents?",
+        question: "What is a web scraping API?",
         answer:
-          "Clean Markdown or JSON, predictable credits, agent-friendly MCP or tools, and a license you can self-host under. Webcrawl is built around that shape.",
+          "A web scraping API fetches a page for you and returns structured content your app can use. Webcrawl turns a URL into clean Markdown or JSON over REST and MCP, so agents and RAG pipelines do not parse raw HTML for every site.",
       },
       {
-        question: "Is Webcrawl open source and self-hostable?",
-        answer: `Yes. The engine is MIT licensed at ${GITHUB_ENGINE}. Use the hosted API or run the same packages yourself.`,
+        question: "Is there a free tier, and how does pricing work?",
+        answer: `Free includes ${freeCredits} credits a month with no card. Pro starts at $20 for 10,000 credits on /pricing. Live per-endpoint costs are on GET /health as creditSchedule.`,
       },
       {
-        question: "How does pricing work?",
-        answer: `Free includes ${freeCredits} credits a month with no card. Pro starts from published plans on /pricing. Live per-endpoint costs are on GET /health as creditSchedule.`,
-      },
-      {
-        question: "Do you only scrape, or also search and crawl?",
+        question: "What output formats does the API return?",
         answer:
-          "One API covers scrape, crawl, map, search and extract, plus parse, interact, monitors and rerank. Product pages: /scrape, /crawl, /map, /search.",
+          "Scrape returns Markdown by default, with optional JSON structured extraction via prompt or schema on the same request. Extract returns structured JSON. Search returns ranked results, and you can scrape those pages in the same workflow.",
       },
       {
-        question: "How do agents connect?",
-        answer: `Point MCP clients at ${MCP_URL}, run npx @webcrawl/mcp with WEBCRAWL_API_KEY, or call REST with @webcrawl/client.`,
+        question: "Can AI agents use Webcrawl over MCP?",
+        answer: `Yes. Point MCP clients at ${MCP_URL}, run npx @webcrawl/mcp with WEBCRAWL_API_KEY, or call REST with @webcrawl/client. The MCP server exposes search, read, crawl, map and extract tools.`,
+      },
+      {
+        question: "Can I self-host this web scraping API?",
+        answer: `Yes. The engine is MIT licensed at ${GITHUB_ENGINE}. Use the hosted API, or run the same packages yourself for CLI, MCP and self-hosted deployments.`,
       },
     ],
     related: [
+      { label: "URL to Markdown", href: "/url-to-markdown" },
       { label: "Scrape", href: "/scrape" },
       { label: "Crawl", href: "/crawl" },
       { label: "Search", href: "/search" },
-      { label: "Map", href: "/map" },
-      { label: "URL to Markdown", href: "/url-to-markdown" },
+      { label: "Docs", href: "/docs" },
       { label: "Compare Firecrawl", href: "/compare/firecrawl" },
-      { label: "API docs", href: "/docs/api" },
+      { label: "Alternatives", href: "/alternatives" },
+      { label: "Best web scraping APIs for LLMs", href: "/blog/best-web-scraping-apis-for-llms" },
     ],
   },
   {
