@@ -23,6 +23,7 @@ export const ALTERNATIVES_HUB_PRIORITY_SLUGS = [
   "crawl4ai",
   "serper",
   "firecrawl",
+  "tavily",
 ] as const;
 
 export type AlternativesHubFaq = {

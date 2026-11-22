@@ -4,6 +4,10 @@ import {
   COMPETITORS,
   FIRECRAWL_COMPARE_DESCRIPTION,
   FIRECRAWL_COMPARE_TITLE,
+  TAVILY_ALTERNATIVES_DESCRIPTION,
+  TAVILY_ALTERNATIVES_TITLE,
+  TAVILY_COMPARE_DESCRIPTION,
+  TAVILY_COMPARE_TITLE,
   SCRAPLING_ALTERNATIVES_DESCRIPTION,
   SCRAPLING_ALTERNATIVES_TITLE,
   SCRAPLING_COMPARE_DESCRIPTION,
@@ -29,10 +33,11 @@ function collectStrings(value: unknown, out: string[] = []): string[] {
 }
 
 describe("competitors content", () => {
-  it("includes firecrawl, scrapling and unique slugs", () => {
+  it("includes firecrawl, scrapling, tavily and unique slugs", () => {
     const slugs = COMPETITORS.map((c) => c.slug);
     assert.ok(slugs.includes("firecrawl"));
     assert.ok(slugs.includes("scrapling"));
+    assert.ok(slugs.includes("tavily"));
     assert.equal(new Set(slugs).size, slugs.length);
     assert.ok(slugs.length >= 10);
   });
@@ -49,12 +54,28 @@ describe("competitors content", () => {
     assert.ok(crawl4ai?.relatedSlugs.includes("scrapling"));
   });
 
+  it("keeps tavily facts sourced and related", () => {
+    const tavily = COMPETITORS.find((c) => c.slug === "tavily");
+    assert.ok(tavily);
+    assert.match(tavily.mcpServer, /mcp\.tavily\.com/i);
+    assert.ok(tavily.sources.some((s) => /tavily\.com\/pricing/i.test(s.url)));
+    assert.ok(tavily.sources.some((s) => /documentation\/api-credits/i.test(s.url)));
+    assert.ok(tavily.sources.some((s) => /documentation\/mcp/i.test(s.url)));
+    assert.ok(tavily.sources.some((s) => /github\.com\/tavily-ai\/tavily-mcp/i.test(s.url)));
+    assert.ok(tavily.relatedSlugs.includes("exa"));
+    assert.equal(tavily.faqs.length, 6);
+    const faqBlob = tavily.faqs.map((f) => `${f.question}\n${f.answer}`).join("\n");
+    for (const topic of [/alternatives?/i, /competitor/i, /MCP/i, /open source|self-host/i, /credit/i]) {
+      assert.match(faqBlob, topic);
+    }
+  });
+
   it("requires sourced pricing and page-specific FAQs", () => {
     for (const c of COMPETITORS) {
       assert.ok(c.pricingSourceUrl.startsWith("http"), c.slug);
       assert.ok(c.pricingChecked);
       assert.ok(c.sources.length >= 1, c.slug);
-      assert.ok(c.faqs.length >= 3 && c.faqs.length <= 5, c.slug);
+      assert.ok(c.faqs.length >= 3 && c.faqs.length <= 6, c.slug);
       assert.ok(c.whenToChooseThem.length >= 2, c.slug);
       assert.ok(c.alternativesIntro.length > 80, c.slug);
       assert.ok(c.compareIntro.length > 60, c.slug);
@@ -70,6 +91,10 @@ describe("competitors content", () => {
     for (const s of [
       FIRECRAWL_COMPARE_TITLE,
       FIRECRAWL_COMPARE_DESCRIPTION,
+      TAVILY_ALTERNATIVES_TITLE,
+      TAVILY_ALTERNATIVES_DESCRIPTION,
+      TAVILY_COMPARE_TITLE,
+      TAVILY_COMPARE_DESCRIPTION,
       SCRAPLING_ALTERNATIVES_TITLE,
       SCRAPLING_ALTERNATIVES_DESCRIPTION,
       SCRAPLING_COMPARE_TITLE,
@@ -99,6 +124,29 @@ describe("competitors content", () => {
       assert.match(faqBlob, topic);
     }
     assert.equal(firecrawl.faqs.length, 5);
+  });
+
+  it("keeps Tavily alternatives and compare titles CTR-sized and distinct", () => {
+    const altTitle = `${TAVILY_ALTERNATIVES_TITLE}${TITLE_BRAND_SUFFIX}`;
+    const cmpTitle = `${TAVILY_COMPARE_TITLE}${TITLE_BRAND_SUFFIX}`;
+    assert.ok(altTitle.length <= 60, `alternatives title length ${altTitle.length}`);
+    assert.ok(cmpTitle.length <= 60, `compare title length ${cmpTitle.length}`);
+    assert.notEqual(TAVILY_ALTERNATIVES_TITLE, TAVILY_COMPARE_TITLE);
+    assert.match(TAVILY_ALTERNATIVES_TITLE, /Tavily alternatives/i);
+    assert.match(TAVILY_COMPARE_TITLE, /Tavily/i);
+    assert.match(TAVILY_COMPARE_TITLE, /MIT|search/i);
+    assert.ok(
+      TAVILY_ALTERNATIVES_DESCRIPTION.length >= 140 && TAVILY_ALTERNATIVES_DESCRIPTION.length <= 165,
+      `alternatives description length ${TAVILY_ALTERNATIVES_DESCRIPTION.length}`
+    );
+    assert.ok(
+      TAVILY_COMPARE_DESCRIPTION.length >= 140 && TAVILY_COMPARE_DESCRIPTION.length <= 165,
+      `compare description length ${TAVILY_COMPARE_DESCRIPTION.length}`
+    );
+    assert.match(TAVILY_ALTERNATIVES_DESCRIPTION, /search/i);
+    assert.match(TAVILY_ALTERNATIVES_DESCRIPTION, /MCP/i);
+    assert.match(TAVILY_ALTERNATIVES_DESCRIPTION, /markdown|self-host/i);
+    assert.match(TAVILY_COMPARE_DESCRIPTION, /Webcrawl vs Tavily|agents/i);
   });
 
   it("keeps Scrapling alternatives and compare titles CTR-sized with developer value", () => {

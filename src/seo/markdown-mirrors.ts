@@ -14,6 +14,7 @@ import {
 import {
   COMPETITORS,
   FIRECRAWL_COMPARE_TITLE,
+  TAVILY_COMPARE_TITLE,
   getCompetitor,
   SCRAPLING_COMPARE_TITLE,
 } from "../content/competitors";
@@ -323,16 +324,19 @@ function compareMarkdown(slug: string): string | null {
   const competitor = getCompetitor(slug);
   if (!competitor) return null;
   const isFirecrawl = competitor.slug === "firecrawl";
+  const isTavily = competitor.slug === "tavily";
   const isScrapling = competitor.slug === "scrapling";
   const heading = isFirecrawl
     ? FIRECRAWL_COMPARE_TITLE
-    : isScrapling
-      ? SCRAPLING_COMPARE_TITLE
+    : isTavily
+      ? TAVILY_COMPARE_TITLE
+      : isScrapling
+        ? SCRAPLING_COMPARE_TITLE
       : `Webcrawl vs ${competitor.name}`;
   return [
     `# ${heading}`,
     "",
-    ...(isFirecrawl || isScrapling ? [`Webcrawl vs ${competitor.name}.`, ""] : []),
+    ...(isFirecrawl || isTavily || isScrapling ? [`Webcrawl vs ${competitor.name}.`, ""] : []),
     competitor.compareIntro,
     "",
     `## What ${competitor.name} is`,
@@ -360,6 +364,20 @@ function compareMarkdown(slug: string): string | null {
           `- ${mdLink("Open-source Firecrawl alternative blog", "/blog/open-source-firecrawl-alternative")}`,
           `- ${mdLink("Web scraping API", "/web-scraping-api")}`,
           `- ${mdLink("Scrape", "/scrape")}`,
+          `- ${mdLink("Docs", "/docs")}`,
+          "",
+        ]
+      : []),
+    ...(isTavily
+      ? [
+          "## Related pages",
+          "",
+          `- ${mdLink("Tavily alternatives", "/alternatives/tavily")}`,
+          `- ${mdLink("Alternatives hub", "/alternatives")}`,
+          `- ${mdLink("Search", "/search")}`,
+          `- ${mdLink("Web scraping API", "/web-scraping-api")}`,
+          `- ${mdLink("URL to Markdown", "/url-to-markdown")}`,
+          `- ${mdLink("How to give an AI agent web access", "/blog/how-to-give-ai-agent-web-access")}`,
           `- ${mdLink("Docs", "/docs")}`,
           "",
         ]

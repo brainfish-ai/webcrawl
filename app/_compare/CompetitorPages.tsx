@@ -5,6 +5,8 @@ import {
   relatedCompetitors,
   SCRAPLING_ALTERNATIVES_TITLE,
   SCRAPLING_COMPARE_TITLE,
+  TAVILY_ALTERNATIVES_TITLE,
+  TAVILY_COMPARE_TITLE,
 } from "../../src/content/competitors";
 import {
   WEBCRAWL,
@@ -58,6 +60,7 @@ export function ComparePageBody({ competitor }: { competitor: Competitor }) {
   const related = relatedCompetitors(competitor.slug);
   const sources = allSources(competitor);
   const isFirecrawl = competitor.slug === "firecrawl";
+  const isTavily = competitor.slug === "tavily";
   const isScrapling = competitor.slug === "scrapling";
 
   return (
@@ -68,11 +71,13 @@ export function ComparePageBody({ competitor }: { competitor: Competitor }) {
           <h1>
             {isFirecrawl
               ? FIRECRAWL_COMPARE_TITLE
-              : isScrapling
-                ? SCRAPLING_COMPARE_TITLE
-                : `Webcrawl vs ${competitor.name}`}
+              : isTavily
+                ? TAVILY_COMPARE_TITLE
+                : isScrapling
+                  ? SCRAPLING_COMPARE_TITLE
+                  : `Webcrawl vs ${competitor.name}`}
           </h1>
-          {isFirecrawl || isScrapling ? (
+          {isFirecrawl || isTavily || isScrapling ? (
             <p className="cmp-sub" style={{ marginTop: 0 }}>
               Webcrawl vs {competitor.name}
             </p>
@@ -141,17 +146,27 @@ export function ComparePageBody({ competitor }: { competitor: Competitor }) {
             </a>
           </>
         ) : null}
-        {isScrapling ? (
+        {isTavily || isScrapling ? (
           <>
             <a href="/alternatives" className="btn btn-ghost">
               All alternatives
             </a>
+            {isTavily ? (
+              <a href="/search" className="btn btn-ghost">
+                Search
+              </a>
+            ) : null}
             <a href="/web-scraping-api" className="btn btn-ghost">
               Web scraping API
             </a>
             <a href="/url-to-markdown" className="btn btn-ghost">
               URL to Markdown
             </a>
+            {isTavily ? (
+              <a href="/blog/how-to-give-ai-agent-web-access" className="btn btn-ghost">
+                Agent web access guide
+              </a>
+            ) : null}
           </>
         ) : null}
         <a href="/docs" className="btn btn-ghost">
@@ -172,6 +187,7 @@ export function AlternativesPageBody({ competitor }: { competitor: Competitor })
   const related = relatedCompetitors(competitor.slug);
   const sources = allSources(competitor);
   const isFirecrawl = competitor.slug === "firecrawl";
+  const isTavily = competitor.slug === "tavily";
   const isScrapling = competitor.slug === "scrapling";
 
   return (
@@ -182,8 +198,10 @@ export function AlternativesPageBody({ competitor }: { competitor: Competitor })
           <h1>
             {isFirecrawl
               ? "Best Firecrawl alternatives for AI agents"
-              : isScrapling
-                ? SCRAPLING_ALTERNATIVES_TITLE
+              : isTavily
+                ? TAVILY_ALTERNATIVES_TITLE
+                : isScrapling
+                  ? SCRAPLING_ALTERNATIVES_TITLE
                 : `Best open-source ${competitor.altNoun} alternative for AI agents`}
           </h1>
           <p>{competitor.alternativesIntro}</p>
@@ -280,17 +298,27 @@ export function AlternativesPageBody({ competitor }: { competitor: Competitor })
         <a href={`/compare/${competitor.slug}`} className="btn btn-ghost">
           Webcrawl vs {competitor.name}
         </a>
-        {isScrapling ? (
+        {isTavily || isScrapling ? (
           <>
             <a href="/alternatives" className="btn btn-ghost">
               All alternatives
             </a>
+            {isTavily ? (
+              <a href="/search" className="btn btn-ghost">
+                Search
+              </a>
+            ) : null}
             <a href="/web-scraping-api" className="btn btn-ghost">
               Web scraping API
             </a>
             <a href="/url-to-markdown" className="btn btn-ghost">
               URL to Markdown
             </a>
+            {isTavily ? (
+              <a href="/blog/how-to-give-ai-agent-web-access" className="btn btn-ghost">
+                Agent web access guide
+              </a>
+            ) : null}
           </>
         ) : null}
         <a href="/docs" className="btn btn-ghost">
@@ -371,6 +399,7 @@ function RelatedSection({
 }) {
   if (related.length === 0) return null;
   const isFirecrawlCompare = mode === "compare" && competitorSlug === "firecrawl";
+  const isTavilyPage = competitorSlug === "tavily";
   const isScraplingPage = competitorSlug === "scrapling";
   return (
     <section className="cmp-section">
@@ -409,20 +438,38 @@ function RelatedSection({
             </li>
           </>
         ) : null}
-        {isScraplingPage ? (
+        {isTavilyPage || isScraplingPage ? (
           <>
             <li>
-              {mode === "compare" ? (
+              {isTavilyPage ? (
+                mode === "compare" ? (
+                  <a href="/alternatives/tavily">Tavily alternatives</a>
+                ) : (
+                  <a href="/compare/tavily">MIT search API vs Tavily</a>
+                )
+              ) : mode === "compare" ? (
                 <a href="/alternatives/scrapling">Scrapling alternatives</a>
               ) : (
                 <a href="/compare/scrapling">Hosted scrape API vs Scrapling</a>
               )}
               {" · "}
+              {isTavilyPage ? (
+                <>
+                  <a href="/search">Search</a>
+                  {" · "}
+                </>
+              ) : null}
               <a href="/web-scraping-api">Web scraping API</a>
             </li>
             <li>
               <a href="/url-to-markdown">URL to Markdown</a>
               {" · "}
+              {isTavilyPage ? (
+                <>
+                  <a href="/blog/how-to-give-ai-agent-web-access">How to give an AI agent web access</a>
+                  {" · "}
+                </>
+              ) : null}
               <a href="/docs">Docs</a>
             </li>
           </>

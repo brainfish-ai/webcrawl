@@ -108,6 +108,7 @@ npx webcrawl scrape https://example.com/docs
 
 - Need a marketplace Actor for one stubborn site: compare [Apify](/alternatives/apify)
 - Already standardized on Firecrawl SDKs: read [compare Firecrawl](/compare/firecrawl)
+- Looking for [Tavily alternatives](/alternatives/tavily) or a sourced [Webcrawl vs Tavily](/compare/tavily) comparison
 - Shopping a broader LLM scraping shortlist: [best web scraping APIs for LLMs in 2026](/blog/best-web-scraping-apis-for-llms)
 
 ## Bottom line

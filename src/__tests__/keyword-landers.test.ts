@@ -181,6 +181,11 @@ describe("keyword landers", () => {
     assert.match(llms, /compare\/crawl4ai/);
     assert.match(llms, /compare\/scrapling/);
     assert.match(llms, /compare\/tavily/);
+    assert.match(llms, /alternatives\/tavily/);
+    assert.match(llms, /Tavily alternatives: search API/);
+    assert.match(llms, /MIT search API vs Tavily/);
+    assert.match(full, /Tavily alternatives: search API/);
+    assert.match(full, /MIT search API vs Tavily/);
     assert.match(llms, /alternatives\/scrapling/);
     assert.match(full, /alternatives\/scrapling/);
     assert.match(full, /compare\/scrapling/);
@@ -212,6 +217,15 @@ describe("keyword landers", () => {
     assert.match(scraplingMd, /Hosted scrape API vs Scrapling/);
     assert.match(scraplingMd, /Webcrawl vs Scrapling/);
     assert.match(scraplingMd, /BSD-3/);
+    const tavilyMd = getMarkdownMirror("/compare/tavily")!;
+    assert.match(tavilyMd, /MIT search API vs Tavily/);
+    assert.match(tavilyMd, /Webcrawl vs Tavily/);
+    assert.match(tavilyMd, /Tavily alternative/);
+    assert.match(tavilyMd, /\/alternatives\/tavily/);
+    assert.match(tavilyMd, /\/search/);
+    assert.match(tavilyMd, /\/web-scraping-api/);
+    assert.match(tavilyMd, /\/url-to-markdown/);
+    assert.match(tavilyMd, /\/blog\/how-to-give-ai-agent-web-access/);
     assert.match(scraplingMd, /What is Scrapling/);
     assert.match(scraplingMd, /\/alternatives\/scrapling/);
     assert.match(scraplingMd, /\/web-scraping-api/);

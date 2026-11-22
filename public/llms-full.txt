@@ -37,7 +37,8 @@ Agents do better with real web access than guessing from training data, but sear
 - Compare Crawl4AI: https://webcrawl.app/compare/crawl4ai
 - Hosted scrape API vs Scrapling: https://webcrawl.app/compare/scrapling
 - Scrapling alternatives: hosted API: https://webcrawl.app/alternatives/scrapling
-- Compare Tavily: https://webcrawl.app/compare/tavily
+- Tavily alternatives: search API: https://webcrawl.app/alternatives/tavily
+- MIT search API vs Tavily: https://webcrawl.app/compare/tavily
 - Free tools: https://webcrawl.app/tools
 - Integrations: https://webcrawl.app/integrations
 - Glossary: https://webcrawl.app/glossary

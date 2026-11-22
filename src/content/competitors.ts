@@ -65,6 +65,16 @@ export const FIRECRAWL_COMPARE_TITLE = "MIT Firecrawl alternative: scrape API";
 export const FIRECRAWL_COMPARE_DESCRIPTION =
   "MIT open-source Firecrawl alternative: self-hostable scrape, crawl, map, search API and MCP. URL to markdown for agents. 1,000 free credits, no card.";
 
+/** Re-verified Tavily pricing, MCP and public product surface on this date. */
+const TAVILY_CHECKED = "2026-11-18";
+
+/** CTR-focused metadata for /alternatives/tavily and /compare/tavily (titles get "| Webcrawl" via pageMetadata). */
+export const TAVILY_ALTERNATIVES_TITLE = "Tavily alternatives: search API";
+export const TAVILY_ALTERNATIVES_DESCRIPTION =
+  "Looking for Tavily alternatives? Webcrawl gives agents web search, scrape to markdown, crawl and MCP. MIT self-hostable, 1,000 free credits, no card.";
+export const TAVILY_COMPARE_TITLE = "MIT search API vs Tavily";
+export const TAVILY_COMPARE_DESCRIPTION =
+  "Webcrawl vs Tavily for agents: MIT search, scrape to markdown, crawl and MCP, or Tavily's hosted search and research API. 1,000 free credits, no card.";
 /** Re-verified Scrapling license, docs, MCP and packaging on this date. */
 const SCRAPLING_CHECKED = "2026-11-17";
 
@@ -726,73 +736,86 @@ export const COMPETITORS: Competitor[] = [
     category: "AI web search API",
     altNoun: "Tavily",
     whatItIs:
-      "A web layer for AI agents focused on real-time search, extraction, crawling/mapping and research, with an official MCP integration.",
+      "A web layer for AI agents: real-time search, page extraction, site crawl and map, and cited research, returned as LLM-ready content, with remote MCP at mcp.tavily.com.",
     pricingModel:
-      "Researcher free plan with 1,000 API credits/month; Project from $30 / 4,000 credits; higher monthly plans; pay as you go at $0.008 per credit. Credit costs vary by search/extract/crawl depth.",
+      "Researcher free plan with 1,000 API credits/month (no card); Project $30 / 4,000 credits; Bootstrap $100 / 15,000; Startup $220 / 38,000; Growth $500 / 100,000; pay as you go at $0.008 per credit. Search, extract, map and crawl credit costs vary by depth.",
     pricingSourceUrl: "https://docs.tavily.com/documentation/api-credits",
-    pricingChecked: CHECKED,
-    openSource: "No (proprietary API; client SDKs may be public)",
-    selfHostable: "No",
-    mcpServer: "Yes (mcp.tavily.com)",
-    mcpSourceUrl: "https://docs.tavily.com/",
+    pricingChecked: TAVILY_CHECKED,
+    openSource: "Proprietary hosted API; public client SDKs and tavily-mcp are MIT on GitHub",
+    openSourceSourceUrl: "https://github.com/tavily-ai/tavily-mcp",
+    selfHostable: "No for the hosted Tavily API",
+    mcpServer: "Yes (https://mcp.tavily.com/mcp/)",
+    mcpSourceUrl: "https://docs.tavily.com/documentation/mcp",
     mainCapabilities: [
-      "Tavily Search",
-      "Extract",
-      "Crawl and Map",
-      "Research-style workflows",
-      "MCP for agent clients",
+      "Tavily Search (basic and advanced depth)",
+      "Extract clean page content for LLMs",
+      "Crawl and Map sites",
+      "Research tasks with cited reports",
+      "Remote MCP for agent clients",
     ],
     bestFitUseCase:
-      "Agent frameworks that need grounded web search and extraction with simple credit billing.",
+      "Agent frameworks that need grounded web search, extraction and research-style workflows with Tavily credit billing.",
     whenToChooseThem: [
-      "Your primary job is agent web search with Tavily's relevance stack.",
-      "You are already integrated with Tavily SDKs in LangChain-style tooling.",
-      "You want Tavily's published search-depth credit model.",
+      "Your primary job is agent web search and research with Tavily's relevance and Research product.",
+      "You are already integrated with Tavily SDKs or their remote MCP URL.",
+      "You want Tavily's published search-depth and Research credit model from their credits docs.",
     ],
     alternativesIntro:
-      "Tavily is search-first for agents. Webcrawl covers search too, and adds an MIT self-hostable engine with scrape, crawl, map, extract, parse, interact and monitors on one creditSchedule.",
+      "Developers looking for Tavily alternatives usually want web search plus page content for LLMs and agents, MCP access, and often an open-source or self-hostable option. Webcrawl covers search, scrape to markdown, crawl, map and extract over REST and MCP, with an MIT engine you can self-host and 1,000 free monthly credits on the hosted API.",
     compareIntro:
-      "Both target AI agents. Tavily leans search/research. Webcrawl leans open-source breadth across scrape/crawl/map/extract with MIT licensing.",
+      "Both give agents live web access. Tavily is a hosted search, extract, crawl, map and research API with MCP. Webcrawl is an MIT search and scrape API with markdown for agents, hosted credits, MCP and self-hosting. Use this page for a sourced side-by-side, not a feature checklist swap.",
     table: {
-      openSource: "Proprietary API",
-      selfHostable: "No",
+      openSource: "Proprietary API; client SDKs and tavily-mcp MIT on GitHub",
+      selfHostable: "No for the hosted API",
       mcp: "Yes, https://mcp.tavily.com/mcp/",
-      freeTier: "1,000 API credits / month",
-      paidPlans: "Project $30 / 4k credits; Bootstrap $100 / 15k; higher tiers; PAYG $0.008/credit",
+      freeTier: "1,000 API credits / month, no card",
+      paidPlans: "Project $30 / 4k; Bootstrap $100 / 15k; Startup $220 / 38k; Growth $500 / 100k; PAYG $0.008/credit",
       coreCapabilities: "search, extract, crawl, map, research, MCP",
     },
     switchNotes: [
-      "Map Tavily search calls to POST /v1/search.",
-      "Map extract/crawl flows to /v1/scrape, /v1/extract and /v1/crawl.",
-      "Update MCP config from mcp.tavily.com to https://webcrawl.app/mcp.",
+      "Map Tavily search calls to POST /v1/search. Product overview: /search.",
+      "Map extract and page-read flows to /v1/scrape (markdown) or /v1/extract. See /url-to-markdown and /web-scraping-api.",
+      "Map crawl/map flows to /v1/crawl and /v1/map. Point MCP clients from https://mcp.tavily.com/mcp/ to https://webcrawl.app/mcp or npx @webcrawl/mcp. Setup: /docs and /blog/how-to-give-ai-agent-web-access.",
     ],
     faqs: [
       {
-        question: "Is Webcrawl a Tavily alternative?",
+        question: "What should I look for in a Tavily alternative?",
         answer:
-          "Yes when you want search plus broader crawl/extract tools and MIT self-hosting. Tavily remains a strong choice for search-centric agent grounding.",
+          "Most teams replacing Tavily want live web search, clean page content for LLMs, MCP for agents, and clear credits. Some also want an open-source or self-hostable engine. Webcrawl covers search, scrape to markdown, crawl, map and extract over REST and MCP under MIT. Side-by-side: /compare/tavily.",
       },
       {
-        question: "Do both include free monthly credits?",
+        question: "Is Webcrawl a Tavily alternative or competitor?",
         answer:
-          "Yes. Tavily's Researcher plan and Webcrawl's free hosted plan both include 1,000 credits a month.",
+          "Yes when you want search plus scrape/crawl/extract, MCP, and MIT self-hosting. Tavily remains a strong fit when you want their Research product and hosted search-depth credit model. Overview: /alternatives/tavily.",
       },
       {
-        question: "Does Tavily support MCP?",
+        question: "Who are Tavily's competitors for agent web search?",
         answer:
-          "Yes. Tavily documents MCP setup via https://mcp.tavily.com/mcp/.",
+          "Common Tavily competitors in the same agent-web space include Exa (neural search), Serper and SerpAPI (SERP JSON), Firecrawl and Crawl4AI (scrape/crawl APIs), and Webcrawl (MIT search/scrape/crawl with MCP). Compare facts on /compare/tavily, /compare/exa and /alternatives.",
       },
       {
-        question: "Is Tavily open source?",
+        question: "Does Tavily support MCP, and does Webcrawl?",
         answer:
-          "Tavily's API is proprietary. Webcrawl publishes an MIT engine you can self-host.",
+          "Yes. Tavily documents a remote MCP server at https://mcp.tavily.com/mcp/. Webcrawl hosts MCP at https://webcrawl.app/mcp and offers local npx @webcrawl/mcp. Agent setup: /blog/how-to-give-ai-agent-web-access and /docs.",
+      },
+      {
+        question: "Is Tavily open source or self-hostable?",
+        answer:
+          "Tavily's hosted API is proprietary. Public client SDKs and the tavily-mcp package are MIT on GitHub, but that is not a self-host of the Tavily API. Webcrawl's engine is MIT and self-hostable from webcrawl-anything, with a hosted credit API as well.",
+      },
+      {
+        question: "How do free credits and paid plans compare?",
+        answer:
+          "Tavily's Researcher plan and Webcrawl's free hosted plan both include 1,000 credits a month with no card. Tavily documents Project $30 / 4,000 credits, Bootstrap $100 / 15,000, Startup $220 / 38,000, Growth $500 / 100,000 and PAYG at $0.008 per credit. Webcrawl Pro starts at $20 / 10,000 credits on /pricing. Credit definitions differ by endpoint.",
       },
     ],
     relatedSlugs: ["exa", "firecrawl", "crawl4ai", "serper"],
     sources: [
       { label: "Tavily pricing page", url: "https://tavily.com/pricing" },
       { label: "Tavily API credits docs", url: "https://docs.tavily.com/documentation/api-credits" },
-      { label: "Tavily docs / MCP", url: "https://docs.tavily.com/" },
+      { label: "Tavily MCP docs", url: "https://docs.tavily.com/documentation/mcp" },
+      { label: "Tavily docs home", url: "https://docs.tavily.com/" },
+      { label: "tavily-mcp GitHub (MIT)", url: "https://github.com/tavily-ai/tavily-mcp" },
     ],
   },
   {

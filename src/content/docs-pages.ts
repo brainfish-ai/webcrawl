@@ -100,7 +100,7 @@ curl -s -X POST https://webcrawl.app/v1/scrape \\
 - Bigger Pro plans include up to 40% bonus credits.
 - Overage on Pro: $2 per 1,000 credits, with a cap you control.
 
-Full plan table: [/pricing](/pricing). Free tools: [/tools](/tools). Integrations: [/integrations](/integrations). Glossary: [/glossary](/glossary). Alternatives hub: [/alternatives](/alternatives). Side-by-side with Firecrawl: [/compare/firecrawl](/compare/firecrawl). Web Scraping API overview: [/web-scraping-api](/web-scraping-api). Agent-readable summary: [/llms.txt](/llms.txt).
+Full plan table: [/pricing](/pricing). Free tools: [/tools](/tools). Integrations: [/integrations](/integrations). Glossary: [/glossary](/glossary). Alternatives hub: [/alternatives](/alternatives). Side-by-side with Firecrawl: [/compare/firecrawl](/compare/firecrawl). Tavily alternatives: [/alternatives/tavily](/alternatives/tavily). Web Scraping API overview: [/web-scraping-api](/web-scraping-api). Agent-readable summary: [/llms.txt](/llms.txt).
 `,
   },
   {

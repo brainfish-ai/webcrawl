@@ -175,6 +175,11 @@ export const PRODUCT_LANDERS: ProductLander[] = [
         answer:
           "See /web-scraping-api for scrape, crawl, map, search and extract in one API, /url-to-markdown for website to Markdown, and /docs for the REST reference.",
       },
+      {
+        question: "Comparing web search APIs like Tavily?",
+        answer:
+          "See /alternatives/tavily for Tavily alternatives aimed at agent web search and page content, and /compare/tavily for a sourced side-by-side with Webcrawl.",
+      },
     ],
   },
   {

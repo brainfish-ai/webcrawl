@@ -7,6 +7,8 @@ import {
   COMPETITORS,
   FIRECRAWL_COMPARE_DESCRIPTION,
   FIRECRAWL_COMPARE_TITLE,
+  TAVILY_COMPARE_DESCRIPTION,
+  TAVILY_COMPARE_TITLE,
   getCompetitor,
   SCRAPLING_COMPARE_DESCRIPTION,
   SCRAPLING_COMPARE_TITLE,
@@ -27,6 +29,12 @@ function compareMeta(competitor: NonNullable<ReturnType<typeof getCompetitor>>) 
     return {
       title: FIRECRAWL_COMPARE_TITLE,
       description: FIRECRAWL_COMPARE_DESCRIPTION,
+    };
+  }
+  if (competitor.slug === "tavily") {
+    return {
+      title: TAVILY_COMPARE_TITLE,
+      description: TAVILY_COMPARE_DESCRIPTION,
     };
   }
   if (competitor.slug === "scrapling") {
