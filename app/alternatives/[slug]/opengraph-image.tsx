@@ -1,5 +1,9 @@
 import { notFound } from "next/navigation";
-import { COMPETITORS, getCompetitor } from "../../../src/content/competitors";
+import {
+  COMPETITORS,
+  getCompetitor,
+  SCRAPLING_ALTERNATIVES_TITLE,
+} from "../../../src/content/competitors";
 import { compareOgImage, OG_CONTENT_TYPE, OG_SIZE } from "../../../src/blog/og";
 
 export const runtime = "nodejs";
@@ -10,12 +14,18 @@ export function generateStaticParams() {
   return COMPETITORS.map((c) => ({ slug: c.slug }));
 }
 
+function alternativesOgTitle(competitor: NonNullable<ReturnType<typeof getCompetitor>>) {
+  if (competitor.slug === "firecrawl") return "Best Firecrawl alternatives for AI agents";
+  if (competitor.slug === "scrapling") return SCRAPLING_ALTERNATIVES_TITLE;
+  return `Best open-source ${competitor.altNoun} alternative`;
+}
+
 export default async function Image({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const competitor = getCompetitor(slug);
   if (!competitor) notFound();
   return compareOgImage({
-    title: `Best open-source ${competitor.altNoun} alternative`,
+    title: alternativesOgTitle(competitor),
     eyebrow: "webcrawl.app/alternatives",
     pathLabel: `webcrawl.app/alternatives/${competitor.slug}`,
   });

@@ -4,6 +4,10 @@ import {
   COMPETITORS,
   FIRECRAWL_COMPARE_DESCRIPTION,
   FIRECRAWL_COMPARE_TITLE,
+  SCRAPLING_ALTERNATIVES_DESCRIPTION,
+  SCRAPLING_ALTERNATIVES_TITLE,
+  SCRAPLING_COMPARE_DESCRIPTION,
+  SCRAPLING_COMPARE_TITLE,
 } from "../content/competitors";
 import { TITLE_BRAND_SUFFIX } from "../seo/site";
 
@@ -63,7 +67,14 @@ describe("competitors content", () => {
         assert.equal(BAD_DASH.test(s), false, `${c.slug}: ${s.slice(0, 120)}`);
       }
     }
-    for (const s of [FIRECRAWL_COMPARE_TITLE, FIRECRAWL_COMPARE_DESCRIPTION]) {
+    for (const s of [
+      FIRECRAWL_COMPARE_TITLE,
+      FIRECRAWL_COMPARE_DESCRIPTION,
+      SCRAPLING_ALTERNATIVES_TITLE,
+      SCRAPLING_ALTERNATIVES_DESCRIPTION,
+      SCRAPLING_COMPARE_TITLE,
+      SCRAPLING_COMPARE_DESCRIPTION,
+    ]) {
       assert.equal(BAD_DASH.test(s), false, s.slice(0, 120));
     }
   });
@@ -88,5 +99,43 @@ describe("competitors content", () => {
       assert.match(faqBlob, topic);
     }
     assert.equal(firecrawl.faqs.length, 5);
+  });
+
+  it("keeps Scrapling alternatives and compare titles CTR-sized with developer value", () => {
+    for (const [title, description] of [
+      [SCRAPLING_ALTERNATIVES_TITLE, SCRAPLING_ALTERNATIVES_DESCRIPTION],
+      [SCRAPLING_COMPARE_TITLE, SCRAPLING_COMPARE_DESCRIPTION],
+    ] as const) {
+      const fullTitle = `${title}${TITLE_BRAND_SUFFIX}`;
+      assert.ok(fullTitle.length <= 60, `title length ${fullTitle.length}: ${fullTitle}`);
+      assert.ok(
+        description.length >= 140 && description.length <= 165,
+        `description length ${description.length}`
+      );
+      assert.match(title, /Scrapling/i);
+      assert.match(description, /Scrapling/i);
+      assert.match(description, /MCP|markdown|hosted|API/i);
+    }
+
+    assert.match(SCRAPLING_ALTERNATIVES_TITLE, /alternative/i);
+    assert.match(SCRAPLING_ALTERNATIVES_DESCRIPTION, /hosted/i);
+    assert.match(SCRAPLING_COMPARE_TITLE, /API|Scrapling/i);
+    assert.match(SCRAPLING_COMPARE_DESCRIPTION, /BSD-3|Python/i);
+
+    const scrapling = COMPETITORS.find((c) => c.slug === "scrapling");
+    assert.ok(scrapling);
+    assert.equal(scrapling.faqs.length, 5);
+    const faqBlob = scrapling.faqs.map((f) => `${f.question}\n${f.answer}`).join("\n");
+    for (const topic of [
+      /What is Scrapling/i,
+      /alternative/i,
+      /hosted scrape API|Python/i,
+      /MCP/i,
+      /pric|credit|PyPI|Docker/i,
+    ]) {
+      assert.match(faqBlob, topic);
+    }
+    assert.match(scrapling.alternativesIntro, /hosted/i);
+    assert.match(scrapling.compareIntro, /Python library|local MCP/i);
   });
 });

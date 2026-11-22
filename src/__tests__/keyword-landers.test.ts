@@ -182,6 +182,10 @@ describe("keyword landers", () => {
     assert.match(llms, /alternatives\/scrapling/);
     assert.match(full, /alternatives\/scrapling/);
     assert.match(full, /compare\/scrapling/);
+    assert.match(llms, /Hosted scrape API vs Scrapling/);
+    assert.match(full, /Hosted scrape API vs Scrapling/);
+    assert.match(llms, /Scrapling alternatives: hosted API/);
+    assert.match(full, /Scrapling alternatives: hosted API/);
     assert.match(llms, /Free open-source alternative to paid scrapers/);
     assert.match(llms, /alternatives\.md/);
     assert.match(full, /Free open-source alternative to paid scrapers/);
@@ -203,7 +207,12 @@ describe("keyword landers", () => {
     assert.match(firecrawlMd, /\/alternatives\/firecrawl/);
     assert.match(firecrawlMd, /\/web-scraping-api/);
     const scraplingMd = getMarkdownMirror("/compare/scrapling")!;
+    assert.match(scraplingMd, /Hosted scrape API vs Scrapling/);
     assert.match(scraplingMd, /Webcrawl vs Scrapling/);
     assert.match(scraplingMd, /BSD-3/);
+    assert.match(scraplingMd, /What is Scrapling/);
+    assert.match(scraplingMd, /\/alternatives\/scrapling/);
+    assert.match(scraplingMd, /\/web-scraping-api/);
+    assert.match(scraplingMd, /\/url-to-markdown/);
   });
 });

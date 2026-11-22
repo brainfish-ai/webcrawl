@@ -11,7 +11,12 @@ import {
   ALTERNATIVES_HUB_TITLE,
   alternativesHubCompetitors,
 } from "../content/alternatives-hub";
-import { COMPETITORS, FIRECRAWL_COMPARE_TITLE, getCompetitor } from "../content/competitors";
+import {
+  COMPETITORS,
+  FIRECRAWL_COMPARE_TITLE,
+  getCompetitor,
+  SCRAPLING_COMPARE_TITLE,
+} from "../content/competitors";
 import { DOCS_NAV, DOCS_PAGES, getDocsPageByHref } from "../content/docs-pages";
 import { GLOSSARY, getGlossaryTerm } from "../content/glossary";
 import { INTEGRATIONS, getIntegration } from "../content/integrations";
@@ -318,11 +323,16 @@ function compareMarkdown(slug: string): string | null {
   const competitor = getCompetitor(slug);
   if (!competitor) return null;
   const isFirecrawl = competitor.slug === "firecrawl";
-  const heading = isFirecrawl ? FIRECRAWL_COMPARE_TITLE : `Webcrawl vs ${competitor.name}`;
+  const isScrapling = competitor.slug === "scrapling";
+  const heading = isFirecrawl
+    ? FIRECRAWL_COMPARE_TITLE
+    : isScrapling
+      ? SCRAPLING_COMPARE_TITLE
+      : `Webcrawl vs ${competitor.name}`;
   return [
     `# ${heading}`,
     "",
-    ...(isFirecrawl ? ["Webcrawl vs Firecrawl.", ""] : []),
+    ...(isFirecrawl || isScrapling ? [`Webcrawl vs ${competitor.name}.`, ""] : []),
     competitor.compareIntro,
     "",
     `## What ${competitor.name} is`,
@@ -350,6 +360,18 @@ function compareMarkdown(slug: string): string | null {
           `- ${mdLink("Open-source Firecrawl alternative blog", "/blog/open-source-firecrawl-alternative")}`,
           `- ${mdLink("Web scraping API", "/web-scraping-api")}`,
           `- ${mdLink("Scrape", "/scrape")}`,
+          `- ${mdLink("Docs", "/docs")}`,
+          "",
+        ]
+      : []),
+    ...(isScrapling
+      ? [
+          "## Related pages",
+          "",
+          `- ${mdLink("Scrapling alternatives", "/alternatives/scrapling")}`,
+          `- ${mdLink("Alternatives hub", "/alternatives")}`,
+          `- ${mdLink("Web scraping API", "/web-scraping-api")}`,
+          `- ${mdLink("URL to Markdown", "/url-to-markdown")}`,
           `- ${mdLink("Docs", "/docs")}`,
           "",
         ]

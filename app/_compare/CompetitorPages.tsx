@@ -1,6 +1,11 @@
 import JsonLd from "../_landing/JsonLd";
 import type { Competitor } from "../../src/content/competitors";
-import { FIRECRAWL_COMPARE_TITLE, relatedCompetitors } from "../../src/content/competitors";
+import {
+  FIRECRAWL_COMPARE_TITLE,
+  relatedCompetitors,
+  SCRAPLING_ALTERNATIVES_TITLE,
+  SCRAPLING_COMPARE_TITLE,
+} from "../../src/content/competitors";
 import {
   WEBCRAWL,
   WEBCRAWL_MCP_HOSTED,
@@ -53,16 +58,23 @@ export function ComparePageBody({ competitor }: { competitor: Competitor }) {
   const related = relatedCompetitors(competitor.slug);
   const sources = allSources(competitor);
   const isFirecrawl = competitor.slug === "firecrawl";
+  const isScrapling = competitor.slug === "scrapling";
 
   return (
     <main className="cmp">
       <header className="cmp-head cmp-head-split">
         <div className="cmp-head-copy">
           <p className="eyebrow">Compare</p>
-          <h1>{isFirecrawl ? FIRECRAWL_COMPARE_TITLE : `Webcrawl vs ${competitor.name}`}</h1>
-          {isFirecrawl ? (
+          <h1>
+            {isFirecrawl
+              ? FIRECRAWL_COMPARE_TITLE
+              : isScrapling
+                ? SCRAPLING_COMPARE_TITLE
+                : `Webcrawl vs ${competitor.name}`}
+          </h1>
+          {isFirecrawl || isScrapling ? (
             <p className="cmp-sub" style={{ marginTop: 0 }}>
-              Webcrawl vs Firecrawl
+              Webcrawl vs {competitor.name}
             </p>
           ) : null}
           <p>{competitor.compareIntro}</p>
@@ -129,6 +141,19 @@ export function ComparePageBody({ competitor }: { competitor: Competitor }) {
             </a>
           </>
         ) : null}
+        {isScrapling ? (
+          <>
+            <a href="/alternatives" className="btn btn-ghost">
+              All alternatives
+            </a>
+            <a href="/web-scraping-api" className="btn btn-ghost">
+              Web scraping API
+            </a>
+            <a href="/url-to-markdown" className="btn btn-ghost">
+              URL to Markdown
+            </a>
+          </>
+        ) : null}
         <a href="/docs" className="btn btn-ghost">
           Read the docs
         </a>
@@ -147,6 +172,7 @@ export function AlternativesPageBody({ competitor }: { competitor: Competitor })
   const related = relatedCompetitors(competitor.slug);
   const sources = allSources(competitor);
   const isFirecrawl = competitor.slug === "firecrawl";
+  const isScrapling = competitor.slug === "scrapling";
 
   return (
     <main className="cmp">
@@ -156,7 +182,9 @@ export function AlternativesPageBody({ competitor }: { competitor: Competitor })
           <h1>
             {isFirecrawl
               ? "Best Firecrawl alternatives for AI agents"
-              : `Best open-source ${competitor.altNoun} alternative for AI agents`}
+              : isScrapling
+                ? SCRAPLING_ALTERNATIVES_TITLE
+                : `Best open-source ${competitor.altNoun} alternative for AI agents`}
           </h1>
           <p>{competitor.alternativesIntro}</p>
           <p className="cmp-sub">
@@ -244,7 +272,7 @@ export function AlternativesPageBody({ competitor }: { competitor: Competitor })
 
       <FaqSection faqs={competitor.faqs} />
 
-      <RelatedSection mode="alternatives" related={related} />
+      <RelatedSection mode="alternatives" related={related} competitorSlug={competitor.slug} />
 
       <SourcesSection sources={sources} />
 
@@ -252,6 +280,19 @@ export function AlternativesPageBody({ competitor }: { competitor: Competitor })
         <a href={`/compare/${competitor.slug}`} className="btn btn-ghost">
           Webcrawl vs {competitor.name}
         </a>
+        {isScrapling ? (
+          <>
+            <a href="/alternatives" className="btn btn-ghost">
+              All alternatives
+            </a>
+            <a href="/web-scraping-api" className="btn btn-ghost">
+              Web scraping API
+            </a>
+            <a href="/url-to-markdown" className="btn btn-ghost">
+              URL to Markdown
+            </a>
+          </>
+        ) : null}
         <a href="/docs" className="btn btn-ghost">
           Read the docs
         </a>
@@ -330,6 +371,7 @@ function RelatedSection({
 }) {
   if (related.length === 0) return null;
   const isFirecrawlCompare = mode === "compare" && competitorSlug === "firecrawl";
+  const isScraplingPage = competitorSlug === "scrapling";
   return (
     <section className="cmp-section">
       <h2>Related comparisons</h2>
@@ -362,6 +404,24 @@ function RelatedSection({
               <a href="/web-scraping-api">Web scraping API</a>
               {" · "}
               <a href="/scrape">Scrape</a>
+              {" · "}
+              <a href="/docs">Docs</a>
+            </li>
+          </>
+        ) : null}
+        {isScraplingPage ? (
+          <>
+            <li>
+              {mode === "compare" ? (
+                <a href="/alternatives/scrapling">Scrapling alternatives</a>
+              ) : (
+                <a href="/compare/scrapling">Hosted scrape API vs Scrapling</a>
+              )}
+              {" · "}
+              <a href="/web-scraping-api">Web scraping API</a>
+            </li>
+            <li>
+              <a href="/url-to-markdown">URL to Markdown</a>
               {" · "}
               <a href="/docs">Docs</a>
             </li>

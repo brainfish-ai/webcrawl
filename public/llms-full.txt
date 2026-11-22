@@ -35,7 +35,8 @@ Agents do better with real web access than guessing from training data, but sear
 - Best Firecrawl alternatives: https://webcrawl.app/alternatives/firecrawl
 - MIT Firecrawl alternative: scrape API (compare): https://webcrawl.app/compare/firecrawl
 - Compare Crawl4AI: https://webcrawl.app/compare/crawl4ai
-- Compare Scrapling: https://webcrawl.app/compare/scrapling
+- Hosted scrape API vs Scrapling: https://webcrawl.app/compare/scrapling
+- Scrapling alternatives: hosted API: https://webcrawl.app/alternatives/scrapling
 - Compare Tavily: https://webcrawl.app/compare/tavily
 - Free tools: https://webcrawl.app/tools
 - Integrations: https://webcrawl.app/integrations

@@ -65,6 +65,17 @@ export const FIRECRAWL_COMPARE_TITLE = "MIT Firecrawl alternative: scrape API";
 export const FIRECRAWL_COMPARE_DESCRIPTION =
   "MIT open-source Firecrawl alternative: self-hostable scrape, crawl, map, search API and MCP. URL to markdown for agents. 1,000 free credits, no card.";
 
+/** Re-verified Scrapling license, docs, MCP and packaging on this date. */
+const SCRAPLING_CHECKED = "2026-11-17";
+
+/** CTR-focused metadata for /alternatives/scrapling and /compare/scrapling (titles get "| Webcrawl" via pageMetadata). */
+export const SCRAPLING_ALTERNATIVES_TITLE = "Scrapling alternatives: hosted API";
+export const SCRAPLING_ALTERNATIVES_DESCRIPTION =
+  "Need a Scrapling alternative? Webcrawl is a hosted scrape, crawl, map and search API with MCP and markdown for agents. MIT self-host, 1,000 free credits.";
+export const SCRAPLING_COMPARE_TITLE = "Hosted scrape API vs Scrapling";
+export const SCRAPLING_COMPARE_DESCRIPTION =
+  "Compare Scrapling (BSD-3 Python library) with Webcrawl: hosted scrape API, MCP and markdown for agents, or MIT self-host. 1,000 free credits, no card.";
+
 export const COMPETITORS: Competitor[] = [
   {
     slug: "firecrawl",
@@ -632,7 +643,7 @@ export const COMPETITORS: Competitor[] = [
     pricingModel:
       "Open-source library: free via PyPI and Docker (you pay your own infra). Scrapling's docs describe no per-use library fees. Optional GitHub Sponsors support the project. No Scrapling-hosted credit SaaS is published on their docs or GitHub.",
     pricingSourceUrl: "https://scrapling.readthedocs.io/en/latest/tutorials/replacing_ai.html",
-    pricingChecked: CHECKED,
+    pricingChecked: SCRAPLING_CHECKED,
     openSource: "Yes (BSD-3-Clause)",
     openSourceSourceUrl: "https://github.com/D4Vinci/Scrapling/blob/main/LICENSE",
     selfHostable: "Yes (pip package and Docker images)",
@@ -655,9 +666,9 @@ export const COMPETITORS: Competitor[] = [
       "You want to run Scrapling's MCP locally with pip install scrapling[ai] or their Docker image.",
     ],
     alternativesIntro:
-      "Scrapling is a strong Python scraping framework. We position Webcrawl for teams that want agents to scrape to markdown, crawl, map, search and extract through a hosted or self-hosted API, CLI and MCP under MIT, with 1,000 free monthly credits on webcrawl.app.",
+      "Scrapling is a BSD-3 Python scraping framework you install and run yourself. If you want agents on a hosted scrape, crawl, map and search API with MCP and markdown, Webcrawl is the alternative: MIT engine, 1,000 free monthly credits, or self-host.",
     compareIntro:
-      "Scrapling is a BSD-3 Python library you run yourself. Webcrawl is an MIT agent web-access API with hosted credits plus self-host. Choose Scrapling for in-process Python scraping; choose Webcrawl when you want a Firecrawl-shaped API/MCP surface for agents.",
+      "Scrapling is a BSD-3 Python library with fetchers, spiders and a local MCP server. Webcrawl is a hosted MIT scrape API with MCP and markdown for agents, plus self-host. Choose Scrapling for in-process Python; choose Webcrawl for a Firecrawl-shaped API.",
     table: {
       openSource: "BSD-3-Clause",
       selfHostable: "Yes (pip and Docker)",
@@ -667,30 +678,35 @@ export const COMPETITORS: Competitor[] = [
       coreCapabilities: "fetchers, stealth, adaptive parse, spiders, markdown, CLI, local MCP",
     },
     switchNotes: [
-      "Map Scrapling page fetches to Webcrawl POST /v1/scrape when you want hosted markdown over REST.",
+      "Map Scrapling page fetches to Webcrawl POST /v1/scrape when you want hosted markdown over REST. See /url-to-markdown and /web-scraping-api.",
       "Map spider-style site collection to POST /v1/crawl and /v1/map.",
-      "Point agent MCP clients at https://webcrawl.app/mcp or npx @webcrawl/mcp instead of a local scrapling mcp process when you want a hosted MCP.",
+      "Point agent MCP clients at https://webcrawl.app/mcp or npx @webcrawl/mcp instead of a local scrapling mcp process when you want a hosted MCP. See /docs.",
     ],
     faqs: [
       {
-        question: "Is Webcrawl a Scrapling alternative?",
+        question: "What is Scrapling?",
         answer:
-          "Yes when you want a hosted or self-hosted API and MCP for agents with markdown output. Scrapling remains a better fit when you want a Python scraping framework in-process.",
+          "Scrapling is an open-source BSD-3-Clause Python web scraping framework with HTTP and stealth fetchers, adaptive parsing, spiders, CLI, Docker images and a local MCP server. See the Scrapling docs and GitHub for the canonical description.",
       },
       {
-        question: "Is Scrapling open source?",
+        question: "Is Webcrawl a Scrapling alternative?",
         answer:
-          "Yes. Scrapling is licensed under the BSD-3-Clause License per its GitHub LICENSE and docs.",
+          "Yes when you want a hosted or self-hosted REST API and MCP for agents with markdown output. Scrapling remains a better fit when you want a Python scraping framework in-process. See /compare/scrapling for the side-by-side.",
+      },
+      {
+        question: "When should I pick Scrapling vs a hosted scrape API?",
+        answer:
+          "Pick Scrapling when your stack is Python-first and you want Fetcher/StealthyFetcher, adaptive parsing and spiders in-process. Pick a hosted API like Webcrawl when agents need scrape, crawl, map and search over REST or MCP without running the library yourself. Product overview: /web-scraping-api.",
       },
       {
         question: "Does Scrapling have an MCP server?",
         answer:
-          "Yes. Scrapling documents a local MCP server (pip install scrapling[ai], then scrapling mcp). Webcrawl offers hosted MCP at webcrawl.app/mcp and local @webcrawl/mcp.",
+          "Yes. Scrapling documents a local MCP server (pip install scrapling[ai], then scrapling mcp). Webcrawl offers hosted MCP at webcrawl.app/mcp and local @webcrawl/mcp. Setup: /docs.",
       },
       {
-        question: "How does hosting and pricing differ?",
+        question: "How do hosting and pricing differ?",
         answer:
-          "Scrapling is a free library and Docker image you run yourself. Webcrawl publishes a hosted credit API with 1,000 free credits a month, plus MIT self-hosting from webcrawl-anything.",
+          "Scrapling is free via PyPI and Docker; you pay your own infra. Optional GitHub Sponsors support the project. Webcrawl publishes a hosted credit API with 1,000 free credits a month and no card, plus MIT self-hosting from webcrawl-anything. See /pricing.",
       },
     ],
     relatedSlugs: ["crawl4ai", "firecrawl", "jina-reader", "spider"],

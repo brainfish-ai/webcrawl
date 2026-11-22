@@ -8,6 +8,8 @@ import {
   FIRECRAWL_COMPARE_DESCRIPTION,
   FIRECRAWL_COMPARE_TITLE,
   getCompetitor,
+  SCRAPLING_COMPARE_DESCRIPTION,
+  SCRAPLING_COMPARE_TITLE,
 } from "../../../src/content/competitors";
 import { brandedPageTitle, pageMetadata } from "../../../src/seo/site";
 import "../../landing.css";
@@ -25,6 +27,12 @@ function compareMeta(competitor: NonNullable<ReturnType<typeof getCompetitor>>) 
     return {
       title: FIRECRAWL_COMPARE_TITLE,
       description: FIRECRAWL_COMPARE_DESCRIPTION,
+    };
+  }
+  if (competitor.slug === "scrapling") {
+    return {
+      title: SCRAPLING_COMPARE_TITLE,
+      description: SCRAPLING_COMPARE_DESCRIPTION,
     };
   }
   return {
