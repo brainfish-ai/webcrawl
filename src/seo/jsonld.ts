@@ -105,6 +105,7 @@ export function blogPostingJsonLd(post: {
   description: string;
   canonical: string;
   date: string;
+  dateModified?: string;
   author: string;
   image: string;
 }) {
@@ -114,7 +115,7 @@ export function blogPostingJsonLd(post: {
     headline: post.title,
     description: post.description,
     datePublished: post.date,
-    dateModified: post.date,
+    dateModified: post.dateModified ?? post.date,
     author: {
       "@type": "Person",
       name: post.author,

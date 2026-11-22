@@ -48,7 +48,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   const posts = getAllPosts().map((post) => ({
     url: `${SITE_URL}/blog/${post.slug}`,
-    lastModified: new Date(`${post.date}T12:00:00.000Z`),
+    lastModified: new Date(`${post.dateModified}T12:00:00.000Z`),
     changeFrequency: "monthly" as const,
     priority: 0.7,
   }));

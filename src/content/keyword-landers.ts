@@ -134,6 +134,7 @@ export const KEYWORD_LANDERS: KeywordLander[] = [
       { label: "RAG use case", href: "/use-cases/rag-knowledge-base" },
       { label: "Web scraping API", href: "/web-scraping-api" },
       { label: "Compare Firecrawl", href: "/compare/firecrawl" },
+      { label: "Open source web scraping tools", href: "/blog/best-open-source-web-scraping-tools" },
     ],
   },
   {
@@ -231,6 +232,7 @@ export const KEYWORD_LANDERS: KeywordLander[] = [
       { label: "Compare Firecrawl", href: "/compare/firecrawl" },
       { label: "Alternatives", href: "/alternatives" },
       { label: "Best web scraping APIs for LLMs", href: "/blog/best-web-scraping-apis-for-llms" },
+      { label: "Open source web scraping tools", href: "/blog/best-open-source-web-scraping-tools" },
     ],
   },
   {

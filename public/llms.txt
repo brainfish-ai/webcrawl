@@ -122,7 +122,7 @@ Public content pages also serve clean Markdown at the same path with a `.md` suf
 ## Blog
 
 - https://webcrawl.app/blog/open-source-firecrawl-alternative
-- https://webcrawl.app/blog/best-open-source-web-scraping-tools
+- Open source web scraping tools and crawlers: https://webcrawl.app/blog/best-open-source-web-scraping-tools
 - https://webcrawl.app/blog/best-mcp-servers-for-web-scraping
 - https://webcrawl.app/blog/how-to-give-ai-agent-web-access
 - https://webcrawl.app/blog/best-web-scraping-apis-for-llms

@@ -144,6 +144,9 @@ export default function AlternativesIndexPage() {
           <a href="/web-scraping-api" className="btn btn-ghost">
             Web Scraping API
           </a>
+          <a href="/blog/best-open-source-web-scraping-tools" className="btn btn-ghost">
+            Open source scraping tools
+          </a>
           <a href="/docs" className="btn btn-ghost">
             Docs
           </a>

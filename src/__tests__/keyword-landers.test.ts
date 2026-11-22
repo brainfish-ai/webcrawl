@@ -105,6 +105,7 @@ describe("keyword landers", () => {
       "/compare/firecrawl",
       "/alternatives",
       "/blog/best-web-scraping-apis-for-llms",
+      "/blog/best-open-source-web-scraping-tools",
     ]) {
       assert.ok(relatedHrefs.includes(href), href);
     }
@@ -112,6 +113,7 @@ describe("keyword landers", () => {
     const mirror = getMarkdownMirror("/web-scraping-api")!;
     assert.match(mirror, /Web Scraping API/);
     assert.match(mirror, /\/blog\/best-web-scraping-apis-for-llms/);
+    assert.match(mirror, /\/blog\/best-open-source-web-scraping-tools/);
     assert.match(mirror, /What is a web scraping API/);
   });
 

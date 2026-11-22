@@ -42,7 +42,7 @@ Agents do better with real web access than guessing from training data, but sear
 - Integrations: https://webcrawl.app/integrations
 - Glossary: https://webcrawl.app/glossary
 - Blog post: https://webcrawl.app/blog/open-source-firecrawl-alternative
-- Blog: https://webcrawl.app/blog/best-open-source-web-scraping-tools
+- Open source web scraping tools and crawlers: https://webcrawl.app/blog/best-open-source-web-scraping-tools
 - Blog: https://webcrawl.app/blog/best-mcp-servers-for-web-scraping
 - Blog: https://webcrawl.app/blog/how-to-give-ai-agent-web-access
 - Blog: https://webcrawl.app/blog/best-web-scraping-apis-for-llms

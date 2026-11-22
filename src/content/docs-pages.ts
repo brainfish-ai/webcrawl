@@ -375,6 +375,12 @@ npx -y @webcrawl/mcp
 \`\`\`
 
 The hosted API at webcrawl.app runs the same engine with billing, dashboards and managed MCP. Self-host when you want the MIT engine on your own infrastructure.
+
+## Related
+
+- [Open source web scraping tools](/blog/best-open-source-web-scraping-tools): sourced shortlist of scrapers and crawlers
+- [Web Scraping API](/web-scraping-api): hosted scrape, crawl, map, search and extract
+- [Compare Firecrawl](/compare/firecrawl): license, MCP, self-host and pricing side by side
 `,
   },
   {

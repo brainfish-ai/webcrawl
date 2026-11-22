@@ -23,6 +23,9 @@ import { PRODUCT_LANDERS } from "../content/product-landers";
 import { KEYWORD_LANDERS } from "../content/keyword-landers";
 import { SEO_STATIC_ROUTES } from "../seo/marketing-routes";
 import { getMarkdownMirror, listMarkdownMirrorPaths } from "../seo/markdown-mirrors";
+import { extractFaqsFromMarkdown, getPost } from "../blog/posts";
+import { faqPageJsonLd } from "../seo/jsonld";
+import { brandedPageTitle } from "../seo/site";
 
 const BAD_DASH = /—|--/;
 const BAD_SPA = /\bSPA\b/;
@@ -232,6 +235,31 @@ describe("SEO marketing content rules", () => {
       const raw = readFileSync(path.join(dir, file), "utf8");
       assertCleanProse(file, raw);
     }
+  });
+
+  it("improves open source scraping tools CTR title, FAQ JSON-LD, and mirrors", () => {
+    const post = getPost("best-open-source-web-scraping-tools");
+    assert.ok(post);
+    const branded = brandedPageTitle(post!.title);
+    assert.equal(branded, "Open source web scraping tools and crawlers | Webcrawl");
+    assert.ok(branded.length <= 60, `title length ${branded.length}`);
+    assert.ok(post!.description.length <= 155, `description length ${post!.description.length}`);
+    assert.match(post!.title + "\n" + post!.body, /open source web scraping tools/i);
+    assert.match(post!.title + "\n" + post!.body, /open source web crawler/i);
+    assert.match(post!.body, /LLM|AI agent/i);
+    assert.match(post!.body, /\/compare\/scrapling/);
+    assert.match(post!.body, /\/docs\/self-hosting/);
+    assert.equal(post!.dateModified, "2026-11-19");
+    assert.ok(post!.faqs.length >= 4);
+    const faqLd = faqPageJsonLd(post!.faqs.map((f) => [f.question, f.answer] as const));
+    assert.equal(faqLd["@type"], "FAQPage");
+    assert.equal((faqLd.mainEntity as unknown[]).length, post!.faqs.length);
+    assert.deepEqual(extractFaqsFromMarkdown(post!.body), post!.faqs);
+
+    const mirror = getMarkdownMirror("/blog/best-open-source-web-scraping-tools");
+    assert.ok(mirror);
+    assert.match(mirror!, /## FAQ/);
+    assert.match(mirror!, /Open source web scraping tools and crawlers/);
   });
 
   it("does not claim an official LangChain or n8n package", () => {

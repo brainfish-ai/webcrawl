@@ -9,7 +9,7 @@ import {
 import JsonLd from "../../_landing/JsonLd";
 import SiteFooter from "../../_landing/SiteFooter";
 import SiteHeader from "../../_landing/SiteHeader";
-import { blogPostingJsonLd, breadcrumbJsonLd } from "../../../src/seo/jsonld";
+import { blogPostingJsonLd, breadcrumbJsonLd, faqPageJsonLd } from "../../../src/seo/jsonld";
 import "../../landing.css";
 import "../blog.css";
 import AuthorCard from "../AuthorCard";
@@ -65,26 +65,29 @@ export default async function BlogPostPage({ params }: PageProps) {
   if (!post) notFound();
 
   const readLabel = formatReadingTime(post.readingMinutes);
+  const jsonLd = [
+    blogPostingJsonLd({
+      title: post.title,
+      description: post.description,
+      canonical: post.canonical,
+      date: post.date,
+      dateModified: post.dateModified,
+      author: post.author,
+      image: post.image,
+    }),
+    breadcrumbJsonLd([
+      { name: "Home", path: "/" },
+      { name: "Blog", path: "/blog" },
+      { name: post.title, path: `/blog/${post.slug}` },
+    ]),
+    ...(post.faqs.length
+      ? [faqPageJsonLd(post.faqs.map((f) => [f.question, f.answer] as const))]
+      : []),
+  ];
 
   return (
     <div className="lp">
-      <JsonLd
-        data={[
-          blogPostingJsonLd({
-            title: post.title,
-            description: post.description,
-            canonical: post.canonical,
-            date: post.date,
-            author: post.author,
-            image: post.image,
-          }),
-          breadcrumbJsonLd([
-            { name: "Home", path: "/" },
-            { name: "Blog", path: "/blog" },
-            { name: post.title, path: `/blog/${post.slug}` },
-          ]),
-        ]}
-      />
+      <JsonLd data={jsonLd} />
       <SiteHeader />
       <main className="blog">
         <article>

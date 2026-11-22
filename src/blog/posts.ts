@@ -9,6 +9,7 @@ export type BlogPostMeta = {
   title: string;
   description: string;
   date: string;
+  dateModified: string;
   author: string;
   authorRole: string;
   image: string;
@@ -16,8 +17,14 @@ export type BlogPostMeta = {
   readingMinutes: number;
 };
 
+export type BlogFaq = {
+  question: string;
+  answer: string;
+};
+
 export type BlogPost = BlogPostMeta & {
   body: string;
+  faqs: BlogFaq[];
 };
 
 /** Words per minute for estimated read time. */
@@ -75,6 +82,34 @@ function requireField(data: Frontmatter, key: string, file: string): string {
   return value;
 }
 
+/** Extract FAQ pairs from a markdown `## FAQ` section (`###` questions). */
+export function extractFaqsFromMarkdown(body: string): BlogFaq[] {
+  const start = body.search(/^## FAQ\s*$/m);
+  if (start === -1) return [];
+  const afterHeading = body.slice(start).replace(/^## FAQ\s*\n?/, "");
+  const nextH2 = afterHeading.search(/^##\s+/m);
+  const section = (nextH2 === -1 ? afterHeading : afterHeading.slice(0, nextH2)).trim();
+  if (!section) return [];
+
+  const faqs: BlogFaq[] = [];
+  const parts = section.split(/^### /m).map((p) => p.trim()).filter(Boolean);
+  for (const part of parts) {
+    const nl = part.indexOf("\n");
+    const question = (nl === -1 ? part : part.slice(0, nl)).trim();
+    const answer = (nl === -1 ? "" : part.slice(nl + 1)).trim();
+    if (!question || !answer) continue;
+    faqs.push({
+      question,
+      answer: answer
+        .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+        .replace(/[*_`]/g, "")
+        .replace(/\s+/g, " ")
+        .trim(),
+    });
+  }
+  return faqs;
+}
+
 function toMeta(
   data: Frontmatter,
   file: string,
@@ -83,11 +118,13 @@ function toMeta(
 ): BlogPostMeta {
   const slug = data.slug?.trim() || slugFallback;
   const image = requireField(data, "image", file);
+  const date = requireField(data, "date", file);
   return {
     slug,
     title: requireField(data, "title", file),
     description: requireField(data, "description", file),
-    date: requireField(data, "date", file),
+    date,
+    dateModified: data.dateModified?.trim() || data.date_modified?.trim() || date,
     author: requireField(data, "author", file),
     authorRole: data.author_role?.trim() || data.authorRole?.trim() || "",
     image: image.startsWith("/") ? image : `/blog/${slug}/${image.replace(/^\.\//, "")}`,
@@ -127,7 +164,11 @@ export function getPost(slug: string): BlogPost | null {
   const raw = fs.readFileSync(path.join(CONTENT_DIR, file), "utf8");
   const { data, body } = parseFrontmatter(raw);
   const slugFallback = file.replace(/\.mdx?$/, "");
-  return { ...toMeta(data, file, slugFallback, body), body };
+  return {
+    ...toMeta(data, file, slugFallback, body),
+    body,
+    faqs: extractFaqsFromMarkdown(body),
+  };
 }
 
 export function formatPostDate(iso: string): string {
