@@ -149,9 +149,10 @@ const PRICES: Array<[string, string]> = [
 
 export function UsageView() {
   const { value: u, error } = useLoad<Json>("/v1/account/usage", (d) => d);
+  const isEnterprise = u?.plan === "enterprise" || u?.unlimited === true;
   const limit = u?.creditsLimit ?? 0;
   const used = u?.creditsUsed ?? 0;
-  const pct = limit ? Math.min(100, Math.round((used / limit) * 100)) : 0;
+  const pct = !isEnterprise && limit ? Math.min(100, Math.round((used / limit) * 100)) : 0;
   const rows = Object.entries((u?.byEndpoint ?? {}) as Record<string, { requests: number; credits: number }>).sort((a, b) => b[1].credits - a[1].credits);
 
   return (
@@ -160,9 +161,11 @@ export function UsageView() {
         fig="usage"
         title="Usage"
         text={
-          u?.plan === "pro"
-            ? `${fmtNum(limit)} credits each billing period on Pro. Here's how many you've used and where they went.`
-            : "1,000 free credits every month. Here's how many you've used and where they went."
+          isEnterprise
+            ? "Unlimited credits on Enterprise. Here's how many you've used and where they went."
+            : u?.plan === "pro"
+              ? `${fmtNum(limit)} credits each billing period on Pro. Here's how many you've used and where they went.`
+              : "1,000 free credits every month. Here's how many you've used and where they went."
         }
       />
       {error && <div className="alert alert-bad">{error}</div>}
@@ -171,7 +174,7 @@ export function UsageView() {
           <div className="stats">
             <div className="stat">
               <span>Remaining</span>
-              <b>{u ? fmtNum(u.creditsRemaining) : "-"}</b>
+              <b>{!u ? "-" : isEnterprise ? "Unlimited" : fmtNum(u.creditsRemaining)}</b>
             </div>
             <div className="stat">
               <span>Used this month</span>
@@ -183,12 +186,18 @@ export function UsageView() {
             </div>
           </div>
           <div className="card-foot" style={{ display: "grid", gap: 8 }}>
-            <div className={`bar lg${pct >= 85 ? " low" : ""}`} role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Credits used">
-              <i style={{ width: `${pct}%` }} />
-            </div>
-            <span className="note">
-              {fmtNum(used)} of {fmtNum(limit)} credits used ({pct}%)
-            </span>
+            {isEnterprise ? (
+              <span className="note">{fmtNum(used)} credits used this period (no limit on Enterprise)</span>
+            ) : (
+              <>
+                <div className={`bar lg${pct >= 85 ? " low" : ""}`} role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Credits used">
+                  <i style={{ width: `${pct}%` }} />
+                </div>
+                <span className="note">
+                  {fmtNum(used)} of {fmtNum(limit)} credits used ({pct}%)
+                </span>
+              </>
+            )}
           </div>
         </section>
         <div className="split">

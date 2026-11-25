@@ -358,6 +358,7 @@ export interface MeteredRequestResult {
   creditsUsed: number;
   creditsLimit: number;
   creditsRemaining: number;
+  unlimited?: boolean;
   error?: string;
 }
 
@@ -391,6 +392,7 @@ export async function checkCreditsAvailable(
   }
 
   const freshUser = (await db.getUserById(auth.user.id)) || auth.user;
+  const unlimited = freshUser.plan === "enterprise";
   const remaining = Math.max(
     0,
     freshUser.creditsLimit - freshUser.creditsUsed
@@ -408,6 +410,7 @@ export async function checkCreditsAvailable(
       creditsUsed: freshUser.creditsUsed,
       creditsLimit: freshUser.creditsLimit,
       creditsRemaining: remaining,
+      unlimited,
       error: limitMessage(freshUser),
     };
   }
@@ -420,6 +423,7 @@ export async function checkCreditsAvailable(
     creditsUsed: freshUser.creditsUsed,
     creditsLimit: freshUser.creditsLimit,
     creditsRemaining: remaining,
+    unlimited,
   };
 }
 
@@ -517,6 +521,7 @@ export async function finalizeMeteredRequest(params: {
       creditsUsed: deduction.creditsUsed,
       creditsLimit: deduction.creditsLimit,
       creditsRemaining: deduction.creditsRemaining,
+      unlimited: params.auth.user.plan === "enterprise",
     };
   }
 
@@ -555,6 +560,7 @@ export async function finalizeMeteredRequest(params: {
     creditsUsed: deduction.creditsUsed,
     creditsLimit: deduction.creditsLimit,
     creditsRemaining: deduction.creditsRemaining,
+    unlimited: params.auth.user.plan === "enterprise",
   };
 }
 
@@ -562,6 +568,7 @@ export async function getUserUsageSummary(userId: string): Promise<{
   creditsLimit: number;
   creditsUsed: number;
   creditsRemaining: number;
+  unlimited: boolean;
   usagePercent: number;
   billingCycleAnchor: string;
   nextResetAt: string;
@@ -573,6 +580,7 @@ export async function getUserUsageSummary(userId: string): Promise<{
   recentActivity: DbActivityLog[];
 }> {
   const user = await db.getUserById(userId);
+  const unlimited = user?.plan === "enterprise";
   const creditsLimit = user?.creditsLimit ?? DEFAULT_MONTHLY_CREDITS;
   const creditsUsed = user?.creditsUsed ?? 0;
   const creditsRemaining = Math.max(0, creditsLimit - creditsUsed);
@@ -611,8 +619,9 @@ export async function getUserUsageSummary(userId: string): Promise<{
     creditsLimit,
     creditsUsed,
     creditsRemaining,
+    unlimited,
     usagePercent:
-      creditsLimit > 0
+      !unlimited && creditsLimit > 0
         ? Math.min(100, Math.round((creditsUsed / creditsLimit) * 100))
         : 0,
     billingCycleAnchor: anchor,

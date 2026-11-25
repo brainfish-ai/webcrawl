@@ -3,6 +3,8 @@ export interface SsrUser {
   email: string;
   name?: string | null;
   createdAt?: string | null;
+  plan?: "free" | "pro" | "enterprise";
+  unlimited?: boolean;
   monthlyCreditLimit: number;
   creditsUsed: number;
   creditsRemaining: number;

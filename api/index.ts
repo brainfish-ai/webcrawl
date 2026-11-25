@@ -232,10 +232,12 @@ function publicBaseUrl(req: IncomingMessage): string {
 /** Plan + usage shape for the dashboard Billing view. */
 function billingStatus(u: DbUser) {
   const tier = getProTier(u.proTier);
+  const unlimited = u.plan === "enterprise";
   return {
     billingEnabled: billingAvailableFor(u.email),
     testMode: stripeTestMode(),
     plan: u.plan,
+    unlimited,
     tier: tier ?? null,
     tiers: PRO_TIERS,
     subscriptionStatus: u.subscriptionStatus,
@@ -305,6 +307,7 @@ function creditHeaders(meter: {
   creditsUsed: number;
   creditsRemaining: number;
   creditsLimit: number;
+  unlimited?: boolean;
   cacheLayer?: string;
 }): Record<string, string> {
   return {
@@ -312,6 +315,7 @@ function creditHeaders(meter: {
     "X-Credits-Used": String(meter.creditsUsed),
     "X-Credits-Remaining": String(meter.creditsRemaining),
     "X-Credits-Limit": String(meter.creditsLimit),
+    ...(meter.unlimited ? { "X-Credits-Unlimited": "true" } : {}),
     ...(meter.cacheLayer ? { "X-Cache-Layer": meter.cacheLayer } : {}),
   };
 }
@@ -623,6 +627,7 @@ export default async function handler(
           success: true,
           user: {
             ...verifyRes.user,
+            unlimited: verifyRes.user.plan === "enterprise",
             creditsRemaining: Math.max(
               0,
               verifyRes.user.creditsLimit - verifyRes.user.creditsUsed
@@ -685,6 +690,7 @@ export default async function handler(
         creditSchedule: CREDIT_PRICING,
         user: {
           ...auth.user,
+          unlimited: auth.user.plan === "enterprise",
           creditsRemaining: Math.max(
             0,
             auth.user.creditsLimit - auth.user.creditsUsed
@@ -750,6 +756,10 @@ export default async function handler(
         return;
       }
       if (pathname === "/v1/billing/overage-cap" && (req.method === "POST" || req.method === "PATCH")) {
+        if (auth.user.plan === "enterprise") {
+          sendJson(res, 409, { success: false, error: "Enterprise accounts already have unlimited credits." });
+          return;
+        }
         const body = await readJsonBody(req);
         let cap: number | null;
         if (body.cap === null || body.cap === "default") {

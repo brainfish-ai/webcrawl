@@ -114,8 +114,9 @@ export default function AppShell({ initialUser, children }: { initialUser: SsrUs
     window.location.assign("/login");
   };
 
+  const isEnterprise = user.plan === "enterprise" || user.unlimited === true;
   const limit = user.monthlyCreditLimit || 0;
-  const leftPct = limit ? Math.round((user.creditsRemaining / limit) * 100) : 0;
+  const leftPct = isEnterprise ? 100 : limit ? Math.round((user.creditsRemaining / limit) * 100) : 0;
 
   return (
     <SessionCtx.Provider value={{ user, refreshUser }}>
@@ -171,12 +172,20 @@ export default function AppShell({ initialUser, children }: { initialUser: SsrUs
               <div className="topbar-right">
                 <Link href={viewHref("usage")} className="meter" title="See usage">
                   <Coin size={16} />
-                  <span>
-                    <b>{fmtNum(user.creditsRemaining)}</b> credits left
-                  </span>
-                  <span className={`bar${leftPct <= 15 ? " low" : ""}`} aria-hidden="true">
-                    <i style={{ width: `${leftPct}%` }} />
-                  </span>
+                  {isEnterprise ? (
+                    <span>
+                      <b>Unlimited</b> · Enterprise
+                    </span>
+                  ) : (
+                    <>
+                      <span>
+                        <b>{fmtNum(user.creditsRemaining)}</b> credits left
+                      </span>
+                      <span className={`bar${leftPct <= 15 ? " low" : ""}`} aria-hidden="true">
+                        <i style={{ width: `${leftPct}%` }} />
+                      </span>
+                    </>
+                  )}
                 </Link>
               </div>
             </header>

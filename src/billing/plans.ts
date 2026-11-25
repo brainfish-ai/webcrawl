@@ -119,6 +119,9 @@ export interface DeductionSplit {
  */
 export function splitDeduction(u: PlanState, cost: number): DeductionSplit {
   const c = Math.max(0, Math.ceil(cost));
+  if (u.plan === "enterprise") {
+    return { allowed: true, included: c, overage: 0 };
+  }
   const includedLeft = Math.max(0, u.creditsLimit - u.creditsUsed);
   const included = Math.min(c, includedLeft);
   const overage = c - included;
@@ -130,6 +133,7 @@ export function splitDeduction(u: PlanState, cost: number): DeductionSplit {
 
 /** Credits a user can still spend this period, counting overage headroom. */
 export function spendableCredits(u: PlanState): number {
+  if (u.plan === "enterprise") return Number.POSITIVE_INFINITY;
   const includedLeft = Math.max(0, u.creditsLimit - u.creditsUsed);
   const overageLeft = Math.max(0, effectiveOverageCap(u) - (u.overageUsed ?? 0));
   return includedLeft + overageLeft;
