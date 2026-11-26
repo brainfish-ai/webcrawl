@@ -3,6 +3,8 @@ import type { Competitor } from "../../src/content/competitors";
 import {
   FIRECRAWL_COMPARE_TITLE,
   relatedCompetitors,
+  SCRAPERAPI_ALTERNATIVES_TITLE,
+  SCRAPERAPI_COMPARE_TITLE,
   SCRAPLING_ALTERNATIVES_TITLE,
   SCRAPLING_COMPARE_TITLE,
   SERPAPI_ALTERNATIVES_TITLE,
@@ -65,6 +67,7 @@ export function ComparePageBody({ competitor }: { competitor: Competitor }) {
   const isTavily = competitor.slug === "tavily";
   const isSerpapi = competitor.slug === "serpapi";
   const isScrapling = competitor.slug === "scrapling";
+  const isScraperapi = competitor.slug === "scraperapi";
 
   return (
     <main className="cmp">
@@ -80,9 +83,11 @@ export function ComparePageBody({ competitor }: { competitor: Competitor }) {
                   ? SERPAPI_COMPARE_TITLE
                   : isScrapling
                     ? SCRAPLING_COMPARE_TITLE
+                    : isScraperapi
+                      ? SCRAPERAPI_COMPARE_TITLE
                     : `Webcrawl vs ${competitor.name}`}
           </h1>
-          {isFirecrawl || isTavily || isSerpapi || isScrapling ? (
+          {isFirecrawl || isTavily || isSerpapi || isScrapling || isScraperapi ? (
             <p className="cmp-sub" style={{ marginTop: 0 }}>
               Webcrawl vs {competitor.name}
             </p>
@@ -151,7 +156,7 @@ export function ComparePageBody({ competitor }: { competitor: Competitor }) {
             </a>
           </>
         ) : null}
-        {isTavily || isSerpapi || isScrapling ? (
+        {isTavily || isSerpapi || isScrapling || isScraperapi ? (
           <>
             <a href="/alternatives" className="btn btn-ghost">
               All alternatives
@@ -170,6 +175,11 @@ export function ComparePageBody({ competitor }: { competitor: Competitor }) {
             {isTavily || isSerpapi ? (
               <a href="/blog/how-to-give-ai-agent-web-access" className="btn btn-ghost">
                 Agent web access guide
+              </a>
+            ) : null}
+            {isScraperapi ? (
+              <a href="/blog/best-web-scraping-apis-for-llms" className="btn btn-ghost">
+                Best web scraping APIs for LLMs
               </a>
             ) : null}
           </>
@@ -195,6 +205,7 @@ export function AlternativesPageBody({ competitor }: { competitor: Competitor })
   const isTavily = competitor.slug === "tavily";
   const isSerpapi = competitor.slug === "serpapi";
   const isScrapling = competitor.slug === "scrapling";
+  const isScraperapi = competitor.slug === "scraperapi";
 
   return (
     <main className="cmp">
@@ -210,7 +221,9 @@ export function AlternativesPageBody({ competitor }: { competitor: Competitor })
                   ? SERPAPI_ALTERNATIVES_TITLE
                   : isScrapling
                     ? SCRAPLING_ALTERNATIVES_TITLE
-                    : `Best open-source ${competitor.altNoun} alternative for AI agents`}
+                    : isScraperapi
+                      ? SCRAPERAPI_ALTERNATIVES_TITLE
+                  : `Best open-source ${competitor.altNoun} alternative for AI agents`}
           </h1>
           <p>{competitor.alternativesIntro}</p>
           <p className="cmp-sub">
@@ -306,7 +319,7 @@ export function AlternativesPageBody({ competitor }: { competitor: Competitor })
         <a href={`/compare/${competitor.slug}`} className="btn btn-ghost">
           Webcrawl vs {competitor.name}
         </a>
-        {isTavily || isSerpapi || isScrapling ? (
+        {isTavily || isSerpapi || isScrapling || isScraperapi ? (
           <>
             <a href="/alternatives" className="btn btn-ghost">
               All alternatives
@@ -325,6 +338,11 @@ export function AlternativesPageBody({ competitor }: { competitor: Competitor })
             {isTavily || isSerpapi ? (
               <a href="/blog/how-to-give-ai-agent-web-access" className="btn btn-ghost">
                 Agent web access guide
+              </a>
+            ) : null}
+            {isScraperapi ? (
+              <a href="/blog/best-web-scraping-apis-for-llms" className="btn btn-ghost">
+                Best web scraping APIs for LLMs
               </a>
             ) : null}
           </>
@@ -410,6 +428,7 @@ function RelatedSection({
   const isTavilyPage = competitorSlug === "tavily";
   const isSerpapiPage = competitorSlug === "serpapi";
   const isScraplingPage = competitorSlug === "scrapling";
+  const isScraperapiPage = competitorSlug === "scraperapi";
   return (
     <section className="cmp-section">
       <h2>Related comparisons</h2>
@@ -447,7 +466,7 @@ function RelatedSection({
             </li>
           </>
         ) : null}
-        {isTavilyPage || isSerpapiPage || isScraplingPage ? (
+        {isTavilyPage || isSerpapiPage || isScraplingPage || isScraperapiPage ? (
           <>
             <li>
               {isTavilyPage ? (
@@ -462,10 +481,16 @@ function RelatedSection({
                 ) : (
                   <a href="/compare/serpapi">MIT search API vs SerpAPI</a>
                 )
+              ) : isScraplingPage ? (
+                mode === "compare" ? (
+                  <a href="/alternatives/scrapling">Scrapling alternatives</a>
+                ) : (
+                  <a href="/compare/scrapling">Hosted scrape API vs Scrapling</a>
+                )
               ) : mode === "compare" ? (
-                <a href="/alternatives/scrapling">Scrapling alternatives</a>
+                <a href="/alternatives/scraperapi">ScraperAPI alternatives</a>
               ) : (
-                <a href="/compare/scrapling">Hosted scrape API vs Scrapling</a>
+                <a href="/compare/scraperapi">MIT scrape API vs ScraperAPI</a>
               )}
               {" · "}
               {isTavilyPage || isSerpapiPage ? (
@@ -482,6 +507,12 @@ function RelatedSection({
               {isTavilyPage || isSerpapiPage ? (
                 <>
                   <a href="/blog/how-to-give-ai-agent-web-access">How to give an AI agent web access</a>
+                  {" · "}
+                </>
+              ) : null}
+              {isScraperapiPage ? (
+                <>
+                  <a href="/blog/best-web-scraping-apis-for-llms">Best web scraping APIs for LLMs</a>
                   {" · "}
                 </>
               ) : null}

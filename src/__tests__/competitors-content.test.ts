@@ -8,6 +8,10 @@ import {
   TAVILY_ALTERNATIVES_TITLE,
   TAVILY_COMPARE_DESCRIPTION,
   TAVILY_COMPARE_TITLE,
+  SCRAPERAPI_ALTERNATIVES_DESCRIPTION,
+  SCRAPERAPI_ALTERNATIVES_TITLE,
+  SCRAPERAPI_COMPARE_DESCRIPTION,
+  SCRAPERAPI_COMPARE_TITLE,
   SCRAPLING_ALTERNATIVES_DESCRIPTION,
   SCRAPLING_ALTERNATIVES_TITLE,
   SCRAPLING_COMPARE_DESCRIPTION,
@@ -126,7 +130,11 @@ describe("competitors content", () => {
       SCRAPLING_ALTERNATIVES_TITLE,
       SCRAPLING_ALTERNATIVES_DESCRIPTION,
       SCRAPLING_COMPARE_TITLE,
-      SCRAPLING_COMPARE_DESCRIPTION,
+  SCRAPLING_COMPARE_DESCRIPTION,
+      SCRAPERAPI_ALTERNATIVES_TITLE,
+      SCRAPERAPI_ALTERNATIVES_DESCRIPTION,
+      SCRAPERAPI_COMPARE_TITLE,
+      SCRAPERAPI_COMPARE_DESCRIPTION,
       SERPAPI_ALTERNATIVES_TITLE,
       SERPAPI_ALTERNATIVES_DESCRIPTION,
       SERPAPI_COMPARE_TITLE,
@@ -241,5 +249,49 @@ describe("competitors content", () => {
     }
     assert.match(scrapling.alternativesIntro, /hosted/i);
     assert.match(scrapling.compareIntro, /Python library|local MCP/i);
+  });
+
+  it("keeps ScraperAPI alternatives and compare titles CTR-sized with developer value", () => {
+    for (const [title, description] of [
+      [SCRAPERAPI_ALTERNATIVES_TITLE, SCRAPERAPI_ALTERNATIVES_DESCRIPTION],
+      [SCRAPERAPI_COMPARE_TITLE, SCRAPERAPI_COMPARE_DESCRIPTION],
+    ] as const) {
+      const fullTitle = `${title}${TITLE_BRAND_SUFFIX}`;
+      assert.ok(fullTitle.length <= 60, `title length ${fullTitle.length}: ${fullTitle}`);
+      assert.ok(
+        description.length >= 140 && description.length <= 165,
+        `description length ${description.length}`
+      );
+      assert.match(title, /ScraperAPI/i);
+      assert.match(description, /ScraperAPI/i);
+      assert.match(description, /MCP|markdown|scrape|MIT/i);
+    }
+
+    assert.match(SCRAPERAPI_ALTERNATIVES_TITLE, /ScraperAPI alternatives/i);
+    assert.match(SCRAPERAPI_ALTERNATIVES_DESCRIPTION, /scrape to markdown|MCP/i);
+    assert.match(SCRAPERAPI_COMPARE_TITLE, /ScraperAPI/i);
+    assert.match(SCRAPERAPI_COMPARE_DESCRIPTION, /self-host|MCP/i);
+
+    const scraperapi = COMPETITORS.find((c) => c.slug === "scraperapi");
+    assert.ok(scraperapi);
+    assert.equal(scraperapi.faqs.length, 5);
+    assert.match(scraperapi.mcpServer, /mcp\.scraperapi\.com/i);
+    assert.ok(scraperapi.sources.some((s) => /scraperapi\.com\/pricing/i.test(s.url)));
+    assert.ok(scraperapi.sources.some((s) => /docs\.scraperapi\.com.*mcp/i.test(s.url)));
+    assert.ok(scraperapi.relatedSlugs.includes("scrapingbee"));
+    assert.ok(scraperapi.relatedSlugs.includes("zyte"));
+    assert.ok(scraperapi.relatedSlugs.includes("firecrawl"));
+    const faqBlob = scraperapi.faqs.map((f) => `${f.question}\n${f.answer}`).join("\n");
+    for (const topic of [
+      /What is a good ScraperAPI alternative/i,
+      /open source/i,
+      /pricing models differ/i,
+      /migrate from ScraperAPI/i,
+      /MCP/i,
+    ]) {
+      assert.match(faqBlob, topic);
+    }
+    assert.match(scraperapi.alternativesIntro, /ScraperAPI alternatives/i);
+    assert.match(scraperapi.compareIntro, /Webcrawl vs ScraperAPI/i);
   });
 });

@@ -11,7 +11,7 @@ canonical: https://webcrawl.app/blog/best-web-scraping-apis-for-llms
 
 LLM apps need pages as Markdown (or JSON fields), not raw HTML soup. This shortlist focuses on APIs that agents and RAG pipelines actually call for scrape, crawl, map, or search. Facts below are sourced from our public [alternatives](/alternatives) and [compare](/compare/firecrawl) pages (pricing checked **2026-11-11**). We include Webcrawl because we build it. We do not invent benchmarks or unpublished prices.
 
-For open-source tooling angle, see [best open-source web scraping tools](/blog/best-open-source-web-scraping-tools). For MCP-specific notes, see [best MCP servers for web scraping](/blog/best-mcp-servers-for-web-scraping).
+For open-source tooling angle, see [best open-source web scraping tools](/blog/best-open-source-web-scraping-tools). For MCP-specific notes, see [best MCP servers for web scraping](/blog/best-mcp-servers-for-web-scraping). Comparing a proxy scrape API to an MIT agent stack? See [ScraperAPI alternatives](/alternatives/scraperapi) and [Webcrawl vs ScraperAPI](/compare/scraperapi).
 
 ## How we shortlisted
 
@@ -114,6 +114,7 @@ For open-source tooling angle, see [best open-source web scraping tools](/blog/b
 
 - **Default MIT agent web API with hosted MCP:** Webcrawl
 - **Already on Firecrawl:** Stay, or compare on [/compare/firecrawl](/compare/firecrawl)
+- **Evaluating ScraperAPI alternatives:** Start on [/alternatives/scraperapi](/alternatives/scraperapi)
 - **Python in-process crawler:** Crawl4AI
 - **Search-first agent layer:** Tavily or Exa (different pricing models; read their pages)
 - **One stubborn site with a Store Actor:** Apify

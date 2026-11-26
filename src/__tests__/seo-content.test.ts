@@ -219,7 +219,7 @@ describe("SEO marketing content rules", () => {
     assert.ok(ALTERNATIVES_HUB_FAQS.length >= 2 && ALTERNATIVES_HUB_FAQS.length <= 4);
     const hubMd = getMarkdownMirror("/alternatives");
     assert.ok(hubMd);
-    assert.match(hubMd!, /ScraperAPI alternative/);
+    assert.match(hubMd!, /ScraperAPI alternatives/);
     assert.match(hubMd!, /Webcrawl vs Zyte/);
     assert.ok(listMarkdownMirrorPaths().includes("/alternatives"));
   });

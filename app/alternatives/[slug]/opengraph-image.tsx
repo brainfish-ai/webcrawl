@@ -3,6 +3,7 @@ import {
   COMPETITORS,
   TAVILY_ALTERNATIVES_TITLE,
   getCompetitor,
+  SCRAPERAPI_ALTERNATIVES_TITLE,
   SCRAPLING_ALTERNATIVES_TITLE,
   SERPAPI_ALTERNATIVES_TITLE,
 } from "../../../src/content/competitors";
@@ -21,6 +22,7 @@ function alternativesOgTitle(competitor: NonNullable<ReturnType<typeof getCompet
   if (competitor.slug === "tavily") return TAVILY_ALTERNATIVES_TITLE;
   if (competitor.slug === "serpapi") return SERPAPI_ALTERNATIVES_TITLE;
   if (competitor.slug === "scrapling") return SCRAPLING_ALTERNATIVES_TITLE;
+  if (competitor.slug === "scraperapi") return SCRAPERAPI_ALTERNATIVES_TITLE;
   return `Best open-source ${competitor.altNoun} alternative`;
 }
 

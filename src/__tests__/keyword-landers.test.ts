@@ -103,6 +103,7 @@ describe("keyword landers", () => {
       "/search",
       "/docs",
       "/compare/firecrawl",
+      "/alternatives/scraperapi",
       "/alternatives",
       "/blog/best-web-scraping-apis-for-llms",
       "/blog/best-open-source-web-scraping-tools",
@@ -199,6 +200,10 @@ describe("keyword landers", () => {
     assert.match(full, /Hosted scrape API vs Scrapling/);
     assert.match(llms, /Scrapling alternatives: hosted API/);
     assert.match(full, /Scrapling alternatives: hosted API/);
+    assert.match(llms, /ScraperAPI alternatives: MIT scrape API/);
+    assert.match(full, /ScraperAPI alternatives: MIT scrape API/);
+    assert.match(llms, /MIT scrape API vs ScraperAPI/);
+    assert.match(full, /MIT scrape API vs ScraperAPI/);
     assert.match(llms, /Free open-source alternative to paid scrapers/);
     assert.match(llms, /alternatives\.md/);
     assert.match(full, /Free open-source alternative to paid scrapers/);
@@ -207,8 +212,8 @@ describe("keyword landers", () => {
     assert.match(full, /Web Scraping API: URL to markdown/);
   });
 
-  it("keeps compare pages for firecrawl, tavily, serpapi, crawl4ai and scrapling", () => {
-    for (const slug of ["firecrawl", "tavily", "serpapi", "crawl4ai", "scrapling"]) {
+  it("keeps compare pages for firecrawl, tavily, serpapi, crawl4ai, scrapling and scraperapi", () => {
+    for (const slug of ["firecrawl", "tavily", "serpapi", "crawl4ai", "scrapling", "scraperapi"]) {
       assert.ok(getCompetitor(slug), slug);
       assert.ok(COMPETITORS.some((c) => c.slug === slug));
       const mirror = getMarkdownMirror(`/compare/${slug}`);
@@ -245,5 +250,13 @@ describe("keyword landers", () => {
     assert.match(scraplingMd, /\/alternatives\/scrapling/);
     assert.match(scraplingMd, /\/web-scraping-api/);
     assert.match(scraplingMd, /\/url-to-markdown/);
+    const scraperapiMd = getMarkdownMirror("/compare/scraperapi")!;
+    assert.match(scraperapiMd, /MIT scrape API vs ScraperAPI/);
+    assert.match(scraperapiMd, /Webcrawl vs ScraperAPI/);
+    assert.match(scraperapiMd, /What is a good ScraperAPI alternative/);
+    assert.match(scraperapiMd, /\/alternatives\/scraperapi/);
+    assert.match(scraperapiMd, /\/web-scraping-api/);
+    assert.match(scraperapiMd, /\/url-to-markdown/);
+    assert.match(scraperapiMd, /\/blog\/best-web-scraping-apis-for-llms/);
   });
 });

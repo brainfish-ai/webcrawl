@@ -37,8 +37,8 @@ export const ALTERNATIVES_HUB_FAQS: AlternativesHubFaq[] = [
   {
     question: "What is a free alternative to ScraperAPI?",
     answer:
-      "Webcrawl is an open-source ScraperAPI alternative for teams that want crawl, search, extract and MIT self-hosting. The hosted API includes 1,000 free credits a month. ScraperAPI remains a better fit for proxy-centric HTML scraping with their concurrency and domain pricing model.",
-    links: [{ href: "/alternatives/scraperapi", label: "ScraperAPI alternative" }],
+      "Webcrawl is an open-source ScraperAPI alternative for teams that want scrape to markdown, crawl, search, extract and MIT self-hosting. The hosted API includes 1,000 free credits a month. ScraperAPI remains a better fit for proxy-centric HTML scraping with their concurrency and domain pricing model.",
+    links: [{ href: "/alternatives/scraperapi", label: "ScraperAPI alternatives" }],
   },
   {
     question: "Is Webcrawl a free Zyte alternative?",

@@ -16,6 +16,7 @@ import {
   FIRECRAWL_COMPARE_TITLE,
   TAVILY_COMPARE_TITLE,
   getCompetitor,
+  SCRAPERAPI_COMPARE_TITLE,
   SCRAPLING_COMPARE_TITLE,
   SERPAPI_COMPARE_TITLE,
 } from "../content/competitors";
@@ -328,6 +329,7 @@ function compareMarkdown(slug: string): string | null {
   const isTavily = competitor.slug === "tavily";
   const isSerpapi = competitor.slug === "serpapi";
   const isScrapling = competitor.slug === "scrapling";
+  const isScraperapi = competitor.slug === "scraperapi";
   const heading = isFirecrawl
     ? FIRECRAWL_COMPARE_TITLE
     : isTavily
@@ -336,11 +338,13 @@ function compareMarkdown(slug: string): string | null {
         ? SERPAPI_COMPARE_TITLE
         : isScrapling
           ? SCRAPLING_COMPARE_TITLE
-          : `Webcrawl vs ${competitor.name}`;
+          : isScraperapi
+            ? SCRAPERAPI_COMPARE_TITLE
+        : `Webcrawl vs ${competitor.name}`;
   return [
     `# ${heading}`,
     "",
-    ...(isFirecrawl || isTavily || isSerpapi || isScrapling ? [`Webcrawl vs ${competitor.name}.`, ""] : []),
+    ...(isFirecrawl || isTavily || isSerpapi || isScrapling || isScraperapi ? [`Webcrawl vs ${competitor.name}.`, ""] : []),
     competitor.compareIntro,
     "",
     `## What ${competitor.name} is`,
@@ -409,6 +413,19 @@ function compareMarkdown(slug: string): string | null {
           `- ${mdLink("Alternatives hub", "/alternatives")}`,
           `- ${mdLink("Web scraping API", "/web-scraping-api")}`,
           `- ${mdLink("URL to Markdown", "/url-to-markdown")}`,
+          `- ${mdLink("Docs", "/docs")}`,
+          "",
+        ]
+      : []),
+    ...(isScraperapi
+      ? [
+          "## Related pages",
+          "",
+          `- ${mdLink("ScraperAPI alternatives", "/alternatives/scraperapi")}`,
+          `- ${mdLink("Alternatives hub", "/alternatives")}`,
+          `- ${mdLink("Web scraping API", "/web-scraping-api")}`,
+          `- ${mdLink("URL to Markdown", "/url-to-markdown")}`,
+          `- ${mdLink("Best web scraping APIs for LLMs", "/blog/best-web-scraping-apis-for-llms")}`,
           `- ${mdLink("Docs", "/docs")}`,
           "",
         ]

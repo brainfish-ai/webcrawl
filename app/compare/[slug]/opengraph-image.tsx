@@ -4,6 +4,7 @@ import {
   FIRECRAWL_COMPARE_TITLE,
   TAVILY_COMPARE_TITLE,
   getCompetitor,
+  SCRAPERAPI_COMPARE_TITLE,
   SCRAPLING_COMPARE_TITLE,
   SERPAPI_COMPARE_TITLE,
 } from "../../../src/content/competitors";
@@ -22,6 +23,7 @@ function compareOgTitle(competitor: NonNullable<ReturnType<typeof getCompetitor>
   if (competitor.slug === "tavily") return TAVILY_COMPARE_TITLE;
   if (competitor.slug === "serpapi") return SERPAPI_COMPARE_TITLE;
   if (competitor.slug === "scrapling") return SCRAPLING_COMPARE_TITLE;
+  if (competitor.slug === "scraperapi") return SCRAPERAPI_COMPARE_TITLE;
   return `Webcrawl vs ${competitor.name}`;
 }
 

@@ -8,6 +8,8 @@ import {
   TAVILY_ALTERNATIVES_DESCRIPTION,
   TAVILY_ALTERNATIVES_TITLE,
   getCompetitor,
+  SCRAPERAPI_ALTERNATIVES_DESCRIPTION,
+  SCRAPERAPI_ALTERNATIVES_TITLE,
   SCRAPLING_ALTERNATIVES_DESCRIPTION,
   SCRAPLING_ALTERNATIVES_TITLE,
   SERPAPI_ALTERNATIVES_DESCRIPTION,
@@ -48,6 +50,12 @@ function alternativesMeta(competitor: NonNullable<ReturnType<typeof getCompetito
     return {
       title: SCRAPLING_ALTERNATIVES_TITLE,
       description: SCRAPLING_ALTERNATIVES_DESCRIPTION,
+    };
+  }
+  if (competitor.slug === "scraperapi") {
+    return {
+      title: SCRAPERAPI_ALTERNATIVES_TITLE,
+      description: SCRAPERAPI_ALTERNATIVES_DESCRIPTION,
     };
   }
   return {

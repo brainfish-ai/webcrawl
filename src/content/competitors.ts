@@ -86,6 +86,17 @@ export const SCRAPLING_COMPARE_TITLE = "Hosted scrape API vs Scrapling";
 export const SCRAPLING_COMPARE_DESCRIPTION =
   "Compare Scrapling (BSD-3 Python library) with Webcrawl: hosted scrape API, MCP and markdown for agents, or MIT self-host. 1,000 free credits, no card.";
 
+/** Re-verified ScraperAPI pricing, free tier, MCP and public product surface on this date. */
+const SCRAPERAPI_CHECKED = "2026-11-24";
+
+/** CTR-focused metadata for /alternatives/scraperapi and /compare/scraperapi (titles get "| Webcrawl" via pageMetadata). */
+export const SCRAPERAPI_ALTERNATIVES_TITLE = "ScraperAPI alternatives: MIT scrape API";
+export const SCRAPERAPI_ALTERNATIVES_DESCRIPTION =
+  "Need ScraperAPI alternatives? Webcrawl gives agents scrape to markdown, crawl, search and MCP. MIT self-hostable, 1,000 free credits a month, no card.";
+export const SCRAPERAPI_COMPARE_TITLE = "MIT scrape API vs ScraperAPI";
+export const SCRAPERAPI_COMPARE_DESCRIPTION =
+  "Webcrawl vs ScraperAPI for agents: MIT scrape, crawl, search and MCP with self-hosting, or ScraperAPI's hosted proxy scrape API. 1,000 free credits, no card.";
+
 /** Re-verified SerpAPI pricing, MCP, Extract API and search docs on this date. */
 const SERPAPI_CHECKED = "2026-11-23";
 
@@ -354,72 +365,80 @@ export const COMPETITORS: Competitor[] = [
     category: "web scraping API",
     altNoun: "ScraperAPI",
     whatItIs:
-      "A proxy and rendering scraping API that returns page HTML or structured data through a single endpoint, with geotargeting and anti-bot handling as managed features.",
+      "A hosted web scraping API for URL-in data collection, with structured endpoints for popular domains, DataPipeline automation, geotargeting and an MCP server for agents.",
     pricingModel:
-      "7-day trial with 5,000 API credits; Free plan with 1,000 credits. Paid from Hobby $49 / 100,000 credits; Startup $149 / 1,000,000; Business $299 / 3,000,000; Scaling $475 / 5,000,000, plus larger tiers. Credit cost varies by domain and parameters.",
+      "7-day trial with 5,000 API credits; Free plan with 1,000 credits (max 5 concurrent connections). Paid from Hobby $49 / 100,000 credits; Startup $149 / 1,000,000; Business $299 / 3,000,000; Scaling $475 / 5,000,000, plus Professional, Advanced and Enterprise. Credit cost varies by domain and parameters.",
     pricingSourceUrl: "https://www.scraperapi.com/pricing/",
-    pricingChecked: CHECKED,
+    pricingChecked: SCRAPERAPI_CHECKED,
     openSource: "No (proprietary SaaS)",
-    selfHostable: "No",
-    mcpServer: "Not published as a first-party MCP product on their public pricing/docs we checked",
+    selfHostable: "No for the ScraperAPI platform (they document a local MCP server package that still calls their hosted API)",
+    selfHostableSourceUrl: "https://docs.scraperapi.com/integrations/llm-integrations/mcp-server",
+    mcpServer: "Yes (hosted at mcp.scraperapi.com; local Python package also documented)",
+    mcpSourceUrl: "https://docs.scraperapi.com/integrations/llm-integrations/mcp-server",
     mainCapabilities: [
-      "single scraping API endpoint",
-      "JS rendering",
-      "premium residential and mobile proxies",
+      "scraping API endpoint",
+      "structured data endpoints for popular domains",
+      "Async Scraper and DataPipeline",
       "geotargeting",
-      "structured data / parsing helpers",
+      "MCP server for agents",
       "crawler access on paid plans",
     ],
     bestFitUseCase:
-      "Production scraping pipelines that want one API for proxies, rendering and retries without running browsers.",
+      "Production scraping pipelines that want one hosted API for proxies, retries and domain-specific credit pricing without running their own fetch stack.",
     whenToChooseThem: [
-      "You need ScraperAPI's domain-specific credit pricing and Ultra Premium options.",
-      "Your workload is mostly URL-in HTML-out with high concurrency threads.",
-      "You rely on their DataPipeline or structured parsing products.",
+      "You need ScraperAPI's domain-specific credit pricing and Ultra Premium options published on their pricing page.",
+      "Your workload is mostly URL-in HTML or structured-endpoint out with plan-tier concurrent threads.",
+      "You rely on their DataPipeline or structured parsing products for popular domains.",
     ],
     alternativesIntro:
-      "ScraperAPI is a classic scraper-proxy API. Webcrawl is an open-source agent web stack: search, scrape, crawl, map, extract and MCP, with MIT self-hosting when you want the engine in your own infra.",
+      "Looking for ScraperAPI alternatives? Webcrawl is an MIT agent web API: scrape to markdown, crawl, map, search, extract and MCP, with self-hosting when you want the engine in your own infra. ScraperAPI remains a hosted proxy scrape API with domain-priced credits.",
     compareIntro:
-      "ScraperAPI optimizes for managed fetching at scale. Webcrawl optimizes for agent-ready endpoints and an MIT license. Use this page when you are weighing proxy-API scraping against an agent web toolkit.",
+      "Webcrawl vs ScraperAPI: we optimize for agent-ready scrape, crawl, search and MCP with an MIT license. ScraperAPI optimizes for managed proxy fetching at scale with domain-specific credits. Use this page when you are weighing an open-source agent toolkit against a hosted proxy scrape API.",
     table: {
       openSource: "No (proprietary)",
-      selfHostable: "No",
-      mcp: "No first-party MCP listed on public pricing/docs we checked",
+      selfHostable: "No for the platform; local MCP package still uses their API",
+      mcp: "Yes (mcp.scraperapi.com; local Python package documented)",
       freeTier: "1,000 free credits; 7-day trial with 5,000 credits",
       paidPlans: "Hobby $49 / 100k; Startup $149 / 1M; Business $299 / 3M; Scaling $475 / 5M+",
-      coreCapabilities: "scrape API, JS rendering, proxies, geotargeting, crawler, parsing",
+      coreCapabilities: "scrape API, structured endpoints, geotargeting, crawler, MCP, DataPipeline",
     },
     switchNotes: [
-      "Replace ScraperAPI fetch calls with POST /v1/scrape for markdown-oriented agent input.",
-      "Use /v1/crawl when you previously scripted multi-URL batches yourself.",
-      "Add Webcrawl MCP so agents call search/scrape tools without a custom wrapper.",
+      "Replace ScraperAPI fetch calls with POST /v1/scrape for markdown-oriented agent input. See /web-scraping-api and /docs/scrape.",
+      "Use /v1/crawl when you previously scripted multi-URL batches yourself, and /v1/map to discover URLs first.",
+      "Point MCP clients at https://webcrawl.app/mcp or run npx @webcrawl/mcp with WEBCRAWL_API_KEY instead of mcp.scraperapi.com.",
     ],
     faqs: [
       {
-        question: "Is Webcrawl a ScraperAPI alternative?",
+        question: "What is a good ScraperAPI alternative?",
         answer:
-          "Yes for teams that want crawl/search/extract and open-source self-hosting. ScraperAPI is a better fit for proxy-centric HTML scraping with their concurrency and domain pricing model.",
+          "Webcrawl is a strong ScraperAPI alternative when you want scrape to markdown, crawl, search, extract and MCP in one MIT API, with 1,000 free credits a month and self-hosting. Stay on ScraperAPI when you need their domain-priced credits, Ultra Premium options or structured endpoints for popular domains. Overview: /alternatives/scraperapi.",
       },
       {
-        question: "Does ScraperAPI publish open source?",
+        question: "Is there an open source ScraperAPI alternative?",
         answer:
-          "ScraperAPI is a proprietary hosted service. Webcrawl publishes an MIT engine on GitHub.",
+          "Yes. Webcrawl publishes an MIT engine on GitHub you can self-host, plus a hosted API. ScraperAPI is a proprietary hosted service; their documented local MCP package still calls their API rather than running a full open-source scrape engine.",
       },
       {
-        question: "How do starting paid plans compare?",
+        question: "How do ScraperAPI and Webcrawl pricing models differ?",
         answer:
-          "ScraperAPI's Hobby plan is $49 / 100,000 credits. Webcrawl Pro starts at $20 / 10,000 credits. Credit definitions differ, so compare workloads on each vendor's schedule.",
+          "ScraperAPI's Hobby plan is $49 / 100,000 credits, with free 1,000 credits and a 7-day trial of 5,000 credits; credit cost varies by domain and parameters on their pricing page. Webcrawl Pro starts at $20 / 10,000 credits, with 1,000 free credits a month and live endpoint costs on GET /health. Credit definitions differ, so compare workloads on each vendor's schedule.",
       },
       {
-        question: "Does Webcrawl replace proxy management?",
+        question: "How do I migrate from ScraperAPI to Webcrawl?",
         answer:
-          "Webcrawl gives you hosted endpoints and a self-hostable engine. If your primary need is buying residential proxy capacity as a product, ScraperAPI's model may fit better.",
+          "Map ScraperAPI URL fetches to POST /v1/scrape for markdown, use /v1/crawl and /v1/map for multi-page jobs, and /v1/search when you need live web search. Point MCP clients at https://webcrawl.app/mcp or run npx @webcrawl/mcp with WEBCRAWL_API_KEY. Auth uses Authorization: Bearer or X-API-Key. See /docs and /compare/scraperapi.",
+      },
+      {
+        question: "Does ScraperAPI offer MCP, and how does Webcrawl compare?",
+        answer:
+          "Yes. ScraperAPI documents a hosted MCP at mcp.scraperapi.com and a local Python package. Webcrawl offers hosted MCP at https://webcrawl.app/mcp and local @webcrawl/mcp, plus MIT self-hosting of the scrape/crawl/search engine itself.",
       },
     ],
-    relatedSlugs: ["scrapingbee", "scrapfly", "oxylabs", "bright-data"],
+    relatedSlugs: ["scrapingbee", "zyte", "firecrawl", "scrapfly"],
     sources: [
       { label: "ScraperAPI pricing", url: "https://www.scraperapi.com/pricing/" },
       { label: "ScraperAPI home", url: "https://www.scraperapi.com/" },
+      { label: "ScraperAPI MCP server docs", url: "https://docs.scraperapi.com/integrations/llm-integrations/mcp-server" },
     ],
   },
   {

@@ -10,6 +10,8 @@ import {
   TAVILY_COMPARE_DESCRIPTION,
   TAVILY_COMPARE_TITLE,
   getCompetitor,
+  SCRAPERAPI_COMPARE_DESCRIPTION,
+  SCRAPERAPI_COMPARE_TITLE,
   SCRAPLING_COMPARE_DESCRIPTION,
   SCRAPLING_COMPARE_TITLE,
   SERPAPI_COMPARE_DESCRIPTION,
@@ -49,6 +51,12 @@ function compareMeta(competitor: NonNullable<ReturnType<typeof getCompetitor>>) 
     return {
       title: SCRAPLING_COMPARE_TITLE,
       description: SCRAPLING_COMPARE_DESCRIPTION,
+    };
+  }
+  if (competitor.slug === "scraperapi") {
+    return {
+      title: SCRAPERAPI_COMPARE_TITLE,
+      description: SCRAPERAPI_COMPARE_DESCRIPTION,
     };
   }
   return {

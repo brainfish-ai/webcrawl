@@ -232,6 +232,7 @@ export const KEYWORD_LANDERS: KeywordLander[] = [
       { label: "Search", href: "/search" },
       { label: "Docs", href: "/docs" },
       { label: "Compare Firecrawl", href: "/compare/firecrawl" },
+      { label: "ScraperAPI alternatives", href: "/alternatives/scraperapi" },
       { label: "Tavily alternatives", href: "/alternatives/tavily" },
       { label: "SerpAPI alternatives", href: "/alternatives/serpapi" },
       { label: "Alternatives", href: "/alternatives" },
