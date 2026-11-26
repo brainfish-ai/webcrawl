@@ -36,6 +36,7 @@ Webcrawl democratizes web access for agents. Agents do better with real web acce
 - Search: https://webcrawl.app/search
 - Map: https://webcrawl.app/map
 - URL to Markdown API: https://webcrawl.app/url-to-markdown
+- HTML to Markdown: https://webcrawl.app/glossary/html-to-markdown
 - Web Scraping API: URL to markdown: https://webcrawl.app/web-scraping-api
 - Web search MCP server: https://webcrawl.app/mcp/web-search
 - Docs: https://webcrawl.app/docs
@@ -97,6 +98,7 @@ Public content pages also serve clean Markdown at the same path with a `.md` suf
 - https://webcrawl.app/integrations/cursor.md
 - https://webcrawl.app/use-cases/rag-knowledge-base.md
 - https://webcrawl.app/glossary/llms-txt.md
+- https://webcrawl.app/glossary/html-to-markdown.md
 
 ## Free tools
 

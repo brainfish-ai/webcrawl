@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { SeoCrumbs, SeoShell } from "../../_seo/SeoChrome";
+import { SeoCrumbs, SeoFaq, SeoShell } from "../../_seo/SeoChrome";
 import { GLOSSARY, getGlossaryTerm } from "../../../src/content/glossary";
 import {
   breadcrumbJsonLd,
   definedTermJsonLd,
+  faqPageJsonLd,
   webPageJsonLd,
 } from "../../../src/seo/jsonld";
 import { pageMetadata } from "../../../src/seo/site";
@@ -40,6 +41,7 @@ export default async function GlossaryTermPage({ params }: { params: Promise<{ s
   if (!term) notFound();
 
   const paragraphs = term.body.trim().split(/\n\n+/);
+  const faqs = term.faqs ?? [];
 
   return (
     <SeoShell
@@ -59,6 +61,9 @@ export default async function GlossaryTermPage({ params }: { params: Promise<{ s
           { name: "Glossary", path: "/glossary" },
           { name: term.term, path: term.href },
         ]),
+        ...(faqs.length
+          ? [faqPageJsonLd(faqs.map((f) => [f.question, f.answer] as const))]
+          : []),
       ]}
     >
       <header className="seo-head">
@@ -79,12 +84,29 @@ export default async function GlossaryTermPage({ params }: { params: Promise<{ s
         ))}
       </section>
 
+      {(term.sections ?? []).map((section) => (
+        <section className="seo-section" key={section.title}>
+          <h2>{section.title}</h2>
+          <p>{section.body}</p>
+          {section.exampleTitle && section.example ? (
+            <>
+              <h3>{section.exampleTitle}</h3>
+              <pre>
+                <code>{section.example}</code>
+              </pre>
+            </>
+          ) : null}
+        </section>
+      ))}
+
       <section className="seo-section">
         <h2>{term.exampleTitle}</h2>
         <pre>
           <code>{term.example}</code>
         </pre>
       </section>
+
+      {faqs.length ? <SeoFaq faqs={faqs} /> : null}
 
       <section className="seo-section">
         <h2>Related terms</h2>

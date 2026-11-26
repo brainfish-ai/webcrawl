@@ -40,7 +40,12 @@ export default function GlossaryHubPage() {
           ]}
         />
         <h1>{GLOSSARY_HUB.title}</h1>
-        <p>{GLOSSARY_HUB.intro}</p>
+        <p>
+          Straight definitions for the words agents and developers keep mixing up, plus a copy-paste
+          example for each term. Start with{" "}
+          <a href="/glossary/html-to-markdown">HTML to Markdown</a> if you need clean LLM context from
+          pages.
+        </p>
       </header>
 
       <div className="seo-grid">

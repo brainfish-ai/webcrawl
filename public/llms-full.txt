@@ -52,6 +52,7 @@ Agents do better with real web access than guessing from training data, but sear
 - Product search: https://webcrawl.app/search
 - Product map: https://webcrawl.app/map
 - URL to Markdown API: https://webcrawl.app/url-to-markdown
+- HTML to Markdown: https://webcrawl.app/glossary/html-to-markdown
 - Web Scraping API: URL to markdown: https://webcrawl.app/web-scraping-api
 - Web search MCP server: https://webcrawl.app/mcp/web-search
 - Pricing: https://webcrawl.app/pricing

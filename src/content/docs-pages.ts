@@ -211,7 +211,7 @@ Full plan table: [/pricing](/pricing). Free tools: [/tools](/tools). Integration
 
 \`POST /v1/scrape\` fetches a page and returns its content as Markdown (full page by default). Costs 1 credit per page, plus 2 when structured extraction is requested. Matching \`/v2/scrape\` and \`/api/v1/scrape\` aliases exist.
 
-Product page: [/scrape](/scrape). URL to Markdown guide: [/url-to-markdown](/url-to-markdown). Web scraping API overview: [/web-scraping-api](/web-scraping-api).
+Product page: [/scrape](/scrape). URL to Markdown guide: [/url-to-markdown](/url-to-markdown). [HTML to Markdown](/glossary/html-to-markdown) glossary. Web scraping API overview: [/web-scraping-api](/web-scraping-api).
 
 ## Example
 
@@ -242,6 +242,8 @@ Optional header \`X-Retain-Images: none\` strips images from the Markdown. Send 
 
 - [Extract](/docs/extract) for prompt or schema-only extraction
 - [Crawl](/docs/crawl) when you need many pages
+- [HTML to Markdown](/glossary/html-to-markdown) for what conversion keeps and strips
+- [URL to Markdown](/url-to-markdown) product guide
 - [API reference](/docs/api)
 `,
   },

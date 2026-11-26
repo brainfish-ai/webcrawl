@@ -21,7 +21,7 @@ import {
   SERPAPI_COMPARE_TITLE,
 } from "../content/competitors";
 import { DOCS_NAV, DOCS_PAGES, getDocsPageByHref } from "../content/docs-pages";
-import { GLOSSARY, getGlossaryTerm } from "../content/glossary";
+import { GLOSSARY, GLOSSARY_HUB, getGlossaryTerm } from "../content/glossary";
 import { INTEGRATIONS, getIntegration } from "../content/integrations";
 import { PRODUCT_LANDERS, getProductLander } from "../content/product-landers";
 import { KEYWORD_LANDERS, getKeywordLanderByHref } from "../content/keyword-landers";
@@ -260,17 +260,28 @@ function useCasesIndexMarkdown(): string {
 function glossaryMarkdown(slug: string): string | null {
   const term = getGlossaryTerm(slug);
   if (!term) return null;
+  const sections = (term.sections ?? []).flatMap((section) => {
+    const block = [`## ${section.title}`, "", section.body, ""];
+    if (section.exampleTitle && section.example) {
+      block.push(`### ${section.exampleTitle}`, "", "```", section.example, "```", "");
+    }
+    return block;
+  });
   return [
     `# ${term.title}`,
     "",
+    term.description,
+    "",
     term.body.trim(),
     "",
+    ...sections,
     `## ${term.exampleTitle}`,
     "",
     "```",
     term.example,
     "```",
     "",
+    faqBlock(term.faqs ?? []),
     term.related.length
       ? `Related: ${term.related.map((r) => mdLink(r.term, r.href)).join(", ")}.`
       : "",
@@ -284,7 +295,7 @@ function glossaryIndexMarkdown(): string {
   return [
     `# Glossary`,
     "",
-    "Definitions for web crawling, scraping and LLM-ready content.",
+    GLOSSARY_HUB.intro,
     "",
     ...GLOSSARY.map((g) => `- ${mdLink(g.term, g.href)}`),
     "",

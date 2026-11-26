@@ -26,7 +26,7 @@ We include Webcrawl because we build it. We also include tools that beat us for 
 
 If the goal is training data, RAG, or an agent that reads the live web, prioritize output shape and how the agent calls the tool:
 
-- **Markdown first.** Agents and embeddings work better on clean markdown than raw HTML. Prefer scrapers that return page text as markdown by default, or a documented markdown helper. Webcrawl's [URL to Markdown](/url-to-markdown) path and [Web Scraping API](/web-scraping-api) both lead with that shape.
+- **Markdown first.** Agents and embeddings work better on clean markdown than raw HTML. Prefer scrapers that return page text as markdown by default, or a documented markdown helper. Webcrawl's [URL to Markdown](/url-to-markdown) path and [Web Scraping API](/web-scraping-api) both lead with that shape. For the conversion details, see [HTML to Markdown](/glossary/html-to-markdown).
 - **MCP when the agent should call tools.** A hosted or local MCP server lets Claude, Cursor, Codex, and similar clients scrape or crawl without pasting curl into the prompt. See [best MCP servers for web scraping](/blog/best-mcp-servers-for-web-scraping).
 - **Crawl when you need many pages.** An open source web crawler (or crawl API) discovers and reads many URLs from a start page. Pair map/crawl with scrape when you already know the URL.
 - **Self-host when data must stay on your infra.** MIT, Apache-2.0, and BSD libraries you run yourself avoid locking the pipeline to one vendor's cloud. Webcrawl's self-host path is in [docs/self-hosting](/docs/self-hosting).

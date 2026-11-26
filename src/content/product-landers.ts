@@ -73,7 +73,7 @@ export const PRODUCT_LANDERS: ProductLander[] = [
       {
         question: "Looking for URL to Markdown or a full web scraping API?",
         answer:
-          "See /url-to-markdown for website to Markdown and RAG, /web-scraping-api for scrape, crawl, map, search and extract in one API, and /compare/firecrawl for a sourced Firecrawl comparison.",
+          "See /url-to-markdown for website to Markdown and RAG, /glossary/html-to-markdown for HTML to Markdown conversion details, /web-scraping-api for scrape, crawl, map, search and extract in one API, and /compare/firecrawl for a sourced Firecrawl comparison.",
       },
     ],
   },

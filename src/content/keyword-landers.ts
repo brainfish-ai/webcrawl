@@ -81,7 +81,7 @@ export const KEYWORD_LANDERS: KeywordLander[] = [
       },
       {
         title: "Website to Markdown in one call",
-        body: "Send a URL. Get title, Markdown of the full page, outbound links, cache status and credits charged. Use onlyMainContent (default false; set true to trim chrome), includeTags, excludeTags and retainImages when you need tighter control. Matching /v2/scrape and /api/v1/scrape aliases exist.",
+        body: "Send a URL. Get title, Markdown of the full page, outbound links, cache status and credits charged. Use onlyMainContent (default false; set true to trim chrome), includeTags, excludeTags and retainImages when you need tighter control. Matching /v2/scrape and /api/v1/scrape aliases exist. For what HTML to Markdown keeps and strips, see /glossary/html-to-markdown.",
       },
     ],
     examples: [
@@ -128,6 +128,7 @@ export const KEYWORD_LANDERS: KeywordLander[] = [
       },
     ],
     related: [
+      { label: "HTML to Markdown", href: "/glossary/html-to-markdown" },
       { label: "Scrape product", href: "/scrape" },
       { label: "Scrape docs", href: "/docs/scrape" },
       { label: "Website to Markdown tool", href: "/tools/website-to-markdown" },

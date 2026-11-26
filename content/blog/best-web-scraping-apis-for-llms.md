@@ -11,7 +11,7 @@ canonical: https://webcrawl.app/blog/best-web-scraping-apis-for-llms
 
 LLM apps need pages as Markdown (or JSON fields), not raw HTML soup. This shortlist focuses on APIs that agents and RAG pipelines actually call for scrape, crawl, map, or search. Facts below are sourced from our public [alternatives](/alternatives) and [compare](/compare/firecrawl) pages (pricing checked **2026-11-11**). We include Webcrawl because we build it. We do not invent benchmarks or unpublished prices.
 
-For open-source tooling angle, see [best open-source web scraping tools](/blog/best-open-source-web-scraping-tools). For MCP-specific notes, see [best MCP servers for web scraping](/blog/best-mcp-servers-for-web-scraping). Comparing a proxy scrape API to an MIT agent stack? See [ScraperAPI alternatives](/alternatives/scraperapi) and [Webcrawl vs ScraperAPI](/compare/scraperapi).
+For open-source tooling angle, see [best open-source web scraping tools](/blog/best-open-source-web-scraping-tools). For MCP-specific notes, see [best MCP servers for web scraping](/blog/best-mcp-servers-for-web-scraping). For how [HTML to Markdown](/glossary/html-to-markdown) shapes LLM context, see the glossary. Comparing a proxy scrape API to an MIT agent stack? See [ScraperAPI alternatives](/alternatives/scraperapi) and [Webcrawl vs ScraperAPI](/compare/scraperapi).
 
 ## How we shortlisted
 
@@ -126,4 +126,4 @@ npx webcrawl setup
 npx webcrawl login
 ```
 
-Or scrape via REST with the free hosted credits from [webcrawl.app](https://webcrawl.app). For a product overview of scrape, crawl, map, search and extract, see the [Web Scraping API](/web-scraping-api) page. For agent setup detail, read [how to give your AI agent web access](/blog/how-to-give-ai-agent-web-access).
+Or scrape via REST with the free hosted credits from [webcrawl.app](https://webcrawl.app). For a product overview of scrape, crawl, map, search and extract, see the [Web Scraping API](/web-scraping-api) page. For [HTML to Markdown](/glossary/html-to-markdown) conversion and the [URL to Markdown](/url-to-markdown) API path, see those guides. For agent setup detail, read [how to give your AI agent web access](/blog/how-to-give-ai-agent-web-access).

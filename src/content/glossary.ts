@@ -1,17 +1,36 @@
 /** Glossary terms for SEO definition pages. */
 
+import { FREE_MONTHLY_CREDITS } from "../billing/plans";
+import { GITHUB_ENGINE } from "../seo/site";
+
+export type GlossaryFaq = { question: string; answer: string };
+
+export type GlossarySection = {
+  title: string;
+  body: string;
+  /** Optional fenced example under the section (for example HTML in, Markdown out). */
+  exampleTitle?: string;
+  example?: string;
+};
+
 export type GlossaryTerm = {
   slug: string;
   href: string;
   term: string;
   title: string;
   description: string;
-  /** Plain definition copy (no em dashes). Target ~150–700 words. */
+  /** Plain definition copy (no em dashes). Target ~150-700 words. */
   body: string;
   exampleTitle: string;
   example: string;
   related: { term: string; href: string }[];
+  /** Optional practical sections rendered after the body. */
+  sections?: GlossarySection[];
+  /** Optional FAQ block with matching FAQPage JSON-LD. */
+  faqs?: GlossaryFaq[];
 };
+
+const freeCredits = FREE_MONTHLY_CREDITS.toLocaleString("en-US");
 
 export const GLOSSARY: GlossaryTerm[] = [
   {
@@ -346,37 +365,84 @@ https://example.com/changelog`,
     slug: "html-to-markdown",
     href: "/glossary/html-to-markdown",
     term: "HTML to Markdown",
-    title: "What is HTML to Markdown?",
+    title: "Convert HTML to Markdown for LLMs and RAG",
     description:
-      "HTML to Markdown converts web page markup into Markdown headings, lists, links, and code for LLMs and docs pipelines.",
-    body: `HTML to Markdown is the conversion of web page markup into Markdown text. The converter reads headings, paragraphs, lists, tables, links, and code blocks, then emits a compact representation models and humans can read in a terminal or editor. It is the core transform behind “website to Markdown” tools and many scrape APIs built for LLMs.
+      "Turn HTML into clean Markdown for LLM context, RAG and agents. Convert any URL with Webcrawl via API, MCP or CLI. Free credits to start.",
+    body: `Developers building LLM context, RAG indexes and agents need clean Markdown from web pages, not raw HTML soup. HTML to Markdown is that transform: we read the page markup, keep the structure models can use, and emit compact text you can chunk, embed and cite.
 
-Why Markdown instead of raw HTML? HTML is verbose. Scripts, style tags, and layout wrappers inflate token counts without helping reasoning. Markdown keeps hierarchy with fewer characters and matches how developers already paste docs into prompts. For RAG, Markdown chunkers can split on headings more reliably than on noisy DOM trees.
+Why Markdown for LLMs? HTML carries scripts, styles and layout wrappers that burn tokens without helping reasoning. Markdown keeps headings, lists, links, tables and code with fewer characters, and it matches how teams already paste docs into prompts. Heading-aware chunkers also split Markdown more reliably than noisy DOM trees.
 
-A good HTML to Markdown pipeline is opinionated. It drops chrome that is not content, preserves fenced code, keeps link targets, and avoids turning every nested div into a blank line storm. Perfect visual fidelity is the wrong objective; stable semantics are the right one.
+How to convert HTML to Markdown with Webcrawl: give us a public URL. POST /v1/scrape fetches the page and returns a markdown field (full page by default). The same scrape path is available over REST, @webcrawl/client, the webcrawl CLI (webcrawl scrape <url>), and @webcrawl/mcp (web_read). For a one-off preview, use the free website to Markdown tool. For production RAG and agents, use an API key or MCP with the hosted product (${freeCredits} free credits a month) or self-host the MIT engine.
 
-Webcrawl’s scrape path performs this conversion for public URLs via POST /v1/scrape. The free website to Markdown tool offers the same outcome with rate limits for one-off jobs. Parse endpoints extend the idea to PDFs and captioned YouTube URLs so your downstream Markdown store can stay consistent across formats.
+Set onlyMainContent to true when you want navigation, headers and footers trimmed. Use includeTags and excludeTags for tighter control, and retainImages when images matter. Matching /v2/scrape and /api/v1/scrape aliases exist. Pair scrape with map or crawl when you need many URLs, and with extract when fields must be JSON instead of prose.
 
-HTML to Markdown is necessary but not sufficient for great agent answers. You still need the right URLs (map, search, crawl), refresh strategy (monitors or scheduled scrapes), and optional structured extract when fields must be JSON. Pair conversion with documentation ingestion and RAG knowledge base workflows when you are building a corpus, not just reading one page.
-
-When comparing vendors, ask for sample Markdown output on a real docs URL, credit cost per page, and whether MCP tools return the same Markdown as REST. Consistency across transports matters more than a flashy demo screenshot.
-Converters differ in how they handle tables, definition lists, and nested lists. Some emit HTML tables unchanged inside Markdown; others approximate with pipe tables. Code blocks need language hints when the HTML included a language class. Anchors and footnote patterns vary. If your chunker expects ATX headings (# ## ###), verify the converter does not emit Setext headings inconsistently.
-
-Token economics favor aggressive boilerplate removal, but over-stripping hurts. Dropping the sidebar is good; dropping the on-page TOC that carries section links can be bad for agents that navigate by heading. Prefer converters that keep in-article links and heading text stable across scrapes so diffs and monitors stay meaningful.
-
-Webcrawl focuses on LLM-ready Markdown rather than pixel-perfect clones of the webpage. That matches RAG and agent quoting. If you need a screenshot or visual QA, that is a different tool path. If you need fields like price and SKU, pair Markdown with extract. If you need a whole docs corpus, pair HTML to Markdown with map/crawl and optional llms.txt generation.
-
-Evaluation tip: keep a golden set of URLs from your own docs and one public docs site. Diff Markdown across releases of your scraper. Alert when heading count collapses or when average Markdown bytes drop sharply. Those regressions are more actionable than generic “quality” scores. Free tools on /tools help you spot-check without wiring auth for every experiment.
+HTML to Markdown is the core step behind website to Markdown APIs and many scrape tools built for LLMs. It is necessary for clean context, and works best with the right URL set (map, search, crawl), a refresh strategy, and optional structured extract. See the URL to Markdown guide for the full scrape product path, and the scrape docs for request fields.
 `,
-    exampleTitle: "Website to Markdown via scrape",
+    sections: [
+      {
+        title: "What HTML to Markdown keeps and strips",
+        body: "Webcrawl keeps headings (h1 through h6 as ATX # lines), paragraphs, links with absolute targets, lists, pipe-style tables, blockquotes, bold and italic, inline code, and fenced code from pre/code blocks. Images become Markdown image links when retainImages is all (the default). Scripts, styles, noscript, svg, canvas, template and iframe blocks are stripped. With onlyMainContent set to true, we prefer main or article content and drop header, footer, nav and aside chrome. The goal is stable semantics for LLM context, not a pixel-perfect clone of the page.",
+        exampleTitle: "Example: HTML in, Markdown out",
+        example: `<!-- Input HTML -->
+<article>
+  <h1>Getting started</h1>
+  <p>Install the <a href="/cli">CLI</a> and scrape a URL.</p>
+  <ul><li>Create an API key</li><li>Call POST /v1/scrape</li></ul>
+  <pre><code>npx webcrawl scrape https://example.com</code></pre>
+</article>
+
+<!-- Output Markdown -->
+# Getting started
+
+Install the [CLI](https://example.com/cli) and scrape a URL.
+
+- Create an API key
+- Call POST /v1/scrape
+
+\`\`\`
+npx webcrawl scrape https://example.com
+\`\`\``,
+      },
+    ],
+    exampleTitle: "Convert a URL to Markdown with scrape",
     example: `curl -s -X POST https://webcrawl.app/v1/scrape \\
   -H "Authorization: Bearer YOUR_API_KEY" \\
   -H "Content-Type: application/json" \\
-  -d '{"url":"https://example.com/docs/getting-started"}'`,
+  -d '{"url":"https://example.com/docs/getting-started"}'
+
+# Same path via CLI
+npx webcrawl scrape https://example.com/docs/getting-started`,
+    faqs: [
+      {
+        question: "How do I convert HTML to Markdown with Webcrawl?",
+        answer:
+          "Call POST /v1/scrape with a public URL, run npx webcrawl scrape <url>, use @webcrawl/client scrape, or call web_read over @webcrawl/mcp / hosted MCP. The response includes a markdown field ready for LLM context and RAG.",
+      },
+      {
+        question: "Do I convert a URL or paste raw HTML?",
+        answer:
+          "Pass a public URL. Webcrawl fetches the page HTML and returns clean Markdown. The free tool at /tools/website-to-markdown works the same way for capped previews. For many pages, map or crawl first, then scrape the URLs you need.",
+      },
+      {
+        question: "Why use Markdown instead of HTML for LLMs?",
+        answer:
+          "Markdown keeps headings, lists, links, tables and code with fewer tokens than raw HTML, so models spend context on content instead of scripts and layout. It also chunks cleanly for RAG and matches how developers already paste docs into prompts.",
+      },
+      {
+        question: "Is HTML to Markdown free and open source?",
+        answer: `Yes. The engine is MIT licensed at ${GITHUB_ENGINE}. Hosted accounts include ${freeCredits} free credits a month with no card. The website to Markdown tool offers a capped free preview of the same scrape path.`,
+      },
+      {
+        question: "Where is the full URL to Markdown API guide?",
+        answer:
+          "See /url-to-markdown for the product guide, /docs/scrape for request fields, and /scrape for the product overview. Related glossary: LLM-ready Markdown.",
+      },
+    ],
     related: [
+      { term: "URL to Markdown", href: "/url-to-markdown" },
+      { term: "Scrape docs", href: "/docs/scrape" },
       { term: "LLM-ready Markdown", href: "/glossary/llm-ready-markdown" },
       { term: "Website to Markdown", href: "/tools/website-to-markdown" },
-      { term: "Web scraping", href: "/glossary/web-scraping" },
       { term: "Documentation ingestion", href: "/use-cases/documentation-ingestion" },
       { term: "RAG knowledge base", href: "/use-cases/rag-knowledge-base" },
     ],
@@ -428,5 +494,5 @@ export const GLOSSARY_HUB = {
   description:
     "Definitions for crawling, scraping, MCP servers, robots.txt, sitemaps, HTML to Markdown, rate limiting, and more, with runnable Webcrawl examples.",
   intro:
-    "Straight definitions for the words agents and developers keep mixing up, plus a copy-paste example for each term.",
+    "Straight definitions for the words agents and developers keep mixing up, plus a copy-paste example for each term. Start with HTML to Markdown if you need clean LLM context from pages.",
 } as const;

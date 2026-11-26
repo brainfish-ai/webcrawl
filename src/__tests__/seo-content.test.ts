@@ -149,7 +149,18 @@ describe("SEO marketing content rules", () => {
       );
     }
     for (const term of GLOSSARY) {
-      assertCleanProse(term.slug, [term.term, term.title, term.description, term.body, term.exampleTitle].join("\n"));
+      assertCleanProse(
+        term.slug,
+        [
+          term.term,
+          term.title,
+          term.description,
+          term.body,
+          term.exampleTitle,
+          ...(term.sections ?? []).flatMap((s) => [s.title, s.body, s.exampleTitle ?? ""]),
+          ...(term.faqs ?? []).flatMap((f) => [f.question, f.answer]),
+        ].join("\n")
+      );
     }
     for (const page of USE_CASE_PAGES) {
       assertCleanProse(
@@ -261,6 +272,46 @@ describe("SEO marketing content rules", () => {
     assert.ok(mirror);
     assert.match(mirror!, /## FAQ/);
     assert.match(mirror!, /Open source web scraping tools and crawlers/);
+  });
+
+  it("improves html-to-markdown CTR title, FAQ JSON-LD, and internal links", () => {
+    const term = GLOSSARY.find((g) => g.slug === "html-to-markdown")!;
+    assert.ok(term);
+    const branded = brandedPageTitle(term.title);
+    assert.equal(branded, "Convert HTML to Markdown for LLMs and RAG | Webcrawl");
+    assert.ok(branded.length >= 50 && branded.length <= 60, `title length ${branded.length}`);
+    assert.ok(term.description.length <= 155, `description length ${term.description.length}`);
+    assert.match(term.title, /HTML to Markdown/i);
+    assert.match(term.description, /LLM|RAG/i);
+    assert.match(term.body, /POST \/v1\/scrape/);
+    assert.match(term.body, /web_read|@webcrawl\/mcp|webcrawl scrape/);
+    assert.ok(term.faqs && term.faqs.length >= 4 && term.faqs.length <= 6);
+    const faqLd = faqPageJsonLd(term.faqs!.map((f) => [f.question, f.answer] as const));
+    assert.equal(faqLd["@type"], "FAQPage");
+    assert.equal((faqLd.mainEntity as unknown[]).length, term.faqs!.length);
+    assert.ok(term.sections?.some((s) => /keeps and strips/i.test(s.title)));
+    assert.ok(term.sections?.some((s) => s.example && /Getting started/.test(s.example)));
+    assert.ok(term.related.some((r) => r.href === "/url-to-markdown"));
+    assert.ok(term.related.some((r) => r.href === "/docs/scrape"));
+
+    const mirror = getMarkdownMirror("/glossary/html-to-markdown");
+    assert.ok(mirror);
+    assert.match(mirror!, /## FAQ/);
+    assert.match(mirror!, /Convert HTML to Markdown for LLMs and RAG/);
+    assert.match(mirror!, /\/url-to-markdown/);
+
+    const urlMd = KEYWORD_LANDERS.find((p) => p.slug === "url-to-markdown")!;
+    assert.ok(urlMd.related.some((r) => r.href === "/glossary/html-to-markdown" && /HTML to Markdown/i.test(r.label)));
+    assert.match(urlMd.sections.map((s) => s.body).join("\n"), /\/glossary\/html-to-markdown/);
+
+    const scrapeDocs = DOCS_PAGES.find((p) => p.slug === "scrape")!;
+    assert.match(scrapeDocs.markdown, /\[HTML to Markdown\]\(\/glossary\/html-to-markdown\)/);
+
+    const llms = readFileSync(path.join(ROOT, "public/llms.txt"), "utf8");
+    const full = readFileSync(path.join(ROOT, "public/llms-full.txt"), "utf8");
+    assert.match(llms, /HTML to Markdown: https:\/\/webcrawl\.app\/glossary\/html-to-markdown/);
+    assert.match(llms, /https:\/\/webcrawl\.app\/glossary\/html-to-markdown\.md/);
+    assert.match(full, /HTML to Markdown: https:\/\/webcrawl\.app\/glossary\/html-to-markdown/);
   });
 
   it("does not claim an official LangChain or n8n package", () => {
