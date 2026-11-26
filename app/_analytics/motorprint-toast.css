@@ -1,0 +1,85 @@
+.mp-toast {
+  position: fixed;
+  bottom: 1rem;
+  right: 1rem;
+  max-width: 24rem;
+  background: #fcfcf9;
+  border: 1.5px solid #3b3e37;
+  border-radius: 8px;
+  padding: 1rem;
+  box-shadow: 0 4px 12px rgba(17, 18, 15, 0.1);
+  z-index: 1000;
+  animation: mp-slide-in 0.3s ease-out;
+}
+
+.mp-toast-no-motion {
+  animation: none;
+}
+
+@keyframes mp-slide-in {
+  from {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.mp-toast-content p {
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: #11120f;
+  margin-bottom: 0.75rem;
+}
+
+.mp-toast-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.mp-toast-btn {
+  display: inline-block;
+  font-size: 0.875rem;
+  font-weight: 500;
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  text-decoration: none;
+  border: none;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.mp-toast-btn-primary {
+  background: #4d7c0f;
+  color: #fcfcf9;
+}
+
+.mp-toast-btn-primary:hover {
+  background: #3d6309;
+}
+
+.mp-toast-btn-ghost {
+  background: transparent;
+  color: #3b3e37;
+}
+
+.mp-toast-btn-ghost:hover {
+  background: #f0f0ed;
+}
+
+@media (max-width: 640px) {
+  .mp-toast {
+    left: 1rem;
+    right: 1rem;
+    max-width: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mp-toast {
+    animation: none;
+  }
+}

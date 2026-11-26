@@ -1,7 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import posthog from "posthog-js";
+import { MOTORPRINT_UI_ENABLED } from "../../src/motorprint/config";
+import MotorprintPuzzle from "../_analytics/MotorprintPuzzle";
 
 type Mode = "login" | "signup";
 
@@ -14,6 +16,25 @@ export default function AuthForm({ mode, nextPath }: { mode: Mode; nextPath?: st
   const [note, setNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [showPuzzle, setShowPuzzle] = useState(false);
+  const [puzzleSolved, setPuzzleSolved] = useState(false);
+
+  useEffect(() => {
+    // Check if we should show the puzzle for signup
+    if (mode !== "signup" || !MOTORPRINT_UI_ENABLED) return;
+
+    const verdictData = sessionStorage.getItem("mp-verdict");
+    if (!verdictData) return;
+
+    try {
+      const verdict = JSON.parse(verdictData);
+      if (verdict.trafficClass === "bot" && verdict.highConfidenceBot) {
+        setShowPuzzle(true);
+      }
+    } catch {
+      // Ignore parse errors
+    }
+  }, [mode]);
 
   const post = async (url: string, body: Record<string, unknown>) => {
     const res = await fetch(url, {
@@ -50,6 +71,12 @@ export default function AuthForm({ mode, nextPath }: { mode: Mode; nextPath?: st
   };
 
   const verify = async () => {
+    // Check puzzle requirement for signup
+    if (mode === "signup" && showPuzzle && !puzzleSolved) {
+      setError("Please solve the puzzle first.");
+      return;
+    }
+
     setError(null);
     setBusy(true);
     try {
@@ -92,14 +119,15 @@ export default function AuthForm({ mode, nextPath }: { mode: Mode; nextPath?: st
   };
 
   return (
-    <form
-      className="auth-form"
-      onSubmit={(e) => {
-        e.preventDefault();
-        void (step === 1 ? send() : verify());
-      }}
-    >
-      {step === 1 ? (
+    <>
+      <form
+        className="auth-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void (step === 1 ? send() : verify());
+        }}
+      >
+        {step === 1 ? (
         <>
           <div className="field">
             <label htmlFor="auth-email">Email</label>
@@ -165,7 +193,14 @@ export default function AuthForm({ mode, nextPath }: { mode: Mode; nextPath?: st
           </button>
         </>
       )}
-      {error && <p className="auth-error" role="alert">{error}</p>}
-    </form>
+        {error && <p className="auth-error" role="alert">{error}</p>}
+      </form>
+      {showPuzzle && !puzzleSolved && step === 2 && (
+        <MotorprintPuzzle
+          onSolved={() => setPuzzleSolved(true)}
+          onFailed={() => {}}
+        />
+      )}
+    </>
   );
 }
