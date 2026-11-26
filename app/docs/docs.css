@@ -95,6 +95,55 @@
   display: grid;
   gap: 8px;
 }
+.docs-tabs {
+  margin: 20px 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.docs-tabs-bar {
+  display: flex;
+  gap: 2px;
+  background: #f8f7f5;
+  border-bottom: 1px solid var(--line);
+  padding: 6px;
+}
+.docs-tab-btn {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  padding: 7px 14px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.docs-tab-btn:hover {
+  color: var(--ink);
+  background: rgba(255,255,255,0.6);
+}
+.docs-tab-btn[aria-selected="true"] {
+  color: var(--ink);
+  background: white;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+.docs-tabs-content {
+  padding: 0;
+}
+.docs-tab-panel pre {
+  margin: 0;
+  border-radius: 0;
+  border: 0;
+}
+.docs-tab-panel > *:first-child {
+  margin-top: 0;
+}
+.docs-tab-panel > *:last-child {
+  margin-bottom: 0;
+}
+
 .docs-body pre {
   margin: 16px 0;
   padding: 16px 18px;

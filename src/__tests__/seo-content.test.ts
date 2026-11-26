@@ -77,6 +77,7 @@ describe("SEO marketing content rules", () => {
       "/docs/search",
       "/docs/extract",
       "/docs/mcp",
+      "/docs/mcp-setup",
       "/docs/self-hosting",
       "/docs/sdks",
       "/docs/api",
@@ -90,7 +91,7 @@ describe("SEO marketing content rules", () => {
     ]) {
       assert.ok((SEO_STATIC_ROUTES as readonly string[]).includes(href), `missing route ${href}`);
     }
-    assert.equal(DOCS_PAGES.length, 10);
+    assert.equal(DOCS_PAGES.length, 11);
     assert.equal(PRODUCT_LANDERS.length, 4);
     assert.equal(KEYWORD_LANDERS.length, 3);
     assert.ok(listMarkdownMirrorPaths().includes("/"));

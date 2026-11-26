@@ -22,6 +22,7 @@ export const DOCS_NAV: DocsNavItem[] = [
   { slug: "search", href: "/docs/search", title: "Search", nav: "Search" },
   { slug: "extract", href: "/docs/extract", title: "Extract", nav: "Extract" },
   { slug: "mcp", href: "/docs/mcp", title: "MCP server", nav: "MCP server" },
+  { slug: "mcp-setup", href: "/docs/mcp-setup", title: "MCP setup", nav: "MCP setup" },
   { slug: "self-hosting", href: "/docs/self-hosting", title: "Self-hosting", nav: "Self-hosting" },
   { slug: "sdks", href: "/docs/sdks", title: "SDKs and CLI", nav: "SDKs and CLI" },
   { slug: "api", href: "/docs/api", title: "API reference", nav: "API reference" },
@@ -56,29 +57,125 @@ Agents do better with live web access than guessing from training data. Webcrawl
 
 ## Quickstart
 
-Install the CLI, or call the hosted API with an API key from your dashboard.
+### 1. Get an API key
+
+Sign up at [webcrawl.app](https://webcrawl.app) and create an API key from your dashboard. Free accounts get ${freeCredits} credits a month.
+
+### 2. Make your first scrape request
+
+<Tabs>
+<Tab label="cURL">
 
 \`\`\`bash
-# CLI
-npx webcrawl
-npx webcrawl setup
-npx webcrawl login
+export WEBCRAWL_API_KEY="your_api_key_here"
 
-# TypeScript client
-npm install @webcrawl/client
-
-# Local MCP server package
-npx -y @webcrawl/mcp
-\`\`\`
-
-Hosted base URL: \`https://webcrawl.app\`. Authenticate with \`Authorization: Bearer YOUR_API_KEY\` or \`X-API-Key\`. OpenAPI: [/openapi.yml](/openapi.yml).
-
-\`\`\`bash
-curl -s -X POST https://webcrawl.app/v1/scrape \\
-  -H "Authorization: Bearer YOUR_API_KEY" \\
+curl -X POST https://webcrawl.app/v1/scrape \\
+  -H "Authorization: Bearer $WEBCRAWL_API_KEY" \\
   -H "Content-Type: application/json" \\
-  -d '{"url":"https://example.com"}'
+  -d '{"url": "https://example.com"}'
 \`\`\`
+
+</Tab>
+<Tab label="TypeScript">
+
+\`\`\`bash
+npm install @webcrawl/client
+\`\`\`
+
+\`\`\`typescript
+import { WebcrawlClient } from "@webcrawl/client";
+
+const client = new WebcrawlClient({
+  apiKey: process.env.WEBCRAWL_API_KEY,
+});
+
+const page = await client.scrape({
+  url: "https://example.com",
+});
+
+console.log(page.markdown);
+\`\`\`
+
+</Tab>
+<Tab label="Python">
+
+\`\`\`python
+import os
+import requests
+
+response = requests.post(
+    "https://webcrawl.app/v1/scrape",
+    headers={
+        "Authorization": f"Bearer {os.environ['WEBCRAWL_API_KEY']}",
+        "Content-Type": "application/json"
+    },
+    json={"url": "https://example.com"}
+)
+
+result = response.json()
+print(result["markdown"])
+\`\`\`
+
+</Tab>
+</Tabs>
+
+You'll get back clean Markdown:
+
+\`\`\`json
+{
+  "success": true,
+  "url": "https://example.com",
+  "title": "Example Domain",
+  "markdown": "# Example Domain\\n\\nThis domain is for use in illustrative examples...",
+  "links": ["https://www.iana.org/domains/example"],
+  "cached": false,
+  "credits": { "charged": 1 }
+}
+\`\`\`
+
+### 3. Try a search request
+
+<Tabs>
+<Tab label="cURL">
+
+\`\`\`bash
+curl -X POST https://webcrawl.app/v1/search \\
+  -H "Authorization: Bearer $WEBCRAWL_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{"query": "open source web scraping", "limit": 5}'
+\`\`\`
+
+</Tab>
+<Tab label="TypeScript">
+
+\`\`\`typescript
+const results = await client.search({
+  query: "open source web scraping",
+  limit: 5,
+});
+
+console.log(results);
+\`\`\`
+
+</Tab>
+<Tab label="Python">
+
+\`\`\`python
+response = requests.post(
+    "https://webcrawl.app/v1/search",
+    headers={
+        "Authorization": f"Bearer {os.environ['WEBCRAWL_API_KEY']}",
+        "Content-Type": "application/json"
+    },
+    json={"query": "open source web scraping", "limit": 5}
+)
+
+results = response.json()
+print(results)
+\`\`\`
+
+</Tab>
+</Tabs>
 
 ## What to read next
 
@@ -87,7 +184,7 @@ curl -s -X POST https://webcrawl.app/v1/scrape \\
 - [Map](/docs/map): discover URLs without reading bodies
 - [Search](/docs/search): live web search
 - [Extract](/docs/extract): prompt or schema extraction
-- [MCP server](/docs/mcp): hosted and local MCP
+- [MCP setup](/docs/mcp-setup): connect to Claude, Cursor, ChatGPT and more
 - [Self-hosting](/docs/self-hosting): MIT engine on your infra
 - [SDKs and CLI](/docs/sdks): \`webcrawl\`, \`@webcrawl/mcp\`, \`@webcrawl/client\`
 - [API reference](/docs/api): endpoints and credits
@@ -349,6 +446,256 @@ claude mcp add --transport http webcrawl https://webcrawl.app/mcp
 ChatGPT: add the hosted MCP URL under Connectors in developer mode and complete OAuth. Cursor also supports a one-click MCP install deeplink from the agents page.
 
 Package: [\`@webcrawl/mcp\`](https://www.npmjs.com/package/@webcrawl/mcp).
+`,
+  },
+  {
+    slug: "mcp-setup",
+    href: "/docs/mcp-setup",
+    title: "MCP setup",
+    heading: "MCP setup",
+    description:
+      "Set up Webcrawl MCP server in Cursor, Claude Desktop, Claude Code, VS Code, Codex, Windsurf, Zed and ChatGPT. Copy-paste configs for hosted and local MCP.",
+    markdown: `# MCP setup
+
+Connect Webcrawl to your AI coding assistant or chat client over the Model Context Protocol. Use hosted MCP with OAuth, or run a local MCP server with your API key.
+
+## Hosted MCP (recommended)
+
+Hosted MCP at \`https://webcrawl.app/mcp\` lets you sign in with email. No API key needed.
+
+### Cursor
+
+Add to your \`.cursor/mcp_config.json\`:
+
+\`\`\`json
+{
+  "mcpServers": {
+    "webcrawl": {
+      "url": "https://webcrawl.app/mcp"
+    }
+  }
+}
+\`\`\`
+
+One-click install: [cursor://mcp/install?name=webcrawl&url=https://webcrawl.app/mcp](cursor://mcp/install?name=webcrawl&url=https://webcrawl.app/mcp)
+
+### Claude Desktop
+
+Add to \`~/Library/Application Support/Claude/claude_desktop_config.json\` (macOS) or \`%APPDATA%\\Claude\\claude_desktop_config.json\` (Windows):
+
+\`\`\`json
+{
+  "mcpServers": {
+    "webcrawl": {
+      "url": "https://webcrawl.app/mcp"
+    }
+  }
+}
+\`\`\`
+
+Restart Claude Desktop after editing. See [Claude MCP docs](https://modelcontextprotocol.io/quickstart/user) for details.
+
+### Claude Code
+
+\`\`\`bash
+claude mcp add --transport http webcrawl https://webcrawl.app/mcp
+\`\`\`
+
+### VS Code
+
+Install the Model Context Protocol extension from the marketplace, then add:
+
+\`\`\`json
+{
+  "mcpServers": {
+    "webcrawl": {
+      "url": "https://webcrawl.app/mcp"
+    }
+  }
+}
+\`\`\`
+
+One-click install: [vscode:extension/modelcontextprotocol.mcp?url=https://webcrawl.app/mcp](vscode:extension/modelcontextprotocol.mcp?url=https://webcrawl.app/mcp)
+
+### Codex
+
+Add hosted MCP in Codex settings under Integrations → MCP Servers:
+
+\`\`\`json
+{
+  "mcpServers": {
+    "webcrawl": {
+      "url": "https://webcrawl.app/mcp"
+    }
+  }
+}
+\`\`\`
+
+### Windsurf
+
+Add to \`~/.windsurf/mcp_settings.json\`:
+
+\`\`\`json
+{
+  "mcpServers": {
+    "webcrawl": {
+      "url": "https://webcrawl.app/mcp"
+    }
+  }
+}
+\`\`\`
+
+### Zed
+
+Add to your Zed MCP config:
+
+\`\`\`json
+{
+  "mcpServers": {
+    "webcrawl": {
+      "url": "https://webcrawl.app/mcp"
+    }
+  }
+}
+\`\`\`
+
+### ChatGPT
+
+1. Go to Settings → Connectors
+2. Enable developer mode
+3. Add \`https://webcrawl.app/mcp\` as a connector
+4. Complete OAuth when prompted
+
+## Local MCP with API key
+
+Run the MCP server locally with your Webcrawl API key. Get a key from [webcrawl.app](https://webcrawl.app) after signing in.
+
+### Cursor
+
+\`\`\`json
+{
+  "mcpServers": {
+    "webcrawl": {
+      "command": "npx",
+      "args": ["-y", "@webcrawl/mcp"],
+      "env": {
+        "WEBCRAWL_API_KEY": "your_api_key_here"
+      }
+    }
+  }
+}
+\`\`\`
+
+### Claude Desktop
+
+\`\`\`json
+{
+  "mcpServers": {
+    "webcrawl": {
+      "command": "npx",
+      "args": ["-y", "@webcrawl/mcp"],
+      "env": {
+        "WEBCRAWL_API_KEY": "your_api_key_here"
+      }
+    }
+  }
+}
+\`\`\`
+
+### VS Code
+
+\`\`\`json
+{
+  "mcpServers": {
+    "webcrawl": {
+      "command": "npx",
+      "args": ["-y", "@webcrawl/mcp"],
+      "env": {
+        "WEBCRAWL_API_KEY": "your_api_key_here"
+      }
+    }
+  }
+}
+\`\`\`
+
+### Codex
+
+\`\`\`json
+{
+  "mcpServers": {
+    "webcrawl": {
+      "command": "npx",
+      "args": ["-y", "@webcrawl/mcp"],
+      "env": {
+        "WEBCRAWL_API_KEY": "your_api_key_here"
+      }
+    }
+  }
+}
+\`\`\`
+
+### Windsurf
+
+\`\`\`json
+{
+  "mcpServers": {
+    "webcrawl": {
+      "command": "npx",
+      "args": ["-y", "@webcrawl/mcp"],
+      "env": {
+        "WEBCRAWL_API_KEY": "your_api_key_here"
+      }
+    }
+  }
+}
+\`\`\`
+
+### Zed
+
+\`\`\`json
+{
+  "mcpServers": {
+    "webcrawl": {
+      "command": "npx",
+      "args": ["-y", "@webcrawl/mcp"],
+      "env": {
+        "WEBCRAWL_API_KEY": "your_api_key_here"
+      }
+    }
+  }
+}
+\`\`\`
+
+## Automated setup
+
+Use the Webcrawl CLI to set up MCP automatically:
+
+\`\`\`bash
+npx webcrawl setup
+\`\`\`
+
+This registers the MCP server for Claude Code, Cursor, Codex and other supported IDEs.
+
+## Available tools
+
+Once connected, your assistant can:
+
+- **Search the web**: \`search\` tool with optional categories (news, shopping, CVEs)
+- **Scrape pages**: \`scrape\` tool for clean Markdown from any URL
+- **Crawl sites**: \`crawl\` tool for multi-page reads
+- **Map URLs**: \`map\` tool to list a site's pages
+- **Extract data**: \`extract\` tool for structured data with prompts or schemas
+- **Parse files**: \`parse\` tool for PDFs, Office docs, YouTube transcripts
+- **Rerank results**: \`rerank\` tool for relevance scoring
+
+Every call uses credits from your Webcrawl account. See [/pricing](/pricing) for credit costs.
+
+## Related
+
+- [MCP server](/docs/mcp): MCP server overview
+- [Quickstart](/docs): first scrape and search requests
+- [API reference](/docs/api): REST endpoints and credit costs
+- [Integrations](/integrations): setup guides for all supported platforms
 `,
   },
   {

@@ -4,6 +4,30 @@
 
 Webcrawl democratizes web access for agents. Agents do better with real web access than guessing from training data. The same MIT engine powers the hosted API at https://webcrawl.app, the `webcrawl` CLI, `@webcrawl/mcp` and `@webcrawl/client`.
 
+## For coding agents
+
+**Base URL:** `https://webcrawl.app`
+**Auth:** `Authorization: Bearer YOUR_API_KEY` or `X-API-Key: YOUR_API_KEY`
+
+**npm packages:**
+- `@webcrawl/client` (TypeScript client)
+- `@webcrawl/mcp` (local MCP server)
+- `webcrawl` (CLI, run `npx webcrawl setup`)
+
+**Hosted MCP:** `https://webcrawl.app/mcp` (OAuth sign-in)
+
+**OpenAPI spec:** https://webcrawl.app/openapi.yml
+
+**Docs:**
+- Quickstart: https://webcrawl.app/docs
+- Scrape: https://webcrawl.app/docs/scrape.md
+- Crawl: https://webcrawl.app/docs/crawl.md
+- Map: https://webcrawl.app/docs/map.md
+- Search: https://webcrawl.app/docs/search.md
+- Extract: https://webcrawl.app/docs/extract.md
+- MCP setup: https://webcrawl.app/docs/mcp-setup.md
+- API reference: https://webcrawl.app/docs/api.md
+
 ## Product
 
 - Hosted API: https://webcrawl.app

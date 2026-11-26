@@ -6,8 +6,9 @@ import SiteFooter from "../_landing/SiteFooter";
 import SiteHeader from "../_landing/SiteHeader";
 import { DOCS_NAV, type DocsPage } from "../../src/content/docs-pages";
 import { breadcrumbJsonLd } from "../../src/seo/jsonld";
+import { DocsTabs, DocsTab } from "./DocsTabs";
 
-const mdComponents: Components = {
+const mdComponents: Partial<Components> & Record<string, any> = {
   a: ({ href, children }) => {
     const external = typeof href === "string" && /^https?:\/\//.test(href);
     return (
@@ -17,6 +18,8 @@ const mdComponents: Components = {
     );
   },
   h1: () => null,
+  Tabs: DocsTabs,
+  Tab: DocsTab,
 };
 
 /** Drop the leading H1 so the HTML shell owns the page title. */
