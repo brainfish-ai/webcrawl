@@ -13,8 +13,8 @@ html {
 
 body {
   font-family: var(--font-sans), system-ui, -apple-system, "Segoe UI", sans-serif;
-  background: #fbfaf8;
-  color: #1b1631;
+  background: #fcfcf9;
+  color: #11120f;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
@@ -25,10 +25,10 @@ button {
 
 /* Brand mark (app/_landing/Logo.tsx). Colours via --mk-* so it fits any ground. */
 .wc-mark {
-  --mk-fill: var(--bg, #fbfaf8);
-  --mk-line: #4a4460;
-  --mk-dim: #c4bdd0;
-  --mk-hi: #6236e8;
+  --mk-fill: var(--bg, #fcfcf9);
+  --mk-line: #3b3e37;
+  --mk-dim: #c9cac2;
+  --mk-hi: #4d7c0f;
   display: block;
   flex: none;
   overflow: visible;
@@ -46,6 +46,6 @@ button {
 .wc-mark .soft { opacity: .45; }
 .wc-isoword { display: block; overflow: visible; }
 
-.wc-word { font-family: var(--font-sans), system-ui, sans-serif; font-weight: 600; letter-spacing: -0.035em; line-height: 1; color: var(--ink, #1b1631); }
-.wc-logo { display: inline-flex; align-items: center; gap: .5em; color: var(--ink, #1b1631); }
+.wc-word { font-family: var(--font-sans), system-ui, sans-serif; font-weight: 600; letter-spacing: -0.035em; line-height: 1; color: var(--ink, #11120f); }
+.wc-logo { display: inline-flex; align-items: center; gap: .5em; color: var(--ink, #11120f); }
 .wc-logo.stacked { flex-direction: column; gap: .55em; }

@@ -430,9 +430,9 @@ describe("WebCrawl Platform: Email OTP Auth, API Keys, 1,000 Credits, L3 Postgre
       assert.ok(fs.existsSync(path.resolve(process.cwd(), `app/app/${view}/page.tsx`)), `Missing route /app/${view}`);
     }
 
-    // Ballet ink + violet tokens, scoped to .app, with the isometric figure rules
-    assert.ok(css.toLowerCase().includes("--ink: #1b1631"));
-    assert.ok(css.toLowerCase().includes("--violet: #6236e8"));
+    // Brainfish charcoal + acid-lime tokens, scoped to .app, with the isometric figure rules
+    assert.ok(css.toLowerCase().includes("--ink: #11120f"));
+    assert.ok(css.toLowerCase().includes("--lime: #a8eb34"));
     assert.ok(css.includes(".app .iso .iso-sil"));
     assert.ok(layout.includes('import "../app.css"'));
     // No infrastructure wording leaks into the UI
