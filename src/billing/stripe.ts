@@ -87,6 +87,9 @@ export async function createCheckoutSession(
   tierId: string,
   baseUrl: string
 ): Promise<{ url: string } | { error: string; status: number }> {
+  if (user.plan === "enterprise") {
+    return { error: "Enterprise accounts already have unlimited credits.", status: 409 };
+  }
   const tier = getProTier(tierId);
   if (!tier) return { error: "Unknown plan tier", status: 400 };
   if (user.plan === "pro" && user.stripeSubscriptionId && user.subscriptionStatus !== "canceled") {
@@ -156,6 +159,9 @@ export async function changeTier(
   user: DbUser,
   tierId: string
 ): Promise<{ user: DbUser | null } | { error: string; status: number }> {
+  if (user.plan === "enterprise") {
+    return { error: "Enterprise accounts already have unlimited credits.", status: 409 };
+  }
   const tier = getProTier(tierId);
   if (!tier) return { error: "Unknown plan tier", status: 400 };
   if (user.plan !== "pro" || !user.stripeSubscriptionId) return { error: "No active Pro subscription.", status: 409 };
@@ -229,6 +235,7 @@ const ACTIVE = new Set(["active", "trialing", "past_due"]);
 export async function syncSubscription(sub: Stripe.Subscription): Promise<DbUser | null> {
   const user = await userForCustomer(customerIdOf(sub.customer), sub.metadata?.webcrawl_user_id);
   if (!user) return null;
+  if (user.plan === "enterprise") return user;
   const tier = tierFromSubscription(sub);
   // past_due keeps Pro (Stripe retries payment) but overage pauses (plans.overageEnabled).
   if (tier && ACTIVE.has(sub.status)) {

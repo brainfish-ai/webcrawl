@@ -16,6 +16,8 @@ export async function getSsrUser(): Promise<SsrUser | null> {
       email: user.email,
       name: user.name,
       createdAt: user.createdAt,
+      plan: user.plan,
+      unlimited: user.plan === "enterprise",
       monthlyCreditLimit: user.creditsLimit,
       creditsUsed: user.creditsUsed,
       creditsRemaining: Math.max(0, user.creditsLimit - user.creditsUsed),

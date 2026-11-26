@@ -66,13 +66,20 @@ export function BillingView({ refreshUser }: { refreshUser: () => Promise<void> 
   };
 
   const isPro = b?.plan === "pro" && b?.tier;
+  const isEnterprise = b?.plan === "enterprise";
 
   return (
     <>
       <ViewHead
         fig="usage"
         title="Billing"
-        text={isPro ? "Your plan, extra usage this period, and how to change either." : "You're on Free. Upgrade when you need more than 1,000 credits a month."}
+        text={
+          isEnterprise
+            ? "Your account is on Enterprise with unlimited credits and no Stripe billing."
+            : isPro
+              ? "Your plan, extra usage this period, and how to change either."
+              : "You're on Free. Upgrade when you need more than 1,000 credits a month."
+        }
       />
       {error && <div className="alert alert-bad">{error}</div>}
       {notice && <div className="alert alert-ok">{notice}</div>}
@@ -87,17 +94,23 @@ export function BillingView({ refreshUser }: { refreshUser: () => Promise<void> 
             <div className="stats">
               <div className="stat">
                 <span>Plan</span>
-                <b>{isPro ? `Pro · ${usd(b.tier.priceCents)}/mo` : "Free"}</b>
+                <b>{isEnterprise ? "Enterprise" : isPro ? `Pro · ${usd(b.tier.priceCents)}/mo` : "Free"}</b>
               </div>
               <div className="stat">
-                <span>Included credits left</span>
+                <span>{isEnterprise ? "Credits" : "Included credits left"}</span>
                 <b>
-                  {fmtNum(b.creditsRemaining)} <small className="muted">of {fmtNum(b.creditsLimit)}</small>
+                  {isEnterprise ? (
+                    "Unlimited"
+                  ) : (
+                    <>
+                      {fmtNum(b.creditsRemaining)} <small className="muted">of {fmtNum(b.creditsLimit)}</small>
+                    </>
+                  )}
                 </b>
               </div>
               <div className="stat">
-                <span>{isPro ? "Renews" : "Resets"}</span>
-                <b className="stat-sm">{day(b.currentPeriodEnd)}</b>
+                <span>{isEnterprise ? "Usage this period" : isPro ? "Renews" : "Resets"}</span>
+                <b className="stat-sm">{isEnterprise ? `${fmtNum(b.creditsUsed)} credits` : day(b.currentPeriodEnd)}</b>
               </div>
             </div>
             {isPro && (
@@ -115,7 +128,18 @@ export function BillingView({ refreshUser }: { refreshUser: () => Promise<void> 
             )}
           </section>
 
-          {isPro ? (
+          {isEnterprise ? (
+            <section className="card" style={{ maxWidth: 560 }}>
+              <div className="card-head">
+                <h2>Enterprise plan</h2>
+              </div>
+              <div className="card-body stack">
+                <p className="help">
+                  Billing is bypassed on this account. API requests never hit credit limits or incur Stripe overage charges, while usage continues to be tracked in the Usage tab.
+                </p>
+              </div>
+            </section>
+          ) : isPro ? (
             <div className="split">
               <section className="card">
                 <div className="card-head">
