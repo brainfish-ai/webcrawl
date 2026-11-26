@@ -86,6 +86,17 @@ export const SCRAPLING_COMPARE_TITLE = "Hosted scrape API vs Scrapling";
 export const SCRAPLING_COMPARE_DESCRIPTION =
   "Compare Scrapling (BSD-3 Python library) with Webcrawl: hosted scrape API, MCP and markdown for agents, or MIT self-host. 1,000 free credits, no card.";
 
+/** Re-verified SerpAPI pricing, MCP, Extract API and search docs on this date. */
+const SERPAPI_CHECKED = "2026-11-23";
+
+/** CTR-focused metadata for /alternatives/serpapi and /compare/serpapi (titles get "| Webcrawl" via pageMetadata). */
+export const SERPAPI_ALTERNATIVES_TITLE = "SerpAPI alternatives: search + markdown";
+export const SERPAPI_ALTERNATIVES_DESCRIPTION =
+  "Looking for SerpAPI alternatives? Webcrawl gives agents web search, scrape to markdown, crawl and MCP. MIT self-hostable, 1,000 free credits, no card.";
+export const SERPAPI_COMPARE_TITLE = "MIT search API vs SerpAPI";
+export const SERPAPI_COMPARE_DESCRIPTION =
+  "Webcrawl vs SerpAPI for agents: MIT search, scrape to markdown, crawl and MCP, or SerpAPI multi-engine SERP JSON plus Extract. 1,000 free credits, no card.";
+
 export const COMPETITORS: Competitor[] = [
   {
     slug: "firecrawl",
@@ -972,70 +983,89 @@ export const COMPETITORS: Competitor[] = [
     category: "search engine results API",
     altNoun: "SerpAPI",
     whatItIs:
-      "A search engine results API with monthly plans, structured SERP parsing across many engines and enterprise options like Legal Shield and ZeroTrace on higher tiers.",
+      "A search engine results API with monthly plans, structured SERP JSON across many engines, Markdown search output, an Extract API for page scrape/map/crawl, hosted MCP at mcp.serpapi.com, and enterprise options like Legal Shield and ZeroTrace on higher tiers.",
     pricingModel:
       "Monthly plans from Free 250 searches; Starter $25 / 1,000; Developer $75 / 5,000; Production $150 / 15,000; then higher volume tiers up to multi-million Cloud plans. Optional speed modes multiply price.",
     pricingSourceUrl: "https://serpapi.com/pricing",
-    pricingChecked: CHECKED,
-    openSource: "No",
-    selfHostable: "No",
-    mcpServer: "No first-party MCP found in public docs we checked",
+    pricingChecked: SERPAPI_CHECKED,
+    openSource: "No for the hosted API; serpapi-mcp is MIT on GitHub",
+    openSourceSourceUrl: "https://github.com/serpapi/serpapi-mcp",
+    selfHostable: "No for the SerpAPI API; MCP package can run locally against the hosted API",
+    selfHostableSourceUrl: "https://serpapi.com/integrations/mcp",
+    mcpServer: "Yes (https://mcp.serpapi.com/mcp)",
+    mcpSourceUrl: "https://serpapi.com/integrations/mcp",
     mainCapabilities: [
-      "multi-engine SERP APIs",
-      "structured JSON parsers",
+      "multi-engine SERP APIs with structured JSON parsers",
+      "Markdown search output (output=md)",
+      "Extract API for page scrape, map and crawl to markdown",
+      "Hosted MCP for agent clients",
       "throughput guarantees by plan",
       "Legal Shield / ZeroTrace on eligible plans",
     ],
     bestFitUseCase:
       "Teams that need reliable, structured search-engine results with plan-based throughput and compliance add-ons.",
     whenToChooseThem: [
-      "You need SerpAPI's engine coverage and parser library.",
+      "You need SerpAPI's engine coverage and SERP parser library.",
       "Legal Shield or ZeroTrace features matter for your program.",
-      "You want monthly search quotas with stated throughput/hr.",
+      "You want monthly search quotas with stated throughput/hr from their pricing page.",
     ],
     alternativesIntro:
-      "SerpAPI is a SERP platform. Webcrawl is an MIT agent web API that can search and then scrape/crawl/extract the pages you care about, which is a different job than full SERP parsing.",
+      "Developers looking for SerpAPI alternatives usually want search results plus page content for agents, MCP access, and often an open-source or self-hostable option. Webcrawl covers search, scrape to markdown, crawl, map and extract over REST and MCP, with an MIT engine you can self-host and 1,000 free monthly credits on the hosted API.",
     compareIntro:
-      "Compare SerpAPI and Webcrawl when deciding whether you are buying SERP JSON infrastructure or an open-source agent web toolkit that includes search as one endpoint.",
+      "Both give agents live web access. SerpAPI is a multi-engine SERP JSON platform with Extract API, Markdown output and hosted MCP. Webcrawl is an MIT search and scrape API with markdown for agents, hosted credits, MCP and self-hosting. Use this page for a sourced side-by-side, not a feature checklist swap.",
     table: {
-      openSource: "No",
-      selfHostable: "No",
-      mcp: "No first-party MCP found on public docs we checked",
+      openSource: "No for hosted API; serpapi-mcp MIT on GitHub",
+      selfHostable: "No for the API; MCP can run locally vs hosted API",
+      mcp: "Yes, https://mcp.serpapi.com/mcp",
       freeTier: "250 searches / month",
       paidPlans: "Starter $25 / 1k searches; Developer $75 / 5k; Production $150 / 15k; higher Cloud tiers",
-      coreCapabilities: "SERP APIs across engines, parsers, enterprise plan features",
+      coreCapabilities: "multi-engine SERP JSON, Extract API, Markdown output, MCP",
     },
     switchNotes: [
-      "Use /v1/search for Webcrawl search, knowing result schema will differ from SerpAPI parsers.",
-      "Pipeline result URLs into /v1/scrape or /v1/crawl for full content.",
-      "Use Webcrawl MCP for agent access without maintaining a SerpAPI wrapper.",
+      "Map SerpAPI search calls to POST /v1/search. Product overview: /search. Result schema differs from SerpAPI parsers.",
+      "Map page-read flows to /v1/scrape (markdown) or /v1/extract. See /url-to-markdown and /web-scraping-api.",
+      "Map crawl/map flows to /v1/crawl and /v1/map. Point MCP clients from https://mcp.serpapi.com/mcp to https://webcrawl.app/mcp or npx @webcrawl/mcp. Setup: /docs and /blog/how-to-give-ai-agent-web-access.",
     ],
     faqs: [
       {
-        question: "Is Webcrawl a SerpAPI alternative?",
+        question: "What is a good SerpAPI alternative for AI agents?",
         answer:
-          "Only for workflows that need web search plus page fetching. SerpAPI remains the specialist for multi-engine SERP parsing and related plan features.",
+          "Most teams replacing SerpAPI for agents want live search, clean page content for LLMs, MCP, and clear credits. Some also want an open-source or self-hostable engine. Webcrawl covers search, scrape to markdown, crawl, map and extract over REST and MCP under MIT. Side-by-side: /compare/serpapi.",
       },
       {
-        question: "Does SerpAPI offer a free plan?",
+        question: "Does Webcrawl return page content as markdown, not just SERP links?",
         answer:
-          "Yes. SerpAPI lists a Free plan with 250 searches a month. Webcrawl lists 1,000 free credits a month for its broader API.",
+          "Yes. Webcrawl scrape returns Markdown by default, and search can scrape result pages in the same workflow. SerpAPI also documents Markdown search output and an Extract API for page scrape, map and crawl. Product overview: /url-to-markdown and /search.",
       },
       {
-        question: "Can I self-host SerpAPI?",
+        question: "Does SerpAPI support MCP, and does Webcrawl?",
         answer:
-          "SerpAPI is hosted. Webcrawl's engine is MIT and self-hostable.",
+          "Yes. SerpAPI documents a hosted MCP server at https://mcp.serpapi.com/mcp. Webcrawl hosts MCP at https://webcrawl.app/mcp and offers local npx @webcrawl/mcp. Agent setup: /blog/how-to-give-ai-agent-web-access and /docs.",
+      },
+      {
+        question: "Can I self-host SerpAPI or Webcrawl?",
+        answer:
+          "SerpAPI's search API is hosted. Their serpapi-mcp package is MIT and can run locally, but it still calls the hosted SerpAPI API. Webcrawl's engine is MIT and self-hostable from webcrawl-anything, with a hosted credit API as well.",
+      },
+      {
+        question: "What free tier does SerpAPI offer vs Webcrawl?",
+        answer:
+          "SerpAPI lists a Free plan with 250 searches a month on their pricing page. Webcrawl lists 1,000 free credits a month with no card for search, scrape, crawl, map and extract. See /pricing.",
       },
       {
         question: "When is SerpAPI the better choice?",
         answer:
-          "When you need their SERP parsers, throughput tiers or compliance-oriented plan options.",
+          "When you need their multi-engine SERP parsers, plan throughput guarantees, or compliance-oriented options like Legal Shield and ZeroTrace. Keep SerpAPI for SERP-shaped JSON infrastructure; choose Webcrawl when search is one step in an MIT agent scrape/crawl toolkit. Overview: /alternatives/serpapi.",
       },
     ],
     relatedSlugs: ["serper", "tavily", "exa", "oxylabs"],
     sources: [
       { label: "SerpAPI pricing", url: "https://serpapi.com/pricing" },
       { label: "SerpAPI home", url: "https://serpapi.com/" },
+      { label: "SerpAPI Google Search API (Markdown output)", url: "https://serpapi.com/search-api" },
+      { label: "SerpAPI Extract API", url: "https://serpapi.com/extract-api" },
+      { label: "SerpAPI MCP integration", url: "https://serpapi.com/integrations/mcp" },
+      { label: "serpapi-mcp on GitHub (MIT)", url: "https://github.com/serpapi/serpapi-mcp" },
     ],
   },
   {

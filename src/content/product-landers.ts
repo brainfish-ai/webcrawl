@@ -180,6 +180,11 @@ export const PRODUCT_LANDERS: ProductLander[] = [
         answer:
           "See /alternatives/tavily for Tavily alternatives aimed at agent web search and page content, and /compare/tavily for a sourced side-by-side with Webcrawl.",
       },
+      {
+        question: "Looking for SerpAPI alternatives?",
+        answer:
+          "See /alternatives/serpapi for SerpAPI alternatives that combine search with page content as markdown for agents, and /compare/serpapi for a sourced side-by-side with Webcrawl.",
+      },
     ],
   },
   {

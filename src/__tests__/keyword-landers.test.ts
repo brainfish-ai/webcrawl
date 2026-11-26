@@ -186,6 +186,12 @@ describe("keyword landers", () => {
     assert.match(llms, /MIT search API vs Tavily/);
     assert.match(full, /Tavily alternatives: search API/);
     assert.match(full, /MIT search API vs Tavily/);
+    assert.match(llms, /compare\/serpapi/);
+    assert.match(llms, /alternatives\/serpapi/);
+    assert.match(llms, /SerpAPI alternatives: search \+ markdown/);
+    assert.match(llms, /MIT search API vs SerpAPI/);
+    assert.match(full, /SerpAPI alternatives: search \+ markdown/);
+    assert.match(full, /MIT search API vs SerpAPI/);
     assert.match(llms, /alternatives\/scrapling/);
     assert.match(full, /alternatives\/scrapling/);
     assert.match(full, /compare\/scrapling/);
@@ -201,8 +207,8 @@ describe("keyword landers", () => {
     assert.match(full, /Web Scraping API: URL to markdown/);
   });
 
-  it("keeps compare pages for firecrawl, tavily, crawl4ai and scrapling", () => {
-    for (const slug of ["firecrawl", "tavily", "crawl4ai", "scrapling"]) {
+  it("keeps compare pages for firecrawl, tavily, serpapi, crawl4ai and scrapling", () => {
+    for (const slug of ["firecrawl", "tavily", "serpapi", "crawl4ai", "scrapling"]) {
       assert.ok(getCompetitor(slug), slug);
       assert.ok(COMPETITORS.some((c) => c.slug === slug));
       const mirror = getMarkdownMirror(`/compare/${slug}`);
@@ -226,6 +232,15 @@ describe("keyword landers", () => {
     assert.match(tavilyMd, /\/web-scraping-api/);
     assert.match(tavilyMd, /\/url-to-markdown/);
     assert.match(tavilyMd, /\/blog\/how-to-give-ai-agent-web-access/);
+    const serpapiMd = getMarkdownMirror("/compare/serpapi")!;
+    assert.match(serpapiMd, /MIT search API vs SerpAPI/);
+    assert.match(serpapiMd, /Webcrawl vs SerpAPI/);
+    assert.match(serpapiMd, /SerpAPI alternative/);
+    assert.match(serpapiMd, /\/alternatives\/serpapi/);
+    assert.match(serpapiMd, /\/search/);
+    assert.match(serpapiMd, /\/web-scraping-api/);
+    assert.match(serpapiMd, /\/url-to-markdown/);
+    assert.match(serpapiMd, /\/blog\/how-to-give-ai-agent-web-access/);
     assert.match(scraplingMd, /What is Scrapling/);
     assert.match(scraplingMd, /\/alternatives\/scrapling/);
     assert.match(scraplingMd, /\/web-scraping-api/);

@@ -5,6 +5,7 @@ import {
   TAVILY_COMPARE_TITLE,
   getCompetitor,
   SCRAPLING_COMPARE_TITLE,
+  SERPAPI_COMPARE_TITLE,
 } from "../../../src/content/competitors";
 import { compareOgImage, OG_CONTENT_TYPE, OG_SIZE } from "../../../src/blog/og";
 
@@ -19,6 +20,7 @@ export function generateStaticParams() {
 function compareOgTitle(competitor: NonNullable<ReturnType<typeof getCompetitor>>) {
   if (competitor.slug === "firecrawl") return FIRECRAWL_COMPARE_TITLE;
   if (competitor.slug === "tavily") return TAVILY_COMPARE_TITLE;
+  if (competitor.slug === "serpapi") return SERPAPI_COMPARE_TITLE;
   if (competitor.slug === "scrapling") return SCRAPLING_COMPARE_TITLE;
   return `Webcrawl vs ${competitor.name}`;
 }

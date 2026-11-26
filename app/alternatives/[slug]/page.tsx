@@ -10,6 +10,8 @@ import {
   getCompetitor,
   SCRAPLING_ALTERNATIVES_DESCRIPTION,
   SCRAPLING_ALTERNATIVES_TITLE,
+  SERPAPI_ALTERNATIVES_DESCRIPTION,
+  SERPAPI_ALTERNATIVES_TITLE,
 } from "../../../src/content/competitors";
 import { brandedPageTitle, pageMetadata } from "../../../src/seo/site";
 import "../../landing.css";
@@ -34,6 +36,12 @@ function alternativesMeta(competitor: NonNullable<ReturnType<typeof getCompetito
     return {
       title: TAVILY_ALTERNATIVES_TITLE,
       description: TAVILY_ALTERNATIVES_DESCRIPTION,
+    };
+  }
+  if (competitor.slug === "serpapi") {
+    return {
+      title: SERPAPI_ALTERNATIVES_TITLE,
+      description: SERPAPI_ALTERNATIVES_DESCRIPTION,
     };
   }
   if (competitor.slug === "scrapling") {

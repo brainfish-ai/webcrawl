@@ -17,6 +17,7 @@ import {
   TAVILY_COMPARE_TITLE,
   getCompetitor,
   SCRAPLING_COMPARE_TITLE,
+  SERPAPI_COMPARE_TITLE,
 } from "../content/competitors";
 import { DOCS_NAV, DOCS_PAGES, getDocsPageByHref } from "../content/docs-pages";
 import { GLOSSARY, getGlossaryTerm } from "../content/glossary";
@@ -325,18 +326,21 @@ function compareMarkdown(slug: string): string | null {
   if (!competitor) return null;
   const isFirecrawl = competitor.slug === "firecrawl";
   const isTavily = competitor.slug === "tavily";
+  const isSerpapi = competitor.slug === "serpapi";
   const isScrapling = competitor.slug === "scrapling";
   const heading = isFirecrawl
     ? FIRECRAWL_COMPARE_TITLE
     : isTavily
       ? TAVILY_COMPARE_TITLE
-      : isScrapling
-        ? SCRAPLING_COMPARE_TITLE
-      : `Webcrawl vs ${competitor.name}`;
+      : isSerpapi
+        ? SERPAPI_COMPARE_TITLE
+        : isScrapling
+          ? SCRAPLING_COMPARE_TITLE
+          : `Webcrawl vs ${competitor.name}`;
   return [
     `# ${heading}`,
     "",
-    ...(isFirecrawl || isTavily || isScrapling ? [`Webcrawl vs ${competitor.name}.`, ""] : []),
+    ...(isFirecrawl || isTavily || isSerpapi || isScrapling ? [`Webcrawl vs ${competitor.name}.`, ""] : []),
     competitor.compareIntro,
     "",
     `## What ${competitor.name} is`,
@@ -374,6 +378,21 @@ function compareMarkdown(slug: string): string | null {
           "",
           `- ${mdLink("Tavily alternatives", "/alternatives/tavily")}`,
           `- ${mdLink("Alternatives hub", "/alternatives")}`,
+          `- ${mdLink("Search", "/search")}`,
+          `- ${mdLink("Web scraping API", "/web-scraping-api")}`,
+          `- ${mdLink("URL to Markdown", "/url-to-markdown")}`,
+          `- ${mdLink("How to give an AI agent web access", "/blog/how-to-give-ai-agent-web-access")}`,
+          `- ${mdLink("Docs", "/docs")}`,
+          "",
+        ]
+      : []),
+    ...(isSerpapi
+      ? [
+          "## Related pages",
+          "",
+          `- ${mdLink("SerpAPI alternatives", "/alternatives/serpapi")}`,
+          `- ${mdLink("Alternatives hub", "/alternatives")}`,
+          `- ${mdLink("Tavily alternatives", "/alternatives/tavily")}`,
           `- ${mdLink("Search", "/search")}`,
           `- ${mdLink("Web scraping API", "/web-scraping-api")}`,
           `- ${mdLink("URL to Markdown", "/url-to-markdown")}`,

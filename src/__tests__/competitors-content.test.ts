@@ -12,6 +12,10 @@ import {
   SCRAPLING_ALTERNATIVES_TITLE,
   SCRAPLING_COMPARE_DESCRIPTION,
   SCRAPLING_COMPARE_TITLE,
+  SERPAPI_ALTERNATIVES_DESCRIPTION,
+  SERPAPI_ALTERNATIVES_TITLE,
+  SERPAPI_COMPARE_DESCRIPTION,
+  SERPAPI_COMPARE_TITLE,
 } from "../content/competitors";
 import { TITLE_BRAND_SUFFIX } from "../seo/site";
 
@@ -33,11 +37,12 @@ function collectStrings(value: unknown, out: string[] = []): string[] {
 }
 
 describe("competitors content", () => {
-  it("includes firecrawl, scrapling, tavily and unique slugs", () => {
+  it("includes firecrawl, scrapling, tavily, serpapi and unique slugs", () => {
     const slugs = COMPETITORS.map((c) => c.slug);
     assert.ok(slugs.includes("firecrawl"));
     assert.ok(slugs.includes("scrapling"));
     assert.ok(slugs.includes("tavily"));
+    assert.ok(slugs.includes("serpapi"));
     assert.equal(new Set(slugs).size, slugs.length);
     assert.ok(slugs.length >= 10);
   });
@@ -66,6 +71,29 @@ describe("competitors content", () => {
     assert.equal(tavily.faqs.length, 6);
     const faqBlob = tavily.faqs.map((f) => `${f.question}\n${f.answer}`).join("\n");
     for (const topic of [/alternatives?/i, /competitor/i, /MCP/i, /open source|self-host/i, /credit/i]) {
+      assert.match(faqBlob, topic);
+    }
+  });
+
+  it("keeps serpapi facts sourced and related", () => {
+    const serpapi = COMPETITORS.find((c) => c.slug === "serpapi");
+    assert.ok(serpapi);
+    assert.match(serpapi.mcpServer, /mcp\.serpapi\.com/i);
+    assert.ok(serpapi.sources.some((s) => /serpapi\.com\/pricing/i.test(s.url)));
+    assert.ok(serpapi.sources.some((s) => /serpapi\.com\/search-api/i.test(s.url)));
+    assert.ok(serpapi.sources.some((s) => /serpapi\.com\/extract-api/i.test(s.url)));
+    assert.ok(serpapi.sources.some((s) => /serpapi\.com\/integrations\/mcp/i.test(s.url)));
+    assert.ok(serpapi.sources.some((s) => /github\.com\/serpapi\/serpapi-mcp/i.test(s.url)));
+    assert.ok(serpapi.relatedSlugs.includes("tavily"));
+    assert.equal(serpapi.faqs.length, 6);
+    const faqBlob = serpapi.faqs.map((f) => `${f.question}\n${f.answer}`).join("\n");
+    for (const topic of [
+      /alternatives?/i,
+      /markdown|page content/i,
+      /MCP/i,
+      /self-host/i,
+      /free|credit|250/i,
+    ]) {
       assert.match(faqBlob, topic);
     }
   });
@@ -99,6 +127,10 @@ describe("competitors content", () => {
       SCRAPLING_ALTERNATIVES_DESCRIPTION,
       SCRAPLING_COMPARE_TITLE,
       SCRAPLING_COMPARE_DESCRIPTION,
+      SERPAPI_ALTERNATIVES_TITLE,
+      SERPAPI_ALTERNATIVES_DESCRIPTION,
+      SERPAPI_COMPARE_TITLE,
+      SERPAPI_COMPARE_DESCRIPTION,
     ]) {
       assert.equal(BAD_DASH.test(s), false, s.slice(0, 120));
     }
@@ -147,6 +179,30 @@ describe("competitors content", () => {
     assert.match(TAVILY_ALTERNATIVES_DESCRIPTION, /MCP/i);
     assert.match(TAVILY_ALTERNATIVES_DESCRIPTION, /markdown|self-host/i);
     assert.match(TAVILY_COMPARE_DESCRIPTION, /Webcrawl vs Tavily|agents/i);
+  });
+
+  it("keeps SerpAPI alternatives and compare titles CTR-sized and distinct", () => {
+    const altTitle = `${SERPAPI_ALTERNATIVES_TITLE}${TITLE_BRAND_SUFFIX}`;
+    const cmpTitle = `${SERPAPI_COMPARE_TITLE}${TITLE_BRAND_SUFFIX}`;
+    assert.ok(altTitle.length <= 60, `alternatives title length ${altTitle.length}`);
+    assert.ok(cmpTitle.length <= 60, `compare title length ${cmpTitle.length}`);
+    assert.ok(altTitle.length >= 50, `alternatives title length ${altTitle.length}`);
+    assert.notEqual(SERPAPI_ALTERNATIVES_TITLE, SERPAPI_COMPARE_TITLE);
+    assert.match(SERPAPI_ALTERNATIVES_TITLE, /SerpAPI alternatives/i);
+    assert.match(SERPAPI_COMPARE_TITLE, /SerpAPI/i);
+    assert.match(SERPAPI_COMPARE_TITLE, /MIT|search/i);
+    assert.ok(
+      SERPAPI_ALTERNATIVES_DESCRIPTION.length >= 140 && SERPAPI_ALTERNATIVES_DESCRIPTION.length <= 165,
+      `alternatives description length ${SERPAPI_ALTERNATIVES_DESCRIPTION.length}`
+    );
+    assert.ok(
+      SERPAPI_COMPARE_DESCRIPTION.length >= 140 && SERPAPI_COMPARE_DESCRIPTION.length <= 165,
+      `compare description length ${SERPAPI_COMPARE_DESCRIPTION.length}`
+    );
+    assert.match(SERPAPI_ALTERNATIVES_DESCRIPTION, /search/i);
+    assert.match(SERPAPI_ALTERNATIVES_DESCRIPTION, /MCP/i);
+    assert.match(SERPAPI_ALTERNATIVES_DESCRIPTION, /markdown|self-host/i);
+    assert.match(SERPAPI_COMPARE_DESCRIPTION, /Webcrawl vs SerpAPI|agents/i);
   });
 
   it("keeps Scrapling alternatives and compare titles CTR-sized with developer value", () => {

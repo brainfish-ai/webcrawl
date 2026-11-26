@@ -27,6 +27,8 @@ Webcrawl democratizes web access for agents. Agents do better with real web acce
 - Scrapling alternatives: hosted API: https://webcrawl.app/alternatives/scrapling
 - Tavily alternatives: search API: https://webcrawl.app/alternatives/tavily
 - MIT search API vs Tavily: https://webcrawl.app/compare/tavily
+- SerpAPI alternatives: search + markdown: https://webcrawl.app/alternatives/serpapi
+- MIT search API vs SerpAPI: https://webcrawl.app/compare/serpapi
 - Blog: https://webcrawl.app/blog
 - OpenAPI: https://webcrawl.app/openapi.yml
 - Health / creditSchedule: https://webcrawl.app/health

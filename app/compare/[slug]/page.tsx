@@ -12,6 +12,8 @@ import {
   getCompetitor,
   SCRAPLING_COMPARE_DESCRIPTION,
   SCRAPLING_COMPARE_TITLE,
+  SERPAPI_COMPARE_DESCRIPTION,
+  SERPAPI_COMPARE_TITLE,
 } from "../../../src/content/competitors";
 import { brandedPageTitle, pageMetadata } from "../../../src/seo/site";
 import "../../landing.css";
@@ -35,6 +37,12 @@ function compareMeta(competitor: NonNullable<ReturnType<typeof getCompetitor>>) 
     return {
       title: TAVILY_COMPARE_TITLE,
       description: TAVILY_COMPARE_DESCRIPTION,
+    };
+  }
+  if (competitor.slug === "serpapi") {
+    return {
+      title: SERPAPI_COMPARE_TITLE,
+      description: SERPAPI_COMPARE_DESCRIPTION,
     };
   }
   if (competitor.slug === "scrapling") {

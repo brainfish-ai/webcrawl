@@ -5,6 +5,8 @@ import {
   relatedCompetitors,
   SCRAPLING_ALTERNATIVES_TITLE,
   SCRAPLING_COMPARE_TITLE,
+  SERPAPI_ALTERNATIVES_TITLE,
+  SERPAPI_COMPARE_TITLE,
   TAVILY_ALTERNATIVES_TITLE,
   TAVILY_COMPARE_TITLE,
 } from "../../src/content/competitors";
@@ -61,6 +63,7 @@ export function ComparePageBody({ competitor }: { competitor: Competitor }) {
   const sources = allSources(competitor);
   const isFirecrawl = competitor.slug === "firecrawl";
   const isTavily = competitor.slug === "tavily";
+  const isSerpapi = competitor.slug === "serpapi";
   const isScrapling = competitor.slug === "scrapling";
 
   return (
@@ -73,11 +76,13 @@ export function ComparePageBody({ competitor }: { competitor: Competitor }) {
               ? FIRECRAWL_COMPARE_TITLE
               : isTavily
                 ? TAVILY_COMPARE_TITLE
-                : isScrapling
-                  ? SCRAPLING_COMPARE_TITLE
-                  : `Webcrawl vs ${competitor.name}`}
+                : isSerpapi
+                  ? SERPAPI_COMPARE_TITLE
+                  : isScrapling
+                    ? SCRAPLING_COMPARE_TITLE
+                    : `Webcrawl vs ${competitor.name}`}
           </h1>
-          {isFirecrawl || isTavily || isScrapling ? (
+          {isFirecrawl || isTavily || isSerpapi || isScrapling ? (
             <p className="cmp-sub" style={{ marginTop: 0 }}>
               Webcrawl vs {competitor.name}
             </p>
@@ -146,12 +151,12 @@ export function ComparePageBody({ competitor }: { competitor: Competitor }) {
             </a>
           </>
         ) : null}
-        {isTavily || isScrapling ? (
+        {isTavily || isSerpapi || isScrapling ? (
           <>
             <a href="/alternatives" className="btn btn-ghost">
               All alternatives
             </a>
-            {isTavily ? (
+            {isTavily || isSerpapi ? (
               <a href="/search" className="btn btn-ghost">
                 Search
               </a>
@@ -162,7 +167,7 @@ export function ComparePageBody({ competitor }: { competitor: Competitor }) {
             <a href="/url-to-markdown" className="btn btn-ghost">
               URL to Markdown
             </a>
-            {isTavily ? (
+            {isTavily || isSerpapi ? (
               <a href="/blog/how-to-give-ai-agent-web-access" className="btn btn-ghost">
                 Agent web access guide
               </a>
@@ -188,6 +193,7 @@ export function AlternativesPageBody({ competitor }: { competitor: Competitor })
   const sources = allSources(competitor);
   const isFirecrawl = competitor.slug === "firecrawl";
   const isTavily = competitor.slug === "tavily";
+  const isSerpapi = competitor.slug === "serpapi";
   const isScrapling = competitor.slug === "scrapling";
 
   return (
@@ -200,9 +206,11 @@ export function AlternativesPageBody({ competitor }: { competitor: Competitor })
               ? "Best Firecrawl alternatives for AI agents"
               : isTavily
                 ? TAVILY_ALTERNATIVES_TITLE
-                : isScrapling
-                  ? SCRAPLING_ALTERNATIVES_TITLE
-                : `Best open-source ${competitor.altNoun} alternative for AI agents`}
+                : isSerpapi
+                  ? SERPAPI_ALTERNATIVES_TITLE
+                  : isScrapling
+                    ? SCRAPLING_ALTERNATIVES_TITLE
+                    : `Best open-source ${competitor.altNoun} alternative for AI agents`}
           </h1>
           <p>{competitor.alternativesIntro}</p>
           <p className="cmp-sub">
@@ -298,12 +306,12 @@ export function AlternativesPageBody({ competitor }: { competitor: Competitor })
         <a href={`/compare/${competitor.slug}`} className="btn btn-ghost">
           Webcrawl vs {competitor.name}
         </a>
-        {isTavily || isScrapling ? (
+        {isTavily || isSerpapi || isScrapling ? (
           <>
             <a href="/alternatives" className="btn btn-ghost">
               All alternatives
             </a>
-            {isTavily ? (
+            {isTavily || isSerpapi ? (
               <a href="/search" className="btn btn-ghost">
                 Search
               </a>
@@ -314,7 +322,7 @@ export function AlternativesPageBody({ competitor }: { competitor: Competitor })
             <a href="/url-to-markdown" className="btn btn-ghost">
               URL to Markdown
             </a>
-            {isTavily ? (
+            {isTavily || isSerpapi ? (
               <a href="/blog/how-to-give-ai-agent-web-access" className="btn btn-ghost">
                 Agent web access guide
               </a>
@@ -400,6 +408,7 @@ function RelatedSection({
   if (related.length === 0) return null;
   const isFirecrawlCompare = mode === "compare" && competitorSlug === "firecrawl";
   const isTavilyPage = competitorSlug === "tavily";
+  const isSerpapiPage = competitorSlug === "serpapi";
   const isScraplingPage = competitorSlug === "scrapling";
   return (
     <section className="cmp-section">
@@ -438,7 +447,7 @@ function RelatedSection({
             </li>
           </>
         ) : null}
-        {isTavilyPage || isScraplingPage ? (
+        {isTavilyPage || isSerpapiPage || isScraplingPage ? (
           <>
             <li>
               {isTavilyPage ? (
@@ -447,13 +456,19 @@ function RelatedSection({
                 ) : (
                   <a href="/compare/tavily">MIT search API vs Tavily</a>
                 )
+              ) : isSerpapiPage ? (
+                mode === "compare" ? (
+                  <a href="/alternatives/serpapi">SerpAPI alternatives</a>
+                ) : (
+                  <a href="/compare/serpapi">MIT search API vs SerpAPI</a>
+                )
               ) : mode === "compare" ? (
                 <a href="/alternatives/scrapling">Scrapling alternatives</a>
               ) : (
                 <a href="/compare/scrapling">Hosted scrape API vs Scrapling</a>
               )}
               {" · "}
-              {isTavilyPage ? (
+              {isTavilyPage || isSerpapiPage ? (
                 <>
                   <a href="/search">Search</a>
                   {" · "}
@@ -464,9 +479,15 @@ function RelatedSection({
             <li>
               <a href="/url-to-markdown">URL to Markdown</a>
               {" · "}
-              {isTavilyPage ? (
+              {isTavilyPage || isSerpapiPage ? (
                 <>
                   <a href="/blog/how-to-give-ai-agent-web-access">How to give an AI agent web access</a>
+                  {" · "}
+                </>
+              ) : null}
+              {isSerpapiPage ? (
+                <>
+                  <a href="/alternatives/tavily">Tavily alternatives</a>
                   {" · "}
                 </>
               ) : null}
