@@ -55,6 +55,32 @@ export default function KeywordLanderPage({ page }: { page: KeywordLander }) {
           </div>
         </section>
 
+        <section className="section" id="example">
+          <div className="frame">
+            <p className="eyebrow">Examples</p>
+            <h2>How to call it</h2>
+            {page.examples.map((ex) => (
+              <div key={ex.title} style={{ marginTop: 20 }}>
+                <h3 style={{ fontSize: "1.05rem", marginBottom: 8 }}>{ex.title}</h3>
+                <pre className="product-code">
+                  <code>{ex.code}</code>
+                </pre>
+              </div>
+            ))}
+            <div className="ctas" style={{ marginTop: 20 }}>
+              <a className="btn btn-violet" href={page.docsHref}>
+                Docs
+              </a>
+              <a className="btn btn-ghost" href={OPEN_SOURCE_URL} target="_blank" rel="noopener noreferrer">
+                GitHub
+              </a>
+              <a className="btn btn-ghost" href="/signup">
+                Sign up
+              </a>
+            </div>
+          </div>
+        </section>
+
         <section className="section" id="why">
           <div className="frame">
             <p className="eyebrow">For agents</p>
@@ -81,32 +107,6 @@ export default function KeywordLanderPage({ page }: { page: KeywordLander }) {
             </div>
           </section>
         ))}
-
-        <section className="section" id="example">
-          <div className="frame">
-            <p className="eyebrow">Examples</p>
-            <h2>Request and response</h2>
-            {page.examples.map((ex) => (
-              <div key={ex.title} style={{ marginTop: 20 }}>
-                <h3 style={{ fontSize: "1.05rem", marginBottom: 8 }}>{ex.title}</h3>
-                <pre className="product-code">
-                  <code>{ex.code}</code>
-                </pre>
-              </div>
-            ))}
-            <div className="ctas" style={{ marginTop: 20 }}>
-              <a className="btn btn-violet" href={page.docsHref}>
-                Docs
-              </a>
-              <a className="btn btn-ghost" href={OPEN_SOURCE_URL} target="_blank" rel="noopener noreferrer">
-                GitHub
-              </a>
-              <a className="btn btn-ghost" href="/signup">
-                Sign up
-              </a>
-            </div>
-          </div>
-        </section>
 
         <section className="section" id="related">
           <div className="frame">

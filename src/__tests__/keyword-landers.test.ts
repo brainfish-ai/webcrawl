@@ -72,6 +72,64 @@ describe("keyword landers", () => {
     }
   });
 
+  it("keeps url-to-markdown title and description CTR-sized with developer value", () => {
+    const urlMd = KEYWORD_LANDERS.find((p) => p.slug === "url-to-markdown")!;
+    const fullTitle = brandedPageTitle(urlMd.title);
+    assert.equal(fullTitle, "URL to Markdown API for LLMs and RAG | Webcrawl");
+    assert.ok(fullTitle.length >= 45 && fullTitle.length <= 60, `title length ${fullTitle.length}`);
+    assert.match(fullTitle, /URL to Markdown API/i);
+    assert.match(fullTitle, /LLM/i);
+    assert.match(fullTitle, /RAG/i);
+    assert.match(fullTitle, new RegExp(`${TITLE_BRAND_SUFFIX}$`));
+    assert.ok(
+      urlMd.description.length >= 140 && urlMd.description.length <= 160,
+      `description length ${urlMd.description.length}`
+    );
+    assert.match(urlMd.description, /LLM-ready Markdown|website URL/i);
+    assert.match(urlMd.description, /MCP/i);
+    assert.match(urlMd.description, /POST \/v1\/scrape/);
+    assert.match(urlMd.lead, /convert a website or URL to Markdown for an LLM/i);
+    assert.match(urlMd.lead, /POST \/v1\/scrape/);
+    assert.match(urlMd.lead, /web_read|MCP/i);
+    assert.match(urlMd.headline, /Convert any website to Markdown for LLMs/i);
+
+    const sectionBlob = urlMd.sections.map((s) => `${s.title}\n${s.body}`).join("\n");
+    assert.match(sectionBlob, /How to convert a URL to Markdown/i);
+    assert.match(sectionBlob, /Convert a whole site with map and crawl/i);
+    assert.match(sectionBlob, /POST \/v1\/map/);
+    assert.match(sectionBlob, /POST \/v1\/crawl/);
+    assert.match(sectionBlob, /\/glossary\/html-to-markdown/);
+
+    const exampleBlob = urlMd.examples.map((e) => `${e.title}\n${e.code}`).join("\n");
+    assert.match(exampleBlob, /POST https:\/\/webcrawl\.app\/v1\/scrape/);
+    assert.match(exampleBlob, /@webcrawl\/client/);
+    assert.match(exampleBlob, /https:\/\/webcrawl\.app\/mcp/);
+
+    assert.ok(urlMd.faqs.length >= 4 && urlMd.faqs.length <= 6);
+    const faqBlob = urlMd.faqs.map((f) => `${f.question}\n${f.answer}`).join("\n");
+    for (const topic of [
+      /what is a URL to Markdown API/i,
+      /HTML to Markdown/i,
+      /LLM|RAG/i,
+      /MCP|agent/i,
+      /pric|free/i,
+    ]) {
+      assert.match(faqBlob, topic);
+    }
+
+    const relatedHrefs = urlMd.related.map((r) => r.href);
+    for (const href of ["/glossary/html-to-markdown", "/scrape", "/docs/scrape", "/docs/mcp"]) {
+      assert.ok(relatedHrefs.includes(href), href);
+    }
+
+    const mirror = getMarkdownMirror("/url-to-markdown")!;
+    assert.match(mirror, /How to call it/);
+    assert.match(mirror, /What is a URL to Markdown API/);
+    assert.match(mirror, /\/glossary\/html-to-markdown/);
+    assert.match(mirror, /\/docs\/mcp/);
+    assert.match(mirror, /POST \/v1\/map/);
+  });
+
   it("keeps web-scraping-api title and description CTR-sized with developer value", () => {
     const scrapeApi = KEYWORD_LANDERS.find((p) => p.slug === "web-scraping-api")!;
     const fullTitle = brandedPageTitle(scrapeApi.title);
@@ -178,6 +236,14 @@ describe("keyword landers", () => {
       assert.match(full, new RegExp(`https://webcrawl\\.app${href}`));
       assert.match(llms, new RegExp(`https://webcrawl\\.app${href}\\.md`));
     }
+    assert.match(
+      llms,
+      /URL to Markdown API: clean, LLM-ready Markdown from any website URL in one API call, plus MCP for agents: https:\/\/webcrawl\.app\/url-to-markdown/
+    );
+    assert.match(
+      full,
+      /URL to Markdown API: clean, LLM-ready Markdown from any website URL in one API call, plus MCP for agents: https:\/\/webcrawl\.app\/url-to-markdown/
+    );
     assert.match(llms, /compare\/firecrawl/);
     assert.match(llms, /compare\/crawl4ai/);
     assert.match(llms, /compare\/scrapling/);

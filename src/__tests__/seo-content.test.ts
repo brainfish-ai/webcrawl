@@ -303,6 +303,8 @@ describe("SEO marketing content rules", () => {
     const urlMd = KEYWORD_LANDERS.find((p) => p.slug === "url-to-markdown")!;
     assert.ok(urlMd.related.some((r) => r.href === "/glossary/html-to-markdown" && /HTML to Markdown/i.test(r.label)));
     assert.match(urlMd.sections.map((s) => s.body).join("\n"), /\/glossary\/html-to-markdown/);
+    assert.ok(urlMd.related.some((r) => r.href === "/docs/mcp"));
+    assert.match(getMarkdownMirror("/blog/how-to-give-ai-agent-web-access")!, /\/url-to-markdown/);
 
     const scrapeDocs = DOCS_PAGES.find((p) => p.slug === "scrape")!;
     assert.match(scrapeDocs.markdown, /\[HTML to Markdown\]\(\/glossary\/html-to-markdown\)/);

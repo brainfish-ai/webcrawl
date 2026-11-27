@@ -62,81 +62,94 @@ export const KEYWORD_LANDERS: KeywordLander[] = [
     docsHref: "/docs/scrape",
     fig: "scrape",
     name: "URL to Markdown",
-    title: "URL to Markdown API",
-    description: `Turn any website URL into clean Markdown for RAG and agents. POST /v1/scrape, MIT open source, hosted API, MCP, and ${freeCredits} free credits a month.`,
+    title: "URL to Markdown API for LLMs and RAG",
+    description: `Get clean, LLM-ready Markdown from any website URL in one API call, plus MCP for agents. POST /v1/scrape, MIT open source, ${freeCredits} free credits a month.`,
     eyebrow: "URL to Markdown API",
-    headline: "Website to Markdown, ready for RAG.",
-    lead: `Agents do better with live web access than guessing from training data, and paid scraping APIs add up fast. Webcrawl turns a URL into clean Markdown with POST /v1/scrape so you can chunk, embed and cite real pages. MIT-licensed open source, self-hostable, with a hosted API, MCP server and ${freeCredits} free credits a month.`,
+    headline: "Convert any website to Markdown for LLMs.",
+    lead: `To convert a website or URL to Markdown for an LLM, fetch the page and return clean Markdown you can put in context or a RAG index. Webcrawl does that in one call: POST /v1/scrape returns LLM-ready Markdown from any public URL, and agents can use the same path over MCP with web_read. The hosted API is MIT open source under the hood, with ${freeCredits} free credits a month.`,
     whyHeading: "Why developers use a URL to Markdown API.",
     valueProps: [
-      "POST /v1/scrape returns main content as Markdown for LLM context and retrieval indexes",
+      "POST /v1/scrape returns clean Markdown for LLM context and retrieval indexes",
       "Same scrape path over REST, @webcrawl/client, CLI and @webcrawl/mcp (web_read)",
       "Optional prompt or schema extraction on the same request when you need JSON fields",
       "Open source and self-hostable from the MIT webcrawl-anything engine",
     ],
     sections: [
       {
-        title: "Built for RAG pipelines",
-        body: "Map a docs site with POST /v1/map, then scrape priority URLs into Markdown your embedder already understands. Store the markdown field, keep the source URL for citations, and refresh pages on a schedule or from an agent tool call when context goes stale. We return Markdown and structured extracts; you own chunking and the vector store.",
+        title: "How to convert a URL to Markdown",
+        body: "1. Create a free API key on /signup, or connect hosted MCP at /docs/mcp. 2. Call POST /v1/scrape with a public URL (see the curl example below) and read the markdown field. 3. Pass that Markdown into your LLM prompt, chunker or vector store, and keep the source URL for citations. Optional: use @webcrawl/client scrape, npx webcrawl scrape <url>, or web_read from @webcrawl/mcp. Set onlyMainContent to true to trim chrome; use includeTags, excludeTags and retainImages for tighter control. Matching /v2/scrape and /api/v1/scrape aliases exist. For what HTML to Markdown keeps and strips, see /glossary/html-to-markdown.",
       },
       {
-        title: "Website to Markdown in one call",
-        body: "Send a URL. Get title, Markdown of the full page, outbound links, cache status and credits charged. Use onlyMainContent (default false; set true to trim chrome), includeTags, excludeTags and retainImages when you need tighter control. Matching /v2/scrape and /api/v1/scrape aliases exist. For what HTML to Markdown keeps and strips, see /glossary/html-to-markdown.",
+        title: "Convert a whole site with map and crawl",
+        body: "Map first with POST /v1/map to list page URLs without reading full bodies (1 credit per call). Then scrape the URLs you need with POST /v1/scrape, or start a multi-page job with POST /v1/crawl from a start URL (1 credit per page). Use path include and exclude filters on crawl when you want a docs subtree. Store each markdown field with its source URL so your RAG pipeline can cite pages later.",
+      },
+      {
+        title: "Built for RAG pipelines",
+        body: "Store the markdown field, keep the source URL for citations, and refresh pages on a schedule or from an agent tool call when context goes stale. We return Markdown and optional structured extracts; you own chunking and the vector store. Pair scrape with map or crawl when you need many URLs, and with extract when fields must be JSON instead of prose.",
       },
     ],
     examples: [
       {
-        title: "Request: scrape a URL to Markdown",
+        title: "Step 1: scrape a URL to Markdown (curl)",
         code: `curl -s -X POST https://webcrawl.app/v1/scrape \\
   -H "Authorization: Bearer YOUR_API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{"url":"https://example.com"}'`,
       },
       {
+        title: "Step 2: same path with @webcrawl/client",
+        code: CLIENT_SCRAPE_TS,
+      },
+      {
+        title: "Step 3: agents via MCP (web_read)",
+        code: MCP_HOSTED_JSON,
+      },
+      {
         title: "Response shape (illustrative)",
         code: SCRAPE_RESPONSE_EXAMPLE,
       },
-      {
-        title: "TypeScript with @webcrawl/client",
-        code: CLIENT_SCRAPE_TS,
-      },
     ],
-    endpointNote: "Endpoint POST /v1/scrape. Credits: 1 per page; +2 when structured extraction is requested.",
+    endpointNote: "Endpoint POST /v1/scrape. Credits: 1 per page; +2 when structured extraction is requested. MCP tool: web_read.",
     faqs: [
       {
         question: "What is a URL to Markdown API?",
         answer:
-          "It fetches a web page and returns clean Markdown instead of raw HTML, so agents and RAG pipelines can use the text without writing a custom parser for every site.",
+          "A URL to Markdown API fetches a web page and returns clean Markdown instead of raw HTML, so you can feed live pages into an LLM prompt, agent tool or RAG index without writing a custom parser for every site.",
+      },
+      {
+        question: "How is URL to Markdown different from HTML to Markdown?",
+        answer:
+          "HTML to Markdown is the conversion step that turns page markup into Markdown. URL to Markdown is the product path that fetches a public URL and returns that Markdown in one API or MCP call. See /glossary/html-to-markdown for what the converter keeps and strips.",
+      },
+      {
+        question: "How do I feed the Markdown to an LLM or RAG pipeline?",
+        answer:
+          "Read the markdown field from POST /v1/scrape (or web_read over MCP). Put it in the prompt for short context, or chunk and embed it with your own retrieval stack. Keep the source URL for citations. Pair with /v1/map or /v1/crawl when you need many pages.",
+      },
+      {
+        question: "Can AI agents convert URLs to Markdown via MCP?",
+        answer: `Yes. Point MCP clients at ${MCP_URL}, run npx @webcrawl/mcp with WEBCRAWL_API_KEY, or follow /docs/mcp. Agents call web_read to scrape a URL to Markdown on the same path as POST /v1/scrape.`,
+      },
+      {
+        question: "Is there a free tier, and how does pricing work?",
+        answer: `Free includes ${freeCredits} credits a month with no card. Pro starts at $20 for 10,000 credits on /pricing. Live per-endpoint costs are on GET /health as creditSchedule. Scrape is 1 credit per page (+2 when structured extraction is requested).`,
       },
       {
         question: "How is this different from the free website to Markdown tool?",
         answer:
           "The free tool at /tools/website-to-markdown is a capped browser preview of the same scrape capability. The API is for production keys, SDKs, MCP and higher volume.",
       },
-      {
-        question: "Can I use this for RAG?",
-        answer:
-          "Yes. Scrape or crawl pages to Markdown, keep the source URL for citations, and embed with your own retrieval stack. Pair with /v1/map to discover URLs first.",
-      },
-      {
-        question: "Is Webcrawl open source?",
-        answer: `Yes. The engine is MIT licensed at ${GITHUB_ENGINE}. The same code powers the CLI, @webcrawl/mcp and the hosted API.`,
-      },
-      {
-        question: "How do I get started?",
-        answer: `Create a free account for ${freeCredits} credits a month with no card, call POST /v1/scrape, or connect MCP at ${MCP_URL}.`,
-      },
     ],
     related: [
       { label: "HTML to Markdown", href: "/glossary/html-to-markdown" },
       { label: "Scrape product", href: "/scrape" },
       { label: "Scrape docs", href: "/docs/scrape" },
+      { label: "MCP docs", href: "/docs/mcp" },
       { label: "Website to Markdown tool", href: "/tools/website-to-markdown" },
       { label: "RAG use case", href: "/use-cases/rag-knowledge-base" },
       { label: "Web scraping API", href: "/web-scraping-api" },
+      { label: "How to give an AI agent web access", href: "/blog/how-to-give-ai-agent-web-access" },
       { label: "Compare Firecrawl", href: "/compare/firecrawl" },
-      { label: "Tavily alternatives", href: "/alternatives/tavily" },
-      { label: "SerpAPI alternatives", href: "/alternatives/serpapi" },
       { label: "Open source web scraping tools", href: "/blog/best-open-source-web-scraping-tools" },
     ],
   },

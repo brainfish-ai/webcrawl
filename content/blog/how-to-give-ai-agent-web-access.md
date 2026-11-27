@@ -73,7 +73,7 @@ Local MCP is the right default for headless agents and CI-like sandboxes where i
 
 ## Path C: REST or `@webcrawl/client` inside your own tools
 
-When the runtime is LangChain, LlamaIndex, Mastra, CrewAI, the OpenAI Agents SDK, or a custom router, wrap the API yourself. We do not publish official packages for those frameworks; the honest guides are under [integrations](/integrations).
+When the runtime is LangChain, LlamaIndex, Mastra, CrewAI, the OpenAI Agents SDK, or a custom router, wrap the API yourself. We do not publish official packages for those frameworks; the honest guides are under [integrations](/integrations). For converting a single page into LLM-ready Markdown, see the [URL to Markdown](/url-to-markdown) API guide.
 
 ```bash
 npm install @webcrawl/client

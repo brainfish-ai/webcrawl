@@ -376,7 +376,7 @@ How to convert HTML to Markdown with Webcrawl: give us a public URL. POST /v1/sc
 
 Set onlyMainContent to true when you want navigation, headers and footers trimmed. Use includeTags and excludeTags for tighter control, and retainImages when images matter. Matching /v2/scrape and /api/v1/scrape aliases exist. Pair scrape with map or crawl when you need many URLs, and with extract when fields must be JSON instead of prose.
 
-HTML to Markdown is the core step behind website to Markdown APIs and many scrape tools built for LLMs. It is necessary for clean context, and works best with the right URL set (map, search, crawl), a refresh strategy, and optional structured extract. See the URL to Markdown guide for the full scrape product path, and the scrape docs for request fields.
+HTML to Markdown is the core step behind website to Markdown APIs and many scrape tools built for LLMs. It is necessary for clean context, and works best with the right URL set (map, search, crawl), a refresh strategy, and optional structured extract. See /url-to-markdown for the full scrape product path, and the scrape docs for request fields.
 `,
     sections: [
       {
