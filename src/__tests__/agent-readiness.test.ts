@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import {
   AGENT_READINESS_SCAN_URL,
   clearAgentReadinessResourceCache,
+  clearAgentReadinessScanCache,
   computeAgentReadinessScores,
   detectBlockingProvider,
   fetchAgentReadinessResource,
@@ -169,6 +170,7 @@ describe("toolsScanAgentReadiness", () => {
   });
 
   it("maps upstream errors to ToolsError", async () => {
+    clearAgentReadinessScanCache();
     const fakeFetch: typeof fetch = async () =>
       new Response(JSON.stringify({ error: "Upstream rate limit" }), {
         status: 429,
@@ -184,6 +186,7 @@ describe("toolsScanAgentReadiness", () => {
   });
 
   it("maps 5xx, AbortError, and malformed 200 payloads safely", async () => {
+    clearAgentReadinessScanCache();
     const serverErrFetch: typeof fetch = async () => new Response("Internal Server Error", { status: 500 });
     const r500 = await toolsScanAgentReadiness("https://webcrawl.app", serverErrFetch);
     assert.equal(r500.success, false);
@@ -347,5 +350,66 @@ describe("toolsScanAgentReadiness", () => {
       assert.equal(r403.status, 502);
       assert.match(r403.error, /HTTP 403/);
     }
+  });
+
+  it("caches successful scan responses by normalized URL and rewrites links per origin", async () => {
+    clearAgentReadinessScanCache();
+    let calls = 0;
+    const fakeFetch: typeof fetch = async () => {
+      calls += 1;
+      return new Response(
+        JSON.stringify({
+          url: "https://example.com",
+          level: 2,
+          levelName: "Agent-Readable",
+          checks: {
+            discoverability: {
+              robotsTxt: { status: "pass", message: "See https://isitagentready.com/docs/robots" },
+            },
+          },
+        }),
+        { status: 200, headers: { "content-type": "application/json" } }
+      );
+    };
+
+    const first = await toolsScanAgentReadiness("https://example.com", fakeFetch, "https://webcrawl.app");
+    assert.equal(first.success, true);
+    if (first.success) {
+      assert.equal(first.cached, undefined);
+      assert.match(first.checks.discoverability?.robotsTxt?.message ?? "", /^See https:\/\/webcrawl\.app\/api\/tools\/agent-readiness\/resource\?/);
+    }
+
+    const second = await toolsScanAgentReadiness("https://EXAMPLE.COM/#section", fakeFetch, "https://staging.webcrawl.app");
+    assert.equal(second.success, true);
+    assert.equal(calls, 1);
+    if (second.success) {
+      assert.equal(second.cached, true);
+      assert.match(second.checks.discoverability?.robotsTxt?.message ?? "", /^See https:\/\/staging\.webcrawl\.app\/api\/tools\/agent-readiness\/resource\?/);
+    }
+  });
+
+  it("does not cache failed or blocked scan responses", async () => {
+    clearAgentReadinessScanCache();
+    let calls = 0;
+    const fakeFetch: typeof fetch = async () => {
+      calls += 1;
+      if (calls === 1) {
+        return new Response(JSON.stringify({ error: "Upstream rate limit" }), { status: 429 });
+      }
+      return new Response(
+        JSON.stringify({
+          url: "https://retry-ok.com",
+          level: 1,
+          checks: { discoverability: { robotsTxt: { status: "pass" } } },
+        }),
+        { status: 200 }
+      );
+    };
+
+    const first = await toolsScanAgentReadiness("https://retry-ok.com", fakeFetch);
+    assert.equal(first.success, false);
+    const second = await toolsScanAgentReadiness("https://retry-ok.com", fakeFetch);
+    assert.equal(second.success, true);
+    assert.equal(calls, 2);
   });
 });

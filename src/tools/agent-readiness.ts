@@ -468,6 +468,7 @@ export type AgentReadinessOk = {
   summary: AgentReadinessSummary;
   checks: NonNullable<AgentReadinessScanResponse["checks"]>;
   nextLevel: AgentReadinessScanResponse["nextLevel"];
+  cached?: boolean;
 };
 
 export function summarizeAgentReadinessChecks(
@@ -528,6 +529,61 @@ export function computeAgentReadinessScores(
   return { score, categoryScores };
 }
 
+const SCAN_CACHE_TTL_MS = 10 * 60 * 1000;
+const SCAN_CACHE_MAX = 200;
+/** Raw successful scan payloads cached per instance (before origin-specific link rewriting). */
+const scanCache = new Map<string, { at: number; data: AgentReadinessScanResponse }>();
+
+/** Test-only. */
+export function clearAgentReadinessScanCache(): void {
+  scanCache.clear();
+}
+
+function normalizeScanCacheKey(rawUrl: string): string {
+  try {
+    const u = new URL(rawUrl);
+    u.hash = "";
+    u.hostname = u.hostname.toLowerCase();
+    if (u.pathname === "/") u.pathname = "";
+    return u.toString();
+  } catch {
+    return rawUrl.trim().toLowerCase();
+  }
+}
+
+function buildAgentReadinessOk(
+  data: AgentReadinessScanResponse,
+  fallbackUrl: string,
+  origin: string,
+  cached = false
+): AgentReadinessOk {
+  const level = typeof data.level === "number" && Number.isFinite(data.level) ? data.level : 0;
+  const scannedSite = typeof data.url === "string" && data.url ? data.url : fallbackUrl;
+  const tag: ResourceLinkTag = { origin, site: scannedSite, ref: "report" };
+  const summary = summarizeAgentReadinessChecks(data.checks);
+  const { score, categoryScores } = computeAgentReadinessScores(data.checks);
+  return {
+    success: true,
+    url: typeof data.url === "string" && data.url ? data.url : fallbackUrl,
+    targetUrl:
+      typeof data.targetUrl === "string" && data.targetUrl
+        ? data.targetUrl
+        : typeof data.url === "string" && data.url
+          ? data.url
+          : fallbackUrl,
+    scannedAt: typeof data.scannedAt === "string" && data.scannedAt ? data.scannedAt : new Date().toISOString(),
+    level,
+    levelName: typeof data.levelName === "string" && data.levelName.trim() ? data.levelName : `Level ${level}`,
+    isCommerce: Boolean(data.isCommerce),
+    score,
+    categoryScores,
+    summary,
+    checks: sanitizeChecks(data.checks, tag) ?? {},
+    nextLevel: sanitizeNextLevel(data.nextLevel, tag),
+    ...(cached ? { cached: true } : {}),
+  };
+}
+
 /**
  * @param origin Public origin of this deployment (e.g. https://webcrawl.app). When set, every
  * guide/spec link in the result is an absolute Webcrawl proxy URL tagged with the scanned site,
@@ -538,6 +594,16 @@ export async function toolsScanAgentReadiness(
   fetchImpl: typeof fetch = fetch,
   origin = ""
 ): Promise<AgentReadinessOk | AgentReadinessError> {
+  const cacheKey = normalizeScanCacheKey(url);
+  const cached = scanCache.get(cacheKey);
+  if (cached && Date.now() - cached.at < SCAN_CACHE_TTL_MS) {
+    // Refresh insertion order for simple LRU eviction.
+    scanCache.delete(cacheKey);
+    scanCache.set(cacheKey, cached);
+    return buildAgentReadinessOk(cached.data, url, origin, true);
+  }
+  if (cached) scanCache.delete(cacheKey);
+
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 45_000);
 
@@ -638,25 +704,13 @@ export async function toolsScanAgentReadiness(
       return toolsSignupPayload("Unexpected response from agent readiness scanner.", "upstream", 502);
     }
 
-    const level = typeof data.level === "number" && Number.isFinite(data.level) ? data.level : 0;
-    const scannedSite = typeof data.url === "string" && data.url ? data.url : url;
-    const tag: ResourceLinkTag = { origin, site: scannedSite, ref: "report" };
-    const summary = summarizeAgentReadinessChecks(data.checks);
-    const { score, categoryScores } = computeAgentReadinessScores(data.checks);
-    return {
-      success: true,
-      url: typeof data.url === "string" && data.url ? data.url : url,
-      targetUrl: typeof data.targetUrl === "string" && data.targetUrl ? data.targetUrl : typeof data.url === "string" && data.url ? data.url : url,
-      scannedAt: typeof data.scannedAt === "string" && data.scannedAt ? data.scannedAt : new Date().toISOString(),
-      level,
-      levelName: typeof data.levelName === "string" && data.levelName.trim() ? data.levelName : `Level ${level}`,
-      isCommerce: Boolean(data.isCommerce),
-      score,
-      categoryScores,
-      summary,
-      checks: sanitizeChecks(data.checks, tag) ?? {},
-      nextLevel: sanitizeNextLevel(data.nextLevel, tag),
-    };
+    if (scanCache.size >= SCAN_CACHE_MAX) {
+      const oldest = scanCache.keys().next().value;
+      if (oldest !== undefined) scanCache.delete(oldest);
+    }
+    scanCache.set(cacheKey, { at: Date.now(), data });
+
+    return buildAgentReadinessOk(data, url, origin, false);
   } catch (e) {
     const msg =
       e instanceof Error && e.name === "AbortError"
