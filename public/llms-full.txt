@@ -235,6 +235,24 @@ Free open-source alternative to paid scrapers and search APIs like ScraperAPI, Z
 
 Clone https://github.com/brainfish-ai/webcrawl-anything and follow that repository README. Do not confuse it with this marketing/hosting site repo. The hosted product at webcrawl.app is a separate Next.js deploy.
 
+## Free tools
+
+Browser-based conversion tools that run locally with no server costs:
+
+**HTML to Markdown** (https://webcrawl.app/tools/html-to-markdown): Paste HTML, get Markdown instantly. Runs Turndown with GFM in the browser. Converts headings, paragraphs, lists, links, images, code blocks, tables, strikethrough, and task lists. No upload, nothing leaves your machine. Copy or download the result.
+
+**PDF to Markdown** (https://webcrawl.app/tools/pdf-to-markdown): Two paths: upload a PDF file for instant browser conversion with PDF.js (free, unlimited), or parse a public PDF URL through the API with OCR support for scanned pages. Browser path works offline.
+
+**DOCX to Markdown** (https://webcrawl.app/tools/docx-to-markdown): Upload a .docx file and get Markdown instantly in the browser with Mammoth and Turndown. Converts headings, paragraphs, lists, tables, bold, italic, links, and images. For .doc or other formats, save as .docx first. No upload, nothing leaves your machine.
+
+**Website to Markdown** (https://webcrawl.app/tools/website-to-markdown): Convert any public URL to clean Markdown for LLMs. Free preview via our scrape API, with copy, download, size comparison, curl and MCP snippets.
+
+**llms.txt generator** (https://webcrawl.app/tools/llms-txt-generator): Map a site, scrape titles, and build llms.txt plus llms-full.txt. Free preview with Webcrawl map and scrape.
+
+**URL extractor** (https://webcrawl.app/tools/website-url-extractor): Discover public URLs on a website with Webcrawl map. Free table preview and CSV download for sitemap-style URL extraction.
+
+**YouTube transcript** (https://webcrawl.app/tools/youtube-transcript): Fetch a YouTube video transcript as Markdown with Webcrawl scrape/parse. Free capped preview when captions are available.
+
 ## Related pages
 
 - https://webcrawl.app/

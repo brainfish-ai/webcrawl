@@ -22,6 +22,11 @@ const nextConfig = {
   outputFileTracingRoot: __dirname,
   transpilePackages: ["@webcrawl/mcp", "@webcrawl/client"],
   serverExternalPackages: ["impit", "@vercel/sandbox", "pg", "nodemailer", "@firecrawl/pdf-inspector", "officeparser", "stripe"],
+  experimental: {
+    outputFileTracingIncludes: {
+      "/api/tools/parse": ["./node_modules/@firecrawl/pdf-inspector/**/*"],
+    },
+  },
   env: {
     WEBCRAWL_ENGINE_VERSION,
   },

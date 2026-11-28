@@ -7,7 +7,8 @@ import {
   webApplicationJsonLd,
 } from "../../../src/seo/jsonld";
 import { pageMetadata } from "../../../src/seo/site";
-import { MarkdownToolWidget } from "../_components/ToolWidgets";
+import { CodeSnippetEditor } from "../_components/CodeSnippetEditor";
+import { MarkdownToolWidget, PdfUploadWidget } from "../_components/ToolWidgets";
 import "../../landing.css";
 import "../tools.css";
 
@@ -48,28 +49,56 @@ export default function PdfToMarkdownPage() {
           ]}
         />
         <h1>PDF to Markdown converter</h1>
-        <p>{tool.blurb}</p>
+        <p>
+          Convert PDFs to Markdown two ways: upload a file for instant browser conversion with PDF.js, or parse a public
+          URL through our API with OCR support for scanned pages.
+        </p>
       </header>
+
+      <section className="seo-section" style={{ paddingTop: "16px" }}>
+        <h2>Browser upload</h2>
+        <p>Upload a PDF file for instant local conversion. No server upload, unlimited, works offline.</p>
+      </section>
+
+      <PdfUploadWidget />
+
+      <section className="seo-section">
+        <h2>API path</h2>
+        <p>Parse a public PDF URL through our API. Supports OCR for scanned pages, table extraction, and larger files.</p>
+      </section>
 
       <MarkdownToolWidget
         endpoint="/api/tools/parse"
-        buttonLabel="Convert PDF"
+        buttonLabel="Convert PDF URL"
         placeholder="https://arxiv.org/pdf/1706.03762"
       />
 
       <section className="seo-section">
-        <h2>PDF parsing in Webcrawl</h2>
+        <h2>PDF parsing with Webcrawl</h2>
         <p>
-          Hosted Webcrawl parses PDFs through <code>POST /v1/parse</code>, and scrape auto-routes PDF URLs through the
-          same path. Native text is cheaper than OCR for scanned pages. File uploads over multipart are available on the
-          API after signup; this free page accepts public PDF URLs only.
+          Browser conversion uses PDF.js for instant local extraction. The API path (<code>POST /v1/parse</code>)
+          supports scanned PDFs with OCR, extracts tables, and handles larger files. Scrape auto-routes PDF URLs through
+          the same parser. File uploads over multipart are available after signup.
         </p>
-        <pre>
-          <code>{`curl -s -X POST https://webcrawl.app/v1/parse \\
+        <CodeSnippetEditor
+          code={`curl -s -X POST https://webcrawl.app/v1/parse \\
   -H "Authorization: Bearer YOUR_API_KEY" \\
   -H "Content-Type: application/json" \\
-  -d '{"url":"https://arxiv.org/pdf/1706.03762"}'`}</code>
-        </pre>
+  -d '{"url":"https://arxiv.org/pdf/1706.03762"}'`}
+          language="shell"
+          label="Shell"
+        />
+        <h3>MCP (for agents)</h3>
+        <CodeSnippetEditor
+          code={`npx @webcrawl/mcp
+# or point your MCP client at https://webcrawl.app/mcp`}
+          language="shell"
+          label="Shell"
+        />
+        <p>
+          Related: <a href="/url-to-markdown">URL to Markdown API</a>,{" "}
+          <a href="/glossary/html-to-markdown">HTML to Markdown glossary</a>.
+        </p>
       </section>
 
       <SeoFaq faqs={tool.faqs} />

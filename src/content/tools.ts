@@ -17,6 +17,39 @@ export type ToolDef = {
 
 export const TOOLS: ToolDef[] = [
   {
+    slug: "html-to-markdown",
+    href: "/tools/html-to-markdown",
+    title: "HTML to Markdown converter",
+    shortTitle: "HTML to Markdown",
+    intent: "html to markdown converter",
+    description:
+      "Convert HTML to clean Markdown in your browser with Turndown GFM. No server upload, instant preview, copy or download the result.",
+    blurb: "Paste HTML, get Markdown in the browser. Free, instant, no upload.",
+    endpoint: "Browser only (Turndown + GFM)",
+    faqs: [
+      {
+        question: "Does this HTML to Markdown converter upload my HTML?",
+        answer:
+          "No. All conversion runs in your browser with Turndown and GFM plugins. Nothing leaves your machine.",
+      },
+      {
+        question: "What HTML tags are converted?",
+        answer:
+          "Turndown converts headings, paragraphs, lists, links, images, code blocks, tables, and more to Markdown. GFM adds strikethrough and task lists. See /glossary/html-to-markdown for what we keep and strip.",
+      },
+      {
+        question: "Can I convert a URL to Markdown?",
+        answer:
+          "Yes. Use /tools/website-to-markdown for URL input, which calls our scrape API and handles JavaScript rendering. This HTML tool is for raw HTML you already have.",
+      },
+      {
+        question: "Is there an API for HTML to Markdown?",
+        answer:
+          "Yes. POST /v1/scrape accepts URLs or raw HTML in the request body. For the full API guide see /url-to-markdown and /docs/scrape.",
+      },
+    ],
+  },
+  {
     slug: "website-to-markdown",
     href: "/tools/website-to-markdown",
     title: "Website to Markdown converter",
@@ -110,26 +143,69 @@ export const TOOLS: ToolDef[] = [
     href: "/tools/pdf-to-markdown",
     title: "PDF to Markdown converter",
     shortTitle: "PDF to Markdown",
-    intent: "pdf to markdown",
+    intent: "pdf to markdown converter",
     description:
-      "Turn a public PDF URL into Markdown with Webcrawl parse. Free capped preview for agent-ready document text.",
-    blurb: "Parse a public PDF URL into Markdown via /v1/parse.",
-    endpoint: "POST /v1/parse",
+      "Convert PDF to Markdown in the browser or via API. Upload a file for instant browser conversion with PDF.js, or paste a URL for server-side parsing.",
+    blurb: "Upload a PDF for instant browser conversion, or parse a URL with our API.",
+    endpoint: "Browser (PDF.js) + POST /v1/parse",
     faqs: [
       {
-        question: "Does Webcrawl parse PDFs?",
+        question: "Does the browser upload send my PDF to a server?",
         answer:
-          "Yes. POST /v1/parse (and scrape of PDF URLs) converts PDF text to Markdown. Scanned pages may use OCR on the hosted product and cost more credits.",
+          "No. Browser uploads are converted locally with PDF.js and Turndown. Only the API path sends PDFs to our server.",
       },
       {
-        question: "Can I upload a file here?",
+        question: "What is the difference between browser and API conversion?",
         answer:
-          "This free page accepts a public PDF URL. For multipart file uploads, use the API or dashboard after signup.",
+          "Browser conversion is instant and free but limited to text PDFs. The API path supports scanned PDFs with OCR, extracts tables, and handles larger files. Sign up for 1,000 free API credits a month.",
+      },
+      {
+        question: "Can I use this from an agent?",
+        answer:
+          "Yes. POST /v1/parse accepts PDF URLs or multipart uploads. Use curl, @webcrawl/mcp, or the hosted MCP at https://webcrawl.app/mcp.",
       },
       {
         question: "Is the preview limited?",
         answer:
-          "Yes. Free tool runs are rate limited and truncated for display. Sign up for 1,000 free credits a month.",
+          "Browser conversion has no limit. API preview runs are capped and rate limited. Sign up for full access.",
+      },
+    ],
+  },
+  {
+    slug: "docx-to-markdown",
+    href: "/tools/docx-to-markdown",
+    title: "DOCX to Markdown converter",
+    shortTitle: "DOCX to Markdown",
+    intent: "word to markdown",
+    description:
+      "Convert Word documents to Markdown in your browser with Mammoth and Turndown. Upload a .docx file, get clean Markdown instantly.",
+    blurb: "Upload a .docx file, get Markdown in the browser. Free, instant, no upload to servers.",
+    endpoint: "Browser only (Mammoth + Turndown)",
+    faqs: [
+      {
+        question: "Does this upload my Word document to a server?",
+        answer:
+          "No. All conversion happens in your browser with Mammoth and Turndown. Your file never leaves your machine.",
+      },
+      {
+        question: "What Word features are supported?",
+        answer:
+          "Mammoth converts headings, paragraphs, lists, tables, bold, italic, links, and images to Markdown. Complex formatting like comments and track changes are skipped.",
+      },
+      {
+        question: "Can I convert older .doc files?",
+        answer:
+          "This tool supports .docx (Office 2007+). For .doc or other formats, save as .docx first or use the API after signup.",
+      },
+      {
+        question: "Is there an API for Office documents?",
+        answer:
+          "Yes. POST /v1/parse accepts .docx, .pptx, and .xlsx via multipart upload or URL. Sign up for 1,000 free credits a month.",
+      },
+      {
+        question: "Does this work with Google Docs?",
+        answer:
+          "Download your Google Doc as .docx (File > Download > Microsoft Word), then upload here. For live URLs, use the API path.",
       },
     ],
   },

@@ -54,11 +54,14 @@ function assertCleanProse(label: string, text: string) {
 
 describe("SEO marketing content rules", () => {
   it("registers the expected tool, integration, glossary and use-case routes", () => {
-    assert.ok(TOOLS.length >= 5);
+    assert.ok(TOOLS.length >= 7);
     assert.ok(INTEGRATIONS.some((i) => i.slug === "langchain"));
     assert.ok(GLOSSARY.some((g) => g.slug === "llms-txt"));
     assert.ok(USE_CASE_PAGES.some((u) => u.slug === "price-monitoring"));
     assert.ok(SEO_STATIC_ROUTES.includes("/tools/website-to-markdown"));
+    assert.ok(SEO_STATIC_ROUTES.includes("/tools/html-to-markdown"));
+    assert.ok(SEO_STATIC_ROUTES.includes("/tools/pdf-to-markdown"));
+    assert.ok(SEO_STATIC_ROUTES.includes("/tools/docx-to-markdown"));
     assert.equal(FIRECRAWL_ALTERNATIVES_RANKED[0]?.name, "Webcrawl");
   });
 
@@ -314,6 +317,29 @@ describe("SEO marketing content rules", () => {
     assert.match(llms, /HTML to Markdown: https:\/\/webcrawl\.app\/glossary\/html-to-markdown/);
     assert.match(llms, /https:\/\/webcrawl\.app\/glossary\/html-to-markdown\.md/);
     assert.match(full, /HTML to Markdown: https:\/\/webcrawl\.app\/glossary\/html-to-markdown/);
+  });
+
+  it("includes browser-based markdown conversion tools in catalog and llms.txt", () => {
+    const htmlTool = TOOLS.find((t) => t.slug === "html-to-markdown")!;
+    const pdfTool = TOOLS.find((t) => t.slug === "pdf-to-markdown")!;
+    const docxTool = TOOLS.find((t) => t.slug === "docx-to-markdown")!;
+
+    assert.ok(htmlTool, "HTML to Markdown tool not found");
+    assert.ok(pdfTool, "PDF to Markdown tool not found");
+    assert.ok(docxTool, "DOCX to Markdown tool not found");
+
+    assert.match(htmlTool.intent, /html to markdown/i);
+    assert.match(pdfTool.intent, /pdf to markdown/i);
+    assert.match(docxTool.intent, /word to markdown/i);
+
+    assert.ok(htmlTool.faqs.length >= 4);
+    assert.ok(pdfTool.faqs.length >= 4);
+    assert.ok(docxTool.faqs.length >= 4);
+
+    const llms = readFileSync(path.join(ROOT, "public/llms.txt"), "utf8");
+    assert.match(llms, /tools\/html-to-markdown/);
+    assert.match(llms, /tools\/pdf-to-markdown/);
+    assert.match(llms, /tools\/docx-to-markdown/);
   });
 
   it("does not claim an official LangChain or n8n package", () => {
