@@ -218,7 +218,7 @@ a.meter { text-decoration: none; }
   margin: 0; padding: 16px 18px; max-height: 620px; overflow: auto; background: var(--card);
   font: 400 12.5px/1.65 var(--font-mono), monospace; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere;
 }
-.code.dark { background: #11120f; color: #e8eae2; border-radius: 0 0 14px 14px; }
+.code.dark { background: var(--sunk); color: var(--ink); border-top: 1px solid var(--line-2); border-radius: 0 0 14px 14px; }
 
 /* ---------- code viewer ---------- */
 .cv-langs { display: flex; gap: 2px; padding: 10px 14px 0; border-bottom: 1px solid var(--line-2); }

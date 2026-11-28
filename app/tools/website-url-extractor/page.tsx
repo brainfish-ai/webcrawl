@@ -7,6 +7,7 @@ import {
   webApplicationJsonLd,
 } from "../../../src/seo/jsonld";
 import { pageMetadata } from "../../../src/seo/site";
+import { CodeSnippetEditor } from "../_components/CodeSnippetEditor";
 import { UrlExtractorWidget } from "../_components/ToolWidgets";
 import "../../landing.css";
 import "../tools.css";
@@ -60,12 +61,14 @@ export default function WebsiteUrlExtractorPage() {
           need Markdown for many URLs, switch to <code>/v1/crawl</code> or scrape selected links after signup. See{" "}
           <a href="/glossary/web-crawling-vs-web-scraping">crawling vs scraping</a>.
         </p>
-        <pre>
-          <code>{`curl -s -X POST https://webcrawl.app/v1/map \\
+        <CodeSnippetEditor
+          code={`curl -s -X POST https://webcrawl.app/v1/map \\
   -H "Authorization: Bearer YOUR_API_KEY" \\
   -H "Content-Type: application/json" \\
-  -d '{"url":"https://example.com","limit":100}'`}</code>
-        </pre>
+  -d '{"url":"https://example.com","limit":100}'`}
+          language="shell"
+          label="Shell"
+        />
       </section>
 
       <SeoFaq faqs={tool.faqs} />

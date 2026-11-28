@@ -8,6 +8,7 @@ import {
   normalizeDocxHtmlForMarkdown,
   type PdfTextItemLike,
 } from "../../../src/tools/browser-convert";
+import { buildSitemapXml, type BrokenLinkEntry, type SitemapChangeFreq } from "../../../src/tools/sitemap-xml";
 import { copyText } from "./clipboard";
 import { MonacoEditor } from "./MonacoEditor";
 
@@ -19,6 +20,7 @@ type ScrapeOk = {
   markdownBytes: number;
   htmlBytes?: number;
   remainingIp?: number;
+  remainingFp?: number;
   remainingDaily?: number;
 };
 
@@ -27,6 +29,7 @@ type MapOk = {
   url: string;
   links: string[];
   remainingIp?: number;
+  remainingFp?: number;
   remainingDaily?: number;
 };
 
@@ -38,23 +41,82 @@ type LlmsOk = {
   llmsTxt: string;
   llmsFullTxt: string;
   remainingIp?: number;
+  remainingFp?: number;
   remainingDaily?: number;
 };
 
 type Err = {
   success: false;
   error: string;
+  code?: string;
+  retryAfterSec?: number;
   signupUrl?: string;
 };
 
+function getClientFingerprint(): string {
+  if (typeof window === "undefined") return "";
+  try {
+    const key = "wc_tools_fp";
+    const existing = window.localStorage.getItem(key);
+    if (existing) return existing;
+    const raw = [
+      navigator.userAgent,
+      navigator.language,
+      screen?.width ?? 0,
+      screen?.height ?? 0,
+      Intl.DateTimeFormat().resolvedOptions().timeZone || "",
+      Math.random().toString(36).slice(2, 10),
+    ].join("|");
+    let hash = 2166136261;
+    for (let i = 0; i < raw.length; i++) {
+      hash ^= raw.charCodeAt(i);
+      hash = Math.imul(hash, 16777619);
+    }
+    const fp = `fp_${(hash >>> 0).toString(36)}`;
+    window.localStorage.setItem(key, fp);
+    return fp;
+  } catch {
+    return "";
+  }
+}
+
 async function postJson<T>(path: string, url: string): Promise<T | Err> {
-  const res = await fetch(path, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ url }),
-  });
-  const data = (await res.json()) as T | Err;
-  return data;
+  try {
+    const fp = getClientFingerprint();
+    const headers: Record<string, string> = { "content-type": "application/json" };
+    if (fp) headers["x-webcrawl-fp"] = fp;
+    const res = await fetch(path, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ url }),
+    });
+    const text = await res.text();
+    try {
+      const data = JSON.parse(text) as T | Err;
+      if (data && typeof data === "object" && "success" in data) {
+        return data;
+      }
+      return {
+        success: false,
+        error: res.ok ? "Unexpected response from server." : `Request failed (${res.status}).`,
+      };
+    } catch {
+      return {
+        success: false,
+        error: res.ok ? "Invalid response from server." : `Request failed (${res.status}). Please try again.`,
+      };
+    }
+  } catch (e) {
+    return {
+      success: false,
+      error: (e as Error).message || "Network error. Please check your connection and try again.",
+    };
+  }
+}
+
+function markdownFilenameFrom(name: string, fallback = "output.md"): string {
+  const base = name.trim().replace(/\.(pdf|docx|html?)$/i, "");
+  return base ? `${base}.md` : fallback;
 }
 
 function downloadText(filename: string, text: string, type = "text/plain;charset=utf-8") {
@@ -139,10 +201,13 @@ export function MarkdownToolWidget({
     setErr(null);
     setResult(null);
     setCopied(false);
-    const data = await postJson<ScrapeOk>(endpoint, url.trim());
-    setBusy(false);
-    if (!data.success) setErr(data);
-    else setResult(data);
+    try {
+      const data = await postJson<ScrapeOk>(endpoint, url.trim());
+      if (!data.success) setErr(data);
+      else setResult(data);
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -188,6 +253,11 @@ export function MarkdownToolWidget({
         {result?.title && (
           <div className="tool-stats-row">
             <span>{result.title}</span>
+            {typeof result.remainingFp === "number" && (
+              <span style={{ marginLeft: "auto" }}>
+                {result.remainingFp} free {result.remainingFp === 1 ? "run" : "runs"} left · <a href="/signup">Sign up</a>
+              </span>
+            )}
           </div>
         )}
         <div className="tool-pane-body">
@@ -241,7 +311,7 @@ export function UrlExtractorWidget() {
   const [result, setResult] = useState<MapOk | null>(null);
 
   return (
-    <div className="tool-widget">
+    <div className="tool-widget-stack">
       <UrlForm
         placeholder="https://example.com"
         busy={busy}
@@ -250,10 +320,13 @@ export function UrlExtractorWidget() {
           setBusy(true);
           setErr(null);
           setResult(null);
-          const data = await postJson<MapOk>("/api/tools/map", url);
-          setBusy(false);
-          if (!data.success) setErr(data);
-          else setResult(data);
+          try {
+            const data = await postJson<MapOk>("/api/tools/map", url);
+            if (!data.success) setErr(data);
+            else setResult(data);
+          } finally {
+            setBusy(false);
+          }
         }}
       />
       <p className="tool-note">Uses POST /v1/map under a server-side rate limit. CSV download includes the previewed URLs.</p>
@@ -262,6 +335,9 @@ export function UrlExtractorWidget() {
         <div className="tool-result">
           <div className="tool-stats">
             <span>{result.links.length} URLs in preview</span>
+            {typeof result.remainingFp === "number" && (
+              <span>{result.remainingFp} free {result.remainingFp === 1 ? "run" : "runs"} left</span>
+            )}
           </div>
           <div className="tool-actions">
             <button
@@ -311,11 +387,12 @@ export function LlmsTxtWidget() {
   const [err, setErr] = useState<Err | null>(null);
   const [result, setResult] = useState<LlmsOk | null>(null);
   const [tab, setTab] = useState<"llms" | "full">("llms");
+  const [copied, setCopied] = useState(false);
 
   const text = result ? (tab === "llms" ? result.llmsTxt : result.llmsFullTxt) : "";
 
   return (
-    <div className="tool-widget">
+    <div className="tool-widget-stack">
       <UrlForm
         placeholder="https://example.com"
         busy={busy}
@@ -324,10 +401,14 @@ export function LlmsTxtWidget() {
           setBusy(true);
           setErr(null);
           setResult(null);
-          const data = await postJson<LlmsOk>("/api/tools/llms-txt", url);
-          setBusy(false);
-          if (!data.success) setErr(data);
-          else setResult(data);
+          setCopied(false);
+          try {
+            const data = await postJson<LlmsOk>("/api/tools/llms-txt", url);
+            if (!data.success) setErr(data);
+            else setResult(data);
+          } finally {
+            setBusy(false);
+          }
         }}
       />
       <p className="tool-note">
@@ -348,8 +429,16 @@ export function LlmsTxtWidget() {
             <button type="button" className={`btn btn-sm ${tab === "full" ? "btn-ink" : "btn-ghost"}`} onClick={() => setTab("full")}>
               llms-full.txt
             </button>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => copyText(text)}>
-              Copy
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={async () => {
+                const ok = await copyText(text);
+                setCopied(ok);
+                setTimeout(() => setCopied(false), 2000);
+              }}
+            >
+              {copied ? "✓ Copied" : "Copy"}
             </button>
             <button
               type="button"
@@ -505,13 +594,24 @@ export function PdfUploadWidget() {
   const [copied, setCopied] = useState(false);
   const [fileName, setFileName] = useState("");
   const [pageCount, setPageCount] = useState(0);
+  const [error, setError] = useState("");
   const [dragOver, setDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const reset = () => {
+    setMarkdown("");
+    setFileName("");
+    setPageCount(0);
+    setError("");
+    setCopied(false);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
 
   const convert = async (file: File) => {
     setBusy(true);
     setCopied(false);
     setMarkdown("");
+    setError("");
     setFileName(file.name);
     setPageCount(0);
 
@@ -531,18 +631,31 @@ export function PdfUploadWidget() {
         pages.push({ pageNumber: i, text: pageText });
       }
 
-      setMarkdown(formatPdfPagesMarkdown(pages));
+      if (pages.every((p) => !p.text.trim())) {
+        setError("No selectable text found in this PDF (it may be scanned images). Use the API path below for OCR.");
+      } else {
+        setMarkdown(formatPdfPagesMarkdown(pages));
+      }
     } catch (e) {
-      setMarkdown(`Error: ${(e as Error).message}`);
+      setError(`Failed to extract PDF: ${(e as Error).message}`);
+    } finally {
+      setBusy(false);
     }
-    setBusy(false);
   };
 
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
     setDragOver(false);
     const file = e.dataTransfer.files[0];
-    if (file && file.type === "application/pdf") convert(file);
+    if (!file) return;
+    if (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")) {
+      convert(file);
+    } else {
+      setFileName(file.name);
+      setMarkdown("");
+      setPageCount(0);
+      setError("Please upload a .pdf file.");
+    }
   };
 
   return (
@@ -597,13 +710,7 @@ export function PdfUploadWidget() {
               <button
                 type="button"
                 className="tool-action-btn"
-                onClick={() => {
-                  setFileName("");
-                  setMarkdown("");
-                  setPageCount(0);
-                  setCopied(false);
-                  if (fileInputRef.current) fileInputRef.current.value = "";
-                }}
+                onClick={reset}
                 style={{ marginTop: "12px" }}
               >
                 Upload another
@@ -624,7 +731,11 @@ export function PdfUploadWidget() {
           </div>
         )}
         <div className="tool-pane-body">
-          {markdown ? (
+          {error ? (
+            <div className="tool-empty-state" style={{ color: "#b42318" }}>
+              <p>{error}</p>
+            </div>
+          ) : markdown ? (
             <MonacoEditor
               value={markdown}
               language="markdown"
@@ -656,20 +767,14 @@ export function PdfUploadWidget() {
             <button
               type="button"
               className="tool-action-btn"
-              onClick={() => downloadText("output.md", markdown, "text/markdown;charset=utf-8")}
+              onClick={() => downloadText(markdownFilenameFrom(fileName), markdown, "text/markdown;charset=utf-8")}
             >
               Download .md
             </button>
             <button
               type="button"
               className="tool-action-btn"
-              onClick={() => {
-                setMarkdown("");
-                setFileName("");
-                setPageCount(0);
-                setCopied(false);
-                if (fileInputRef.current) fileInputRef.current.value = "";
-              }}
+              onClick={reset}
             >
               Upload New
             </button>
@@ -685,13 +790,23 @@ export function DocxToMarkdownWidget() {
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const [fileName, setFileName] = useState("");
+  const [error, setError] = useState("");
   const [dragOver, setDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const reset = () => {
+    setMarkdown("");
+    setFileName("");
+    setError("");
+    setCopied(false);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
 
   const convert = async (file: File) => {
     setBusy(true);
     setCopied(false);
     setMarkdown("");
+    setError("");
     setFileName(file.name);
 
     try {
@@ -708,18 +823,30 @@ export function DocxToMarkdownWidget() {
       const td = new TurndownService({ headingStyle: "atx", codeBlockStyle: "fenced" });
       td.use(gfmPlugin.gfm);
       const md = td.turndown(html);
-      setMarkdown(md);
+      if (!md.trim()) {
+        setError("No text content found in this .docx file.");
+      } else {
+        setMarkdown(md);
+      }
     } catch (e) {
-      setMarkdown(`Error: ${(e as Error).message}`);
+      setError(`Failed to convert DOCX: ${(e as Error).message}`);
+    } finally {
+      setBusy(false);
     }
-    setBusy(false);
   };
 
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
     setDragOver(false);
     const file = e.dataTransfer.files[0];
-    if (file && file.name.endsWith(".docx")) convert(file);
+    if (!file) return;
+    if (file.name.toLowerCase().endsWith(".docx")) {
+      convert(file);
+    } else {
+      setFileName(file.name);
+      setMarkdown("");
+      setError("Please upload a .docx file.");
+    }
   };
 
   return (
@@ -771,12 +898,7 @@ export function DocxToMarkdownWidget() {
               <button
                 type="button"
                 className="tool-action-btn"
-                onClick={() => {
-                  setFileName("");
-                  setMarkdown("");
-                  setCopied(false);
-                  if (fileInputRef.current) fileInputRef.current.value = "";
-                }}
+                onClick={reset}
                 style={{ marginTop: "12px" }}
               >
                 Upload another
@@ -796,7 +918,11 @@ export function DocxToMarkdownWidget() {
           </div>
         )}
         <div className="tool-pane-body">
-          {markdown ? (
+          {error ? (
+            <div className="tool-empty-state" style={{ color: "#b42318" }}>
+              <p>{error}</p>
+            </div>
+          ) : markdown ? (
             <MonacoEditor
               value={markdown}
               language="markdown"
@@ -828,25 +954,271 @@ export function DocxToMarkdownWidget() {
             <button
               type="button"
               className="tool-action-btn"
-              onClick={() => downloadText("output.md", markdown, "text/markdown;charset=utf-8")}
+              onClick={() => downloadText(markdownFilenameFrom(fileName), markdown, "text/markdown;charset=utf-8")}
             >
               Download .md
             </button>
             <button
               type="button"
               className="tool-action-btn"
-              onClick={() => {
-                setMarkdown("");
-                setFileName("");
-                setCopied(false);
-                if (fileInputRef.current) fileInputRef.current.value = "";
-              }}
+              onClick={reset}
             >
               Upload New
             </button>
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+type BrokenLinksOk = {
+  success: true;
+  url: string;
+  checked: number;
+  discovered: number;
+  summary: { total: number; ok: number; redirects: number; broken: number };
+  results: BrokenLinkEntry[];
+  remainingIp?: number;
+  remainingFp?: number;
+  remainingDaily?: number;
+};
+
+export function SitemapGeneratorWidget() {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<Err | null>(null);
+  const [result, setResult] = useState<MapOk | null>(null);
+  const [includeLastmod, setIncludeLastmod] = useState(true);
+  const [changefreq, setChangefreq] = useState<SitemapChangeFreq>("weekly");
+  const [copied, setCopied] = useState(false);
+
+  const today = new Date().toISOString().slice(0, 10);
+  const xml = result
+    ? buildSitemapXml(result.links, {
+        lastmod: includeLastmod ? today : undefined,
+        changefreq,
+      })
+    : "";
+
+  return (
+    <div className="tool-widget-stack">
+      <UrlForm
+        placeholder="https://example.com"
+        busy={busy}
+        buttonLabel="Generate sitemap"
+        onSubmit={async (url) => {
+          setBusy(true);
+          setErr(null);
+          setResult(null);
+          try {
+            const data = await postJson<MapOk>("/api/tools/map", url);
+            if (!data.success) setErr(data);
+            else setResult(data);
+          } finally {
+            setBusy(false);
+          }
+        }}
+      />
+      <div className="tool-actions" style={{ alignItems: "center" }}>
+        <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13 }}>
+          <input
+            type="checkbox"
+            checked={includeLastmod}
+            onChange={(e) => setIncludeLastmod(e.target.checked)}
+          />
+          Include <code>&lt;lastmod&gt;</code> ({today})
+        </label>
+        <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13 }}>
+          <code>&lt;changefreq&gt;</code>
+          <select
+            value={changefreq}
+            onChange={(e) => setChangefreq(e.target.value as SitemapChangeFreq)}
+            style={{
+              height: 30,
+              padding: "0 8px",
+              borderRadius: 6,
+              border: "1px solid var(--line)",
+              background: "#fff",
+              fontSize: 13,
+            }}
+          >
+            <option value="">None</option>
+            <option value="daily">daily</option>
+            <option value="weekly">weekly</option>
+            <option value="monthly">monthly</option>
+            <option value="yearly">yearly</option>
+          </select>
+        </label>
+      </div>
+      <p className="tool-note">
+        Uses POST /v1/map to discover up to 100 public URLs and builds a valid sitemaps.org XML file.
+      </p>
+      {err ? <ErrorBox err={err} /> : null}
+      {result ? (
+        <div className="tool-result">
+          <div className="tool-stats">
+            <span>{result.links.length} URLs in sitemap</span>
+            {typeof result.remainingFp === "number" && (
+              <span>{result.remainingFp} free {result.remainingFp === 1 ? "run" : "runs"} left</span>
+            )}
+          </div>
+          <div className="tool-actions">
+            <button
+              type="button"
+              className="btn btn-violet btn-sm"
+              onClick={async () => {
+                const ok = await copyText(xml);
+                setCopied(ok);
+                setTimeout(() => setCopied(false), 2000);
+              }}
+            >
+              {copied ? "Copied XML" : "Copy XML"}
+            </button>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={() => downloadText("sitemap.xml", xml, "application/xml;charset=utf-8")}
+            >
+              Download sitemap.xml
+            </button>
+            <a className="btn btn-sm btn-ink" href="/signup">
+              Get API key
+            </a>
+          </div>
+          <pre className="tool-preview">{xml}</pre>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+export function BrokenLinkCheckerWidget() {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<Err | null>(null);
+  const [result, setResult] = useState<BrokenLinksOk | null>(null);
+  const [filter, setFilter] = useState<"all" | "broken" | "redirect" | "ok">("all");
+
+  const filtered = result
+    ? result.results.filter((r) => (filter === "all" ? true : r.category === filter))
+    : [];
+
+  return (
+    <div className="tool-widget-stack">
+      <UrlForm
+        placeholder="https://example.com"
+        busy={busy}
+        buttonLabel="Check links"
+        onSubmit={async (url) => {
+          setBusy(true);
+          setErr(null);
+          setResult(null);
+          setFilter("all");
+          try {
+            const data = await postJson<BrokenLinksOk>("/api/tools/broken-links", url);
+            if (!data.success) setErr(data);
+            else setResult(data);
+          } finally {
+            setBusy(false);
+          }
+        }}
+      />
+      <p className="tool-note">
+        Discovers URLs with POST /v1/map and checks HTTP status codes for up to 30 links per run.
+      </p>
+      {err ? <ErrorBox err={err} /> : null}
+      {result ? (
+        <div className="tool-result">
+          <div className="tool-stats">
+            <span>{result.summary.total} checked ({result.discovered} discovered)</span>
+            <span>{result.summary.broken} broken</span>
+            <span>{result.summary.redirects} redirects</span>
+            <span>{result.summary.ok} ok</span>
+            {typeof result.remainingFp === "number" && (
+              <span>{result.remainingFp} free {result.remainingFp === 1 ? "run" : "runs"} left</span>
+            )}
+          </div>
+          <div className="tool-actions">
+            {(["all", "broken", "redirect", "ok"] as const).map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                className={filter === tab ? "btn btn-violet btn-sm" : "btn btn-ghost btn-sm"}
+                onClick={() => setFilter(tab)}
+              >
+                {tab === "all"
+                  ? `All (${result.summary.total})`
+                  : tab === "broken"
+                    ? `Broken (${result.summary.broken})`
+                    : tab === "redirect"
+                      ? `Redirects (${result.summary.redirects})`
+                      : `OK (${result.summary.ok})`}
+              </button>
+            ))}
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={() => {
+                const rows = result.results.map((r) =>
+                  [
+                    r.url,
+                    r.status ?? "",
+                    r.category,
+                    r.redirectTo ?? "",
+                    r.error ?? "",
+                  ]
+                    .map((cell) => `"${String(cell).replace(/"/g, '""')}"`)
+                    .join(",")
+                );
+                const csv = ["url,status,category,redirectTo,error", ...rows].join("\n");
+                downloadText("broken-links.csv", csv, "text/csv;charset=utf-8");
+              }}
+            >
+              Download CSV
+            </button>
+            <a className="btn btn-sm btn-ink" href="/signup">
+              Get API key
+            </a>
+          </div>
+          <div className="tool-table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Status</th>
+                  <th>URL</th>
+                  <th>Detail</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.length === 0 ? (
+                  <tr>
+                    <td colSpan={3}>No links match this filter.</td>
+                  </tr>
+                ) : (
+                  filtered.map((r) => (
+                    <tr key={r.url}>
+                      <td>
+                        <span
+                          className={`tool-status-badge ${
+                            r.category === "broken" ? "error" : "success"
+                          }`}
+                        >
+                          {r.status ?? "ERR"}
+                        </span>
+                      </td>
+                      <td>
+                        <a href={r.url} target="_blank" rel="noopener noreferrer">
+                          {r.url}
+                        </a>
+                      </td>
+                      <td>{r.redirectTo ? `-> ${r.redirectTo}` : r.error || "OK"}</td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

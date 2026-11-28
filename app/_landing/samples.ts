@@ -4,6 +4,79 @@ import type { DemoCard } from "../../src/demo";
 export interface Sample { query: string; summary: string; latencyMs: number; cards: DemoCard[]; sources: string[] }
 
 export const SAMPLES: Record<string, Sample> = {
+  "general": {
+    "query": "latest AI agent frameworks",
+    "summary": "8 results found",
+    "latencyMs": 1140,
+    "cards": [
+      {
+        "kind": "link",
+        "title": "LangGraph — Stateful, multi-actor AI agent framework",
+        "subtitle": "Build resilient language agents as graphs with cycles, persistence, and human-in-the-loop control.",
+        "url": "https://www.langchain.com/langgraph",
+        "source": "langchain.com"
+      },
+      {
+        "kind": "link",
+        "title": "OpenAI Agents SDK — Lightweight multi-agent workflows",
+        "subtitle": "Production-ready Python and TypeScript SDK for handoffs, guardrails, and built-in tracing.",
+        "url": "https://openai.github.io/openai-agents-python/",
+        "source": "openai.github.io"
+      },
+      {
+        "kind": "link",
+        "title": "Mastra — The TypeScript AI agent framework",
+        "subtitle": "Workflows, RAG, tool calling, memory, and evals built natively for modern TypeScript stacks.",
+        "url": "https://mastra.ai/",
+        "source": "mastra.ai"
+      },
+      {
+        "kind": "link",
+        "title": "CrewAI — Role-playing autonomous AI agents",
+        "subtitle": "Orchestrate collaborative AI agent crews and event-driven flows for complex enterprise tasks.",
+        "url": "https://www.crewai.com/",
+        "source": "crewai.com"
+      },
+      {
+        "kind": "link",
+        "title": "PydanticAI — Type-safe agent framework for Python",
+        "subtitle": "Model-agnostic agent framework bringing FastAPI-style ergonomics and structured validation to LLMs.",
+        "url": "https://ai.pydantic.dev/",
+        "source": "ai.pydantic.dev"
+      },
+      {
+        "kind": "link",
+        "title": "Microsoft AutoGen — Event-driven multi-agent applications",
+        "subtitle": "Asynchronous messaging and distributed agent runtime for autonomous and human-assisted workflows.",
+        "url": "https://microsoft.github.io/autogen/",
+        "source": "microsoft.github.io"
+      },
+      {
+        "kind": "link",
+        "title": "LlamaIndex Workflows — Event-driven agent orchestration",
+        "subtitle": "Connect knowledge retrieval, tool use, and multi-step reasoning with Python and TypeScript.",
+        "url": "https://docs.llamaindex.ai/",
+        "source": "docs.llamaindex.ai"
+      },
+      {
+        "kind": "link",
+        "title": "Google Agent Development Kit (ADK)",
+        "subtitle": "Open-source framework for building, evaluating, and deploying hierarchical multi-agent systems.",
+        "url": "https://google.github.io/adk-docs/",
+        "source": "google.github.io"
+      }
+    ],
+    "sources": [
+      "langchain.com",
+      "openai.github.io",
+      "mastra.ai",
+      "crewai.com",
+      "ai.pydantic.dev",
+      "microsoft.github.io",
+      "docs.llamaindex.ai",
+      "google.github.io"
+    ]
+  },
   "shopping": {
     "query": "Sony WH-1000XM5",
     "summary": "6 stores compared",

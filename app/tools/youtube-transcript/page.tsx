@@ -7,6 +7,7 @@ import {
   webApplicationJsonLd,
 } from "../../../src/seo/jsonld";
 import { pageMetadata } from "../../../src/seo/site";
+import { CodeSnippetEditor } from "../_components/CodeSnippetEditor";
 import { MarkdownToolWidget } from "../_components/ToolWidgets";
 import "../../landing.css";
 import "../tools.css";
@@ -64,12 +65,14 @@ export default function YoutubeTranscriptPage() {
           transcript Markdown. Videos without captions cannot produce a transcript in this free tool. Hosted environments
           may use a YouTube relay for reliable caption fetches.
         </p>
-        <pre>
-          <code>{`curl -s -X POST https://webcrawl.app/v1/scrape \\
+        <CodeSnippetEditor
+          code={`curl -s -X POST https://webcrawl.app/v1/scrape \\
   -H "Authorization: Bearer YOUR_API_KEY" \\
   -H "Content-Type: application/json" \\
-  -d '{"url":"https://www.youtube.com/watch?v=VIDEO_ID"}'`}</code>
-        </pre>
+  -d '{"url":"https://www.youtube.com/watch?v=VIDEO_ID"}'`}
+          language="shell"
+          label="Shell"
+        />
       </section>
 
       <SeoFaq faqs={tool.faqs} />

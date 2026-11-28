@@ -1,6 +1,12 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import dynamic from "next/dynamic";
+import type { MonacoLanguage } from "../tools/_components/MonacoEditorClient";
+
+const MonacoEditorClient = dynamic(() => import("../tools/_components/MonacoEditorClient"), {
+  ssr: false,
+});
 
 const MCP_URL = "https://webcrawl.app/mcp";
 
@@ -94,10 +100,37 @@ npx webcrawl scrape https://ballet.dev --format markdown`,
 };
 type Tab = keyof typeof TABS;
 
+const TAB_LANG: Record<Tab, MonacoLanguage> = {
+  Cursor: "json",
+  "Claude Code": "shell",
+  Codex: "shell",
+  CLI: "shell",
+  API: "shell",
+};
+
 export function AgentConnect() {
   const [tab, setTab] = useState<Tab>("Cursor");
   const [copied, setCopied] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
+  const [editorReady, setEditorReady] = useState(false);
   const t = TABS[tab];
+  const lineCount = Math.max(4, t.code.split("\n").length);
+  const estimatedHeight = lineCount * 20 + 28;
+  const [contentHeight, setContentHeight] = useState(estimatedHeight);
+
+  useEffect(() => {
+    setContentHeight(estimatedHeight);
+  }, [estimatedHeight]);
+
+  useEffect(() => {
+    const checkMobile = () => setIsMobile(window.innerWidth < 640);
+    checkMobile();
+    setMounted(true);
+    window.addEventListener("resize", checkMobile);
+    return () => window.removeEventListener("resize", checkMobile);
+  }, []);
+
   return (
     <div className="connect">
       <div className="connect-tabs" role="tablist" aria-label="Connect">
@@ -121,7 +154,30 @@ export function AgentConnect() {
           {copied ? "Copied" : "Copy"}
         </button>
       </div>
-      <pre className="connect-code">{t.code}</pre>
+      {!mounted || isMobile ? (
+        <pre className="connect-code">{t.code}</pre>
+      ) : (
+        <div
+          className="tool-snippet-editor"
+          style={{ height: `${Math.max(140, estimatedHeight, contentHeight)}px` }}
+        >
+          <MonacoEditorClient
+            value={t.code}
+            language={TAB_LANG[tab]}
+            readOnly
+            hideLineNumbers
+            hideScrollbars
+            lineHeight={20}
+            onContentHeightChange={setContentHeight}
+            onReady={() => setEditorReady(true)}
+          />
+          {!editorReady && (
+            <pre className="tool-snippet-pre tool-snippet-pre-overlay" aria-hidden="true">
+              <code>{t.code}</code>
+            </pre>
+          )}
+        </div>
+      )}
       <div className="connect-foot">
         {t.action && (
           <a className="connect-action" href={t.action.href}>

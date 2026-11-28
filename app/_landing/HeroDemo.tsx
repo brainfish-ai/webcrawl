@@ -91,11 +91,11 @@ function useSuggestions(q: string, enabled: boolean): { items: string[]; loading
 
 export default function HeroDemo() {
   const [mode, setMode] = useState<Mode>("search");
-  const [cat, setCat] = useState<Cat>("shopping");
-  const [query, setQuery] = useState<string>("Sony WH-1000XM5");
+  const [cat, setCat] = useState<Cat>("general");
+  const [query, setQuery] = useState<string>("latest AI agent frameworks");
   const [url, setUrl] = useState("https://ballet.dev");
   const [busy, setBusy] = useState(false);
-  const [out, setOutRaw] = useState<Out | null>(() => sampleFor("shopping"));
+  const [out, setOutRaw] = useState<Out | null>(() => sampleFor("general"));
   const [printKey, setPrintKey] = useState(0);
   const setOut = (o: Out | null) => {
     setOutRaw(o);
@@ -363,7 +363,7 @@ export default function HeroDemo() {
           ) : out ? (
             <div className="print-slot" key={printKey}>
               <ResultObject
-                category={mode === "scrape" ? "general" : cat}
+                category="general"
                 query={mode === "scrape" ? url : query}
                 cards={out.cards}
                 markdown={out.markdown}

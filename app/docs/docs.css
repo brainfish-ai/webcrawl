@@ -147,8 +147,9 @@
 .docs-body pre {
   margin: 16px 0;
   padding: 16px 18px;
-  background: #1b1631;
-  color: #f4f1ea;
+  background: #f7f5f1;
+  color: var(--ink);
+  border: 1px solid var(--line);
   border-radius: 12px;
   overflow-x: auto;
   font-size: 13px;

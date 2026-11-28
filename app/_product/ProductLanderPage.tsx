@@ -4,6 +4,7 @@ import { FeatureFigure } from "../_landing/Figures";
 import JsonLd from "../_landing/JsonLd";
 import SiteFooter from "../_landing/SiteFooter";
 import SiteHeader, { OPEN_SOURCE_URL } from "../_landing/SiteHeader";
+import { CodeSnippetEditor } from "../tools/_components/CodeSnippetEditor";
 import type { ProductLander } from "../../src/content/product-landers";
 import { breadcrumbJsonLd, faqPageJsonLd } from "../../src/seo/jsonld";
 
@@ -76,9 +77,7 @@ export default function ProductLanderPage({ page }: { page: ProductLander }) {
           <div className="frame">
             <p className="eyebrow">Example</p>
             <h2>{page.exampleTitle}</h2>
-            <pre className="product-code">
-              <code>{page.example}</code>
-            </pre>
+            <CodeSnippetEditor code={page.example} language="shell" label="Shell" />
             <div className="ctas" style={{ marginTop: 20 }}>
               <a className="btn btn-violet" href={page.docsHref}>
                 {page.name} docs

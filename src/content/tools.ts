@@ -237,6 +237,72 @@ export const TOOLS: ToolDef[] = [
       },
     ],
   },
+  {
+    slug: "sitemap-generator",
+    href: "/tools/sitemap-generator",
+    title: "XML Sitemap Generator",
+    shortTitle: "Sitemap generator",
+    intent: "sitemap generator",
+    description:
+      "Generate a valid sitemap.xml for any public website using Webcrawl /v1/map. Preview URLs, set changefreq and lastmod, and copy or download sitemap.xml.",
+    blurb: "Discover public URLs on a site with /v1/map and export a valid sitemap.xml.",
+    endpoint: "POST /v1/map",
+    faqs: [
+      {
+        question: "How does this XML sitemap generator work?",
+        answer:
+          "Enter a public website URL. We call POST /v1/map to discover reachable pages on that domain, then format them into a standard sitemaps.org XML urlset you can copy or download as sitemap.xml.",
+      },
+      {
+        question: "Does the generated sitemap follow the sitemaps.org schema?",
+        answer:
+          "Yes. Every URL is XML-escaped inside a standard <urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\"> document with optional <lastmod> and <changefreq> tags.",
+      },
+      {
+        question: "How many URLs can the free sitemap generator include?",
+        answer:
+          "The free preview discovers up to 100 public URLs per run under a per-IP and daily budget. Create a free account for 1,000 credits a month or run /v1/map and /v1/crawl at higher limits.",
+      },
+      {
+        question: "Can I automate sitemap discovery via API or MCP?",
+        answer:
+          "Yes. Call POST /v1/map with your API key or use the web_map tool in @webcrawl/mcp to fetch URL lists programmatically.",
+      },
+    ],
+  },
+  {
+    slug: "broken-link-checker",
+    href: "/tools/broken-link-checker",
+    title: "Broken Link Checker",
+    shortTitle: "Broken link checker",
+    intent: "broken link checker",
+    description:
+      "Find 404s, 5xx errors, and redirects on any public website. Discovers URLs with Webcrawl /v1/map and checks HTTP status codes with CSV export.",
+    blurb: "Scan public pages on a site for 404s, server errors, and redirects.",
+    endpoint: "POST /v1/map + HTTP check",
+    faqs: [
+      {
+        question: "How does the broken link checker find and test URLs?",
+        answer:
+          "First it discovers public URLs on your site via POST /v1/map, then it checks up to 30 discovered URLs with HEAD (falling back to GET when servers reject HEAD) and reports each HTTP status code.",
+      },
+      {
+        question: "What counts as a broken link or redirect?",
+        answer:
+          "Status codes 400 and above (such as 404 Not Found or 500 Server Error) and network timeouts are flagged as broken. 3xx responses are listed as redirects with their target location.",
+      },
+      {
+        question: "Is there a URL limit on the free checker?",
+        answer:
+          "Yes. To keep the free tool fast and fair, each run checks up to 30 discovered URLs per request. Sign up for 1,000 free credits a month to crawl or map larger sites.",
+      },
+      {
+        question: "Is the link checker safe against internal network probing?",
+        answer:
+          "Yes. Every discovered URL is validated to be a public http(s) host before any request is sent, blocking private IP ranges and localhost.",
+      },
+    ],
+  },
 ];
 
 export function getTool(slug: string): ToolDef | undefined {

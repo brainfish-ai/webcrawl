@@ -48,7 +48,7 @@ export default function ToolsHubPage() {
       <div className="seo-grid">
         {TOOLS.map((tool, i) => (
           <a key={tool.slug} className="seo-card" href={tool.href}>
-            <div className="fig-art" style={{ height: 72 }}>
+            <div className="fig-art">
               <FeatureFigure name={FIG[i % FIG.length]!} />
             </div>
             <h2>{tool.shortTitle}</h2>
@@ -68,6 +68,9 @@ export default function ToolsHubPage() {
         <div className="seo-cta">
           <a className="btn btn-violet" href="/signup">
             Start free
+          </a>
+          <a className="btn btn-ghost" href="/web-scraping-api">
+            Web Scraping API for AI
           </a>
           <a className="btn btn-ghost" href="/docs">
             Docs

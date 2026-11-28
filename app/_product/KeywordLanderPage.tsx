@@ -4,6 +4,7 @@ import { FeatureFigure } from "../_landing/Figures";
 import JsonLd from "../_landing/JsonLd";
 import SiteFooter from "../_landing/SiteFooter";
 import SiteHeader, { OPEN_SOURCE_URL } from "../_landing/SiteHeader";
+import { CodeSnippetEditor } from "../tools/_components/CodeSnippetEditor";
 import type { KeywordLander } from "../../src/content/keyword-landers";
 import { breadcrumbJsonLd, faqPageJsonLd } from "../../src/seo/jsonld";
 
@@ -62,9 +63,19 @@ export default function KeywordLanderPage({ page }: { page: KeywordLander }) {
             {page.examples.map((ex) => (
               <div key={ex.title} style={{ marginTop: 20 }}>
                 <h3 style={{ fontSize: "1.05rem", marginBottom: 8 }}>{ex.title}</h3>
-                <pre className="product-code">
-                  <code>{ex.code}</code>
-                </pre>
+                <CodeSnippetEditor
+                  code={ex.code}
+                  language={
+                    ex.code.trimStart().startsWith("{")
+                      ? "json"
+                      : ex.title.toLowerCase().includes("typescript")
+                        ? "typescript"
+                        : ex.title.toLowerCase().includes("python")
+                          ? "python"
+                          : "shell"
+                  }
+                  label={ex.title}
+                />
               </div>
             ))}
             <div className="ctas" style={{ marginTop: 20 }}>

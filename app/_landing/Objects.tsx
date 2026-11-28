@@ -1,3 +1,6 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import type { DemoCard } from "../../src/demo";
 import { Favicon, Photo } from "./Icons";
 import MarkdownView from "./Markdown";
@@ -369,18 +372,73 @@ function Clipping({ cards, compact }: ObjectProps) {
   );
 }
 
+const PAGE_SIZE = 3;
+
 function Page({ cards, markdown, title, query }: ObjectProps) {
+  const [page, setPage] = useState(0);
+  const totalPages = Math.max(1, Math.ceil(cards.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages - 1);
+
+  useEffect(() => {
+    setPage(0);
+  }, [query, cards]);
+
+  const visible = cards.slice(safePage * PAGE_SIZE, (safePage + 1) * PAGE_SIZE);
+
   return (
     <article className="obj page" aria-label="Clean page">
       <div className="page-bar"><i /><i /><i /><span>{clip(title || query, 40)}</span></div>
       {markdown ? (
         <MarkdownView markdown={markdown} />
       ) : (
-        <ul>
-          {cards.slice(0, 4).map((c, i) => (
-            <li key={i}><a href={c.url} target="_blank" rel="noreferrer nofollow">{clip(c.title, 70)}</a><span className="src"><Favicon src={c.url} size={12} />{host(c.source)}</span></li>
-          ))}
-        </ul>
+        <>
+          <ul>
+            {visible.map((c, i) => (
+              <li key={`${safePage}-${i}`}>
+                <a href={c.url} target="_blank" rel="noreferrer nofollow">
+                  {clip(c.title, 70)}
+                  {c.price ? ` · ${c.price}` : ""}
+                </a>
+                {c.subtitle && <span className="page-sub">{clip(c.subtitle, 96)}</span>}
+                <span className="src"><Favicon src={c.url} size={12} />{host(c.source)}</span>
+              </li>
+            ))}
+          </ul>
+          {cards.length > 0 && (
+            <nav className="page-foot" aria-label="Results pagination">
+              <span className="page-count">
+                {safePage * PAGE_SIZE + 1}–{Math.min((safePage + 1) * PAGE_SIZE, cards.length)} of {cards.length}
+              </span>
+              <div className="page-nav">
+                <button
+                  type="button"
+                  onClick={() => setPage((p) => Math.max(0, p - 1))}
+                  disabled={safePage === 0}
+                >
+                  Prev
+                </button>
+                {Array.from({ length: totalPages }, (_, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    className={idx === safePage ? "on" : undefined}
+                    aria-current={idx === safePage ? "page" : undefined}
+                    onClick={() => setPage(idx)}
+                  >
+                    {idx + 1}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
+                  disabled={safePage >= totalPages - 1}
+                >
+                  Next
+                </button>
+              </div>
+            </nav>
+          )}
+        </>
       )}
     </article>
   );

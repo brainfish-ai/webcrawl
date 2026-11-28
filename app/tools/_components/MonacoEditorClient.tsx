@@ -10,10 +10,20 @@ if (typeof window !== "undefined") {
   loader.config({ monaco });
 }
 
+export type MonacoLanguage =
+  | "html"
+  | "markdown"
+  | "shell"
+  | "json"
+  | "xml"
+  | "javascript"
+  | "typescript"
+  | "python";
+
 export interface MonacoEditorClientProps {
   value: string;
   onChange?: (value: string) => void;
-  language: "html" | "markdown" | "shell";
+  language: MonacoLanguage;
   readOnly?: boolean;
   placeholder?: string;
   hideLineNumbers?: boolean;

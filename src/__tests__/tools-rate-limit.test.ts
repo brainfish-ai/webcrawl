@@ -7,7 +7,7 @@ import {
   toolsRateConfigFromEnv,
 } from "../tools/rate-limit";
 import { toolsApiKeyConfigured, TOOLS_API_KEY_ENV } from "../tools/house";
-import { buildLlmsTxtFiles } from "../tools/handler";
+import { buildLlmsTxtFiles, buildSitemapXml } from "../tools/handler";
 
 describe("free tools rate limit", () => {
   beforeEach(() => resetToolsRateLimit());
@@ -65,5 +65,41 @@ describe("free tools rate limit", () => {
     assert.match(files.llmsFullTxt, /## Docs/);
     assert.equal(/—|--/.test(files.llmsTxt), false);
     assert.equal(/—|--/.test(files.llmsFullTxt), false);
+  });
+
+  it("blocks by browser fingerprint before IP limit and isolates quotas per tool", () => {
+    const cfg = { ipMax: 8, fpMax: 2, ipWindowMs: 60_000, dailyGlobalMax: 100 };
+    const t = 1_700_000_000_000;
+    const r1 = checkToolsRateLimit("1.1.1.1", t, cfg, "fp_abc", "scrape");
+    assert.equal(r1.allowed, true);
+    assert.equal(r1.remainingFp, 1);
+    const r2 = checkToolsRateLimit("1.1.1.1", t + 1, cfg, "fp_abc", "scrape");
+    assert.equal(r2.allowed, true);
+    assert.equal(r2.remainingFp, 0);
+    const blocked = checkToolsRateLimit("2.2.2.2", t + 2, cfg, "fp_abc", "scrape");
+    assert.equal(blocked.allowed, false);
+    assert.equal(blocked.reason, "fingerprint");
+
+    // Other tools for the same IP and fingerprint remain unblocked.
+    const otherTool = checkToolsRateLimit("1.1.1.1", t + 3, cfg, "fp_abc", "map");
+    assert.equal(otherTool.allowed, true);
+    assert.equal(otherTool.remainingFp, 1);
+    assert.equal(checkToolsRateLimit("1.1.1.1", t + 4, cfg, "fp_other", "scrape").allowed, true);
+  });
+
+  it("buildSitemapXml formats deduplicated, XML-escaped urlset", () => {
+    const xml = buildSitemapXml(
+      [
+        "https://example.com/",
+        "https://example.com/search?a=1&b=2",
+        "https://example.com/",
+      ],
+      { lastmod: "2026-11-28", changefreq: "weekly" }
+    );
+    assert.match(xml, /<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/);
+    assert.match(xml, /<loc>https:\/\/example\.com\/search\?a=1&amp;b=2<\/loc>/);
+    assert.match(xml, /<lastmod>2026-11-28<\/lastmod>/);
+    assert.match(xml, /<changefreq>weekly<\/changefreq>/);
+    assert.equal((xml.match(/<url>/g) ?? []).length, 2);
   });
 });

@@ -15,7 +15,7 @@ const TITLE_SCRAPE_LIMIT = 8;
 
 /** Map a site, scrape a few titles, return llms.txt + llms-full.txt drafts. */
 export async function POST(req: Request): Promise<Response> {
-  const gate = gateToolsRequest(req);
+  const gate = gateToolsRequest(req, "llms-txt");
   if (!gate.ok) return gate.response;
 
   const parsed = await parseUrlBody(req);
@@ -70,6 +70,7 @@ export async function POST(req: Request): Promise<Response> {
     entries,
     ...files,
     remainingIp: gate.rate.remainingIp,
+    remainingFp: gate.rate.remainingFp,
     remainingDaily: gate.rate.remainingDaily,
   });
 }

@@ -6,7 +6,7 @@ export const maxDuration = 60;
 
 /** Free website-to-markdown / generic scrape preview. Uses WEBCRAWL_TOOLS_API_KEY server-side only. */
 export async function POST(req: Request): Promise<Response> {
-  const gate = gateToolsRequest(req);
+  const gate = gateToolsRequest(req, "scrape");
   if (!gate.ok) return gate.response;
 
   const parsed = await parseUrlBody(req);
@@ -22,6 +22,7 @@ export async function POST(req: Request): Promise<Response> {
   return json({
     ...result,
     remainingIp: gate.rate.remainingIp,
+    remainingFp: gate.rate.remainingFp,
     remainingDaily: gate.rate.remainingDaily,
   });
 }

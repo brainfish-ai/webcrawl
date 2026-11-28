@@ -4,11 +4,9 @@ import FinalCta from "./_landing/FinalCta";
 import { FeatureFigure } from "./_landing/Figures";
 import HeroDemo from "./_landing/HeroDemo";
 import JsonLd from "./_landing/JsonLd";
-import ResultObject from "./_landing/Objects";
 import PlanCells from "./_landing/PlanCells";
 import SiteFooter from "./_landing/SiteFooter";
 import SiteHeader from "./_landing/SiteHeader";
-import { SAMPLES } from "./_landing/samples";
 import { billingAvailableFor } from "../src/billing/stripe";
 import {
   faqPageJsonLd,
@@ -36,47 +34,6 @@ const CAPABILITIES = [
   { name: "Map", fig: "map", href: "/map", desc: "Every URL on a site in one call, even without a sitemap." },
   { name: "Crawl", fig: "crawl", href: "/crawl", desc: "A whole docs site or catalogue, ready for your agent's context." },
 ] as const;
-
-const CATEGORIES = [
-  ["Shopping", "Prices and stock across stores"],
-  ["Flights", "Fares, routes and airlines"],
-  ["Hotels", "Nightly rates and ratings"],
-  ["Homes", "Listings for sale or rent"],
-  ["Local", "Businesses, hours and contacts"],
-  ["News", "Today's stories, deduplicated"],
-  ["Research", "Papers and citations"],
-  ["Tech", "Docs, repos and changelogs"],
-];
-
-const DESK = [
-  { id: "shopping", label: "Shopping" },
-  { id: "flights", label: "Flights" },
-  { id: "hotels", label: "Hotels" },
-  { id: "real-estate", label: "Homes" },
-  { id: "news", label: "News" },
-  { id: "business", label: "Local" },
-] as const;
-
-/** Trim sample cards for the static desk so the homepage HTML stays smaller. */
-function deskCards(id: string) {
-  const sample = SAMPLES[id];
-  if (!sample) return null;
-  return {
-    query: sample.query,
-    cards: sample.cards.slice(0, 4).map((c) => ({
-      kind: c.kind,
-      title: c.title,
-      subtitle: c.subtitle,
-      price: c.price,
-      priceValue: c.priceValue,
-      meta: c.meta?.slice(0, 3),
-      url: c.url,
-      source: c.source,
-      best: c.best,
-      image: c.image,
-    })) as typeof sample.cards,
-  };
-}
 
 const FAQ = [
   ["Who is Webcrawl for?", "AI agents and the developers who build them. Give your agent one tool for anything that needs live web data."],
@@ -163,41 +120,6 @@ export default function HomePage() {
                 </a>
               ))}
             </div>
-          </div>
-        </section>
-
-        <section className="section" id="categories">
-          <div className="frame">
-            <p className="eyebrow">Categories</p>
-            <h2>Answers, not just links.</h2>
-            <p className="muted-p">
-              Ask for headphones and get a receipt with the best price. Ask for a flight and get the fare. Every
-              object below is a real result from Webcrawl.
-            </p>
-            <div className="desk">
-              {DESK.map((d) => {
-                const s = deskCards(d.id);
-                if (!s) return null;
-                return (
-                  <figure key={d.id} className={`desk-item desk-${d.id}`}>
-                    <ResultObject category={d.id} query={s.query} cards={s.cards} compact />
-                    <figcaption>
-                      <b>{d.label}</b> “{s.query}”
-                    </figcaption>
-                  </figure>
-                );
-              })}
-            </div>
-            <p className="desk-more">
-              <a href="/use-cases" className="btn btn-ghost">Try every use case live</a>
-            </p>
-            <ul className="also" aria-label="More categories">
-              {CATEGORIES.filter(([n]) => !DESK.some((d) => d.label === n)).map(([n, d]) => (
-                <li key={n}>
-                  <b>{n}</b> {d}
-                </li>
-              ))}
-            </ul>
           </div>
         </section>
 

@@ -4,13 +4,15 @@ import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { copyText } from "./clipboard";
 
+import type { MonacoLanguage } from "./MonacoEditorClient";
+
 const MonacoEditorClient = dynamic(() => import("./MonacoEditorClient"), {
   ssr: false,
 });
 
 interface CodeSnippetEditorProps {
   code: string;
-  language?: "shell" | "markdown" | "html";
+  language?: MonacoLanguage;
   label?: string;
 }
 

@@ -6,7 +6,7 @@ export const maxDuration = 60;
 
 /** Free URL extractor via /v1/map with house key. */
 export async function POST(req: Request): Promise<Response> {
-  const gate = gateToolsRequest(req);
+  const gate = gateToolsRequest(req, "map");
   if (!gate.ok) return gate.response;
 
   const parsed = await parseUrlBody(req);
@@ -20,6 +20,7 @@ export async function POST(req: Request): Promise<Response> {
   return json({
     ...result,
     remainingIp: gate.rate.remainingIp,
+    remainingFp: gate.rate.remainingFp,
     remainingDaily: gate.rate.remainingDaily,
   });
 }

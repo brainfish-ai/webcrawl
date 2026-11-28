@@ -11,6 +11,7 @@ import {
   webApplicationJsonLd,
 } from "../../../src/seo/jsonld";
 import { pageMetadata } from "../../../src/seo/site";
+import { CodeSnippetEditor } from "../_components/CodeSnippetEditor";
 import { MarkdownToolWidget } from "../_components/ToolWidgets";
 import "../../landing.css";
 import "../tools.css";
@@ -65,13 +66,9 @@ export default function WebsiteToMarkdownPage() {
           includes HTML, then reuse the same call from curl or MCP with your own key.
         </p>
         <h3>curl</h3>
-        <pre>
-          <code>{WEBCRAWL_SWITCH_CURL}</code>
-        </pre>
+        <CodeSnippetEditor code={WEBCRAWL_SWITCH_CURL} language="shell" label="Shell" />
         <h3>Hosted MCP</h3>
-        <pre>
-          <code>{WEBCRAWL_MCP_HOSTED}</code>
-        </pre>
+        <CodeSnippetEditor code={WEBCRAWL_MCP_HOSTED} language="json" label="JSON" />
         <p>
           Related: <a href="/tools/llms-txt-generator">llms.txt generator</a>,{" "}
           <a href="/glossary/llm-ready-markdown">LLM-ready Markdown</a>, <a href="/docs">docs</a>.
