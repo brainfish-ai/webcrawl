@@ -3,6 +3,7 @@ import { Fraunces, Geist, Geist_Mono } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { HOME_DESCRIPTION, HOME_TITLE, SITE_URL } from "../src/seo/site";
 import MotorprintTracker from "./_analytics/MotorprintTracker";
+import WebMcpRegistrar from "./_analytics/WebMcpRegistrar";
 import "./globals.css";
 
 const fraunces = Fraunces({
@@ -62,6 +63,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {children}
         <Analytics />
         <MotorprintTracker />
+        <WebMcpRegistrar />
       </body>
     </html>
   );

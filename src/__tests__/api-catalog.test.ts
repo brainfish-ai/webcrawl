@@ -16,6 +16,7 @@ import {
   verifyEd25519SignatureBase,
   type Ed25519Jwk,
 } from "../web-bot-auth.js";
+import { buildWebMcpTools, registerWebMcpTools, type WebMcpTool } from "../webmcp.js";
 import { middleware } from "../../middleware.js";
 import { NextRequest } from "next/server.js";
 
@@ -243,3 +244,53 @@ describe("/.well-known/http-message-signatures-directory and Web Bot Auth", () =
     assert.equal(verifyEd25519SignatureBase(base, headers.Signature, keys[0]), true);
   });
 });
+
+describe("WebMCP client registration", () => {
+  it("registers site tools on navigator.modelContext with AbortController signal and cleans up on abort", async () => {
+    const registered: Array<{ tool: WebMcpTool; signal?: AbortSignal }> = [];
+    const cleanup = registerWebMcpTools({
+      modelContext: {
+        registerTool(tool, options) {
+          registered.push({ tool, signal: options?.signal });
+        },
+      },
+    });
+
+    assert.ok(registered.length >= 3);
+    for (const entry of registered) {
+      assert.ok(entry.tool.name);
+      assert.ok(entry.tool.description);
+      assert.equal(entry.tool.inputSchema.type, "object");
+      assert.equal(typeof entry.tool.execute, "function");
+      assert.ok(entry.signal instanceof AbortSignal);
+      assert.equal(entry.signal.aborted, false);
+    }
+
+    cleanup();
+    for (const entry of registered) {
+      assert.equal(entry.signal?.aborted, true);
+    }
+  });
+
+  it("executes navigate and search tools cleanly", async () => {
+    const navigated: string[] = [];
+    const tools = buildWebMcpTools({
+      navigate: (path) => navigated.push(path),
+    });
+
+    const navTool = tools.find((t) => t.name === "webcrawl_navigate");
+    assert.ok(navTool);
+    const navRes = await navTool.execute({ page: "docs" });
+    assert.deepEqual(navedOr(navigated), ["/docs"]);
+    assert.match(navRes.content[0].text, /\/docs/);
+
+    const searchTool = tools.find((t) => t.name === "webcrawl_search_tools_and_docs");
+    assert.ok(searchTool);
+    const searchRes = await searchTool.execute({ query: "mcp" });
+    assert.match(searchRes.content[0].text, /server-card\.json/);
+  });
+});
+
+function navedOr(paths: string[]): string[] {
+  return paths;
+}
