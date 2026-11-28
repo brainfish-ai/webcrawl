@@ -139,6 +139,17 @@ describe("metadata", () => {
     assert.deepEqual(m.code_challenge_methods_supported, ["S256"]);
     assert.deepEqual(m.token_endpoint_auth_methods_supported, ["none"]);
     assert.equal(m.registration_endpoint, `${ORIGIN}/oauth/register`);
+    assert.deepEqual(m.agent_auth, {
+      skill: `${ORIGIN}/auth.md`,
+      register_uri: `${ORIGIN}/oauth/register`,
+      revocation_uri: `${ORIGIN}/oauth/revoke`,
+      identity_types_supported: ["identity_assertion"],
+      identity_assertion: {
+        assertion_types_supported: ["verified_email"],
+        credential_types_supported: ["oauth_token", "api_key"],
+        claim_uri: `${ORIGIN}/v1/auth/otp/verify`,
+      },
+    });
   });
 });
 

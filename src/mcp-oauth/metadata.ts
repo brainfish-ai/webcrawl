@@ -32,6 +32,17 @@ export function authorizationServerMetadata(origin: string) {
     code_challenge_methods_supported: ["S256"],
     token_endpoint_auth_methods_supported: ["none"],
     scopes_supported: [...SUPPORTED_SCOPES],
+    agent_auth: {
+      skill: `${origin}/auth.md`,
+      register_uri: `${origin}/oauth/register`,
+      revocation_uri: `${origin}/oauth/revoke`,
+      identity_types_supported: ["identity_assertion"],
+      identity_assertion: {
+        assertion_types_supported: ["verified_email"],
+        credential_types_supported: ["oauth_token", "api_key"],
+        claim_uri: `${origin}/v1/auth/otp/verify`,
+      },
+    },
   };
 }
 

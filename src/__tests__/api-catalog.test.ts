@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import nextConfig from "../../next.config.mjs";
 import { GET, apiCatalog } from "../../app/.well-known/api-catalog/route.js";
+import { GET as getAuthMd } from "../../app/auth.md/route.js";
+import { middleware } from "../../middleware.js";
+import { NextRequest } from "next/server.js";
 
 describe("/.well-known/api-catalog", () => {
   it("returns RFC 9727 linkset+json with service-desc, service-doc, and status", async () => {
@@ -63,5 +66,25 @@ describe("homepage Link response headers", () => {
     assert.match(linkHeader.value, /<\/openapi\.yml>;\s*rel="service-desc"/);
     assert.match(linkHeader.value, /<\/docs>;\s*rel="service-doc"/);
     assert.match(linkHeader.value, /<\/llms\.txt>;\s*rel="describedby"/);
+  });
+});
+
+describe("/auth.md", () => {
+  it("serves Markdown with an H1 containing auth.md and registration details", async () => {
+    const req = new Request("https://webcrawl.app/auth.md", {
+      headers: { host: "webcrawl.app", "x-forwarded-proto": "https" },
+    });
+    const res = getAuthMd(req);
+    assert.equal(res.status, 200);
+    assert.match(res.headers.get("content-type") ?? "", /^text\/markdown/);
+    const body = await res.text();
+    assert.match(body, /^# .*auth\.md/m);
+    assert.match(body, /https:\/\/webcrawl\.app\/oauth\/register/);
+    assert.match(body, /https:\/\/webcrawl\.app\/\.well-known\/oauth-authorization-server/);
+  });
+
+  it("is exempted from the md-mirror rewrite middleware", () => {
+    const res = middleware(new NextRequest("https://webcrawl.app/auth.md"));
+    assert.equal(res.headers.get("x-middleware-rewrite"), null);
   });
 });
