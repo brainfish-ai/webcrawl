@@ -68,6 +68,15 @@ const nextConfig = {
       ...(config.resolve.extensionAlias || {}),
       ".js": [".ts", ".tsx", ".js"],
     };
+    // Published @webcrawl/* packages declare `"development": "./src/index.ts"`
+    // in `exports["."]`, but npm tarballs only ship `dist/`. Alias the root
+    // imports to `dist/index.js` so `next dev` resolves them cleanly.
+    config.resolve.alias = {
+      ...(config.resolve.alias || {}),
+      "@webcrawl/client$": path.join(__dirname, "node_modules/@webcrawl/client/dist/index.js"),
+      "@webcrawl/mcp$": path.join(__dirname, "node_modules/@webcrawl/mcp/dist/index.js"),
+      webcrawl$: path.join(__dirname, "node_modules/webcrawl/dist/index.js"),
+    };
     return config;
   },
 };

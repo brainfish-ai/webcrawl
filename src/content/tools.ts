@@ -303,6 +303,39 @@ export const TOOLS: ToolDef[] = [
       },
     ],
   },
+  {
+    slug: "agent-readiness-checker",
+    href: "/tools/agent-readiness-checker",
+    title: "Agent Readiness Checker",
+    shortTitle: "Agent readiness checker",
+    intent: "agent readiness checker",
+    description:
+      "Test any public website for AI agent readiness across robots.txt, Content Signals, llms.txt, Markdown negotiation, MCP, A2A, WebMCP, and DNS-AID.",
+    blurb: "Audit any domain's AI agent readiness level and protocol checks for free.",
+    endpoint: "POST /api/tools/agent-readiness",
+    faqs: [
+      {
+        question: "What does the Agent Readiness Checker test?",
+        answer:
+          "It scans a public domain across five categories: Discoverability (robots.txt, sitemap, Link headers, DNS-AID), Content Accessibility (Markdown for Agents, Search), Bot Access Control (AI crawler rules, Content Signals, Web Bot Auth), Discovery (API Catalog, OAuth, Auth.md, MCP Server Card, A2A Agent Card, Agent Skills, WebMCP), and Commerce protocols.",
+      },
+      {
+        question: "How are the readiness levels scored?",
+        answer:
+          "Sites are graded on the Cloudflare Is It Agent Ready rubric from Level 0 to Level 5 (such as Bot-Aware, Agent-Readable, and Agent-Native), showing which checks pass, fail, or are neutral, plus actionable next-level requirements.",
+      },
+      {
+        question: "How does Webcrawl help improve my agent readiness score?",
+        answer:
+          "Webcrawl turns any site into clean Markdown for agents, builds llms.txt indexes, and exposes a hosted MCP server so agents can search, scrape, and crawl your content without custom glue.",
+      },
+      {
+        question: "Is there a rate limit on the free checker?",
+        answer:
+          "Yes. To keep the free tool fast and fair, scans are capped per IP and browser session. Create a free Webcrawl account for 1,000 monthly credits to scrape, map, and crawl via API or MCP.",
+      },
+    ],
+  },
 ];
 
 export function getTool(slug: string): ToolDef | undefined {
