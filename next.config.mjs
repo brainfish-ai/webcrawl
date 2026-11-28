@@ -48,7 +48,14 @@ const nextConfig = {
   },
   async headers() {
     const noindex = [{ key: "X-Robots-Tag", value: "noindex" }];
+    const discoveryLinks = [
+      '</.well-known/api-catalog>; rel="api-catalog"',
+      '</openapi.yml>; rel="service-desc"; type="application/yaml"',
+      '</docs>; rel="service-doc"; type="text/html"',
+      '</llms.txt>; rel="describedby"; type="text/plain"',
+    ].join(", ");
     return [
+      { source: "/", headers: [{ key: "Link", value: discoveryLinks }] },
       { source: "/app", headers: noindex },
       { source: "/app/:path*", headers: noindex },
       { source: "/login", headers: noindex },

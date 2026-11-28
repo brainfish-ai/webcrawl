@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import nextConfig from "../../next.config.mjs";
 import { GET, apiCatalog } from "../../app/.well-known/api-catalog/route.js";
 
 describe("/.well-known/api-catalog", () => {
@@ -43,5 +44,24 @@ describe("/.well-known/api-catalog", () => {
       body.linkset[0]["service-desc"][0].href,
       "https://preview.webcrawl.app/openapi.yml"
     );
+  });
+});
+
+describe("homepage Link response headers", () => {
+  it("exposes RFC 8288 / RFC 9727 Link relations on /", async () => {
+    const resolved =
+      typeof nextConfig === "function"
+        ? await nextConfig("phase-production-build", { defaultConfig: {} })
+        : nextConfig;
+    const rules = await resolved.headers?.();
+    assert.ok(Array.isArray(rules));
+    const rootRule = rules.find((r) => r.source === "/");
+    assert.ok(rootRule, "expected headers rule for /");
+    const linkHeader = rootRule.headers.find((h) => h.key.toLowerCase() === "link");
+    assert.ok(linkHeader, "expected Link header on /");
+    assert.match(linkHeader.value, /<\/\.well-known\/api-catalog>;\s*rel="api-catalog"/);
+    assert.match(linkHeader.value, /<\/openapi\.yml>;\s*rel="service-desc"/);
+    assert.match(linkHeader.value, /<\/docs>;\s*rel="service-doc"/);
+    assert.match(linkHeader.value, /<\/llms\.txt>;\s*rel="describedby"/);
   });
 });
