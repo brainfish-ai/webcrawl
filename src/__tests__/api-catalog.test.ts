@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import nextConfig from "../../next.config.mjs";
 import { GET, apiCatalog } from "../../app/.well-known/api-catalog/route.js";
+import { GET as getAgentCard, agentCard } from "../../app/.well-known/agent-card.json/route.js";
 import { GET as getAuthMd } from "../../app/auth.md/route.js";
 import { middleware } from "../../middleware.js";
 import { NextRequest } from "next/server.js";
@@ -86,5 +87,32 @@ describe("/auth.md", () => {
   it("is exempted from the md-mirror rewrite middleware", () => {
     const res = middleware(new NextRequest("https://webcrawl.app/auth.md"));
     assert.equal(res.headers.get("x-middleware-rewrite"), null);
+  });
+});
+
+describe("/.well-known/agent-card.json", () => {
+  it("returns A2A Agent Card JSON with supportedInterfaces, capabilities, and skills", async () => {
+    const req = new Request("https://webcrawl.app/.well-known/agent-card.json", {
+      headers: { host: "webcrawl.app", "x-forwarded-proto": "https" },
+    });
+    const res = getAgentCard(req);
+    assert.equal(res.status, 200);
+    assert.match(res.headers.get("content-type") ?? "", /^application\/json/);
+    assert.equal(res.headers.get("access-control-allow-origin"), "*");
+
+    const body = (await res.json()) as ReturnType<typeof agentCard>;
+    assert.equal(body.name, "Webcrawl");
+    assert.ok(body.version);
+    assert.ok(body.description);
+    assert.ok(Array.isArray(body.supportedInterfaces) && body.supportedInterfaces.length > 0);
+    assert.equal(body.supportedInterfaces[0].url, "https://webcrawl.app/mcp");
+    assert.ok(body.supportedInterfaces[0].protocolBinding);
+    assert.ok(body.capabilities);
+    assert.ok(Array.isArray(body.skills) && body.skills.length > 0);
+    for (const skill of body.skills) {
+      assert.ok(skill.id);
+      assert.ok(skill.name);
+      assert.ok(skill.description);
+    }
   });
 });
