@@ -3,7 +3,7 @@ import { getOrigin } from "../../../src/mcp-oauth/metadata.js";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export function apiCatalog(origin: string) {
+function apiCatalog(origin: string) {
   return {
     linkset: [
       {

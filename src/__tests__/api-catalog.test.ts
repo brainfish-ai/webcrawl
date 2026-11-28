@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import { describe, it } from "node:test";
 import nextConfig from "../../next.config.mjs";
-import { GET, apiCatalog } from "../../app/.well-known/api-catalog/route.js";
-import { GET as getAgentCard, agentCard } from "../../app/.well-known/agent-card.json/route.js";
+import { GET } from "../../app/.well-known/api-catalog/route.js";
+import { GET as getAgentCard } from "../../app/.well-known/agent-card.json/route.js";
 import { GET as getAgentSkillsIndex } from "../../app/.well-known/agent-skills/index.json/route.js";
 import { GET as getWebcrawlSkillMd } from "../../app/.well-known/agent-skills/webcrawl/SKILL.md/route.js";
-import { GET as getMcpServerCard, mcpServerCard } from "../../app/.well-known/mcp/server-card.json/route.js";
+import { GET as getMcpServerCard } from "../../app/.well-known/mcp/server-card.json/route.js";
 import { GET as getBotAuthDirectory } from "../../app/.well-known/http-message-signatures-directory/route.js";
 import { GET as getAuthMd } from "../../app/auth.md/route.js";
 import { AGENT_SKILLS_SCHEMA, agentSkillsIndex } from "../agent-skills/index.js";
@@ -30,7 +30,14 @@ describe("/.well-known/api-catalog", () => {
     assert.match(res.headers.get("content-type") ?? "", /^application\/linkset\+json/);
     assert.equal(res.headers.get("access-control-allow-origin"), "*");
 
-    const body = (await res.json()) as ReturnType<typeof apiCatalog>;
+    const body = (await res.json()) as {
+      linkset: Array<{
+        anchor: string;
+        "service-desc": Array<{ href: string; type: string }>;
+        "service-doc": Array<{ href: string; type: string }>;
+        status: Array<{ href: string; type: string }>;
+      }>;
+    };
     assert.ok(Array.isArray(body.linkset));
     assert.equal(body.linkset.length, 1);
 
@@ -55,7 +62,12 @@ describe("/.well-known/api-catalog", () => {
       },
     });
     const res = GET(req);
-    const body = (await res.json()) as ReturnType<typeof apiCatalog>;
+    const body = (await res.json()) as {
+      linkset: Array<{
+        anchor: string;
+        "service-desc": Array<{ href: string; type: string }>;
+      }>;
+    };
     assert.equal(body.linkset[0].anchor, "https://preview.webcrawl.app/v1");
     assert.equal(
       body.linkset[0]["service-desc"][0].href,
@@ -113,7 +125,14 @@ describe("/.well-known/agent-card.json", () => {
     assert.match(res.headers.get("content-type") ?? "", /^application\/json/);
     assert.equal(res.headers.get("access-control-allow-origin"), "*");
 
-    const body = (await res.json()) as ReturnType<typeof agentCard>;
+    const body = (await res.json()) as {
+      name: string;
+      version: string;
+      description: string;
+      supportedInterfaces: Array<{ url: string; protocolBinding: string }>;
+      capabilities: Record<string, unknown>;
+      skills: Array<{ id: string; name: string; description: string }>;
+    };
     assert.equal(body.name, "Webcrawl");
     assert.ok(body.version);
     assert.ok(body.description);
@@ -177,7 +196,11 @@ describe("/.well-known/mcp/server-card.json", () => {
     assert.match(res.headers.get("content-type") ?? "", /^application\/json/);
     assert.equal(res.headers.get("access-control-allow-origin"), "*");
 
-    const body = (await res.json()) as ReturnType<typeof mcpServerCard>;
+    const body = (await res.json()) as {
+      serverInfo: { name: string; version: string };
+      transport: { type: string; endpoint: string };
+      capabilities: { tools: unknown; resources: unknown; prompts: unknown };
+    };
     assert.equal(body.serverInfo.name, "webcrawl");
     assert.ok(body.serverInfo.version);
     assert.equal(body.transport.type, "streamable-http");

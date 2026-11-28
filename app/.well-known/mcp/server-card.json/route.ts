@@ -3,7 +3,7 @@ import { getOrigin } from "../../../../src/mcp-oauth/metadata.js";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export function mcpServerCard(origin: string) {
+function mcpServerCard(origin: string) {
   return {
     $schema: "https://static.modelcontextprotocol.io/schemas/mcp-server-card/v1.json",
     protocolVersion: "2025-06-18",

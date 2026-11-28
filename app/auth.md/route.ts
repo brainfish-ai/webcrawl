@@ -3,7 +3,7 @@ import { getOrigin } from "../../src/mcp-oauth/metadata.js";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export function renderAuthMd(origin: string): string {
+function renderAuthMd(origin: string): string {
   return `# Webcrawl auth.md
 
 Authentication and registration guide for AI agents connecting to Webcrawl (${origin}).

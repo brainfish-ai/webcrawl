@@ -3,7 +3,7 @@ import { getOrigin } from "../../../src/mcp-oauth/metadata.js";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export function agentCard(origin: string) {
+function agentCard(origin: string) {
   return {
     name: "Webcrawl",
     version: "1.2.8",
