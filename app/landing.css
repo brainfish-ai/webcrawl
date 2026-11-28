@@ -429,12 +429,16 @@ a.fig:hover h3 { color: var(--violet); }
 .ft a:focus-visible { outline: 2px solid #a8eb34; outline-offset: 2px; border-radius: 2px; }
 .ft-col-wide {
   display: grid; grid-template-columns: repeat(2, minmax(0, 168px));
-  justify-content: end; gap: 8px 24px;
+  align-content: start; justify-content: end; gap: 8px 24px;
 }
 .ft-col-wide .ft-col-head, .ft-col-wide .ft-col-all { grid-column: 1 / -1; }
 .ft .ft-col-all { margin-top: 8px; color: #a8eb34; }
 .ft-nav { display: flex; gap: 32px; }
 @media (min-width: 1100px) { .ft-info { flex-wrap: nowrap; } }
+@media (max-width: 1099px) and (min-width: 721px) {
+  .ft-navs { width: 100%; align-items: flex-start; padding-top: 0; }
+  .ft-cols { width: 100%; justify-content: space-between; }
+}
 @media (max-width: 720px) {
   .ft { padding: 28px 0 24px; }
   .ft-wrap { padding: 0 20px; }
