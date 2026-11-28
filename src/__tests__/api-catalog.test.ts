@@ -1,9 +1,13 @@
 import assert from "node:assert/strict";
+import crypto from "node:crypto";
 import { describe, it } from "node:test";
 import nextConfig from "../../next.config.mjs";
 import { GET, apiCatalog } from "../../app/.well-known/api-catalog/route.js";
 import { GET as getAgentCard, agentCard } from "../../app/.well-known/agent-card.json/route.js";
+import { GET as getAgentSkillsIndex } from "../../app/.well-known/agent-skills/index.json/route.js";
+import { GET as getWebcrawlSkillMd } from "../../app/.well-known/agent-skills/webcrawl/SKILL.md/route.js";
 import { GET as getAuthMd } from "../../app/auth.md/route.js";
+import { AGENT_SKILLS_SCHEMA, agentSkillsIndex } from "../agent-skills/index.js";
 import { middleware } from "../../middleware.js";
 import { NextRequest } from "next/server.js";
 
@@ -114,5 +118,42 @@ describe("/.well-known/agent-card.json", () => {
       assert.ok(skill.name);
       assert.ok(skill.description);
     }
+  });
+});
+
+describe("/.well-known/agent-skills/index.json", () => {
+  it("returns v0.2.0 discovery index with matching sha256 digest for SKILL.md", async () => {
+    const indexReq = new Request("https://webcrawl.app/.well-known/agent-skills/index.json", {
+      headers: { host: "webcrawl.app", "x-forwarded-proto": "https" },
+    });
+    const indexRes = getAgentSkillsIndex(indexReq);
+    assert.equal(indexRes.status, 200);
+    assert.match(indexRes.headers.get("content-type") ?? "", /^application\/json/);
+
+    const indexBody = (await indexRes.json()) as ReturnType<typeof agentSkillsIndex>;
+    assert.equal(indexBody.$schema, AGENT_SKILLS_SCHEMA);
+    assert.ok(Array.isArray(indexBody.skills) && indexBody.skills.length > 0);
+
+    const entry = indexBody.skills[0];
+    assert.match(entry.name, /^[a-z0-9-]+$/);
+    assert.equal(entry.type, "skill-md");
+    assert.ok(entry.description);
+    assert.equal(entry.url, "https://webcrawl.app/.well-known/agent-skills/webcrawl/SKILL.md");
+
+    const skillRes = getWebcrawlSkillMd(
+      new Request(entry.url, { headers: { host: "webcrawl.app", "x-forwarded-proto": "https" } })
+    );
+    assert.equal(skillRes.status, 200);
+    assert.match(skillRes.headers.get("content-type") ?? "", /^text\/markdown/);
+    const skillText = await skillRes.text();
+    const expectedDigest = `sha256:${crypto.createHash("sha256").update(skillText, "utf8").digest("hex")}`;
+    assert.equal(entry.digest, expectedDigest);
+  });
+
+  it("exempts /.well-known/*.md from the md-mirror rewrite middleware", () => {
+    const res = middleware(
+      new NextRequest("https://webcrawl.app/.well-known/agent-skills/webcrawl/SKILL.md")
+    );
+    assert.equal(res.headers.get("x-middleware-rewrite"), null);
   });
 });
