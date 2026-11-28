@@ -7,8 +7,15 @@ import { GET as getAgentCard, agentCard } from "../../app/.well-known/agent-card
 import { GET as getAgentSkillsIndex } from "../../app/.well-known/agent-skills/index.json/route.js";
 import { GET as getWebcrawlSkillMd } from "../../app/.well-known/agent-skills/webcrawl/SKILL.md/route.js";
 import { GET as getMcpServerCard, mcpServerCard } from "../../app/.well-known/mcp/server-card.json/route.js";
+import { GET as getBotAuthDirectory } from "../../app/.well-known/http-message-signatures-directory/route.js";
 import { GET as getAuthMd } from "../../app/auth.md/route.js";
 import { AGENT_SKILLS_SCHEMA, agentSkillsIndex } from "../agent-skills/index.js";
+import {
+  computeJwkThumbprint,
+  signBotRequestHeaders,
+  verifyEd25519SignatureBase,
+  type Ed25519Jwk,
+} from "../web-bot-auth.js";
 import { middleware } from "../../middleware.js";
 import { NextRequest } from "next/server.js";
 
@@ -177,5 +184,62 @@ describe("/.well-known/mcp/server-card.json", () => {
     assert.ok(body.capabilities.tools);
     assert.ok(body.capabilities.resources);
     assert.ok(body.capabilities.prompts);
+  });
+});
+
+describe("/.well-known/http-message-signatures-directory and Web Bot Auth", () => {
+  it("publishes Ed25519 JWKS with valid RFC 9421 directory signature", async () => {
+    const req = new Request("https://webcrawl.app/.well-known/http-message-signatures-directory", {
+      headers: { host: "webcrawl.app", "x-forwarded-proto": "https" },
+    });
+    const res = getBotAuthDirectory(req);
+    assert.equal(res.status, 200);
+    assert.equal(
+      res.headers.get("content-type"),
+      "application/http-message-signatures-directory+json"
+    );
+
+    const sigInput = res.headers.get("signature-input") ?? "";
+    const sig = res.headers.get("signature") ?? "";
+    assert.match(sigInput, /^sig1=\("@authority";req\);alg="ed25519";/);
+    assert.match(sigInput, /tag="http-message-signatures-directory"/);
+
+    const body = (await res.json()) as { keys: Ed25519Jwk[] };
+    assert.ok(Array.isArray(body.keys) && body.keys.length >= 1);
+    const jwk = body.keys[0];
+    assert.equal(jwk.kty, "OKP");
+    assert.equal(jwk.crv, "Ed25519");
+    assert.ok(jwk.x);
+    assert.equal(jwk.kid, computeJwkThumbprint(jwk.x));
+
+    const sigParams = sigInput.replace(/^sig1=/, "");
+    const base = `"@authority";req: webcrawl.app\n"@signature-params": ${sigParams}`;
+    assert.equal(verifyEd25519SignatureBase(base, sig, jwk), true);
+  });
+
+  it("signs outbound bot requests with Signature-Agent, Signature-Input, and Signature", async () => {
+    const dirRes = getBotAuthDirectory(
+      new Request("https://webcrawl.app/.well-known/http-message-signatures-directory", {
+        headers: { host: "webcrawl.app", "x-forwarded-proto": "https" },
+      })
+    );
+    const { keys } = (await dirRes.json()) as { keys: Ed25519Jwk[] };
+    const headers = signBotRequestHeaders({
+      url: "https://example.com/docs",
+      signatureAgent: "https://webcrawl.app",
+      nowSeconds: 1750105829,
+      nonce: "test-nonce",
+    });
+
+    assert.equal(headers["Signature-Agent"], '"https://webcrawl.app"');
+    assert.match(
+      headers["Signature-Input"],
+      /^sig1=\("@authority" "signature-agent"\);alg="ed25519";/
+    );
+    assert.match(headers["Signature-Input"], /tag="web-bot-auth"/);
+
+    const sigParams = headers["Signature-Input"].replace(/^sig1=/, "");
+    const base = `"@authority": example.com\n"signature-agent": "https://webcrawl.app"\n"@signature-params": ${sigParams}`;
+    assert.equal(verifyEd25519SignatureBase(base, headers.Signature, keys[0]), true);
   });
 });
