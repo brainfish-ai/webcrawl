@@ -6,6 +6,7 @@ import { GET, apiCatalog } from "../../app/.well-known/api-catalog/route.js";
 import { GET as getAgentCard, agentCard } from "../../app/.well-known/agent-card.json/route.js";
 import { GET as getAgentSkillsIndex } from "../../app/.well-known/agent-skills/index.json/route.js";
 import { GET as getWebcrawlSkillMd } from "../../app/.well-known/agent-skills/webcrawl/SKILL.md/route.js";
+import { GET as getMcpServerCard, mcpServerCard } from "../../app/.well-known/mcp/server-card.json/route.js";
 import { GET as getAuthMd } from "../../app/auth.md/route.js";
 import { AGENT_SKILLS_SCHEMA, agentSkillsIndex } from "../agent-skills/index.js";
 import { middleware } from "../../middleware.js";
@@ -155,5 +156,26 @@ describe("/.well-known/agent-skills/index.json", () => {
       new NextRequest("https://webcrawl.app/.well-known/agent-skills/webcrawl/SKILL.md")
     );
     assert.equal(res.headers.get("x-middleware-rewrite"), null);
+  });
+});
+
+describe("/.well-known/mcp/server-card.json", () => {
+  it("returns SEP-1649 MCP Server Card with serverInfo, transport, and capabilities", async () => {
+    const req = new Request("https://webcrawl.app/.well-known/mcp/server-card.json", {
+      headers: { host: "webcrawl.app", "x-forwarded-proto": "https" },
+    });
+    const res = getMcpServerCard(req);
+    assert.equal(res.status, 200);
+    assert.match(res.headers.get("content-type") ?? "", /^application\/json/);
+    assert.equal(res.headers.get("access-control-allow-origin"), "*");
+
+    const body = (await res.json()) as ReturnType<typeof mcpServerCard>;
+    assert.equal(body.serverInfo.name, "webcrawl");
+    assert.ok(body.serverInfo.version);
+    assert.equal(body.transport.type, "streamable-http");
+    assert.equal(body.transport.endpoint, "https://webcrawl.app/mcp");
+    assert.ok(body.capabilities.tools);
+    assert.ok(body.capabilities.resources);
+    assert.ok(body.capabilities.prompts);
   });
 });
