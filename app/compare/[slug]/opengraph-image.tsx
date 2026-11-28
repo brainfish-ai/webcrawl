@@ -1,7 +1,9 @@
 import { notFound } from "next/navigation";
 import {
   COMPETITORS,
+  EXA_COMPARE_TITLE,
   FIRECRAWL_COMPARE_TITLE,
+  JINA_COMPARE_TITLE,
   TAVILY_COMPARE_TITLE,
   getCompetitor,
   SCRAPERAPI_COMPARE_TITLE,
@@ -24,6 +26,8 @@ function compareOgTitle(competitor: NonNullable<ReturnType<typeof getCompetitor>
   if (competitor.slug === "serpapi") return SERPAPI_COMPARE_TITLE;
   if (competitor.slug === "scrapling") return SCRAPLING_COMPARE_TITLE;
   if (competitor.slug === "scraperapi") return SCRAPERAPI_COMPARE_TITLE;
+  if (competitor.slug === "exa") return EXA_COMPARE_TITLE;
+  if (competitor.slug === "jina-reader") return JINA_COMPARE_TITLE;
   return `Webcrawl vs ${competitor.name}`;
 }
 

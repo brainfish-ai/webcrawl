@@ -56,6 +56,10 @@ Webcrawl democratizes web access for agents. Agents do better with real web acce
 - MIT search API vs Tavily: https://webcrawl.app/compare/tavily
 - SerpAPI alternatives: search + markdown: https://webcrawl.app/alternatives/serpapi
 - MIT search API vs SerpAPI: https://webcrawl.app/compare/serpapi
+- Exa alternatives: search + scrape: https://webcrawl.app/alternatives/exa
+- MIT search API vs Exa: https://webcrawl.app/compare/exa
+- Jina Reader alternative: markdown API: https://webcrawl.app/alternatives/jina-reader
+- MIT scrape API vs Jina Reader: https://webcrawl.app/compare/jina-reader
 - Blog: https://webcrawl.app/blog
 - OpenAPI: https://webcrawl.app/openapi.yml
 - Health / creditSchedule: https://webcrawl.app/health
@@ -95,6 +99,8 @@ Public content pages also serve clean Markdown at the same path with a `.md` suf
 - https://webcrawl.app/compare/crawl4ai.md
 - https://webcrawl.app/compare/scrapling.md
 - https://webcrawl.app/compare/tavily.md
+- https://webcrawl.app/compare/exa.md
+- https://webcrawl.app/compare/jina-reader.md
 - https://webcrawl.app/integrations/cursor.md
 - https://webcrawl.app/use-cases/rag-knowledge-base.md
 - https://webcrawl.app/glossary/llms-txt.md

@@ -153,6 +153,8 @@ export const KEYWORD_LANDERS: KeywordLander[] = [
       { label: "Web scraping API", href: "/web-scraping-api" },
       { label: "How to give an AI agent web access", href: "/blog/how-to-give-ai-agent-web-access" },
       { label: "Compare Firecrawl", href: "/compare/firecrawl" },
+      { label: "Jina Reader alternative", href: "/alternatives/jina-reader" },
+      { label: "Exa alternatives", href: "/alternatives/exa" },
       { label: "Open source web scraping tools", href: "/blog/best-open-source-web-scraping-tools" },
     ],
   },
@@ -256,6 +258,8 @@ export const KEYWORD_LANDERS: KeywordLander[] = [
       { label: "ScraperAPI alternatives", href: "/alternatives/scraperapi" },
       { label: "Tavily alternatives", href: "/alternatives/tavily" },
       { label: "SerpAPI alternatives", href: "/alternatives/serpapi" },
+      { label: "Exa alternatives", href: "/alternatives/exa" },
+      { label: "Jina Reader alternative", href: "/alternatives/jina-reader" },
       { label: "Alternatives", href: "/alternatives" },
       { label: "Best web scraping APIs for LLMs", href: "/blog/best-web-scraping-apis-for-llms" },
       { label: "Open source web scraping tools", href: "/blog/best-open-source-web-scraping-tools" },
@@ -286,7 +290,7 @@ export const KEYWORD_LANDERS: KeywordLander[] = [
       },
       {
         title: "Compared with Tavily MCP and Exa MCP",
-        body: "Tavily and Exa publish MCP integrations aimed at agent web search. Webcrawl also exposes web_search over MCP, and adds scrape, crawl, map and extract on the same server, with an MIT self-hostable engine. See /compare/tavily and /compare/exa for sourced pricing and license facts.",
+        body: "Tavily and Exa publish MCP integrations aimed at agent web search. Webcrawl also exposes web_search over MCP, and adds scrape, crawl, map and extract on the same server, with an MIT self-hostable engine. See /alternatives/tavily, /alternatives/exa, /compare/tavily and /compare/exa for sourced pricing and license facts.",
       },
       {
         title: "Claude Desktop and Cursor setup",
@@ -333,7 +337,7 @@ npx webcrawl setup --agent claude --agent cursor --agent codex`,
       {
         question: "Is this a Tavily MCP or Exa MCP alternative?",
         answer:
-          "Yes when you want open-source, self-hostable web search plus scrape/crawl/map/extract on one MCP server. Compare facts on /compare/tavily and /compare/exa.",
+          "Yes when you want open-source, self-hostable web search plus scrape/crawl/map/extract on one MCP server. Compare facts on /alternatives/exa, /compare/tavily and /compare/exa.",
       },
       {
         question: "Do I need an API key for hosted MCP?",
@@ -351,7 +355,9 @@ npx webcrawl setup --agent claude --agent cursor --agent codex`,
       { label: "Compare Tavily", href: "/compare/tavily" },
       { label: "SerpAPI alternatives", href: "/alternatives/serpapi" },
       { label: "Compare SerpAPI", href: "/compare/serpapi" },
+      { label: "Exa alternatives", href: "/alternatives/exa" },
       { label: "Compare Exa", href: "/compare/exa" },
+      { label: "Jina Reader alternative", href: "/alternatives/jina-reader" },
     ],
   },
 ];

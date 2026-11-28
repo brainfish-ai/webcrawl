@@ -5,8 +5,12 @@ import SiteHeader from "../../_landing/SiteHeader";
 import { ComparePageBody, CompetitorJsonLd } from "../../_compare/CompetitorPages";
 import {
   COMPETITORS,
+  EXA_COMPARE_DESCRIPTION,
+  EXA_COMPARE_TITLE,
   FIRECRAWL_COMPARE_DESCRIPTION,
   FIRECRAWL_COMPARE_TITLE,
+  JINA_COMPARE_DESCRIPTION,
+  JINA_COMPARE_TITLE,
   TAVILY_COMPARE_DESCRIPTION,
   TAVILY_COMPARE_TITLE,
   getCompetitor,
@@ -57,6 +61,18 @@ function compareMeta(competitor: NonNullable<ReturnType<typeof getCompetitor>>) 
     return {
       title: SCRAPERAPI_COMPARE_TITLE,
       description: SCRAPERAPI_COMPARE_DESCRIPTION,
+    };
+  }
+  if (competitor.slug === "exa") {
+    return {
+      title: EXA_COMPARE_TITLE,
+      description: EXA_COMPARE_DESCRIPTION,
+    };
+  }
+  if (competitor.slug === "jina-reader") {
+    return {
+      title: JINA_COMPARE_TITLE,
+      description: JINA_COMPARE_DESCRIPTION,
     };
   }
   return {

@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation";
 import {
   COMPETITORS,
+  EXA_ALTERNATIVES_TITLE,
+  JINA_ALTERNATIVES_TITLE,
   TAVILY_ALTERNATIVES_TITLE,
   getCompetitor,
   SCRAPERAPI_ALTERNATIVES_TITLE,
@@ -23,6 +25,8 @@ function alternativesOgTitle(competitor: NonNullable<ReturnType<typeof getCompet
   if (competitor.slug === "serpapi") return SERPAPI_ALTERNATIVES_TITLE;
   if (competitor.slug === "scrapling") return SCRAPLING_ALTERNATIVES_TITLE;
   if (competitor.slug === "scraperapi") return SCRAPERAPI_ALTERNATIVES_TITLE;
+  if (competitor.slug === "exa") return EXA_ALTERNATIVES_TITLE;
+  if (competitor.slug === "jina-reader") return JINA_ALTERNATIVES_TITLE;
   return `Best open-source ${competitor.altNoun} alternative`;
 }
 

@@ -108,6 +108,28 @@ export const SERPAPI_COMPARE_TITLE = "MIT search API vs SerpAPI";
 export const SERPAPI_COMPARE_DESCRIPTION =
   "Webcrawl vs SerpAPI for agents: MIT search, scrape to markdown, crawl and MCP, or SerpAPI multi-engine SERP JSON plus Extract. 1,000 free credits, no card.";
 
+/** Re-verified Exa pricing, MCP and public product surface on this date. */
+const EXA_CHECKED = "2026-11-28";
+
+/** CTR-focused metadata for /alternatives/exa and /compare/exa (titles get "| Webcrawl" via pageMetadata). */
+export const EXA_ALTERNATIVES_TITLE = "Exa alternatives: search + scrape";
+export const EXA_ALTERNATIVES_DESCRIPTION =
+  "Looking for Exa alternatives? Webcrawl gives agents web search, scrape to markdown, crawl and MCP. MIT self-hostable, 1,000 free credits, no card.";
+export const EXA_COMPARE_TITLE = "MIT search API vs Exa";
+export const EXA_COMPARE_DESCRIPTION =
+  "Webcrawl vs Exa for agents: MIT search, scrape to markdown, crawl and MCP, or Exa neural search, contents and Answer. 1,000 free credits, no card.";
+
+/** Re-verified Jina Reader pricing, GitHub license, MCP and self-host docs on this date. */
+const JINA_CHECKED = "2026-11-28";
+
+/** CTR-focused metadata for /alternatives/jina-reader and /compare/jina-reader (titles get "| Webcrawl" via pageMetadata). */
+export const JINA_ALTERNATIVES_TITLE = "Jina Reader alternative: markdown API";
+export const JINA_ALTERNATIVES_DESCRIPTION =
+  "Need a Jina Reader alternative? Webcrawl turns URLs into markdown for agents, plus crawl, search and MCP. MIT self-hostable, 1,000 free credits, no card.";
+export const JINA_COMPARE_TITLE = "MIT scrape API vs Jina Reader";
+export const JINA_COMPARE_DESCRIPTION =
+  "Webcrawl vs Jina Reader: MIT scrape to markdown, crawl, search and MCP, or Jina r.jina.ai URL reads plus s.jina.ai search. 1,000 free credits, no card.";
+
 export const COMPETITORS: Competitor[] = [
   {
     slug: "firecrawl",
@@ -524,14 +546,14 @@ export const COMPETITORS: Competitor[] = [
     category: "URL-to-markdown reader API",
     altNoun: "Jina Reader",
     whatItIs:
-      "Jina AI's Reader API converts URLs to LLM-friendly markdown via r.jina.ai, with search via s.jina.ai and a remote MCP server at mcp.jina.ai.",
+      "Jina AI's Reader API converts URLs to LLM-friendly markdown via r.jina.ai, with search via s.jina.ai and a remote MCP server at mcp.jina.ai/v1.",
     pricingModel:
-      "Token-based API billing across Jina Search Foundation products. Reader works without a key at low RPM; free and paid API keys raise rate limits. Search requests consume a fixed token amount starting from 10,000 tokens per Jina's public table.",
+      "Token-based API billing across Jina Search Foundation products. Reader works without a key at 20 RPM; a free API key raises Reader to 500 RPM. Search (s.jina.ai) requires a key and bills a fixed token amount starting from 10,000 tokens per request on Jina's public table.",
     pricingSourceUrl: "https://jina.ai/api-dashboard/pricing/",
-    pricingChecked: CHECKED,
-    openSource: "Reader service code Apache-2.0 on GitHub; some Reader models use CC-BY-NC (not OSI open source)",
+    pricingChecked: JINA_CHECKED,
+    openSource: "Yes (Apache-2.0 Reader repo on GitHub; hosted SaaS storage layer is not in the open-source branch)",
     openSourceSourceUrl: "https://github.com/jina-ai/reader",
-    selfHostable: "Reader GitHub project is available; hosted API is the common path",
+    selfHostable: "Yes for the open-source Reader branch (Docker image documented on GitHub); hosted r.jina.ai/s.jina.ai is the common SaaS path",
     selfHostableSourceUrl: "https://github.com/jina-ai/reader",
     mcpServer: "Yes (https://mcp.jina.ai/v1)",
     mcpSourceUrl: "https://github.com/jina-ai/mcp",
@@ -549,50 +571,61 @@ export const COMPETITORS: Competitor[] = [
       "You need Jina's search foundation tools through mcp.jina.ai.",
     ],
     alternativesIntro:
-      "Jina Reader is excellent for URL-to-markdown. Webcrawl adds a full agent toolkit (crawl, map, extract, interact, monitors) under MIT, with a hosted credit plan that is not token-metered the Jina way.",
+      "A good Jina Reader alternative turns URLs into LLM-ready markdown and often adds crawl, search and MCP in one stack. Webcrawl does that with scrape to markdown, plus crawl, map, search and extract under MIT, with 1,000 free monthly credits on the hosted API. Jina Reader remains a strong fit when you want the r.jina.ai prepend pattern or already buy Jina Search Foundation tokens.",
     compareIntro:
-      "Reader solves page-to-markdown cleanly. Webcrawl covers that job plus crawl/map/search/extract in one MIT product. Compare when your agents outgrow single-URL reads.",
+      "Both turn pages into LLM-ready text. Jina Reader is a URL-to-markdown and search API with token billing and remote MCP. Webcrawl is an MIT scrape, crawl, map, search and extract API with hosted credits, MCP and self-hosting. Use this page for a sourced side-by-side, not a feature checklist swap.",
     table: {
-      openSource: "Reader repo Apache-2.0; some models CC-BY-NC",
-      selfHostable: "Code available on GitHub; hosted API common",
+      openSource: "Apache-2.0 Reader repo; hosted SaaS storage not in OSS branch",
+      selfHostable: "Yes for OSS Reader branch (Docker documented); hosted API common",
       mcp: "Yes, https://mcp.jina.ai/v1",
-      freeTier: "Works without key at limited RPM; free API key raises limits; free tokens on new keys",
+      freeTier: "Reader without key at 20 RPM; free API key raises Reader to 500 RPM",
       paidPlans: "Token top-ups for Search Foundation APIs (see Jina pricing dashboard)",
       coreCapabilities: "read URL, search, embeddings, rerank, MCP",
     },
     switchNotes: [
-      "Replace r.jina.ai reads with POST /v1/scrape for authenticated, credit-scheduled fetches.",
-      "Use /v1/search when you previously called s.jina.ai.",
-      "Keep Jina embeddings/rerank if needed, and use Webcrawl for crawl/map/extract.",
+      "Replace r.jina.ai reads with POST /v1/scrape for markdown. Product overview: /url-to-markdown and /glossary/html-to-markdown.",
+      "Use /v1/search when you previously called s.jina.ai. See /search and /mcp/web-search.",
+      "Point MCP clients from https://mcp.jina.ai/v1 to https://webcrawl.app/mcp or npx @webcrawl/mcp. Keep Jina embeddings/rerank if needed. Setup: /docs and /tools/html-to-markdown.",
     ],
     faqs: [
       {
-        question: "Is Webcrawl a Jina Reader alternative?",
+        question: "What can I use instead of Jina Reader to turn URLs into markdown?",
         answer:
-          "Yes for reading pages into LLM-friendly text and for broader crawl/search workflows. Jina may still be preferable if you standardize on Jina tokens and embeddings.",
+          "Webcrawl is a strong Jina Reader alternative for URL to markdown: POST /v1/scrape returns Markdown for agents, and the same stack adds crawl, map, search, extract and MCP under MIT. Start on /url-to-markdown or the free /tools/html-to-markdown converter. Side-by-side: /compare/jina-reader.",
       },
       {
-        question: "Is Jina Reader open source?",
+        question: "Is there an open-source Jina Reader alternative?",
         answer:
-          "The Reader GitHub project is Apache-2.0. Jina notes some Reader models are CC-BY-NC, which is not an OSI open-source license for commercial model weights.",
+          "Yes. Webcrawl publishes an MIT engine you can self-host, plus a hosted API with 1,000 free credits a month. Jina's Reader GitHub project is Apache-2.0 and documents Docker self-hosting for the open-source branch; the hosted r.jina.ai SaaS storage layer is not included there.",
       },
       {
-        question: "Does Jina offer MCP?",
+        question: "Does Jina Reader support MCP, and does Webcrawl?",
         answer:
-          "Yes. Jina publishes a remote MCP server at mcp.jina.ai with read, search and related tools.",
+          "Yes. Jina publishes a remote MCP server at https://mcp.jina.ai/v1 with read, search and related tools. Webcrawl hosts MCP at https://webcrawl.app/mcp and offers local npx @webcrawl/mcp. Agent setup: /mcp/web-search and /docs.",
       },
       {
-        question: "How is billing different?",
+        question: "How do Jina Reader and Webcrawl billing differ?",
         answer:
-          "Jina bills tokens across Search Foundation APIs. Webcrawl bills endpoint credits published on /health and /pricing.",
+          "Jina bills tokens across Search Foundation APIs. Reader works without a key at 20 RPM, and a free API key raises Reader to 500 RPM; s.jina.ai search bills a fixed token amount starting from 10,000 tokens per request on their pricing table. Webcrawl bills endpoint credits on /pricing with 1,000 free credits a month and live costs on GET /health.",
+      },
+      {
+        question: "Can I self-host Jina Reader or Webcrawl?",
+        answer:
+          "Yes for both open-source paths. Jina documents an Apache-2.0 Reader branch with a published Docker image. Webcrawl is MIT and self-hostable from webcrawl-anything, with a hosted credit API as well. Overview: /alternatives/jina-reader.",
+      },
+      {
+        question: "When should I keep Jina Reader?",
+        answer:
+          "Keep Jina Reader when the r.jina.ai prepend pattern, s.jina.ai search on the same key family, or Jina embeddings/rerank are central to your stack. Choose Webcrawl when you want scrape to markdown plus crawl, map, search and MCP under MIT credits. Related: /alternatives/tavily and /alternatives.",
       },
     ],
-    relatedSlugs: ["firecrawl", "crawl4ai", "scrapling", "exa"],
+    relatedSlugs: ["firecrawl", "crawl4ai", "tavily", "exa"],
     sources: [
       { label: "Jina Reader", url: "https://jina.ai/reader" },
       { label: "Jina API pricing", url: "https://jina.ai/api-dashboard/pricing/" },
-      { label: "Jina Reader GitHub", url: "https://github.com/jina-ai/reader" },
+      { label: "Jina Reader GitHub (Apache-2.0)", url: "https://github.com/jina-ai/reader" },
       { label: "Jina MCP GitHub", url: "https://github.com/jina-ai/mcp" },
+      { label: "Jina remote MCP (mcp.jina.ai/v1)", url: "https://mcp.jina.ai/v1" },
     ],
   },
   {
@@ -855,17 +888,18 @@ export const COMPETITORS: Competitor[] = [
     category: "neural web search API",
     altNoun: "Exa",
     whatItIs:
-      "A search and contents API for AI agents with neural/web search, contents, answer, monitors, agent APIs and a hosted MCP server.",
+      "A search and contents API for AI agents with neural/web search, contents, answer, monitors, agent APIs and a hosted MCP server at mcp.exa.ai/mcp.",
     pricingModel:
-      "Pay-as-you-go credits. Free tier: $10 in credits that reset monthly (up to 2,500 Lite searches per their pricing docs). Search from $4 / 1k requests (lite); Contents $1 / 1k pages; Answer $5 / 1k; deeper search and Agent priced higher.",
+      "Pay-as-you-go prepaid credits (Developer plan). Free Starter: $10 in credits that reset monthly (up to 2,500 Lite searches), no payment method required, plus a one-time $10 onboarding bonus after dashboard onboarding. Search from $4 / 1k requests (lite); Contents $1 / 1k pages; Answer $5 / 1k; deeper search and Agent priced higher on their pricing page.",
     pricingSourceUrl: "https://exa.ai/pricing",
-    pricingChecked: CHECKED,
-    openSource: "No (proprietary API; SDKs public)",
-    selfHostable: "No",
-    mcpServer: "Yes (mcp.exa.ai/mcp)",
-    mcpSourceUrl: "https://exa.ai/pricing",
+    pricingChecked: EXA_CHECKED,
+    openSource: "No for the hosted API; exa-mcp-server is MIT on GitHub",
+    openSourceSourceUrl: "https://github.com/exa-labs/exa-mcp-server",
+    selfHostable: "No for the Exa search API",
+    mcpServer: "Yes (https://mcp.exa.ai/mcp; local exa-mcp-server npm package also documented)",
+    mcpSourceUrl: "https://exa.ai/docs/get-started/exa-mcp",
     mainCapabilities: [
-      "Search API (lite/fast/deep variants)",
+      "Search API (lite, deep and related variants)",
       "Contents API",
       "Answer API",
       "Monitors and Agent API",
@@ -879,48 +913,61 @@ export const COMPETITORS: Competitor[] = [
       "You prefer dollar PAYG search pricing over crawl credits.",
     ],
     alternativesIntro:
-      "Exa is a search company. Webcrawl is an open-source web-access engine that includes search alongside scrape, crawl, map and extract, with MIT self-hosting for teams that want the full path under one roof.",
+      "A good Exa alternative for AI agents needs live web search, page content as markdown, MCP access, and clear credits. Webcrawl covers search, scrape to markdown, crawl, map and extract over REST and MCP, with an MIT engine you can self-host and 1,000 free monthly credits. Exa remains a strong fit when neural search quality and Exa's index are the main purchase.",
     compareIntro:
-      "Use Exa when search quality is everything. Use Webcrawl when you also need crawling/extraction and an MIT engine. This page stays factual about each public pricing model.",
+      "Both give agents live web access. Exa is a hosted neural search, contents, answer and agent API with MCP. Webcrawl is an MIT search and scrape API with markdown for agents, hosted credits, MCP and self-hosting. Use this page for a sourced side-by-side, not a feature checklist swap.",
     table: {
-      openSource: "Proprietary API",
-      selfHostable: "No",
+      openSource: "Proprietary hosted API; exa-mcp-server MIT on GitHub",
+      selfHostable: "No for the Exa search API",
       mcp: "Yes, https://mcp.exa.ai/mcp",
-      freeTier: "$10 free credits monthly (resets); signup bonus described on pricing docs",
+      freeTier: "$10 free credits monthly (resets); one-time $10 onboarding bonus",
       paidPlans: "PAYG: Search from $4/1k; Contents $1/1k pages; Answer $5/1k; Agent effort-based",
       coreCapabilities: "search, contents, answer, monitors, agent, MCP",
     },
     switchNotes: [
-      "Replace Exa search with POST /v1/search for Webcrawl-hosted search.",
-      "Replace contents fetches with /v1/scrape when you already have URLs.",
-      "Point MCP clients to https://webcrawl.app/mcp when consolidating tools.",
+      "Map Exa search calls to POST /v1/search. Product overview: /search and /mcp/web-search.",
+      "Map contents/page-read flows to /v1/scrape for markdown. See /url-to-markdown and /glossary/html-to-markdown.",
+      "Point MCP clients from https://mcp.exa.ai/mcp to https://webcrawl.app/mcp or npx @webcrawl/mcp. Setup: /docs and /alternatives/tavily for related search alternatives.",
     ],
     faqs: [
       {
-        question: "Is Webcrawl an Exa alternative?",
+        question: "What is a good Exa alternative for AI agents?",
         answer:
-          "For teams that need search plus crawl/extract in one open-source stack, yes. Exa is the better pure-play when neural search quality is the main purchase.",
+          "Most teams looking for Exa alternatives want live web search, clean page content for LLMs, MCP, and clear credits. Some also want an open-source or self-hostable engine. Webcrawl covers search, scrape to markdown, crawl, map and extract over REST and MCP under MIT. Side-by-side: /compare/exa.",
       },
       {
-        question: "How do free tiers differ?",
+        question: "Is there an open-source Exa alternative?",
         answer:
-          "Exa documents $10 in free credits that reset monthly. Webcrawl documents 1,000 free credits a month. Units are not 1:1.",
+          "Yes. Webcrawl publishes an MIT engine on GitHub you can self-host, plus a hosted API with 1,000 free credits a month. Exa's search API is proprietary and hosted; exa-mcp-server is MIT on GitHub but still calls the hosted Exa API.",
       },
       {
-        question: "Does Exa offer MCP?",
+        question: "Does Exa support MCP, and does Webcrawl?",
         answer:
-          "Yes. Exa documents a hosted MCP server at https://mcp.exa.ai/mcp.",
+          "Yes. Exa documents a hosted MCP server at https://mcp.exa.ai/mcp and a local exa-mcp-server npm package. Webcrawl hosts MCP at https://webcrawl.app/mcp and offers local npx @webcrawl/mcp. Agent setup: /mcp/web-search and /docs.",
       },
       {
-        question: "Can I self-host Exa?",
+        question: "How do free tiers and pricing differ for Exa vs Webcrawl?",
         answer:
-          "Exa is a hosted API. Webcrawl can be self-hosted from its MIT GitHub engine.",
+          "Exa documents $10 in free credits that reset monthly (up to 2,500 Lite searches), plus a one-time $10 onboarding bonus, then PAYG from $4 / 1k Lite searches and $1 / 1k Contents pages. Webcrawl documents 1,000 free credits a month with no card, and Pro from $20 / 10,000 credits on /pricing. Units are not 1:1.",
+      },
+      {
+        question: "Can I self-host Exa or Webcrawl?",
+        answer:
+          "Exa's search API is hosted. Webcrawl's engine is MIT and self-hostable from webcrawl-anything, with a hosted credit API as well. Overview: /alternatives/exa.",
+      },
+      {
+        question: "When is Exa the better choice?",
+        answer:
+          "When neural search quality, Exa's index, Answer API, Agent or Websets-style research are the buying criteria. Keep Exa for search-first research; choose Webcrawl when search is one step in an MIT scrape/crawl toolkit. Related: /alternatives/tavily and /alternatives.",
       },
     ],
     relatedSlugs: ["tavily", "serper", "serpapi", "jina-reader"],
     sources: [
       { label: "Exa pricing", url: "https://exa.ai/pricing" },
       { label: "Exa home", url: "https://exa.ai/" },
+      { label: "Exa MCP docs", url: "https://exa.ai/docs/get-started/exa-mcp" },
+      { label: "Exa hosted MCP", url: "https://mcp.exa.ai/mcp" },
+      { label: "exa-mcp-server on GitHub (MIT)", url: "https://github.com/exa-labs/exa-mcp-server" },
     ],
   },
   {

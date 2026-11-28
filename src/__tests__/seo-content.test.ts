@@ -231,7 +231,7 @@ describe("SEO marketing content rules", () => {
     assert.ok(ALTERNATIVES_HUB_TITLE.endsWith("| Webcrawl"));
     assert.ok(ALTERNATIVES_HUB_TITLE.length <= 60, `title length ${ALTERNATIVES_HUB_TITLE.length}`);
     assert.ok(ALTERNATIVES_HUB_DESCRIPTION.length <= 155, `description length ${ALTERNATIVES_HUB_DESCRIPTION.length}`);
-    assert.ok(ALTERNATIVES_HUB_FAQS.length >= 2 && ALTERNATIVES_HUB_FAQS.length <= 4);
+    assert.ok(ALTERNATIVES_HUB_FAQS.length >= 2 && ALTERNATIVES_HUB_FAQS.length <= 5);
     const hubMd = getMarkdownMirror("/alternatives");
     assert.ok(hubMd);
     assert.match(hubMd!, /ScraperAPI alternatives/);

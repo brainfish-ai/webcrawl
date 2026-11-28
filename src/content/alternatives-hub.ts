@@ -25,6 +25,8 @@ export const ALTERNATIVES_HUB_PRIORITY_SLUGS = [
   "firecrawl",
   "tavily",
   "serpapi",
+  "exa",
+  "jina-reader",
 ] as const;
 
 export type AlternativesHubFaq = {
@@ -59,6 +61,15 @@ export const ALTERNATIVES_HUB_FAQS: AlternativesHubFaq[] = [
     links: [
       { href: "/alternatives/crawl4ai", label: "Crawl4AI alternative" },
       { href: "/alternatives/serper", label: "Serper alternative" },
+    ],
+  },
+  {
+    question: "What are good Exa alternatives or a Jina Reader alternative?",
+    answer:
+      "For Exa alternatives, Webcrawl covers search, scrape to markdown, crawl and MCP under MIT with 1,000 free credits a month. For a Jina Reader alternative, use Webcrawl scrape to turn URLs into markdown for agents, plus crawl, search and MCP on the same stack.",
+    links: [
+      { href: "/alternatives/exa", label: "Exa alternatives" },
+      { href: "/alternatives/jina-reader", label: "Jina Reader alternative" },
     ],
   },
 ];

@@ -185,6 +185,11 @@ export const PRODUCT_LANDERS: ProductLander[] = [
         answer:
           "See /alternatives/serpapi for SerpAPI alternatives that combine search with page content as markdown for agents, and /compare/serpapi for a sourced side-by-side with Webcrawl.",
       },
+      {
+        question: "Comparing web search APIs like Exa?",
+        answer:
+          "See /alternatives/exa for Exa alternatives aimed at agent web search plus scrape to markdown, and /compare/exa for a sourced side-by-side with Webcrawl.",
+      },
     ],
   },
   {

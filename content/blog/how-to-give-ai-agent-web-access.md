@@ -117,6 +117,8 @@ npx webcrawl scrape https://example.com/docs
 - Already standardized on Firecrawl SDKs: read [compare Firecrawl](/compare/firecrawl)
 - Looking for [Tavily alternatives](/alternatives/tavily) or a sourced [Webcrawl vs Tavily](/compare/tavily) comparison
 - Looking for [SerpAPI alternatives](/alternatives/serpapi) or a sourced [Webcrawl vs SerpAPI](/compare/serpapi) comparison
+- Looking for [Exa alternatives](/alternatives/exa) or a sourced [Webcrawl vs Exa](/compare/exa) comparison
+- Looking for a [Jina Reader alternative](/alternatives/jina-reader) for URL to markdown
 - Shopping a broader LLM scraping shortlist: [best web scraping APIs for LLMs in 2026](/blog/best-web-scraping-apis-for-llms)
 
 ## FAQ

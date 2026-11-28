@@ -197,7 +197,7 @@ print(results)
 - Bigger Pro plans include up to 40% bonus credits.
 - Overage on Pro: $2 per 1,000 credits, with a cap you control.
 
-Full plan table: [/pricing](/pricing). Free tools: [/tools](/tools). Integrations: [/integrations](/integrations). Glossary: [/glossary](/glossary). Alternatives hub: [/alternatives](/alternatives). Side-by-side with Firecrawl: [/compare/firecrawl](/compare/firecrawl). ScraperAPI alternatives: [/alternatives/scraperapi](/alternatives/scraperapi). Tavily alternatives: [/alternatives/tavily](/alternatives/tavily). SerpAPI alternatives: [/alternatives/serpapi](/alternatives/serpapi). Web Scraping API overview: [/web-scraping-api](/web-scraping-api). Agent-readable summary: [/llms.txt](/llms.txt).
+Full plan table: [/pricing](/pricing). Free tools: [/tools](/tools). Integrations: [/integrations](/integrations). Glossary: [/glossary](/glossary). Alternatives hub: [/alternatives](/alternatives). Side-by-side with Firecrawl: [/compare/firecrawl](/compare/firecrawl). ScraperAPI alternatives: [/alternatives/scraperapi](/alternatives/scraperapi). Tavily alternatives: [/alternatives/tavily](/alternatives/tavily). SerpAPI alternatives: [/alternatives/serpapi](/alternatives/serpapi). Exa alternatives: [/alternatives/exa](/alternatives/exa). Jina Reader alternative: [/alternatives/jina-reader](/alternatives/jina-reader). Web Scraping API overview: [/web-scraping-api](/web-scraping-api). Agent-readable summary: [/llms.txt](/llms.txt).
 `,
   },
   {

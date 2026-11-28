@@ -5,6 +5,10 @@ import SiteHeader from "../../_landing/SiteHeader";
 import { AlternativesPageBody, CompetitorJsonLd } from "../../_compare/CompetitorPages";
 import {
   COMPETITORS,
+  EXA_ALTERNATIVES_DESCRIPTION,
+  EXA_ALTERNATIVES_TITLE,
+  JINA_ALTERNATIVES_DESCRIPTION,
+  JINA_ALTERNATIVES_TITLE,
   TAVILY_ALTERNATIVES_DESCRIPTION,
   TAVILY_ALTERNATIVES_TITLE,
   getCompetitor,
@@ -56,6 +60,18 @@ function alternativesMeta(competitor: NonNullable<ReturnType<typeof getCompetito
     return {
       title: SCRAPERAPI_ALTERNATIVES_TITLE,
       description: SCRAPERAPI_ALTERNATIVES_DESCRIPTION,
+    };
+  }
+  if (competitor.slug === "exa") {
+    return {
+      title: EXA_ALTERNATIVES_TITLE,
+      description: EXA_ALTERNATIVES_DESCRIPTION,
+    };
+  }
+  if (competitor.slug === "jina-reader") {
+    return {
+      title: JINA_ALTERNATIVES_TITLE,
+      description: JINA_ALTERNATIVES_DESCRIPTION,
     };
   }
   return {

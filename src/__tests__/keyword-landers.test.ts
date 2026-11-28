@@ -259,6 +259,18 @@ describe("keyword landers", () => {
     assert.match(llms, /MIT search API vs SerpAPI/);
     assert.match(full, /SerpAPI alternatives: search \+ markdown/);
     assert.match(full, /MIT search API vs SerpAPI/);
+    assert.match(llms, /Exa alternatives: search \+ scrape/);
+    assert.match(llms, /MIT search API vs Exa/);
+    assert.match(llms, /Jina Reader alternative: markdown API/);
+    assert.match(llms, /MIT scrape API vs Jina Reader/);
+    assert.match(full, /Exa alternatives: search \+ scrape/);
+    assert.match(full, /MIT search API vs Exa/);
+    assert.match(full, /Jina Reader alternative: markdown API/);
+    assert.match(full, /MIT scrape API vs Jina Reader/);
+    assert.match(llms, /alternatives\/exa/);
+    assert.match(llms, /alternatives\/jina-reader/);
+    assert.match(full, /alternatives\/exa/);
+    assert.match(full, /alternatives\/jina-reader/);
     assert.match(llms, /alternatives\/scrapling/);
     assert.match(full, /alternatives\/scrapling/);
     assert.match(full, /compare\/scrapling/);
@@ -278,8 +290,8 @@ describe("keyword landers", () => {
     assert.match(full, /Web Scraping API: URL to markdown/);
   });
 
-  it("keeps compare pages for firecrawl, tavily, serpapi, crawl4ai, scrapling and scraperapi", () => {
-    for (const slug of ["firecrawl", "tavily", "serpapi", "crawl4ai", "scrapling", "scraperapi"]) {
+  it("keeps compare pages for firecrawl, tavily, serpapi, crawl4ai, scrapling, scraperapi, exa and jina-reader", () => {
+    for (const slug of ["firecrawl", "tavily", "serpapi", "crawl4ai", "scrapling", "scraperapi", "exa", "jina-reader"]) {
       assert.ok(getCompetitor(slug), slug);
       assert.ok(COMPETITORS.some((c) => c.slug === slug));
       const mirror = getMarkdownMirror(`/compare/${slug}`);
@@ -324,5 +336,26 @@ describe("keyword landers", () => {
     assert.match(scraperapiMd, /\/web-scraping-api/);
     assert.match(scraperapiMd, /\/url-to-markdown/);
     assert.match(scraperapiMd, /\/blog\/best-web-scraping-apis-for-llms/);
+    const exaMd = getMarkdownMirror("/compare/exa")!;
+    assert.match(exaMd, /MIT search API vs Exa/);
+    assert.match(exaMd, /Webcrawl vs Exa/);
+    assert.match(exaMd, /What is a good Exa alternative/);
+    assert.match(exaMd, /\/alternatives\/exa/);
+    assert.match(exaMd, /\/search/);
+    assert.match(exaMd, /\/mcp\/web-search/);
+    assert.match(exaMd, /\/url-to-markdown/);
+    assert.match(exaMd, /\/glossary\/html-to-markdown/);
+    assert.match(exaMd, /\/tools\/html-to-markdown/);
+    assert.match(exaMd, /\/alternatives\/tavily/);
+    const jinaMd = getMarkdownMirror("/compare/jina-reader")!;
+    assert.match(jinaMd, /MIT scrape API vs Jina Reader/);
+    assert.match(jinaMd, /Webcrawl vs Jina Reader/);
+    assert.match(jinaMd, /instead of Jina Reader|URLs into markdown/i);
+    assert.match(jinaMd, /\/alternatives\/jina-reader/);
+    assert.match(jinaMd, /\/mcp\/web-search/);
+    assert.match(jinaMd, /\/url-to-markdown/);
+    assert.match(jinaMd, /\/glossary\/html-to-markdown/);
+    assert.match(jinaMd, /\/tools\/html-to-markdown/);
+    assert.match(jinaMd, /\/alternatives\/tavily/);
   });
 });

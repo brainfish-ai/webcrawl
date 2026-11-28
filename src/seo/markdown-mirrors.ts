@@ -13,7 +13,9 @@ import {
 } from "../content/alternatives-hub";
 import {
   COMPETITORS,
+  EXA_COMPARE_TITLE,
   FIRECRAWL_COMPARE_TITLE,
+  JINA_COMPARE_TITLE,
   TAVILY_COMPARE_TITLE,
   getCompetitor,
   SCRAPERAPI_COMPARE_TITLE,
@@ -343,6 +345,8 @@ function compareMarkdown(slug: string): string | null {
   const isSerpapi = competitor.slug === "serpapi";
   const isScrapling = competitor.slug === "scrapling";
   const isScraperapi = competitor.slug === "scraperapi";
+  const isExa = competitor.slug === "exa";
+  const isJina = competitor.slug === "jina-reader";
   const heading = isFirecrawl
     ? FIRECRAWL_COMPARE_TITLE
     : isTavily
@@ -353,11 +357,17 @@ function compareMarkdown(slug: string): string | null {
           ? SCRAPLING_COMPARE_TITLE
           : isScraperapi
             ? SCRAPERAPI_COMPARE_TITLE
+            : isExa
+              ? EXA_COMPARE_TITLE
+              : isJina
+                ? JINA_COMPARE_TITLE
         : `Webcrawl vs ${competitor.name}`;
   return [
     `# ${heading}`,
     "",
-    ...(isFirecrawl || isTavily || isSerpapi || isScrapling || isScraperapi ? [`Webcrawl vs ${competitor.name}.`, ""] : []),
+    ...(isFirecrawl || isTavily || isSerpapi || isScrapling || isScraperapi || isExa || isJina
+      ? [`Webcrawl vs ${competitor.name}.`, ""]
+      : []),
     competitor.compareIntro,
     "",
     `## What ${competitor.name} is`,
@@ -439,6 +449,40 @@ function compareMarkdown(slug: string): string | null {
           `- ${mdLink("Web scraping API", "/web-scraping-api")}`,
           `- ${mdLink("URL to Markdown", "/url-to-markdown")}`,
           `- ${mdLink("Best web scraping APIs for LLMs", "/blog/best-web-scraping-apis-for-llms")}`,
+          `- ${mdLink("Docs", "/docs")}`,
+          "",
+        ]
+      : []),
+    ...(isExa
+      ? [
+          "## Related pages",
+          "",
+          `- ${mdLink("Exa alternatives", "/alternatives/exa")}`,
+          `- ${mdLink("Alternatives hub", "/alternatives")}`,
+          `- ${mdLink("Tavily alternatives", "/alternatives/tavily")}`,
+          `- ${mdLink("Search", "/search")}`,
+          `- ${mdLink("Web search MCP", "/mcp/web-search")}`,
+          `- ${mdLink("Web scraping API", "/web-scraping-api")}`,
+          `- ${mdLink("URL to Markdown", "/url-to-markdown")}`,
+          `- ${mdLink("HTML to Markdown", "/glossary/html-to-markdown")}`,
+          `- ${mdLink("HTML to Markdown tool", "/tools/html-to-markdown")}`,
+          `- ${mdLink("How to give an AI agent web access", "/blog/how-to-give-ai-agent-web-access")}`,
+          `- ${mdLink("Docs", "/docs")}`,
+          "",
+        ]
+      : []),
+    ...(isJina
+      ? [
+          "## Related pages",
+          "",
+          `- ${mdLink("Jina Reader alternative", "/alternatives/jina-reader")}`,
+          `- ${mdLink("Alternatives hub", "/alternatives")}`,
+          `- ${mdLink("Tavily alternatives", "/alternatives/tavily")}`,
+          `- ${mdLink("Web search MCP", "/mcp/web-search")}`,
+          `- ${mdLink("Web scraping API", "/web-scraping-api")}`,
+          `- ${mdLink("URL to Markdown", "/url-to-markdown")}`,
+          `- ${mdLink("HTML to Markdown", "/glossary/html-to-markdown")}`,
+          `- ${mdLink("HTML to Markdown tool", "/tools/html-to-markdown")}`,
           `- ${mdLink("Docs", "/docs")}`,
           "",
         ]

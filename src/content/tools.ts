@@ -78,7 +78,7 @@ export const TOOLS: ToolDef[] = [
       {
         question: "Is there an API for HTML to Markdown?",
         answer:
-          "Yes. POST /v1/scrape accepts URLs or raw HTML in the request body. For the full API guide see /url-to-markdown and /docs/scrape.",
+          "Yes. POST /v1/scrape accepts URLs or raw HTML in the request body. For the full API guide see /url-to-markdown and /docs/scrape. Looking for a Jina Reader alternative for URL to markdown? See /alternatives/jina-reader.",
       },
     ],
   },

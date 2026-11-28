@@ -2,8 +2,16 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   COMPETITORS,
+  EXA_ALTERNATIVES_DESCRIPTION,
+  EXA_ALTERNATIVES_TITLE,
+  EXA_COMPARE_DESCRIPTION,
+  EXA_COMPARE_TITLE,
   FIRECRAWL_COMPARE_DESCRIPTION,
   FIRECRAWL_COMPARE_TITLE,
+  JINA_ALTERNATIVES_DESCRIPTION,
+  JINA_ALTERNATIVES_TITLE,
+  JINA_COMPARE_DESCRIPTION,
+  JINA_COMPARE_TITLE,
   TAVILY_ALTERNATIVES_DESCRIPTION,
   TAVILY_ALTERNATIVES_TITLE,
   TAVILY_COMPARE_DESCRIPTION,
@@ -41,12 +49,14 @@ function collectStrings(value: unknown, out: string[] = []): string[] {
 }
 
 describe("competitors content", () => {
-  it("includes firecrawl, scrapling, tavily, serpapi and unique slugs", () => {
+  it("includes firecrawl, scrapling, tavily, serpapi, exa, jina-reader and unique slugs", () => {
     const slugs = COMPETITORS.map((c) => c.slug);
     assert.ok(slugs.includes("firecrawl"));
     assert.ok(slugs.includes("scrapling"));
     assert.ok(slugs.includes("tavily"));
     assert.ok(slugs.includes("serpapi"));
+    assert.ok(slugs.includes("exa"));
+    assert.ok(slugs.includes("jina-reader"));
     assert.equal(new Set(slugs).size, slugs.length);
     assert.ok(slugs.length >= 10);
   });
@@ -139,6 +149,14 @@ describe("competitors content", () => {
       SERPAPI_ALTERNATIVES_DESCRIPTION,
       SERPAPI_COMPARE_TITLE,
       SERPAPI_COMPARE_DESCRIPTION,
+      EXA_ALTERNATIVES_TITLE,
+      EXA_ALTERNATIVES_DESCRIPTION,
+      EXA_COMPARE_TITLE,
+      EXA_COMPARE_DESCRIPTION,
+      JINA_ALTERNATIVES_TITLE,
+      JINA_ALTERNATIVES_DESCRIPTION,
+      JINA_COMPARE_TITLE,
+      JINA_COMPARE_DESCRIPTION,
     ]) {
       assert.equal(BAD_DASH.test(s), false, s.slice(0, 120));
     }
@@ -293,5 +311,94 @@ describe("competitors content", () => {
     }
     assert.match(scraperapi.alternativesIntro, /ScraperAPI alternatives/i);
     assert.match(scraperapi.compareIntro, /Webcrawl vs ScraperAPI/i);
+  });
+
+  it("keeps Exa alternatives and compare titles CTR-sized with developer value", () => {
+    for (const [title, description] of [
+      [EXA_ALTERNATIVES_TITLE, EXA_ALTERNATIVES_DESCRIPTION],
+      [EXA_COMPARE_TITLE, EXA_COMPARE_DESCRIPTION],
+    ] as const) {
+      const fullTitle = `${title}${TITLE_BRAND_SUFFIX}`;
+      assert.ok(fullTitle.length <= 60, `title length ${fullTitle.length}: ${fullTitle}`);
+      assert.ok(
+        description.length >= 140 && description.length <= 165,
+        `description length ${description.length}`
+      );
+      assert.match(title, /Exa/i);
+      assert.match(description, /Exa/i);
+      assert.match(description, /MCP|markdown|search|MIT/i);
+    }
+
+    assert.match(EXA_ALTERNATIVES_TITLE, /Exa alternatives/i);
+    assert.match(EXA_ALTERNATIVES_DESCRIPTION, /search/i);
+    assert.match(EXA_COMPARE_TITLE, /Exa/i);
+    assert.match(EXA_COMPARE_DESCRIPTION, /Webcrawl vs Exa|agents/i);
+
+    const exa = COMPETITORS.find((c) => c.slug === "exa");
+    assert.ok(exa);
+    assert.equal(exa.faqs.length, 6);
+    assert.match(exa.mcpServer, /mcp\.exa\.ai/i);
+    assert.ok(exa.sources.some((s) => /exa\.ai\/pricing/i.test(s.url)));
+    assert.ok(exa.sources.some((s) => /exa\.ai\/docs\/get-started\/exa-mcp/i.test(s.url)));
+    assert.ok(exa.sources.some((s) => /github\.com\/exa-labs\/exa-mcp-server/i.test(s.url)));
+    assert.ok(exa.relatedSlugs.includes("tavily"));
+    const faqBlob = exa.faqs.map((f) => `${f.question}\n${f.answer}`).join("\n");
+    for (const topic of [
+      /What is a good Exa alternative/i,
+      /open-source Exa alternative/i,
+      /MCP/i,
+      /free tiers|pricing/i,
+      /self-host/i,
+      /When is Exa the better choice/i,
+    ]) {
+      assert.match(faqBlob, topic);
+    }
+    assert.match(exa.alternativesIntro, /Exa alternative/i);
+    assert.match(exa.compareIntro, /Exa is a hosted|neural search/i);
+  });
+
+  it("keeps Jina Reader alternatives and compare titles CTR-sized with developer value", () => {
+    for (const [title, description] of [
+      [JINA_ALTERNATIVES_TITLE, JINA_ALTERNATIVES_DESCRIPTION],
+      [JINA_COMPARE_TITLE, JINA_COMPARE_DESCRIPTION],
+    ] as const) {
+      const fullTitle = `${title}${TITLE_BRAND_SUFFIX}`;
+      assert.ok(fullTitle.length <= 60, `title length ${fullTitle.length}: ${fullTitle}`);
+      assert.ok(
+        description.length >= 140 && description.length <= 165,
+        `description length ${description.length}`
+      );
+      assert.match(title, /Jina Reader/i);
+      assert.match(description, /Jina Reader|markdown/i);
+      assert.match(description, /MCP|markdown|crawl|MIT/i);
+    }
+
+    assert.match(JINA_ALTERNATIVES_TITLE, /Jina Reader alternative/i);
+    assert.match(JINA_ALTERNATIVES_DESCRIPTION, /markdown/i);
+    assert.match(JINA_COMPARE_TITLE, /Jina Reader/i);
+    assert.match(JINA_COMPARE_DESCRIPTION, /Webcrawl vs Jina Reader|r\.jina\.ai/i);
+
+    const jina = COMPETITORS.find((c) => c.slug === "jina-reader");
+    assert.ok(jina);
+    assert.equal(jina.faqs.length, 6);
+    assert.match(jina.mcpServer, /mcp\.jina\.ai/i);
+    assert.match(jina.openSource, /Apache-2\.0/i);
+    assert.ok(jina.sources.some((s) => /jina\.ai\/reader/i.test(s.url)));
+    assert.ok(jina.sources.some((s) => /jina\.ai\/api-dashboard\/pricing/i.test(s.url)));
+    assert.ok(jina.sources.some((s) => /github\.com\/jina-ai\/reader/i.test(s.url)));
+    assert.ok(jina.relatedSlugs.includes("tavily"));
+    const faqBlob = jina.faqs.map((f) => `${f.question}\n${f.answer}`).join("\n");
+    for (const topic of [
+      /instead of Jina Reader|URLs into markdown/i,
+      /open-source Jina Reader alternative/i,
+      /MCP/i,
+      /billing differ/i,
+      /self-host/i,
+      /When should I keep Jina Reader/i,
+    ]) {
+      assert.match(faqBlob, topic);
+    }
+    assert.match(jina.alternativesIntro, /Jina Reader alternative/i);
+    assert.match(jina.compareIntro, /URL-to-markdown|LLM-ready/i);
   });
 });

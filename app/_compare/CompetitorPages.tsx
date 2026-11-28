@@ -1,7 +1,11 @@
 import JsonLd from "../_landing/JsonLd";
 import type { Competitor } from "../../src/content/competitors";
 import {
+  EXA_ALTERNATIVES_TITLE,
+  EXA_COMPARE_TITLE,
   FIRECRAWL_COMPARE_TITLE,
+  JINA_ALTERNATIVES_TITLE,
+  JINA_COMPARE_TITLE,
   relatedCompetitors,
   SCRAPERAPI_ALTERNATIVES_TITLE,
   SCRAPERAPI_COMPARE_TITLE,
@@ -68,6 +72,10 @@ export function ComparePageBody({ competitor }: { competitor: Competitor }) {
   const isSerpapi = competitor.slug === "serpapi";
   const isScrapling = competitor.slug === "scrapling";
   const isScraperapi = competitor.slug === "scraperapi";
+  const isExa = competitor.slug === "exa";
+  const isJina = competitor.slug === "jina-reader";
+  const hasCtrCompareTitle =
+    isFirecrawl || isTavily || isSerpapi || isScrapling || isScraperapi || isExa || isJina;
 
   return (
     <main className="cmp">
@@ -85,9 +93,13 @@ export function ComparePageBody({ competitor }: { competitor: Competitor }) {
                     ? SCRAPLING_COMPARE_TITLE
                     : isScraperapi
                       ? SCRAPERAPI_COMPARE_TITLE
+                      : isExa
+                        ? EXA_COMPARE_TITLE
+                        : isJina
+                          ? JINA_COMPARE_TITLE
                     : `Webcrawl vs ${competitor.name}`}
           </h1>
-          {isFirecrawl || isTavily || isSerpapi || isScrapling || isScraperapi ? (
+          {hasCtrCompareTitle ? (
             <p className="cmp-sub" style={{ marginTop: 0 }}>
               Webcrawl vs {competitor.name}
             </p>
@@ -156,14 +168,19 @@ export function ComparePageBody({ competitor }: { competitor: Competitor }) {
             </a>
           </>
         ) : null}
-        {isTavily || isSerpapi || isScrapling || isScraperapi ? (
+        {isTavily || isSerpapi || isScrapling || isScraperapi || isExa || isJina ? (
           <>
             <a href="/alternatives" className="btn btn-ghost">
               All alternatives
             </a>
-            {isTavily || isSerpapi ? (
+            {isTavily || isSerpapi || isExa ? (
               <a href="/search" className="btn btn-ghost">
                 Search
+              </a>
+            ) : null}
+            {isExa || isJina ? (
+              <a href="/mcp/web-search" className="btn btn-ghost">
+                Web search MCP
               </a>
             ) : null}
             <a href="/web-scraping-api" className="btn btn-ghost">
@@ -172,7 +189,20 @@ export function ComparePageBody({ competitor }: { competitor: Competitor }) {
             <a href="/url-to-markdown" className="btn btn-ghost">
               URL to Markdown
             </a>
-            {isTavily || isSerpapi ? (
+            {isExa || isJina ? (
+              <>
+                <a href="/glossary/html-to-markdown" className="btn btn-ghost">
+                  HTML to Markdown
+                </a>
+                <a href="/tools/html-to-markdown" className="btn btn-ghost">
+                  HTML to Markdown tool
+                </a>
+                <a href="/alternatives/tavily" className="btn btn-ghost">
+                  Tavily alternatives
+                </a>
+              </>
+            ) : null}
+            {isTavily || isSerpapi || isExa ? (
               <a href="/blog/how-to-give-ai-agent-web-access" className="btn btn-ghost">
                 Agent web access guide
               </a>
@@ -206,6 +236,8 @@ export function AlternativesPageBody({ competitor }: { competitor: Competitor })
   const isSerpapi = competitor.slug === "serpapi";
   const isScrapling = competitor.slug === "scrapling";
   const isScraperapi = competitor.slug === "scraperapi";
+  const isExa = competitor.slug === "exa";
+  const isJina = competitor.slug === "jina-reader";
 
   return (
     <main className="cmp">
@@ -223,6 +255,10 @@ export function AlternativesPageBody({ competitor }: { competitor: Competitor })
                     ? SCRAPLING_ALTERNATIVES_TITLE
                     : isScraperapi
                       ? SCRAPERAPI_ALTERNATIVES_TITLE
+                      : isExa
+                        ? EXA_ALTERNATIVES_TITLE
+                        : isJina
+                          ? JINA_ALTERNATIVES_TITLE
                   : `Best open-source ${competitor.altNoun} alternative for AI agents`}
           </h1>
           <p>{competitor.alternativesIntro}</p>
@@ -319,14 +355,19 @@ export function AlternativesPageBody({ competitor }: { competitor: Competitor })
         <a href={`/compare/${competitor.slug}`} className="btn btn-ghost">
           Webcrawl vs {competitor.name}
         </a>
-        {isTavily || isSerpapi || isScrapling || isScraperapi ? (
+        {isTavily || isSerpapi || isScrapling || isScraperapi || isExa || isJina ? (
           <>
             <a href="/alternatives" className="btn btn-ghost">
               All alternatives
             </a>
-            {isTavily || isSerpapi ? (
+            {isTavily || isSerpapi || isExa ? (
               <a href="/search" className="btn btn-ghost">
                 Search
+              </a>
+            ) : null}
+            {isExa || isJina ? (
+              <a href="/mcp/web-search" className="btn btn-ghost">
+                Web search MCP
               </a>
             ) : null}
             <a href="/web-scraping-api" className="btn btn-ghost">
@@ -335,7 +376,20 @@ export function AlternativesPageBody({ competitor }: { competitor: Competitor })
             <a href="/url-to-markdown" className="btn btn-ghost">
               URL to Markdown
             </a>
-            {isTavily || isSerpapi ? (
+            {isExa || isJina ? (
+              <>
+                <a href="/glossary/html-to-markdown" className="btn btn-ghost">
+                  HTML to Markdown
+                </a>
+                <a href="/tools/html-to-markdown" className="btn btn-ghost">
+                  HTML to Markdown tool
+                </a>
+                <a href="/alternatives/tavily" className="btn btn-ghost">
+                  Tavily alternatives
+                </a>
+              </>
+            ) : null}
+            {isTavily || isSerpapi || isExa ? (
               <a href="/blog/how-to-give-ai-agent-web-access" className="btn btn-ghost">
                 Agent web access guide
               </a>
@@ -429,6 +483,10 @@ function RelatedSection({
   const isSerpapiPage = competitorSlug === "serpapi";
   const isScraplingPage = competitorSlug === "scrapling";
   const isScraperapiPage = competitorSlug === "scraperapi";
+  const isExaPage = competitorSlug === "exa";
+  const isJinaPage = competitorSlug === "jina-reader";
+  const showCtrRelated =
+    isTavilyPage || isSerpapiPage || isScraplingPage || isScraperapiPage || isExaPage || isJinaPage;
   return (
     <section className="cmp-section">
       <h2>Related comparisons</h2>
@@ -466,7 +524,7 @@ function RelatedSection({
             </li>
           </>
         ) : null}
-        {isTavilyPage || isSerpapiPage || isScraplingPage || isScraperapiPage ? (
+        {showCtrRelated ? (
           <>
             <li>
               {isTavilyPage ? (
@@ -487,15 +545,33 @@ function RelatedSection({
                 ) : (
                   <a href="/compare/scrapling">Hosted scrape API vs Scrapling</a>
                 )
+              ) : isExaPage ? (
+                mode === "compare" ? (
+                  <a href="/alternatives/exa">Exa alternatives</a>
+                ) : (
+                  <a href="/compare/exa">MIT search API vs Exa</a>
+                )
+              ) : isJinaPage ? (
+                mode === "compare" ? (
+                  <a href="/alternatives/jina-reader">Jina Reader alternative</a>
+                ) : (
+                  <a href="/compare/jina-reader">MIT scrape API vs Jina Reader</a>
+                )
               ) : mode === "compare" ? (
                 <a href="/alternatives/scraperapi">ScraperAPI alternatives</a>
               ) : (
                 <a href="/compare/scraperapi">MIT scrape API vs ScraperAPI</a>
               )}
               {" · "}
-              {isTavilyPage || isSerpapiPage ? (
+              {isTavilyPage || isSerpapiPage || isExaPage ? (
                 <>
                   <a href="/search">Search</a>
+                  {" · "}
+                </>
+              ) : null}
+              {isExaPage || isJinaPage ? (
+                <>
+                  <a href="/mcp/web-search">Web search MCP</a>
                   {" · "}
                 </>
               ) : null}
@@ -504,7 +580,15 @@ function RelatedSection({
             <li>
               <a href="/url-to-markdown">URL to Markdown</a>
               {" · "}
-              {isTavilyPage || isSerpapiPage ? (
+              {isExaPage || isJinaPage ? (
+                <>
+                  <a href="/glossary/html-to-markdown">HTML to Markdown</a>
+                  {" · "}
+                  <a href="/tools/html-to-markdown">HTML to Markdown tool</a>
+                  {" · "}
+                </>
+              ) : null}
+              {isTavilyPage || isSerpapiPage || isExaPage ? (
                 <>
                   <a href="/blog/how-to-give-ai-agent-web-access">How to give an AI agent web access</a>
                   {" · "}
@@ -516,7 +600,7 @@ function RelatedSection({
                   {" · "}
                 </>
               ) : null}
-              {isSerpapiPage ? (
+              {isSerpapiPage || isExaPage || isJinaPage ? (
                 <>
                   <a href="/alternatives/tavily">Tavily alternatives</a>
                   {" · "}
