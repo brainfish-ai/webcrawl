@@ -143,6 +143,7 @@ describe("metadata", () => {
       skill: `${ORIGIN}/auth.md`,
       register_uri: `${ORIGIN}/oauth/register`,
       revocation_uri: `${ORIGIN}/oauth/revoke`,
+      claim_uri: `${ORIGIN}/v1/auth/otp/verify`,
       identity_types_supported: ["identity_assertion"],
       identity_assertion: {
         assertion_types_supported: ["verified_email"],

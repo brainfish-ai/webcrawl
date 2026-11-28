@@ -10,9 +10,9 @@ export function getOrigin(req: Request): string {
   return `${proto}://${host}`;
 }
 
-export function protectedResourceMetadata(origin: string) {
+export function protectedResourceMetadata(origin: string, resourcePath = "/mcp") {
   return {
-    resource: `${origin}/mcp`,
+    resource: `${origin}${resourcePath}`,
     authorization_servers: [origin],
     scopes_supported: [...SUPPORTED_SCOPES],
     bearer_methods_supported: ["header"],
@@ -36,6 +36,7 @@ export function authorizationServerMetadata(origin: string) {
       skill: `${origin}/auth.md`,
       register_uri: `${origin}/oauth/register`,
       revocation_uri: `${origin}/oauth/revoke`,
+      claim_uri: `${origin}/v1/auth/otp/verify`,
       identity_types_supported: ["identity_assertion"],
       identity_assertion: {
         assertion_types_supported: ["verified_email"],
