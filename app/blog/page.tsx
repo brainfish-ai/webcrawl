@@ -1,18 +1,22 @@
 import type { Metadata } from "next";
-import { ArrowRight } from "@phosphor-icons/react/dist/ssr";
-import { formatPostDate, formatReadingTime, getAllPosts } from "../../src/blog/posts";
+import { BLOG_CATEGORIES, getAllPosts } from "../../src/blog/posts";
+import { breadcrumbJsonLd, itemListJsonLd } from "../../src/seo/jsonld";
+import { pageMetadata } from "../../src/seo/site";
+import JsonLd from "../_landing/JsonLd";
 import SiteFooter from "../_landing/SiteFooter";
 import SiteHeader from "../_landing/SiteHeader";
-import { pageMetadata } from "../../src/seo/site";
 import "../landing.css";
 import "./blog.css";
+import { BlogFigure } from "./BlogFigures";
+import BlogIndexGrid from "./BlogIndexGrid";
 
 export const runtime = "nodejs";
 export const revalidate = 3600;
 
 export const metadata: Metadata = pageMetadata({
   title: "Blog | Webcrawl",
-  description: "Notes on open-source web crawling for agents, hosting on Vercel, and the webcrawl.app product.",
+  description:
+    "Guides, benchmarks, and AEO research on open-source web crawling, Markdown extraction, and live web access for AI agents.",
   path: "/blog",
   markdownAlternate: true,
 });
@@ -20,45 +24,52 @@ export const metadata: Metadata = pageMetadata({
 export default function BlogIndexPage() {
   const posts = getAllPosts();
 
+  const jsonLd = [
+    {
+      "@context": "https://schema.org",
+      "@type": "CollectionPage",
+      name: "Webcrawl Blog",
+      description:
+        "Guides, comparisons, and AEO playbooks from the team building live web access for agents.",
+      url: "https://webcrawl.app/blog",
+    },
+    itemListJsonLd({
+      name: "Webcrawl blog posts",
+      path: "/blog",
+      items: posts.map((p) => ({ name: p.title, path: `/blog/${p.slug}` })),
+    }),
+    breadcrumbJsonLd([
+      { name: "Home", path: "/" },
+      { name: "Blog", path: "/blog" },
+    ]),
+  ];
+
   return (
     <div className="lp">
+      <JsonLd data={jsonLd} />
       <SiteHeader />
-      <main className="blog">
+      <main className="blog blog-wide">
         <header className="blog-index-head">
-          <p className="blog-kicker">
-            <a href="/">Webcrawl</a>
-            <span aria-hidden="true">/</span>
-            <span>Blog</span>
-          </p>
-          <h1>Blog</h1>
-          <p>
-            Updates from the team building live web access for agents. Looking for product comparisons? See the{" "}
-            <a href="/alternatives">alternatives hub</a>.
-          </p>
+          <div>
+            <p className="blog-kicker">
+              <a href="/">Webcrawl</a>
+              <span aria-hidden="true">/</span>
+              <span>Blog</span>
+            </p>
+            <h1>Blog</h1>
+            <p>
+              Field notes, comparisons, and AEO guides from the team building live web access for
+              agents. Looking for side-by-side matrices? See the{" "}
+              <a href="/alternatives">alternatives hub</a> or run the{" "}
+              <a href="/tools/agent-readiness-checker">agent readiness checker</a>.
+            </p>
+          </div>
+          <div className="blog-index-head-art fig" aria-hidden="true">
+            <BlogFigure kind="stack" className="blog-index-head-iso" />
+          </div>
         </header>
 
-        {posts.length === 0 ? (
-          <p className="blog-empty">No posts yet.</p>
-        ) : (
-          <ul className="blog-list">
-            {posts.map((post) => (
-              <li key={post.slug} className="blog-list-item">
-                <div className="blog-list-meta">
-                  <time dateTime={post.date}>{formatPostDate(post.date)}</time>
-                  <span aria-hidden="true">·</span>
-                  <span>{formatReadingTime(post.readingMinutes)}</span>
-                </div>
-                <h2>
-                  <a href={`/blog/${post.slug}`}>{post.title}</a>
-                </h2>
-                <p>{post.description}</p>
-                <a className="blog-list-more" href={`/blog/${post.slug}`}>
-                  Read post <ArrowRight size={14} aria-hidden="true" />
-                </a>
-              </li>
-            ))}
-          </ul>
-        )}
+        <BlogIndexGrid posts={posts} categories={BLOG_CATEGORIES} />
       </main>
       <SiteFooter />
     </div>

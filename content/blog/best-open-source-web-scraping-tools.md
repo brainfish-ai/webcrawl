@@ -6,47 +6,57 @@ dateModified: 2026-11-19
 author: Ajain Vivek
 author_role: Co-founder and CTO, Brainfish
 slug: best-open-source-web-scraping-tools
-image: /blog/open-source-firecrawl-alternative/benchmark-table.png
 canonical: https://webcrawl.app/blog/best-open-source-web-scraping-tools
+category: Open source
+figure: stack
+brands: webcrawl, crawl4ai, scrapling, firecrawl, jina, apify
+related: firecrawl-vs-crawl4ai-vs-jina-reader, open-source-firecrawl-alternative, best-web-scraping-apis-for-llms
+tldr: "For an MIT-licensed agent stack with hosted MCP, pick Webcrawl. For an Apache-2.0 Python crawler, pick Crawl4AI. For BSD-3-Clause Python scraping with a local MCP, pick Scrapling. Firecrawl is AGPL-3.0 open-core; Jina Reader is Apache-2.0 for the reader code."
 ---
 
-Developers comparing **open source web scraping tools** usually need four answers before they ship: Can we read the license? Can we self-host? Is there MCP for agents? Does the tool return clean markdown (or JSON) we can feed to an LLM? This shortlist sticks to those facts for open source scrapers and each **open source web crawler** we include, sourced from public docs and our [alternatives](/alternatives) pages. Checked **2026-11-19**.
+Picking **open source web scraping tools** or an **open source web crawler** for LLM and AI agent pipelines comes down to four facts: license, markdown output, MCP support, and whether you can self-host the engine you test in the cloud. Below is a sourced shortlist checked **2026-11-19**. We include Webcrawl because we build it.
 
-We include Webcrawl because we build it. We also include tools that beat us for specific jobs. For a Firecrawl-shaped shopping list, see [best Firecrawl alternatives](/alternatives/firecrawl) and [Webcrawl vs Firecrawl](/compare/firecrawl). For a Python framework comparison, see [Webcrawl vs Scrapling](/compare/scrapling). For a proxy scrape API comparison, see [ScraperAPI alternatives](/alternatives/scraperapi). For hosted API shopping (including proprietary options), see [best web scraping APIs for LLMs](/blog/best-web-scraping-apis-for-llms). For why we open-sourced Webcrawl, see [our open-source Firecrawl alternative post](/blog/open-source-firecrawl-alternative).
+{{logos:webcrawl,crawl4ai,scrapling,firecrawl,jina,apify}}
 
-## How we ranked
+For LLM-oriented APIs including proprietary search layers, see [best web scraping APIs for LLMs](/blog/best-web-scraping-apis-for-llms). For a dedicated head-to-head on Firecrawl, see [Webcrawl vs Firecrawl](/compare/firecrawl).
 
-- Prefer tools with a clear open-source license or a documented open-core split.
-- Prefer scrape, crawl, map, and search surfaces agents can call over MCP or plain HTTP.
-- Prefer markdown (or structured JSON) output that fits LLM and RAG pipelines.
-- Prefer an honest free tier or a real self-host path.
-- No invented benchmarks on this page.
+## How did we rank these tools?
 
-## Choosing a tool for LLM and AI agent pipelines
+We checked each project's public license file, language, MCP story, self-host docs, and free tier in our [competitor registry](/alternatives) and upstream repos. No invented benchmarks.
 
-If the goal is training data, RAG, or an agent that reads the live web, prioritize output shape and how the agent calls the tool:
+| Tool | License | Language | MCP | Self-host |
+| --- | --- | --- | --- | --- |
+| Webcrawl | MIT | TypeScript | Hosted + local (`@webcrawl/mcp`) | Yes (npm / Vercel / Docker) |
+| Crawl4AI | Apache-2.0 | Python | Crawl4AI Cloud | Yes (pip / Docker) |
+| Scrapling | BSD-3-Clause | Python | Local (`scrapling mcp`) | Yes (PyPI / Docker) |
+| Firecrawl | AGPL-3.0 core | TypeScript | Hosted + local | Core surfaces |
+| Jina Reader | Apache-2.0 (models vary) | TypeScript / Python | Hosted (`mcp.jina.ai`) | Code available |
+| Apify | Proprietary host + open Actors | JS / Python | Hosted + local | Actors only |
 
-- **Markdown first.** Agents and embeddings work better on clean markdown than raw HTML. Prefer scrapers that return page text as markdown by default, or a documented markdown helper. Webcrawl's [URL to Markdown](/url-to-markdown) path and [Web Scraping API](/web-scraping-api) both lead with that shape. For the conversion details, see [HTML to Markdown](/glossary/html-to-markdown).
-- **MCP when the agent should call tools.** A hosted or local MCP server lets Claude, Cursor, Codex, and similar clients scrape or crawl without pasting curl into the prompt. See [best MCP servers for web scraping](/blog/best-mcp-servers-for-web-scraping).
-- **Crawl when you need many pages.** An open source web crawler (or crawl API) discovers and reads many URLs from a start page. Pair map/crawl with scrape when you already know the URL.
-- **Self-host when data must stay on your infra.** MIT, Apache-2.0, and BSD libraries you run yourself avoid locking the pipeline to one vendor's cloud. Webcrawl's self-host path is in [docs/self-hosting](/docs/self-hosting).
+## How do you choose a tool for LLM and AI agent pipelines?
 
-## Shortlist
+- **License you can ship:** MIT, Apache-2.0, and BSD-3-Clause are permissive; AGPL-3.0 adds copyleft obligations when you modify and serve the core engine over a network.
+- **LLM-ready output:** Markdown or structured JSON beats raw HTML soup for context windows and RAG chunking.
+- **Crawler vs scraper:** Scrapers read one known URL; an open source web crawler discovers links across a site with depth and path budgets.
+- **MCP + REST:** Coding agents (Claude Code, Cursor, Codex) wire fastest through MCP, while backend pipelines usually call REST.
+
+## Which open source web scraping tools made the shortlist?
 
 ### 1. Webcrawl (MIT)
 
-- **License:** MIT engine ([webcrawl-anything](https://github.com/brainfish-ai/webcrawl-anything))
-- **Language:** TypeScript / Node
-- **MCP:** Hosted at [webcrawl.app/mcp](https://webcrawl.app/mcp); local via `@webcrawl/mcp`
+- **License:** MIT ([GitHub LICENSE](https://github.com/brainfish-ai/webcrawl-anything/blob/main/LICENSE))
+- **Language:** TypeScript (CLI, `@webcrawl/mcp`, `@webcrawl/client`, Next.js/Vercel-ready server)
+- **MCP:** Hosted at `https://webcrawl.app/mcp` and local `npx -y @webcrawl/mcp`
 - **Self-host:** Yes ([self-hosting docs](/docs/self-hosting))
-- **Free tier:** 1,000 hosted credits a month, no card ([pricing](https://webcrawl.app/pricing))
-- **Best for:** Agents that want search, scrape, crawl, map, extract, parse, interact, monitors and rerank with one MIT codebase and markdown-ready output
+- **Free tier:** 1,000 hosted credits a month, no card
+- **Best for:** Teams wanting one permissive MIT codebase plus hosted credits and MCP
+- **Sources:** [webcrawl-anything](https://github.com/brainfish-ai/webcrawl-anything), [pricing](/pricing)
 
 ### 2. Crawl4AI
 
-- **License:** Apache-2.0 ([GitHub LICENSE](https://github.com/unclecode/crawl4ai/blob/main/LICENSE))
-- **Language:** Python-first
-- **MCP:** Documented on Crawl4AI Cloud (`api.crawl4ai.com/mcp` per their docs)
+- **License:** Apache-2.0 ([Crawl4AI GitHub](https://github.com/unclecode/crawl4ai))
+- **Language:** Python
+- **MCP:** Yes on Crawl4AI Cloud
 - **Self-host:** Yes (pip / Docker)
 - **Free tier:** Library and self-host free (you pay infra); Cloud publishes 1,000 free credits a month
 - **Best for:** Python teams that want an in-process open source web crawler with LLM-oriented markdown
@@ -85,23 +95,23 @@ If the goal is training data, RAG, or an agent that reads the live web, prioriti
 
 - **License:** Hosted platform is proprietary; many Actors and the MCP server package are open source
 - **MCP:** Official Apify MCP (`mcp.apify.com`, `@apify/actors-mcp-server`)
-- **Self-host:** Actors can run outside Apify; full platform is hosted
-- **Free tier:** Free platform plan with included usage (see Apify pricing)
-- **Best for:** Marketplace Actors and scheduled site-specific scrapers
-- **Sources:** [apify.com/pricing](https://apify.com/pricing), our [Apify alternative page](/alternatives/apify)
+- **Self-host:** Actors can run outside the full platform; full platform is hosted
+- **Free tier:** Free plan with $5 monthly platform usage
+- **Best for:** Marketplace Actors for specific sites
+- **Sources:** [Apify pricing](https://apify.com/pricing), [Apify alternative page](/alternatives/apify)
 
-## What we would pick
+## Which open source tool should you pick?
 
-- **Default agent web layer with MIT self-host and markdown/MCP:** Webcrawl
-- **Already on Firecrawl SDKs:** Stay on Firecrawl, or compare side by side on [/compare/firecrawl](/compare/firecrawl)
-- **Python crawler or framework in-process:** Crawl4AI or Scrapling ([/compare/scrapling](/compare/scrapling))
-- **Need a Store Actor for one stubborn site:** Apify
+- **Permissive MIT engine + hosted MCP + free tier:** Webcrawl
+- **In-process Python crawler (Apache-2.0):** Crawl4AI
+- **In-process Python scraper with local MCP (BSD-3-Clause):** Scrapling
+- **Already on Firecrawl SDKs:** Firecrawl
 
 ## FAQ
 
 ### What are the best open source web scraping tools right now?
 
-There is no single winner. For an MIT agent API with hosted MCP and markdown output, start with Webcrawl. For a Python open source web crawler, start with Crawl4AI. For a Python scraping framework with local MCP, start with Scrapling. For Firecrawl SDK continuity, stay on Firecrawl's open-core stack. Match license, language, and whether you need hosted credits or in-process control.
+For AI agents and LLM pipelines, the strongest open source options are Webcrawl (MIT), Crawl4AI (Apache-2.0), Scrapling (BSD-3-Clause), Firecrawl (AGPL-3.0 open-core), and Jina Reader (Apache-2.0). Choose based on your runtime language, license policy, and whether you also want a hosted API.
 
 ### What is the difference between an open source web crawler and a scraper?
 

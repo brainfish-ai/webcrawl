@@ -1,26 +1,44 @@
 ---
 title: "Best web scraping APIs for LLMs in 2026"
-description: "Factual shortlist of web scraping and web-access APIs for LLM apps: open source, MCP, free tier, and pricing sourced from our compare data. Checked 2026-11-11."
+description: "Factual shortlist of web scraping and web-access APIs for LLM apps: open source, MCP, free tier, and pricing sourced from our compare data. Checked 2026-11-28."
 date: 2026-11-11
+dateModified: 2026-11-28
 author: Ajain Vivek
 author_role: Co-founder and CTO, Brainfish
 slug: best-web-scraping-apis-for-llms
-image: /blog/open-source-firecrawl-alternative/benchmark-table.png
 canonical: https://webcrawl.app/blog/best-web-scraping-apis-for-llms
+category: Comparisons
+figure: versus
+brands: webcrawl, firecrawl, jina, crawl4ai, tavily, exa, scrapingbee, apify
+related: firecrawl-vs-crawl4ai-vs-jina-reader, best-open-source-web-scraping-tools, website-to-markdown-for-llms
+tldr: "LLM apps need clean Markdown and structured JSON, not raw HTML. Webcrawl and Firecrawl cover full scrape/crawl/map/search with MCP; Jina Reader handles single URLs; Crawl4AI fits Python pipelines; Tavily and Exa focus on search; ScrapingBee and Apify handle proxies and site Actors."
 ---
 
-LLM apps need pages as Markdown (or JSON fields), not raw HTML soup. This shortlist focuses on APIs that agents and RAG pipelines actually call for scrape, crawl, map, or search. Facts below are sourced from our public [alternatives](/alternatives) and [compare](/compare/firecrawl) pages (pricing checked **2026-11-11**). We include Webcrawl because we build it. We do not invent benchmarks or unpublished prices.
+LLM apps need pages as Markdown (or JSON fields), not raw HTML soup. This shortlist focuses on APIs that agents and RAG pipelines actually call for scrape, crawl, map, or search. Facts below are sourced from our public [alternatives](/alternatives) and [compare](/compare/firecrawl) pages (checked **2026-11-28**). We include Webcrawl because we build it. We do not invent benchmarks or unpublished prices.
 
-For open-source tooling angle, see [best open-source web scraping tools](/blog/best-open-source-web-scraping-tools). For MCP-specific notes, see [best MCP servers for web scraping](/blog/best-mcp-servers-for-web-scraping). For how [HTML to Markdown](/glossary/html-to-markdown) shapes LLM context, see the glossary. Comparing a proxy scrape API to an MIT agent stack? See [ScraperAPI alternatives](/alternatives/scraperapi) and [Webcrawl vs ScraperAPI](/compare/scraperapi).
+{{logos:webcrawl,firecrawl,jina,crawl4ai,tavily,exa,scrapingbee,apify}}
 
-## How we shortlisted
+For an open-source focus, see [best open-source web scraping tools](/blog/best-open-source-web-scraping-tools). For MCP-specific notes, see [best MCP servers for web scraping](/blog/best-mcp-servers-for-web-scraping). For how [HTML to Markdown](/glossary/html-to-markdown) shapes LLM context, see the glossary, or compare [ScraperAPI alternatives](/alternatives/scraperapi) and [Webcrawl vs ScraperAPI](/compare/scraperapi).
+
+## How did we shortlist these APIs?
 
 - Prefer APIs that return LLM-friendly Markdown or structured extracts
 - Prefer a documented free tier or a real self-host path
 - Prefer MCP or clean REST that agents can wrap
 - Only cite pricing that already lives in our competitor registry
 
-## Shortlist
+| API | Open source | Self-host | MCP | Free tier |
+| --- | --- | --- | --- | --- |
+| Webcrawl | MIT engine | Yes | Hosted + local | 1,000 credits/mo |
+| Firecrawl | AGPL-3.0 core | Core surfaces | Hosted + local | 1,000 credits/mo |
+| Jina Reader | Apache-2.0 (models vary) | Code available | Hosted | Limited RPM / free key |
+| Crawl4AI | Apache-2.0 | Yes | Cloud | Library free / 1,000 Cloud |
+| Tavily | Proprietary | No | Hosted | 1,000 credits/mo |
+| Exa | Proprietary | No | Hosted | $10/mo credits |
+| ScrapingBee | No | No | Hosted | 1,000 credits |
+| Apify | Actors open / host proprietary | Actors only | Hosted + local | $5/mo usage |
+
+## Which web scraping APIs work best for LLMs?
 
 ### 1. Webcrawl
 
@@ -110,7 +128,7 @@ For open-source tooling angle, see [best open-source web scraping tools](/blog/b
 - **Best for:** Store Actors and site-specific scrapers
 - **Sources:** [Apify alternative](/alternatives/apify)
 
-## What we would pick
+## Which API should you pick for your stack?
 
 - **Default MIT agent web API with hosted MCP:** Webcrawl
 - **Already on Firecrawl:** Stay, or compare on [/compare/firecrawl](/compare/firecrawl)
@@ -118,6 +136,20 @@ For open-source tooling angle, see [best open-source web scraping tools](/blog/b
 - **Python in-process crawler:** Crawl4AI
 - **Search-first agent layer:** Tavily or Exa (different pricing models; read their pages)
 - **One stubborn site with a Store Actor:** Apify
+
+## FAQ
+
+### Why do LLM apps need a dedicated scraping API instead of `curl` or `fetch`?
+
+Raw HTML packs navigation bars, scripts, and tracking markup that burn context tokens and confuse retrieval. LLM scraping APIs strip boilerplate into clean Markdown, handle JS-rendered pages when needed, and return structured metadata.
+
+### Which web scraping APIs for LLMs are open source?
+
+Webcrawl (MIT) and Crawl4AI (Apache-2.0) have permissive licenses. Firecrawl uses AGPL-3.0 for its core server and MIT for SDKs. Jina Reader's repository is Apache-2.0 while some model weights carry CC-BY-NC.
+
+### Can I test these APIs for free before committing?
+
+Yes. Webcrawl, Firecrawl, Tavily, Crawl4AI Cloud, and ScrapingBee all publish 1,000-credit free tiers; Exa gives $10/month in credits; Apify gives $5/month; Jina Reader works without a key at lower rate limits.
 
 ## Try Webcrawl
 

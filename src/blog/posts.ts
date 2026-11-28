@@ -4,6 +4,12 @@ import path from "node:path";
 const CONTENT_DIR = path.join(process.cwd(), "content", "blog");
 const SITE = "https://webcrawl.app";
 
+export const BLOG_FIGURES = ["stack", "pipeline", "doc", "versus", "shield", "race"] as const;
+export type BlogFigureKind = (typeof BLOG_FIGURES)[number];
+
+export const BLOG_CATEGORIES = ["Guides", "Comparisons", "Open source", "AEO"] as const;
+export type BlogCategory = (typeof BLOG_CATEGORIES)[number];
+
 export type BlogPostMeta = {
   slug: string;
   title: string;
@@ -12,9 +18,18 @@ export type BlogPostMeta = {
   dateModified: string;
   author: string;
   authorRole: string;
+  /** Social / JSON-LD image. Defaults to the generated per-post OG image. */
   image: string;
   canonical: string;
   readingMinutes: number;
+  /** 40-60 word answer-first summary shown above the body. */
+  tldr: string;
+  figure: BlogFigureKind;
+  category: BlogCategory;
+  /** Brand keys from src/blog/brands.ts, shown as a logo strip. */
+  brands: string[];
+  /** Explicit related post slugs (falls back to same category). */
+  related: string[];
 };
 
 export type BlogFaq = {
@@ -110,6 +125,30 @@ export function extractFaqsFromMarkdown(body: string): BlogFaq[] {
   return faqs;
 }
 
+/** Split a comma list frontmatter value (`a, b, c` or `[a, b]`). */
+export function parseList(value: string | undefined): string[] {
+  if (!value) return [];
+  return value
+    .replace(/^\[|\]$/g, "")
+    .split(",")
+    .map((s) => s.trim().replace(/^["']|["']$/g, ""))
+    .filter(Boolean);
+}
+
+function parseFigure(value: string | undefined): BlogFigureKind {
+  const v = value?.trim() as BlogFigureKind | undefined;
+  return v && (BLOG_FIGURES as readonly string[]).includes(v) ? v : "stack";
+}
+
+function parseCategory(value: string | undefined): BlogCategory {
+  const v = value?.trim().toLowerCase();
+  return BLOG_CATEGORIES.find((c) => c.toLowerCase() === v) ?? "Guides";
+}
+
+export function defaultOgImage(slug: string): string {
+  return `/blog/${slug}/opengraph-image`;
+}
+
 function toMeta(
   data: Frontmatter,
   file: string,
@@ -117,7 +156,12 @@ function toMeta(
   body: string
 ): BlogPostMeta {
   const slug = data.slug?.trim() || slugFallback;
-  const image = requireField(data, "image", file);
+  const rawImage = data.image?.trim();
+  const image = !rawImage
+    ? defaultOgImage(slug)
+    : rawImage.startsWith("/")
+      ? rawImage
+      : `/blog/${slug}/${rawImage.replace(/^\.\//, "")}`;
   const date = requireField(data, "date", file);
   return {
     slug,
@@ -127,10 +171,69 @@ function toMeta(
     dateModified: data.dateModified?.trim() || data.date_modified?.trim() || date,
     author: requireField(data, "author", file),
     authorRole: data.author_role?.trim() || data.authorRole?.trim() || "",
-    image: image.startsWith("/") ? image : `/blog/${slug}/${image.replace(/^\.\//, "")}`,
+    image,
     canonical: data.canonical?.trim() || `${SITE}/blog/${slug}`,
     readingMinutes: readingMinutesFromMarkdown(body),
+    tldr: data.tldr?.trim() || "",
+    figure: parseFigure(data.figure),
+    category: parseCategory(data.category),
+    brands: parseList(data.brands),
+    related: parseList(data.related),
   };
+}
+
+/** Related posts: explicit slugs first, then same category, then newest. */
+export function getRelatedPosts(post: BlogPostMeta, limit = 3): BlogPostMeta[] {
+  const all = getAllPosts().filter((p) => p.slug !== post.slug);
+  const picked: BlogPostMeta[] = [];
+  const add = (p: BlogPostMeta | undefined) => {
+    if (p && !picked.some((x) => x.slug === p.slug) && picked.length < limit) picked.push(p);
+  };
+  for (const slug of post.related) add(all.find((p) => p.slug === slug));
+  for (const p of all.filter((p) => p.category === post.category)) add(p);
+  for (const p of all) add(p);
+  return picked;
+}
+
+export type Heading = { depth: 2 | 3; text: string; id: string };
+
+/** Slug used for heading anchors; must match PostBody heading ids. */
+export function slugifyHeading(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/`/g, "")
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/[^a-z0-9\s-]/g, "")
+    .trim()
+    .replace(/\s+/g, "-")
+    .replace(/-+/g, "-");
+}
+
+/** H2/H3 outline for the table of contents (skips fenced code). */
+export function extractHeadings(body: string): Heading[] {
+  const out: Heading[] = [];
+  const seen = new Map<string, number>();
+  const noCode = body.replace(/```[\s\S]*?```/g, "");
+  for (const line of noCode.split(/\r?\n/)) {
+    const m = line.match(/^(#{2,3})\s+(.+?)\s*$/);
+    if (!m) continue;
+    const text = m[2].replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[*_`]/g, "").trim();
+    const base = slugifyHeading(text);
+    const n = seen.get(base) ?? 0;
+    seen.set(base, n + 1);
+    out.push({ depth: m[1].length as 2 | 3, text, id: n ? `${base}-${n}` : base });
+  }
+  return out;
+}
+
+/** Remove blog shortcodes for markdown mirrors / feeds. Captions are kept as text. */
+export function stripShortcodes(markdown: string): string {
+  return markdown
+    .replace(/\{\{video:([^}|]+)(?:\|([^}]*))?\}\}/g, (_m, _file, caption) =>
+      caption ? `_Video: ${String(caption).trim()}_` : ""
+    )
+    .replace(/\{\{logos:[^}]*\}\}\n?/g, "")
+    .replace(/\n{3,}/g, "\n\n");
 }
 
 function listMarkdownFiles(): string[] {

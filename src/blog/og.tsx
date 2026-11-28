@@ -1,13 +1,17 @@
 import { ImageResponse } from "next/og";
+import type { BlogFigureKind } from "./posts";
 
 export const OG_SIZE = { width: 1200, height: 630 } as const;
 export const OG_CONTENT_TYPE = "image/png";
 
-const INK = "#1b1631";
-const INK_2 = "#4a4460";
-const BG = "#fbfaf8";
-const LINE = "#e2ddd5";
-const VIOLET = "#6236e8";
+const INK = "#11120f";
+const INK_2 = "#53564e";
+const BG = "#fcfcf9";
+const LINE = "#e5e4dc";
+const ISO_LINE = "#686c63";
+const ISO_DIM = "#c9cac2";
+const HI = "#4d7c0f";
+const HI_SOFT = "#effbd6";
 const CARD = "#ffffff";
 
 /** Old Safari UA so Google Fonts returns TTF/OTF (Satori does not support WOFF2). */
@@ -40,10 +44,70 @@ async function loadSansFont(): Promise<{ name: string; data: ArrayBuffer }> {
   }
 }
 
-/** Shared brand OG card: title, Webcrawl wordmark, webcrawl.app/blog. No Vercel marks. */
+function OgFigure({ kind }: { kind: BlogFigureKind }) {
+  const s = { strokeWidth: 1.6, strokeLinejoin: "round" as const, strokeLinecap: "round" as const };
+  if (kind === "versus") {
+    return (
+      <svg width="260" height="220" viewBox="0 0 130 110">
+        <path d="M10 66 L42 82 L74 66 L42 50 Z" fill={BG} stroke={ISO_LINE} {...s} />
+        <path d="M10 38 L42 54 L74 38 L42 22 Z" fill={HI_SOFT} stroke={HI} {...s} />
+        <path d="M10 38 L10 66 M74 38 L74 66 M42 54 L42 82" fill="none" stroke={HI} {...s} />
+        <path d="M62 56 L90 70 L118 56 L90 42 Z" fill={CARD} stroke={ISO_LINE} {...s} />
+        <path d="M62 56 L62 74 L90 88 L118 74 L118 56" fill={CARD} stroke={ISO_LINE} {...s} />
+      </svg>
+    );
+  }
+  if (kind === "pipeline") {
+    return (
+      <svg width="260" height="220" viewBox="0 0 140 110">
+        <path d="M8 62 L32 74 L56 62 L32 50 Z" fill={CARD} stroke={ISO_LINE} {...s} />
+        <path d="M46 48 L70 60 L94 48 L70 36 Z" fill={CARD} stroke={ISO_LINE} {...s} />
+        <path d="M84 34 L108 46 L132 34 L108 22 Z" fill={HI_SOFT} stroke={HI} {...s} />
+        <path d="M56 56 L64 52 M94 42 L102 38" fill="none" stroke={ISO_DIM} strokeDasharray="3 3" {...s} />
+      </svg>
+    );
+  }
+  if (kind === "doc") {
+    return (
+      <svg width="260" height="220" viewBox="0 0 130 110">
+        <path d="M18 72 L65 95 L112 72 L65 49 Z" fill={CARD} stroke={ISO_DIM} {...s} />
+        <path d="M24 44 L65 64 L106 44 L65 24 Z" fill={HI_SOFT} stroke={HI} {...s} />
+        <path d="M44 42 L68 54 M52 36 L72 46" fill="none" stroke={HI} {...s} />
+      </svg>
+    );
+  }
+  if (kind === "shield") {
+    return (
+      <svg width="260" height="220" viewBox="0 0 130 110">
+        <path d="M16 64 L65 88 L114 64 L65 40 Z" fill={CARD} stroke={ISO_LINE} {...s} />
+        <path d="M32 48 L65 64 L98 48 L65 32 Z" fill={HI_SOFT} stroke={HI} {...s} />
+        <path d="M54 47 L63 52 L77 41" fill="none" stroke={HI} {...s} />
+      </svg>
+    );
+  }
+  if (kind === "race") {
+    return (
+      <svg width="260" height="220" viewBox="0 0 140 110">
+        <path d="M10 68 L70 96 L130 68 L70 40 Z" fill={CARD} stroke={ISO_DIM} {...s} />
+        <path d="M74 44 L106 60 L124 51 L92 35 Z" fill={HI_SOFT} stroke={HI} {...s} />
+        <path d="M42 64 L74 80 L92 71 L60 55 Z" fill={CARD} stroke={ISO_LINE} {...s} />
+      </svg>
+    );
+  }
+  return (
+    <svg width="260" height="220" viewBox="0 0 130 110">
+      <path d="M24 72 L65 92 L106 72 L65 52 Z" fill={CARD} stroke={ISO_LINE} {...s} />
+      <path d="M24 54 L65 74 L106 54 L65 34 Z" fill={CARD} stroke={ISO_DIM} {...s} />
+      <path d="M34 32 L75 52 L116 32 L75 12 Z" fill={HI_SOFT} stroke={HI} {...s} />
+    </svg>
+  );
+}
+
+/** Shared brand OG card: title, Webcrawl wordmark, and per-post isometric figure. */
 export async function blogOgImage(opts: {
   title: string;
   eyebrow?: string;
+  figure?: BlogFigureKind;
   footerLeft?: string;
   footerRight?: string;
 }): Promise<ImageResponse> {
@@ -107,8 +171,8 @@ export async function blogOgImage(opts: {
               />
               <path
                 d="M8 12 L20 18 L32 12 L20 6 Z"
-                fill="#f1ecff"
-                stroke={VIOLET}
+                fill={HI_SOFT}
+                stroke={HI}
                 strokeWidth="1.6"
                 strokeLinejoin="round"
               />
@@ -142,31 +206,52 @@ export async function blogOgImage(opts: {
         <div
           style={{
             display: "flex",
-            flexDirection: "column",
-            gap: 24,
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 32,
             position: "relative",
-            maxWidth: 980,
           }}
         >
           <div
             style={{
-              width: 56,
-              height: 4,
-              backgroundColor: VIOLET,
-              borderRadius: 999,
-            }}
-          />
-          <div
-            style={{
-              fontFamily: "Fraunces",
-              fontSize: opts.title.length > 90 ? 52 : opts.title.length > 60 ? 58 : 66,
-              fontWeight: 500,
-              letterSpacing: "-0.035em",
-              lineHeight: 1.08,
-              color: INK,
+              display: "flex",
+              flexDirection: "column",
+              gap: 24,
+              maxWidth: 760,
             }}
           >
-            {opts.title}
+            <div
+              style={{
+                width: 56,
+                height: 4,
+                backgroundColor: HI,
+                borderRadius: 999,
+              }}
+            />
+            <div
+              style={{
+                fontFamily: "Fraunces",
+                fontSize: opts.title.length > 90 ? 48 : opts.title.length > 60 ? 54 : 62,
+                fontWeight: 500,
+                letterSpacing: "-0.035em",
+                lineHeight: 1.08,
+                color: INK,
+              }}
+            >
+              {opts.title}
+            </div>
+          </div>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              width: 260,
+              height: 220,
+              flexShrink: 0,
+            }}
+          >
+            <OgFigure kind={opts.figure ?? "stack"} />
           </div>
         </div>
 
@@ -193,7 +278,7 @@ export async function blogOgImage(opts: {
               fontFamily: sansName,
               fontSize: 22,
               fontWeight: 600,
-              color: VIOLET,
+              color: HI,
               letterSpacing: "-0.02em",
             }}
           >

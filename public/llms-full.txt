@@ -76,6 +76,13 @@ Agents do better with real web access than guessing from training data, but sear
 - Blog: https://webcrawl.app/blog/best-mcp-servers-for-web-scraping
 - Blog: https://webcrawl.app/blog/how-to-give-ai-agent-web-access
 - Blog: https://webcrawl.app/blog/best-web-scraping-apis-for-llms
+- What is llms.txt (v2 spec): https://webcrawl.app/blog/what-is-llms-txt
+- Firecrawl vs Crawl4AI vs Jina Reader vs Webcrawl: https://webcrawl.app/blog/firecrawl-vs-crawl4ai-vs-jina-reader
+- Website to Markdown for LLMs: https://webcrawl.app/blog/website-to-markdown-for-llms
+- How to crawl a website for RAG: https://webcrawl.app/blog/crawl-website-for-rag
+- AEO for developer docs: https://webcrawl.app/blog/aeo-for-developer-docs
+- Agent readiness checklist: https://webcrawl.app/blog/agent-readiness-checklist
+- Agentic commerce readiness (UCP manifest): https://webcrawl.app/blog/agentic-commerce-readiness-ucp
 - Use case: https://webcrawl.app/use-cases/rag-knowledge-base
 - Use case: https://webcrawl.app/use-cases/price-monitoring
 - Use case: https://webcrawl.app/use-cases/lead-enrichment

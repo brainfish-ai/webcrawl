@@ -2,7 +2,7 @@
  * Clean markdown mirrors for public content pages, served at the same path with a .md suffix.
  */
 
-import { getAllPosts, getPost } from "../blog/posts";
+import { getAllPosts, getPost, stripShortcodes } from "../blog/posts";
 import {
   ALTERNATIVES_HUB_DESCRIPTION,
   ALTERNATIVES_HUB_FAQS,
@@ -166,9 +166,11 @@ function blogMarkdown(slug: string): string | null {
     post.description,
     "",
     `Published: ${post.date}`,
+    ...(post.dateModified !== post.date ? [`Updated: ${post.dateModified}`] : []),
     `Author: ${post.author}`,
     "",
-    post.body.trim(),
+    ...(post.tldr ? [`**TL;DR:** ${post.tldr}`, ""] : []),
+    stripShortcodes(post.body).trim(),
     "",
     `HTML: ${absoluteUrl(`/blog/${post.slug}`)}`,
     "",

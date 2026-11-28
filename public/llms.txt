@@ -271,6 +271,22 @@ Credit costs (from creditSchedule / health): search 1 (+2 structured); scrape 1/
 - Engine repo: https://github.com/brainfish-ai/webcrawl-anything (MIT)
 - Self-host via that repo and the npm packages above
 
+## Blog
+
+- Index: https://webcrawl.app/blog
+- What is llms.txt? Specification, v2 changes, and how to ship one: https://webcrawl.app/blog/what-is-llms-txt.md
+- Firecrawl vs Crawl4AI vs Jina Reader vs Webcrawl (2026): https://webcrawl.app/blog/firecrawl-vs-crawl4ai-vs-jina-reader.md
+- Website to Markdown for LLMs: https://webcrawl.app/blog/website-to-markdown-for-llms.md
+- How to crawl a website for RAG: https://webcrawl.app/blog/crawl-website-for-rag.md
+- AEO for developer docs: https://webcrawl.app/blog/aeo-for-developer-docs.md
+- Agent readiness checklist: https://webcrawl.app/blog/agent-readiness-checklist.md
+- Agentic commerce readiness (UCP manifest): https://webcrawl.app/blog/agentic-commerce-readiness-ucp.md
+- Open source web scraping tools and crawlers: https://webcrawl.app/blog/best-open-source-web-scraping-tools.md
+- Best web scraping APIs for LLMs in 2026: https://webcrawl.app/blog/best-web-scraping-apis-for-llms.md
+- Best MCP servers for web scraping in 2026: https://webcrawl.app/blog/best-mcp-servers-for-web-scraping.md
+- How to give your AI agent web access (free, open source): https://webcrawl.app/blog/how-to-give-ai-agent-web-access.md
+- We open-sourced a Firecrawl alternative (1.8x faster race): https://webcrawl.app/blog/open-source-firecrawl-alternative.md
+
 ## Optional
 
 - Support: https://webcrawl.app/support

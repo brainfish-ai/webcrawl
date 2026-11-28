@@ -13,6 +13,7 @@ export default async function Image({ params }: Props) {
   const post = getPost(slug);
   return blogOgImage({
     title: post?.title ?? "Webcrawl Blog",
-    eyebrow: "webcrawl.app/blog",
+    eyebrow: post?.category ? `webcrawl.app/blog · ${post.category}` : "webcrawl.app/blog",
+    figure: post?.figure,
   });
 }
