@@ -72,7 +72,7 @@ export const KEYWORD_LANDERS: KeywordLander[] = [
       "POST /v1/scrape returns clean Markdown for LLM context and retrieval indexes",
       "Same scrape path over REST, @webcrawl/client, CLI and @webcrawl/mcp (web_read)",
       "Optional prompt or schema extraction on the same request when you need JSON fields",
-      "Open source and self-hostable from the MIT webcrawl-anything engine",
+      "Open source and self-hostable from the MIT webcrawl engine",
     ],
     sections: [
       {

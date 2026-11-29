@@ -9,8 +9,8 @@ Thank you for helping build **Webcrawl Anything**! Because the open-source CLI (
 Requires **Node.js >= 20**.
 
 ```bash
-git clone https://github.com/brainfish-ai/webcrawl.git
-cd webcrawl
+git clone https://github.com/brainfish-ai/webcrawl-platform.git
+cd webcrawl-platform
 npm install
 
 # Run the core engine & target registry test suite

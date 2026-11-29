@@ -274,7 +274,7 @@ Credit costs (from creditSchedule / health): search 1 (+2 structured); scrape 1/
 
 ## Open source
 
-- Engine repo: https://github.com/brainfish-ai/webcrawl-anything (MIT)
+- Engine repo: https://github.com/brainfish-ai/webcrawl (MIT)
 - Self-host via that repo and the npm packages above
 
 ## Blog

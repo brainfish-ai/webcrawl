@@ -237,7 +237,7 @@ npx webcrawl monitor create https://example.com/pricing \\
       },
       {
         title: "Self-host when you need the engine in your VPC",
-        body: "The MIT webcrawl-anything engine, webcrawl CLI, and @webcrawl/mcp package run locally. Point clients at your base URL when you self-host.",
+        body: "The MIT webcrawl engine, webcrawl CLI, and @webcrawl/mcp package run locally. Point clients at your base URL when you self-host.",
       },
     ],
     exampleTitle: "Hosted MCP config",

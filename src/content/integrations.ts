@@ -119,7 +119,7 @@ export const INTEGRATIONS: IntegrationDef[] = [
       {
         question: "Can I self-host instead?",
         answer:
-          "Yes. Point @webcrawl/client baseUrl at your self-hosted engine from the MIT webcrawl-anything repo.",
+          "Yes. Point @webcrawl/client baseUrl at your self-hosted engine from the MIT webcrawl repo.",
       },
     ],
   },

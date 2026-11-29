@@ -80,7 +80,7 @@ Use `/v1/crawl` when you want all pages under one path prefix in a single job. U
 
 ### How many pages can I crawl on Webcrawl's free tier?
 
-The free tier includes 1,000 hosted credits a month with no card, or you can self-host the MIT engine from `brainfish-ai/webcrawl-anything` for unlimited internal runs.
+The free tier includes 1,000 hosted credits a month with no card, or you can self-host the MIT engine from `brainfish-ai/webcrawl` for unlimited internal runs.
 
 ### Do I need a vector database if the site already has `llms.txt`?
 

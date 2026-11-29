@@ -24,10 +24,10 @@ export const WEBCRAWL = {
     "Open-source, MIT-licensed web access API for AI agents: search, scrape, crawl, map, extract, parse, interact, monitors and rerank, with a hosted API and MCP server.",
   openSource: "Yes (MIT)",
   openSourceDetail:
-    "The engine, CLI and MCP package ship from the webcrawl-anything repo under the MIT license.",
+    "The engine, CLI and MCP package ship from the webcrawl repo under the MIT license.",
   selfHostable: "Yes",
   selfHostableDetail:
-    "Self-host from https://github.com/brainfish-ai/webcrawl-anything and the npm packages webcrawl, @webcrawl/mcp and @webcrawl/client.",
+    "Self-host from https://github.com/brainfish-ai/webcrawl and the npm packages webcrawl, @webcrawl/mcp and @webcrawl/client.",
   mcp: `Hosted at ${MCP_URL}; local via npx @webcrawl/mcp`,
   freeCredits: `${FREE_MONTHLY_CREDITS.toLocaleString("en-US")} credits a month, no card`,
   paidPlans: `Pro from $${PRO_TIERS[0].priceCents / 100} / ${PRO_TIERS[0].includedCredits.toLocaleString("en-US")} credits; larger tiers up to $${PRO_TIERS[PRO_TIERS.length - 1].priceCents / 100} / ${PRO_TIERS[PRO_TIERS.length - 1].includedCredits.toLocaleString("en-US")} credits (up to 40% bonus credits)`,

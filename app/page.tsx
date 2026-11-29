@@ -39,7 +39,7 @@ const FAQ = [
   ["Who is Webcrawl for?", "AI agents and the developers who build them. Give your agent one tool for anything that needs live web data."],
   [
     "Is Webcrawl open source?",
-    "Yes. The engine is MIT licensed at github.com/brainfish-ai/webcrawl-anything. The same code powers the CLI, the MCP server and the hosted API at webcrawl.app.",
+    "Yes. The engine is MIT licensed at github.com/brainfish-ai/webcrawl. The same code powers the CLI, the MCP server and the hosted API at webcrawl.app.",
   ],
   [
     "How do I add it to ChatGPT, Cursor or Claude?",

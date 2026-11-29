@@ -6,7 +6,7 @@ import { GithubLogo } from "@phosphor-icons/react";
 import { useSignedIn } from "./authClient";
 import { LogoMark } from "./Logo";
 
-export const OPEN_SOURCE_URL = "https://github.com/brainfish-ai/webcrawl-anything";
+export const OPEN_SOURCE_URL = "https://github.com/brainfish-ai/webcrawl";
 
 export default function SiteHeader() {
   const signedIn = useSignedIn();

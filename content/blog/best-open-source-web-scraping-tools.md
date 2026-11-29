@@ -44,13 +44,13 @@ We checked each project's public license file, language, MCP story, self-host do
 
 ### 1. Webcrawl (MIT)
 
-- **License:** MIT ([GitHub LICENSE](https://github.com/brainfish-ai/webcrawl-anything/blob/main/LICENSE))
+- **License:** MIT ([GitHub LICENSE](https://github.com/brainfish-ai/webcrawl/blob/main/LICENSE))
 - **Language:** TypeScript (CLI, `@webcrawl/mcp`, `@webcrawl/client`, Next.js/Vercel-ready server)
 - **MCP:** Hosted at `https://webcrawl.app/mcp` and local `npx -y @webcrawl/mcp`
 - **Self-host:** Yes ([self-hosting docs](/docs/self-hosting))
 - **Free tier:** 1,000 hosted credits a month, no card
 - **Best for:** Teams wanting one permissive MIT codebase plus hosted credits and MCP
-- **Sources:** [webcrawl-anything](https://github.com/brainfish-ai/webcrawl-anything), [pricing](/pricing)
+- **Sources:** [webcrawl](https://github.com/brainfish-ai/webcrawl), [pricing](/pricing)
 
 ### 2. Crawl4AI
 

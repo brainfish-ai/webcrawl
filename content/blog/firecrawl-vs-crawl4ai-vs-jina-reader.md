@@ -36,7 +36,7 @@ For detailed matrix pages, see [Webcrawl vs Firecrawl](/compare/firecrawl), [Web
 
 Pick **Webcrawl** when you want one **MIT-licensed** engine that runs locally, on Vercel Fluid Compute, or via hosted credits without AGPL-3.0 obligations.
 
-- **Hosted + local parity:** `https://webcrawl.app` runs the exact open-source engine in [brainfish-ai/webcrawl-anything](https://github.com/brainfish-ai/webcrawl-anything).
+- **Hosted + local parity:** `https://webcrawl.app` runs the exact open-source engine in [brainfish-ai/webcrawl](https://github.com/brainfish-ai/webcrawl).
 - **Zero-config agent setup:** `npx webcrawl setup` wires Cursor, Claude Code, Codex, Gemini, and Windsurf.
 - **Pricing:** 1,000 free credits/month (no card); Pro from $20 / 10,000 credits ($2 per 1,000 overage).
 - **Tradeoff:** Newer ecosystem than Firecrawl; fewer third-party framework wrappers today (though `@webcrawl/client` and REST work anywhere).

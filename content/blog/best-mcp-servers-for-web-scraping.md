@@ -41,7 +41,7 @@ For a broader open-source scraping shortlist, see [best open-source web scraping
 - **Hosted:** `https://webcrawl.app/mcp`
 - **Local:** `npx -y @webcrawl/mcp` with `WEBCRAWL_API_KEY`
 - **Setup helpers:** `npx webcrawl setup` with agent flags for Claude, Cursor, Codex, Gemini, and Windsurf
-- **License:** MIT engine ([webcrawl-anything](https://github.com/brainfish-ai/webcrawl-anything))
+- **License:** MIT engine ([webcrawl](https://github.com/brainfish-ai/webcrawl))
 - **Free tier:** 1,000 hosted credits a month, no card
 - **Install guides:** [Claude Code](/integrations/claude-code), [Cursor](/integrations/cursor), [Codex](/integrations/codex)
 

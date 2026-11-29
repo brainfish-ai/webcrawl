@@ -108,7 +108,7 @@ A useful MCP server for scraping exposes clear verbs that match product endpoint
 
 Webcrawl ships MCP in two ways. Hosted MCP lives at https://webcrawl.app/mcp and is meant for interactive sign-in from supported clients. Local MCP runs with npx -y @webcrawl/mcp and typically uses WEBCRAWL_API_KEY against the hosted API or your self-hosted base URL. The webcrawl CLI setup command can register those configs for Claude, Cursor, Codex, Gemini, and Windsurf so you do not hand-edit JSON unless you want to.
 
-Hosted and local MCP should call the same engine behavior. That matters when you prototype on the free hosted tier (1,000 credits a month) and later self-host the MIT engine from the webcrawl-anything repo. Your agent prompts stay the same; only the transport and auth change.
+Hosted and local MCP should call the same engine behavior. That matters when you prototype on the free hosted tier (1,000 credits a month) and later self-host the MIT engine from the webcrawl repo. Your agent prompts stay the same; only the transport and auth change.
 
 When you evaluate “MCP for web scraping,” check whether the server is official, whether tools map cleanly to scrape/crawl/search, whether rate limits and pricing are published, and whether you can self-host. Prefer servers that document both a hosted URL and a local npx package. Webcrawl’s engine is MIT licensed; the same tools are available over REST with @webcrawl/client if your runtime does not speak MCP, including LangChain, LlamaIndex, Mastra, CrewAI, Make, and Zapier wrappers you maintain yourself.
 

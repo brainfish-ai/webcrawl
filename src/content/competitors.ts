@@ -192,7 +192,7 @@ export const COMPETITORS: Competitor[] = [
       {
         question: "Is Webcrawl an open-source Firecrawl alternative?",
         answer:
-          "Yes. We ship an MIT-licensed scrape, crawl, map, search and extract API with hosted credits and MCP at webcrawl.app, plus self-hosting from the webcrawl-anything repo. Firecrawl's core server is AGPL-3.0 on GitHub, with MIT SDKs and MCP package.",
+          "Yes. We ship an MIT-licensed scrape, crawl, map, search and extract API with hosted credits and MCP at webcrawl.app, plus self-hosting from the webcrawl repo. Firecrawl's core server is AGPL-3.0 on GitHub, with MIT SDKs and MCP package.",
       },
       {
         question: "How do Webcrawl and Firecrawl pricing models differ?",
@@ -202,7 +202,7 @@ export const COMPETITORS: Competitor[] = [
       {
         question: "Can I self-host Webcrawl or Firecrawl?",
         answer:
-          "Yes for both. We are self-hostable from the MIT webcrawl-anything repo. Firecrawl documents self-hosting for core scrape, crawl, map and search, while Agent, Browser, Interact, dashboard and enterprise controls are Cloud-only in their open source vs cloud guide.",
+          "Yes for both. We are self-hostable from the MIT webcrawl repo. Firecrawl documents self-hosting for core scrape, crawl, map and search, while Agent, Browser, Interact, dashboard and enterprise controls are Cloud-only in their open source vs cloud guide.",
       },
       {
         question: "How do I migrate from the Firecrawl API to Webcrawl?",
@@ -611,7 +611,7 @@ export const COMPETITORS: Competitor[] = [
       {
         question: "Can I self-host Jina Reader or Webcrawl?",
         answer:
-          "Yes for both open-source paths. Jina documents an Apache-2.0 Reader branch with a published Docker image. Webcrawl is MIT and self-hostable from webcrawl-anything, with a hosted credit API as well. Overview: /alternatives/jina-reader.",
+          "Yes for both open-source paths. Jina documents an Apache-2.0 Reader branch with a published Docker image. Webcrawl is MIT and self-hostable from webcrawl, with a hosted credit API as well. Overview: /alternatives/jina-reader.",
       },
       {
         question: "When should I keep Jina Reader?",
@@ -686,7 +686,7 @@ export const COMPETITORS: Competitor[] = [
       {
         question: "Which is more self-host friendly?",
         answer:
-          "Both are. Crawl4AI documents pip and Docker self-hosting. Webcrawl documents self-hosting from webcrawl-anything and npm packages.",
+          "Both are. Crawl4AI documents pip and Docker self-hosting. Webcrawl documents self-hosting from webcrawl and npm packages.",
       },
       {
         question: "Do both offer free cloud credits?",
@@ -779,7 +779,7 @@ export const COMPETITORS: Competitor[] = [
       {
         question: "How do hosting and pricing differ?",
         answer:
-          "Scrapling is free via PyPI and Docker; you pay your own infra. Optional GitHub Sponsors support the project. Webcrawl publishes a hosted credit API with 1,000 free credits a month and no card, plus MIT self-hosting from webcrawl-anything. See /pricing.",
+          "Scrapling is free via PyPI and Docker; you pay your own infra. Optional GitHub Sponsors support the project. Webcrawl publishes a hosted credit API with 1,000 free credits a month and no card, plus MIT self-hosting from webcrawl. See /pricing.",
       },
     ],
     relatedSlugs: ["crawl4ai", "firecrawl", "jina-reader", "spider"],
@@ -864,7 +864,7 @@ export const COMPETITORS: Competitor[] = [
       {
         question: "Is Tavily open source or self-hostable?",
         answer:
-          "Tavily's hosted API is proprietary. Public client SDKs and the tavily-mcp package are MIT on GitHub, but that is not a self-host of the Tavily API. Webcrawl's engine is MIT and self-hostable from webcrawl-anything, with a hosted credit API as well.",
+          "Tavily's hosted API is proprietary. Public client SDKs and the tavily-mcp package are MIT on GitHub, but that is not a self-host of the Tavily API. Webcrawl's engine is MIT and self-hostable from webcrawl, with a hosted credit API as well.",
       },
       {
         question: "How do free credits and paid plans compare?",
@@ -953,7 +953,7 @@ export const COMPETITORS: Competitor[] = [
       {
         question: "Can I self-host Exa or Webcrawl?",
         answer:
-          "Exa's search API is hosted. Webcrawl's engine is MIT and self-hostable from webcrawl-anything, with a hosted credit API as well. Overview: /alternatives/exa.",
+          "Exa's search API is hosted. Webcrawl's engine is MIT and self-hostable from webcrawl, with a hosted credit API as well. Overview: /alternatives/exa.",
       },
       {
         question: "When is Exa the better choice?",
@@ -1111,7 +1111,7 @@ export const COMPETITORS: Competitor[] = [
       {
         question: "Can I self-host SerpAPI or Webcrawl?",
         answer:
-          "SerpAPI's search API is hosted. Their serpapi-mcp package is MIT and can run locally, but it still calls the hosted SerpAPI API. Webcrawl's engine is MIT and self-hostable from webcrawl-anything, with a hosted credit API as well.",
+          "SerpAPI's search API is hosted. Their serpapi-mcp package is MIT and can run locally, but it still calls the hosted SerpAPI API. Webcrawl's engine is MIT and self-hostable from webcrawl, with a hosted credit API as well.",
       },
       {
         question: "What free tier does SerpAPI offer vs Webcrawl?",

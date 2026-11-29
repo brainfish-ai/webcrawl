@@ -118,7 +118,7 @@ export function comparisonGrid(competitor: Competitor): GridRow[] {
       webcrawlLabel: "MIT",
       competitorMark: openSourceMark(competitor.table.openSource),
       competitorLabel: shortOpenSource(competitor.table.openSource),
-      webcrawlDetail: "MIT (engine, CLI and MCP in webcrawl-anything)",
+      webcrawlDetail: "MIT (engine, CLI and MCP in the webcrawl repo)",
       competitorDetail: competitor.table.openSource,
     },
     {

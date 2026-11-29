@@ -114,7 +114,7 @@ export default function AlternativesIndexPage() {
             <li>
               Webcrawl claims come from this product&apos;s <a href="/docs">docs</a>, <a href="/pricing">pricing</a>,{" "}
               <a href="/health">/health creditSchedule</a> and{" "}
-              <a href="https://github.com/brainfish-ai/webcrawl-anything">MIT engine repo</a>.
+              <a href="https://github.com/brainfish-ai/webcrawl">MIT engine repo</a>.
             </li>
           </ul>
         </section>

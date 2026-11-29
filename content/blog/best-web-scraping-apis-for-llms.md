@@ -44,7 +44,7 @@ For an open-source focus, see [best open-source web scraping tools](/blog/best-o
 
 - **What it is:** MIT-licensed web access API for agents (search, scrape, crawl, map, extract, parse, interact, monitors, rerank)
 - **Open source:** Yes (MIT engine)
-- **Self-host:** Yes ([webcrawl-anything](https://github.com/brainfish-ai/webcrawl-anything))
+- **Self-host:** Yes ([webcrawl](https://github.com/brainfish-ai/webcrawl))
 - **MCP:** Hosted at `https://webcrawl.app/mcp`; local via `@webcrawl/mcp`
 - **Free tier:** 1,000 credits a month, no card
 - **Paid plans:** Pro from $20 / 10,000 credits; larger tiers available; overage $2 per 1,000 credits on Pro

@@ -18,7 +18,7 @@ Agents do better with live web access than they do guessing from training data. 
 
 {{logos:webcrawl,firecrawl,vercel,github}}
 
-We built [webcrawl](https://github.com/brainfish-ai/webcrawl-anything) to make that work open. The engine is MIT licensed. The same code powers the `webcrawl` CLI, the `@webcrawl/mcp` server, and the hosted API at [webcrawl.app](https://webcrawl.app), which runs on Vercel. Use the hosted API with 1,000 free credits a month, or self-host the engine if you would rather run it yourself.
+We built [webcrawl](https://github.com/brainfish-ai/webcrawl) to make that work open. The engine is MIT licensed. The same code powers the `webcrawl` CLI, the `@webcrawl/mcp` server, and the hosted API at [webcrawl.app](https://webcrawl.app), which runs on Vercel. Use the hosted API with 1,000 free credits a month, or self-host the engine if you would rather run it yourself.
 
 ## Why did we open-source webcrawl?
 
@@ -30,7 +30,7 @@ Open source also means you can see how a page became markdown, fix a parser, or 
 
 [webcrawl.app](https://webcrawl.app) is a Next.js app we deploy on Vercel with Fluid Compute. The live site answers with `server: Vercel`, `x-powered-by: Next.js` and a Vercel deployment id.
 
-The open-source engine in [brainfish-ai/webcrawl-anything](https://github.com/brainfish-ai/webcrawl-anything) does the fetching, parsing and extraction. Fluid Compute gives each request room to fetch and parse concurrently without running our own fleet of scraping workers.
+The open-source engine in [brainfish-ai/webcrawl](https://github.com/brainfish-ai/webcrawl) does the fetching, parsing and extraction. Fluid Compute gives each request room to fetch and parse concurrently without running our own fleet of scraping workers.
 
 ## How did webcrawl.app compare to Firecrawl on 20 pages?
 
@@ -57,7 +57,7 @@ npx webcrawl setup
 Or install the skills directly:
 
 ```bash
-npx skills add brainfish-ai/webcrawl-anything
+npx skills add brainfish-ai/webcrawl
 ```
 
 Because the engine is open source, you can also self-host it from the same npm package.
@@ -74,10 +74,10 @@ Webcrawl is HTTP-first and runs concurrently on Vercel Fluid Compute, avoiding h
 
 ### Can I self-host webcrawl on my own server?
 
-Yes. Install `webcrawl` from npm or deploy [brainfish-ai/webcrawl-anything](https://github.com/brainfish-ai/webcrawl-anything) on your own Node.js or Vercel environment.
+Yes. Install `webcrawl` from npm or deploy [brainfish-ai/webcrawl](https://github.com/brainfish-ai/webcrawl) on your own Node.js or Vercel environment.
 
 ## Star the repo, and help us build it
 
-If this is useful, [star the repo](https://github.com/brainfish-ai/webcrawl-anything) and open a pull request. The [contributing guide](https://github.com/brainfish-ai/webcrawl-anything/blob/main/CONTRIBUTING.md) is a short path for adding a target plugin. We would rather build the default web layer for agents in the open.
+If this is useful, [star the repo](https://github.com/brainfish-ai/webcrawl) and open a pull request. The [contributing guide](https://github.com/brainfish-ai/webcrawl/blob/main/CONTRIBUTING.md) is a short path for adding a target plugin. We would rather build the default web layer for agents in the open.
 
-Repo: [github.com/brainfish-ai/webcrawl-anything](https://github.com/brainfish-ai/webcrawl-anything)
+Repo: [github.com/brainfish-ai/webcrawl](https://github.com/brainfish-ai/webcrawl)

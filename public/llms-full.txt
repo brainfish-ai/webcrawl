@@ -33,7 +33,7 @@ Agents do better with real web access than guessing from training data, but sear
 ## Facts
 
 - Site: https://webcrawl.app
-- Engine: https://github.com/brainfish-ai/webcrawl-anything (MIT)
+- Engine: https://github.com/brainfish-ai/webcrawl (MIT)
 - npm: webcrawl, @webcrawl/mcp, @webcrawl/client (v1.4.6 family)
 - Hosted MCP: https://webcrawl.app/mcp
 - OpenAPI: https://webcrawl.app/openapi.yml
@@ -119,7 +119,7 @@ npx -y @webcrawl/mcp
 Skills helper used in docs/blog:
 
 ```bash
-npx skills add brainfish-ai/webcrawl-anything
+npx skills add brainfish-ai/webcrawl
 ```
 
 ## MCP setup
@@ -244,7 +244,7 @@ Free open-source alternative to paid scrapers and search APIs like ScraperAPI, Z
 
 ## Self-hosting
 
-Clone https://github.com/brainfish-ai/webcrawl-anything and follow that repository README. Do not confuse it with this marketing/hosting site repo. The hosted product at webcrawl.app is a separate Next.js deploy.
+Clone https://github.com/brainfish-ai/webcrawl and follow that repository README. Do not confuse it with this marketing/hosting site repo. The hosted product at webcrawl.app is a separate Next.js deploy.
 
 ## Free tools
 

@@ -49,7 +49,7 @@ export default function SiteFooter() {
               {PRODUCT.map(([t, h]) => (
                 <a key={h} href={h}>{t}</a>
               ))}
-              <a href="https://github.com/brainfish-ai/webcrawl-anything" target="_blank" rel="noopener noreferrer">
+              <a href="https://github.com/brainfish-ai/webcrawl" target="_blank" rel="noopener noreferrer">
                 Open source on GitHub
               </a>
             </nav>

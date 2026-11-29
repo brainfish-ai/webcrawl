@@ -21,7 +21,7 @@ const LINKS = [
   ["Pricing and credits", "/pricing", "What each plan includes and how credits are counted."],
   ["Alternatives", "/alternatives", "Citeable alternatives and Webcrawl vs competitor pages."],
   ["Compare to Firecrawl", "/compare/firecrawl", "License, hosting, MCP and pricing side by side."],
-  ["Open-source issues", "https://github.com/brainfish-ai/webcrawl-anything/issues", "Bugs and feature requests for the local CLI and MCP server."],
+  ["Open-source issues", "https://github.com/brainfish-ai/webcrawl/issues", "Bugs and feature requests for the local CLI and MCP server."],
   ["Privacy policy", "/privacy", "How Brainfish handles personal data."],
   ["Terms of service", "/terms", "The terms that apply to your use of Webcrawl."],
 ] as const;

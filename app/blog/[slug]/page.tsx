@@ -191,7 +191,7 @@ export default async function BlogPostPage({ params }: PageProps) {
             <div className="blog-foot-links">
               <a href="/tools/agent-readiness-checker">Agent readiness checker</a>
               <a
-                href="https://github.com/brainfish-ai/webcrawl-anything"
+                href="https://github.com/brainfish-ai/webcrawl"
                 target="_blank"
                 rel="noopener noreferrer"
               >

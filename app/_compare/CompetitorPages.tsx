@@ -134,7 +134,7 @@ export function ComparePageBody({ competitor }: { competitor: Competitor }) {
         <p>
           Webcrawl best fit: teams that want an MIT-licensed search/scrape/crawl/map/extract API with hosted credits and MCP, or who want to self-host the engine from{" "}
           <a href={GITHUB_ENGINE} target="_blank" rel="noopener noreferrer">
-            webcrawl-anything
+            webcrawl
           </a>
           .
         </p>

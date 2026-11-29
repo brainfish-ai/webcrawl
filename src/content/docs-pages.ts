@@ -51,7 +51,7 @@ export const DOCS_PAGES: DocsPage[] = [
       "Quickstart, REST API endpoints, MCP setup for Claude, Cursor and ChatGPT, and self-hosting the MIT-licensed webcrawl engine.",
     markdown: `# Build with Webcrawl
 
-Webcrawl is Brainfish's open-source, MIT-licensed Firecrawl alternative. Use the hosted API at webcrawl.app, connect over MCP, or self-host the engine from [webcrawl-anything](${GITHUB_ENGINE}).
+Webcrawl is Brainfish's open-source, MIT-licensed Firecrawl alternative. Use the hosted API at webcrawl.app, connect over MCP, or self-host the engine from [webcrawl](${GITHUB_ENGINE}).
 
 Agents do better with live web access than guessing from training data. Webcrawl gives you search, scrape, crawl, map and extract through one API, plus a hosted MCP server and npm packages.
 
@@ -706,14 +706,14 @@ Every call uses credits from your Webcrawl account. See [/pricing](/pricing) for
     title: "Self-hosting",
     heading: "Self-hosting",
     description:
-      "Self-host the MIT-licensed Webcrawl engine from github.com/brainfish-ai/webcrawl-anything and the npm packages webcrawl, @webcrawl/mcp and @webcrawl/client.",
+      "Self-host the MIT-licensed Webcrawl engine from github.com/brainfish-ai/webcrawl and the npm packages webcrawl, @webcrawl/mcp and @webcrawl/client.",
     markdown: `# Self-hosting
 
-The open-source engine, CLI and MCP server live in [brainfish-ai/webcrawl-anything](${GITHUB_ENGINE}) (MIT). Install from npm with \`webcrawl\`, \`@webcrawl/mcp\` and \`@webcrawl/client\`. Follow the repo README and contributing guide to run locally or deploy your own instance.
+The open-source engine, CLI and MCP server live in [brainfish-ai/webcrawl](${GITHUB_ENGINE}) (MIT). Install from npm with \`webcrawl\`, \`@webcrawl/mcp\` and \`@webcrawl/client\`. Follow the repo README and contributing guide to run locally or deploy your own instance.
 
 \`\`\`bash
 git clone ${GITHUB_ENGINE}
-cd webcrawl-anything
+cd webcrawl
 # follow the repo README for install and run steps
 \`\`\`
 

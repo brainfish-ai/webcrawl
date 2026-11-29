@@ -97,7 +97,7 @@ console.log(page.markdown);
 ## How do you use it free and open source without a card?
 
 - **Hosted free tier:** 1,000 credits a month on [webcrawl.app](https://webcrawl.app) (see [pricing](/pricing))
-- **MIT engine:** [brainfish-ai/webcrawl-anything](https://github.com/brainfish-ai/webcrawl-anything) with npm packages `webcrawl`, `@webcrawl/mcp`, and `@webcrawl/client`
+- **MIT engine:** [brainfish-ai/webcrawl](https://github.com/brainfish-ai/webcrawl) with npm packages `webcrawl`, `@webcrawl/mcp`, and `@webcrawl/client`
 - **Free tools (rate limited):** [website to Markdown](/tools/website-to-markdown), [URL extractor](/tools/website-url-extractor)
 
 ```bash
