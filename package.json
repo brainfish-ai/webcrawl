@@ -6,7 +6,7 @@
   "type": "module",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/brainfish-ai/webcrawl-anything.git"
+    "url": "git+https://github.com/brainfish-ai/webcrawl.git"
   },
   "homepage": "https://webcrawl.app",
   "license": "MIT",

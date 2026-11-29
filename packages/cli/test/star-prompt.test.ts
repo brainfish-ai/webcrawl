@@ -168,7 +168,7 @@ describe("CLI star prompt integration", () => {
     assert.equal(out, "# Hi\n");
     assert.match(
       err,
-      /if webcrawl helps, a star on github means a lot: https:\/\/github\.com\/brainfish-ai\/webcrawl-anything/
+      /if webcrawl helps, a star on github means a lot: https:\/\/github\.com\/brainfish-ai\/webcrawl/
     );
     assert.equal(readStarPromptState(stateFile)?.shownAt, 1_000_000);
 

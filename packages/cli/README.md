@@ -3,10 +3,10 @@
 **Crawl, search, and extract structured evidence from any website, SPA, PDF, Office file, YouTube video, GitHub repo, ArXiv paper, shopping offer, travel fare, or CVE advisory — from a single CLI and MCP server.**
 
 [![npm version](https://img.shields.io/npm/v/webcrawl?color=0a0a0a)](https://www.npmjs.com/package/webcrawl)
-[![GitHub stars](https://img.shields.io/github/stars/brainfish-ai/webcrawl-anything?style=flat&color=f59e0b)](https://github.com/brainfish-ai/webcrawl-anything/stargazers)
+[![GitHub stars](https://img.shields.io/github/stars/brainfish-ai/webcrawl?style=flat&color=f59e0b)](https://github.com/brainfish-ai/webcrawl/stargazers)
 [![MCP Server](https://img.shields.io/npm/v/@webcrawl/mcp?label=%40webcrawl%2Fmcp&color=2563eb)](https://www.npmjs.com/package/@webcrawl/mcp)
 [![Cloud API](https://img.shields.io/badge/cloud-webcrawl.app-10b981)](https://webcrawl.app)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/brainfish-ai/webcrawl-anything/blob/main/LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/brainfish-ai/webcrawl/blob/main/LICENSE)
 
 ---
 
@@ -37,7 +37,7 @@ One command registers the `@webcrawl/mcp` server and installs the `webcrawl-anyt
 npx webcrawl setup
 ```
 
-if webcrawl helps, a [star on github](https://github.com/brainfish-ai/webcrawl-anything) means a lot.
+if webcrawl helps, a [star on github](https://github.com/brainfish-ai/webcrawl) means a lot.
 
 Or target specific coding agents:
 
@@ -156,7 +156,7 @@ Every community improvement to a target plugin (`src/targets/`), vertical extrac
 
 Want to add a new target (e.g., Reddit threads, Hacker News discussions, SEC EDGAR filings, npm/PyPI packages, or a regional real-estate/shopping portal)?
 
-See **[CONTRIBUTING.md](https://github.com/brainfish-ai/webcrawl-anything/blob/main/CONTRIBUTING.md)** for the 3-step guide to registering a `CrawlTargetPlugin` in `src/targets/` with a fixture test in `src/__tests__/targets.test.ts`.
+See **[CONTRIBUTING.md](https://github.com/brainfish-ai/webcrawl/blob/main/CONTRIBUTING.md)** for the 3-step guide to registering a `CrawlTargetPlugin` in `src/targets/` with a fixture test in `src/__tests__/targets.test.ts`.
 
 ---
 
