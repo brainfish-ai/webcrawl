@@ -5,7 +5,7 @@ license: MIT
 metadata:
   version: "1.3.3"
   author: brainfish-ai
-  repo: brainfish-ai/webcrawl-anything
+  repo: brainfish-ai/webcrawl
 ---
 
 # Webcrawl — reading sites that challenge automated clients

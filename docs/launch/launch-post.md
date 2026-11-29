@@ -56,7 +56,7 @@ Run on a laptop (darwin/arm64, Node 22) on 2026-11-03, `--mode local`, no API ke
 The miss is real. Keyless local search relies on public search pages, and some queries come back empty when those engines throttle. If you need reliable search, add a Brave or Serper key, or use the hosted API. Reproduce it with:
 
 ```bash
-git clone https://github.com/brainfish-ai/webcrawl-anything && cd webcrawl-anything
+git clone https://github.com/brainfish-ai/webcrawl && cd webcrawl
 npm install && npm run build
 node scripts/benchmark-local.mjs --runs 5
 ```
@@ -72,7 +72,7 @@ node scripts/benchmark-local.mjs --runs 5
 
 The CLI, the MCP server and the engine that runs the hosted API at webcrawl.app are the same code. Every target plugin you add (it's one file plus a test, see CONTRIBUTING.md) ships to both.
 
-**Repo:** https://github.com/brainfish-ai/webcrawl-anything
+**Repo:** https://github.com/brainfish-ai/webcrawl
 **Show what you built:** the Discussions "Show and tell" category. The best builds get featured in the README.
 
 ---
