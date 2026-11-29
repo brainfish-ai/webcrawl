@@ -1,6 +1,6 @@
 # @webcrawl/client
 
-Zero-dependency TypeScript & Node.js SDK for **[Webcrawl Anything](https://github.com/brainfish-ai/webcrawl-anything)** and **[webcrawl.app](https://webcrawl.app)**.
+Zero-dependency TypeScript & Node.js SDK for **[Webcrawl Anything](https://github.com/brainfish-ai/webcrawl)** and **[webcrawl.app](https://webcrawl.app)**.
 
 ## Install
 
@@ -27,7 +27,7 @@ const results = await client.search({
 
 // 2. Scrape any URL into clean Markdown
 const page = await client.scrape({
-  url: "https://github.com/brainfish-ai/webcrawl-anything",
+  url: "https://github.com/brainfish-ai/webcrawl",
   formats: ["markdown"],
 });
 
@@ -43,6 +43,6 @@ const targets = await client.targets();
 
 ## Documentation & Source
 
-- **GitHub Repository:** [brainfish-ai/webcrawl-anything](https://github.com/brainfish-ai/webcrawl-anything)
+- **GitHub Repository:** [brainfish-ai/webcrawl](https://github.com/brainfish-ai/webcrawl)
 - **Cloud Platform:** [https://webcrawl.app](https://webcrawl.app)
 - **License:** MIT

@@ -2,7 +2,7 @@
 
 Copy-paste prompts for Claude Code, Cursor or Codex after `npx webcrawl setup`. Each one lists the CLI command the agent ends up running, so you can check the evidence yourself without an agent.
 
-Everything here runs **locally with no API key**. Each demo was run against the live sites on 2026-11-03 with `--mode local`. Sites change, so if one stops working, [open an issue](https://github.com/brainfish-ai/webcrawl-anything/issues/new) with the output.
+Everything here runs **locally with no API key**. Each demo was run against the live sites on 2026-11-03 with `--mode local`. Sites change, so if one stops working, [open an issue](https://github.com/brainfish-ai/webcrawl/issues/new) with the output.
 
 | # | Demo | What the viewer sees | Local time |
 |---|---|---|---|
@@ -152,7 +152,7 @@ npx webcrawl crawl https://react.dev/learn -n 25
 - Start the clip on the prompt, not the setup. Put setup (`npx webcrawl setup`) in the caption.
 - Show evidence on screen, like a link, a number, or a file on disk. "Prove it" is what makes clips shareable.
 - Keep it under 60 seconds and cut the waiting.
-- Caption template: `<outcome> with one prompt. Free, local, no API key. npx webcrawl setup · github.com/brainfish-ai/webcrawl-anything`
+- Caption template: `<outcome> with one prompt. Free, local, no API key. npx webcrawl setup · github.com/brainfish-ai/webcrawl`
 
 ## Re-recording the README animation
 

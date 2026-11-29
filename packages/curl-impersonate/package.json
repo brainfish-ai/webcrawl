@@ -8,11 +8,11 @@
   "homepage": "https://webcrawl.app",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/brainfish-ai/webcrawl-anything.git",
+    "url": "git+https://github.com/brainfish-ai/webcrawl.git",
     "directory": "packages/curl-impersonate"
   },
   "bugs": {
-    "url": "https://github.com/brainfish-ai/webcrawl-anything/issues"
+    "url": "https://github.com/brainfish-ai/webcrawl/issues"
   },
   "keywords": [
     "curl-impersonate",

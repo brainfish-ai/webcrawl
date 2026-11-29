@@ -9,7 +9,7 @@
     "url": "https://webcrawl.app"
   },
   "homepage": "https://webcrawl.app",
-  "repository": "https://github.com/brainfish-ai/webcrawl-anything",
+  "repository": "https://github.com/brainfish-ai/webcrawl",
   "license": "MIT",
   "keywords": ["web search", "scrape", "crawl", "markdown", "pdf", "research", "monitor", "cve"],
   "extensions": {
