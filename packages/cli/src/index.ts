@@ -12,7 +12,6 @@ export {
   type SupportedAgentId,
 } from "./setup.js";
 export {
-  STAR_PROMPT_INTERVAL_MS,
   STAR_PROMPT_MESSAGE,
   STAR_REPO_URL,
   formatStarPromptLine,

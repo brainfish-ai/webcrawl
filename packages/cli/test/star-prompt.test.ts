@@ -5,7 +5,6 @@ import { join } from "node:path";
 import { describe, it } from "node:test";
 import { main } from "../src/index.js";
 import {
-  STAR_PROMPT_INTERVAL_MS,
   STAR_PROMPT_MESSAGE,
   STAR_REPO_URL,
   formatStarPromptLine,
@@ -20,17 +19,20 @@ const baseGate = {
   isStdoutTTY: true,
   env: {} as NodeJS.ProcessEnv,
   jsonOutput: false,
-  nowMs: 1_700_000_000_000,
-  lastShownAtMs: null as number | null,
+  alreadyShown: false,
 };
 
 describe("star prompt gating", () => {
-  it("allows an interactive non-CI run with no prior show", () => {
+  it("allows an interactive non-CI run that has never shown", () => {
     assert.equal(shouldShowStarPrompt(baseGate), true);
   });
 
-  it("blocks when stdout is not a TTY (piped / quiet)", () => {
+  it("blocks when stdout is not a TTY (piped)", () => {
     assert.equal(shouldShowStarPrompt({ ...baseGate, isStdoutTTY: false }), false);
+  });
+
+  it("blocks when quiet is set", () => {
+    assert.equal(shouldShowStarPrompt({ ...baseGate, quiet: true }), false);
   });
 
   it("blocks in CI", () => {
@@ -53,25 +55,18 @@ describe("star prompt gating", () => {
     assert.equal(shouldShowStarPrompt({ ...baseGate, mcpStdio: true }), false);
   });
 
-  it("blocks when shown recently (frequency / once per day)", () => {
-    const last = baseGate.nowMs - 60_000;
-    assert.equal(shouldShowStarPrompt({ ...baseGate, lastShownAtMs: last }), false);
-    assert.equal(
-      shouldShowStarPrompt({
-        ...baseGate,
-        lastShownAtMs: baseGate.nowMs - STAR_PROMPT_INTERVAL_MS,
-      }),
-      true
-    );
+  it("blocks after it has already been shown once", () => {
+    assert.equal(shouldShowStarPrompt({ ...baseGate, alreadyShown: true }), false);
   });
 
-  it("formats a dim one-line message without em dashes", () => {
+  it("formats a dim one-line lowercase message without em dashes", () => {
     const colored = formatStarPromptLine(true);
     const plain = formatStarPromptLine(false);
     assert.match(colored, new RegExp(STAR_REPO_URL.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
     assert.equal(plain, `${STAR_PROMPT_MESSAGE}\n`);
     assert.ok(!plain.includes("—"));
     assert.ok(!plain.includes("--"));
+    assert.match(plain, /^if webcrawl helps, a star on github means a lot:/);
     assert.match(colored, /^\u001b\[2m/);
   });
 });
@@ -81,9 +76,14 @@ describe("star prompt state file", () => {
     const dir = mkdtempSync(join(tmpdir(), "wc-star-"));
     const path = join(dir, "star-prompt.json");
     assert.equal(readStarPromptState(path), null);
-    writeStarPromptState(path, { lastShownAt: 42 });
-    assert.deepEqual(readStarPromptState(path), { lastShownAt: 42 });
-    assert.equal(JSON.parse(readFileSync(path, "utf8")).lastShownAt, 42);
+    writeStarPromptState(path, { shownAt: 42 });
+    assert.deepEqual(readStarPromptState(path), { shownAt: 42 });
+    assert.equal(JSON.parse(readFileSync(path, "utf8")).shownAt, 42);
+
+    // Legacy once-per-day shape still counts as already shown.
+    const legacyPath = join(dir, "legacy.json");
+    writeFileSync(legacyPath, `${JSON.stringify({ lastShownAt: 99 })}\n`);
+    assert.deepEqual(readStarPromptState(legacyPath), { shownAt: 99 });
 
     let written = "";
     const shown = maybeShowStarPrompt({
@@ -97,7 +97,7 @@ describe("star prompt state file", () => {
       nowMs: 100,
     });
     assert.equal(shown, true);
-    assert.match(written, /like webcrawl\? star us:/);
+    assert.match(written, /if webcrawl helps, a star on github means a lot:/);
 
     const again = maybeShowStarPrompt({
       isStdoutTTY: true,
@@ -107,7 +107,7 @@ describe("star prompt state file", () => {
         throw new Error("should not write");
       },
       stateFile: join(dir, "nested", "star-prompt.json"),
-      nowMs: 100 + 1_000,
+      nowMs: 100 + 86_400_000 * 30,
     });
     assert.equal(again, false);
 
@@ -131,7 +131,7 @@ describe("star prompt state file", () => {
 });
 
 describe("CLI star prompt integration", () => {
-  it("prints the nudge once on a successful interactive command, then respects frequency", async () => {
+  it("prints the nudge once on a successful interactive command, then never again", async () => {
     const dir = mkdtempSync(join(tmpdir(), "wc-cli-star-"));
     const stateFile = join(dir, "star-prompt.json");
     let out = "";
@@ -166,12 +166,16 @@ describe("CLI star prompt integration", () => {
     err = "";
     assert.equal(await run(1_000_000), 0);
     assert.equal(out, "# Hi\n");
-    assert.match(err, /like webcrawl\? star us: https:\/\/github\.com\/brainfish-ai\/webcrawl-anything/);
-    assert.equal(readStarPromptState(stateFile)?.lastShownAt, 1_000_000);
+    assert.match(
+      err,
+      /if webcrawl helps, a star on github means a lot: https:\/\/github\.com\/brainfish-ai\/webcrawl-anything/
+    );
+    assert.equal(readStarPromptState(stateFile)?.shownAt, 1_000_000);
 
     out = "";
     err = "";
-    assert.equal(await run(1_000_000 + 60_000), 0);
+    // Long after the old daily window: still suppressed (once ever).
+    assert.equal(await run(1_000_000 + 86_400_000 * 40), 0);
     assert.equal(out, "# Hi\n");
     assert.equal(err, "");
   });
@@ -221,10 +225,10 @@ describe("CLI star prompt integration", () => {
     assert.equal((await run({ stdoutIsTTY: false })).err, "");
   });
 
-  it("does not treat a seeded recent state file as eligible", async () => {
+  it("does not treat a seeded state file as eligible", async () => {
     const dir = mkdtempSync(join(tmpdir(), "wc-cli-star-seed-"));
     const stateFile = join(dir, "star-prompt.json");
-    writeFileSync(stateFile, `${JSON.stringify({ lastShownAt: 5_000_000 })}\n`);
+    writeFileSync(stateFile, `${JSON.stringify({ shownAt: 5_000_000 })}\n`);
     let err = "";
     const code = await main(
       ["scrape", "https://a.com"],
@@ -245,7 +249,7 @@ describe("CLI star prompt integration", () => {
         configFile: join(dir, "config.json"),
         stdoutIsTTY: true,
         starPromptStateFile: stateFile,
-        nowMs: 5_000_000 + 3_600_000,
+        nowMs: 5_000_000 + 86_400_000 * 40,
       }
     );
     assert.equal(code, 0);

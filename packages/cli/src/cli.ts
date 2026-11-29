@@ -52,11 +52,11 @@ export interface Deps {
   homeDir?: string;
   /** Working directory override for `webcrawl setup` tests. */
   cwd?: string;
-  /** Override stdout TTY detection for the occasional star nudge (tests). */
+  /** Override stdout TTY detection for the one-time star nudge (tests). */
   stdoutIsTTY?: boolean;
   /** Override star-prompt state file path (tests). */
   starPromptStateFile?: string;
-  /** Override clock for star-prompt frequency (tests). */
+  /** Override clock for star-prompt persistence (tests). */
   nowMs?: number;
 }
 
@@ -102,7 +102,7 @@ Options
   -h, --help
 
 Config order: flags, then WEBCRAWL_API_KEY / WEBCRAWL_URL / WEBCRAWL_MODE, then ~/.config/webcrawl/config.json
-  WEBCRAWL_NO_STAR_PROMPT=1   Opt out of the occasional GitHub star nudge on interactive runs`;
+  WEBCRAWL_NO_STAR_PROMPT=1   Opt out of the one-time GitHub star nudge on interactive runs`;
 
 const OPTIONS = {
   json: { type: "boolean" },
@@ -474,7 +474,7 @@ export async function main(argv: string[], io: Io, deps: Deps = {}): Promise<num
     return cmd || v.help ? 0 : 2;
   }
 
-  /** After a successful non-JSON command, maybe print a dim star nudge on stderr. */
+  /** After a successful non-JSON command, maybe print a one-time dim star nudge on stderr. */
   const finish = (code: number): number => {
     if (code === 0 && !v.json) {
       maybeShowStarPrompt({

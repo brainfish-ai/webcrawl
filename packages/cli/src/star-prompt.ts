@@ -2,17 +2,16 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 
-/** Public repo URL used in the occasional CLI star nudge. */
+/** Public repo URL used in the one-time CLI star nudge. */
 export const STAR_REPO_URL = "https://github.com/brainfish-ai/webcrawl-anything";
 
 /** One-line message printed to stderr (dim when color is allowed). */
-export const STAR_PROMPT_MESSAGE = `like webcrawl? star us: ${STAR_REPO_URL}`;
-
-/** Show at most once per day on eligible successful interactive runs. */
-export const STAR_PROMPT_INTERVAL_MS = 24 * 60 * 60 * 1000;
+export const STAR_PROMPT_MESSAGE =
+  `if webcrawl helps, a star on github means a lot: ${STAR_REPO_URL}`;
 
 export interface StarPromptState {
-  lastShownAt: number;
+  /** Set once the nudge has been shown; never show again after this. */
+  shownAt: number;
 }
 
 export interface StarPromptGateInput {
@@ -21,8 +20,9 @@ export interface StarPromptGateInput {
   jsonOutput: boolean;
   /** When true, never print (MCP stdio must stay clean). */
   mcpStdio?: boolean;
-  nowMs: number;
-  lastShownAtMs: number | null;
+  /** True when a quiet / silent CLI flag is set. */
+  quiet?: boolean;
+  alreadyShown: boolean;
 }
 
 export function starPromptStatePath(env: NodeJS.ProcessEnv = process.env): string {
@@ -59,8 +59,8 @@ export function isStarPromptOptedOut(env: NodeJS.ProcessEnv): boolean {
 }
 
 /**
- * Pure gating for the occasional GitHub star nudge.
- * Never shows for MCP stdio, non-TTY stdout, JSON output, CI, opt-out, or within the interval.
+ * Pure gating for the one-time GitHub star nudge.
+ * Never shows for MCP stdio, non-TTY stdout, JSON output, CI, quiet, opt-out, or after first show.
  */
 export function shouldShowStarPrompt(input: StarPromptGateInput): boolean {
   if (input.mcpStdio) {
@@ -72,16 +72,16 @@ export function shouldShowStarPrompt(input: StarPromptGateInput): boolean {
   if (input.jsonOutput) {
     return false;
   }
+  if (input.quiet) {
+    return false;
+  }
   if (isCiEnv(input.env)) {
     return false;
   }
   if (isStarPromptOptedOut(input.env)) {
     return false;
   }
-  if (
-    input.lastShownAtMs != null &&
-    input.nowMs - input.lastShownAtMs < STAR_PROMPT_INTERVAL_MS
-  ) {
+  if (input.alreadyShown) {
     return false;
   }
   return true;
@@ -94,17 +94,28 @@ export function formatStarPromptLine(useColor: boolean): string {
   return `\u001b[2m${STAR_PROMPT_MESSAGE}\u001b[0m\n`;
 }
 
+/**
+ * Reads persisted state. Accepts both the current `{ shownAt }` shape and the
+ * older `{ lastShownAt }` shape from the once-per-day version so existing
+ * installs stay quiet after upgrade.
+ */
 export function readStarPromptState(path: string): StarPromptState | null {
   try {
     const parsed: unknown = JSON.parse(readFileSync(path, "utf8"));
     if (!parsed || typeof parsed !== "object") {
       return null;
     }
-    const lastShownAt = (parsed as { lastShownAt?: unknown }).lastShownAt;
-    if (typeof lastShownAt !== "number" || !Number.isFinite(lastShownAt)) {
+    const obj = parsed as { shownAt?: unknown; lastShownAt?: unknown };
+    const shownAt =
+      typeof obj.shownAt === "number" && Number.isFinite(obj.shownAt)
+        ? obj.shownAt
+        : typeof obj.lastShownAt === "number" && Number.isFinite(obj.lastShownAt)
+          ? obj.lastShownAt
+          : null;
+    if (shownAt == null) {
       return null;
     }
-    return { lastShownAt };
+    return { shownAt };
   } catch {
     return null;
   }
@@ -120,6 +131,7 @@ export interface MaybeShowStarPromptOpts {
   env: NodeJS.ProcessEnv;
   jsonOutput: boolean;
   mcpStdio?: boolean;
+  quiet?: boolean;
   /** Prefer stderr so piped stdout stays clean even if a gate is wrong. */
   write: (s: string) => void;
   stateFile?: string;
@@ -129,7 +141,7 @@ export interface MaybeShowStarPromptOpts {
 }
 
 /**
- * Optionally print the star nudge. Failures reading/writing state are swallowed.
+ * Optionally print the star nudge once. Failures reading/writing state are swallowed.
  * Returns whether the message was printed.
  */
 export function maybeShowStarPrompt(opts: MaybeShowStarPromptOpts): boolean {
@@ -143,13 +155,13 @@ export function maybeShowStarPrompt(opts: MaybeShowStarPromptOpts): boolean {
         env: opts.env,
         jsonOutput: opts.jsonOutput,
         mcpStdio: opts.mcpStdio,
-        nowMs,
-        lastShownAtMs: state?.lastShownAt ?? null,
+        quiet: opts.quiet,
+        alreadyShown: state != null,
       })
     ) {
       return false;
     }
-    const next: StarPromptState = { lastShownAt: nowMs };
+    const next: StarPromptState = { shownAt: nowMs };
     // Persist first so a disk failure skips the nudge instead of spamming every run.
     if (opts.writeState) {
       opts.writeState(next);
