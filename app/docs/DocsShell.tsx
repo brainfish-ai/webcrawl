@@ -5,7 +5,9 @@ import JsonLd from "../_landing/JsonLd";
 import SiteFooter from "../_landing/SiteFooter";
 import SiteHeader from "../_landing/SiteHeader";
 import { DOCS_NAV, type DocsPage } from "../../src/content/docs-pages";
+import { fetchGithubStarCount } from "../../src/github-stars";
 import { breadcrumbJsonLd } from "../../src/seo/jsonld";
+import { DocsCtaActions } from "./DocsCta";
 import { DocsTabs, DocsTab } from "./DocsTabs";
 
 const mdComponents: Partial<Components> & Record<string, any> = {
@@ -27,10 +29,17 @@ function bodyMarkdown(markdown: string): string {
   return markdown.replace(/^#\s+[^\n]+\n+/, "").trim();
 }
 
-export function DocsSidebar({ activeHref }: { activeHref: string }) {
+export function DocsSidebar({
+  activeHref,
+  starCount,
+}: {
+  activeHref: string;
+  starCount: number | null;
+}) {
   return (
     <nav className="docs-side" aria-label="Docs">
       <p className="docs-side-label">Docs</p>
+      <DocsCtaActions starCount={starCount} />
       <ul>
         {DOCS_NAV.map((item) => (
           <li key={item.href}>
@@ -44,13 +53,14 @@ export function DocsSidebar({ activeHref }: { activeHref: string }) {
   );
 }
 
-export default function DocsShell({
+export default async function DocsShell({
   page,
   children,
 }: {
   page: DocsPage;
   children?: ReactNode;
 }) {
+  const starCount = await fetchGithubStarCount();
   const crumbs = [
     { name: "Home", path: "/" },
     { name: "Docs", path: "/docs" },
@@ -62,7 +72,7 @@ export default function DocsShell({
       <JsonLd data={breadcrumbJsonLd(crumbs)} />
       <SiteHeader />
       <div className="docs-layout">
-        <DocsSidebar activeHref={page.href} />
+        <DocsSidebar activeHref={page.href} starCount={starCount} />
         <main className="docs docs-main">
           <header className="docs-head">
             <p className="eyebrow">Docs</p>
