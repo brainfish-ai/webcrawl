@@ -195,7 +195,7 @@ For competitor monitoring and documentation ingestion, crawling is a means to an
       { term: "Web crawling vs scraping", href: "/glossary/web-crawling-vs-web-scraping" },
       { term: "Sitemap", href: "/glossary/sitemap" },
       { term: "robots.txt", href: "/glossary/robots-txt" },
-      { term: "URL extractor", href: "/tools/website-url-extractor" },
+      { term: "Find all URLs on a website", href: "/tools/website-url-extractor" },
       { term: "Documentation ingestion", href: "/use-cases/documentation-ingestion" },
     ],
   },

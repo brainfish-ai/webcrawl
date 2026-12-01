@@ -27,8 +27,9 @@ import { GLOSSARY, GLOSSARY_HUB, getGlossaryTerm } from "../content/glossary";
 import { INTEGRATIONS, getIntegration } from "../content/integrations";
 import { PRODUCT_LANDERS, getProductLander } from "../content/product-landers";
 import { KEYWORD_LANDERS, getKeywordLanderByHref } from "../content/keyword-landers";
+import { getTool } from "../content/tools";
 import { USE_CASE_PAGES, getUseCasePage } from "../content/use-case-pages";
-import { WEBCRAWL } from "../content/webcrawl-facts";
+import { WEBCRAWL, WEBCRAWL_MCP_HOSTED } from "../content/webcrawl-facts";
 import {
   absoluteUrl,
   GITHUB_ENGINE,
@@ -155,6 +156,62 @@ function keywordLanderMarkdown(href: string): string | null {
     "",
     faqBlock(page.faqs),
     `HTML: ${absoluteUrl(page.href)}`,
+    "",
+  ].join("\n");
+}
+
+function websiteUrlExtractorMarkdown(): string {
+  const tool = getTool("website-url-extractor")!;
+  return [
+    `# ${tool.title}`,
+    "",
+    tool.description,
+    "",
+    "To find all URLs on a website, start with the site's public sitemap and robots.txt hints, then use a map call when you want a fast URL list without reading every page body. This free tool runs `POST /v1/map` for you, shows public URLs in a table, and lets you download CSV. The same map path is available over the API and MCP `web_map` for agents.",
+    "",
+    `Endpoint: \`${tool.endpoint}\`.`,
+    "",
+    "## How to find all URLs on a website",
+    "",
+    "1. Open `/sitemap.xml` (and any sitemap index files it points to).",
+    "2. Read `robots.txt` for `Sitemap:` lines that advertise additional sitemap URLs.",
+    "3. Use Webcrawl map (this tool, `POST /v1/map`, or MCP `web_map`) for a fast public URL list.",
+    "4. Run a full crawl when you need page content for many URLs, not only the list.",
+    "",
+    "### Method comparison",
+    "",
+    "| Method | What you get | When to use it |",
+    "| --- | --- | --- |",
+    "| `/sitemap.xml` and sitemap indexes | Publisher listed URLs | You want the site's own inventory first |",
+    "| `robots.txt` `Sitemap:` lines | Pointers to sitemap files | The default sitemap path is empty or incomplete |",
+    "| Webcrawl map (`POST /v1/map` / this tool) | Public URL list from sitemaps, robots hints, and links | You need a fast table or CSV of pages to scrape next |",
+    "| Full crawl (`POST /v1/crawl`) | Page bodies for many URLs | You need content, not only discovery |",
+    "",
+    "### curl (POST /v1/map)",
+    "",
+    "```bash",
+    `curl -s -X POST https://webcrawl.app/v1/map \\`,
+    `  -H "Authorization: Bearer YOUR_API_KEY" \\`,
+    `  -H "Content-Type: application/json" \\`,
+    `  -d '{"url":"https://example.com","limit":100}'`,
+    "```",
+    "",
+    "### Hosted MCP (web_map)",
+    "",
+    "Connect an MCP client, then call `web_map` with a public `url` (optional `limit` and `search`).",
+    "",
+    "```json",
+    WEBCRAWL_MCP_HOSTED,
+    "```",
+    "",
+    "## Map vs crawl",
+    "",
+    "Map discovers public URLs without reading every page body. Crawl reads pages when you need Markdown or other content for many URLs.",
+    "",
+    `Related: ${mdLink("XML sitemap generator", "/tools/sitemap-generator")}, ${mdLink("broken link checker", "/tools/broken-link-checker")}, ${mdLink("website to Markdown", "/tools/website-to-markdown")}, ${mdLink("map docs", "/docs/map")}, ${mdLink("crawl docs", "/docs/crawl")}.`,
+    "",
+    faqBlock(tool.faqs),
+    `HTML: ${absoluteUrl(tool.href)}`,
     "",
   ].join("\n");
 }
@@ -532,6 +589,8 @@ export function getMarkdownMirror(pathname: string): string | null {
 
   if (path.startsWith("/compare/")) return compareMarkdown(path.slice("/compare/".length));
 
+  if (path === "/tools/website-url-extractor") return websiteUrlExtractorMarkdown();
+
   return null;
 }
 
@@ -552,6 +611,7 @@ export function listMarkdownMirrorPaths(): string[] {
   for (const term of GLOSSARY) paths.add(term.href);
   paths.add("/alternatives");
   for (const c of COMPETITORS) paths.add(`/compare/${c.slug}`);
+  paths.add("/tools/website-url-extractor");
   return [...paths].sort();
 }
 

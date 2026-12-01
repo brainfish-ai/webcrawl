@@ -61,9 +61,10 @@ export default function ToolsHubPage() {
       <section className="seo-section">
         <h2>Why these free tools</h2>
         <p>
-          High-intent searches like website to Markdown, llms.txt generator, and extract all URLs should land on a working
-          preview, not a brochure. Each tool calls our hosted scrape, map, or parse paths with a server-side house key,
-          then points you at signup, MCP, and docs when you outgrow the cap.
+          High-intent searches like website to Markdown, llms.txt generator, and{" "}
+          <a href="/tools/website-url-extractor">find all URLs on a website</a> should land on a working preview, not a
+          brochure. Each tool calls our hosted scrape, map, or parse paths with a server-side house key, then points you
+          at signup, MCP, and docs when you outgrow the cap.
         </p>
         <div className="seo-cta">
           <a className="btn btn-violet" href="/signup">

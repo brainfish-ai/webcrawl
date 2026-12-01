@@ -113,6 +113,7 @@ Public content pages also serve clean Markdown at the same path with a `.md` suf
 - https://webcrawl.app/tools/website-to-markdown
 - https://webcrawl.app/tools/llms-txt-generator
 - https://webcrawl.app/tools/website-url-extractor
+- https://webcrawl.app/tools/website-url-extractor.md
 - https://webcrawl.app/tools/pdf-to-markdown
 - https://webcrawl.app/tools/docx-to-markdown
 - https://webcrawl.app/tools/youtube-transcript

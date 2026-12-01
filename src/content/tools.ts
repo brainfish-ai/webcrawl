@@ -146,28 +146,44 @@ export const TOOLS: ToolDef[] = [
   {
     slug: "website-url-extractor",
     href: "/tools/website-url-extractor",
-    title: "Extract all URLs from a website",
+    title: "Find All URLs on a Website (Free URL Extractor)",
     shortTitle: "URL extractor",
-    intent: "extract all urls from website",
+    intent: "find all urls on a website",
     description:
-      "Discover public URLs on a website with Webcrawl map. Free table preview and CSV download for sitemap-style URL extraction.",
-    blurb: "List public URLs on a site with /v1/map and download CSV.",
+      "Free tool to find all URLs on a website. Get every public URL as a table or CSV, then automate with POST /v1/map and MCP web_map for agents.",
+    blurb:
+      "Find all URLs on a website with POST /v1/map. Preview the public URL list as a table, download CSV, then reuse the same map call from curl or MCP.",
     endpoint: "POST /v1/map",
     faqs: [
       {
-        question: "How do you extract URLs?",
+        question: "How do I find all URLs on a website?",
         answer:
-          "We call POST /v1/map, which discovers links on a site without reading every page body. The free tool returns a capped table and CSV.",
+          "Check /sitemap.xml and any sitemap index files, read Sitemap lines in robots.txt, or call Webcrawl map (this free tool, POST /v1/map, or MCP web_map) for a fast public URL list. Use POST /v1/crawl when you also need page bodies.",
       },
       {
-        question: "Is this a full crawl of every page?",
+        question: "How do I get all page URLs from a website?",
         answer:
-          "No. Map is for URL discovery. Use /v1/crawl on a paid or free-credit account when you need page bodies for many URLs.",
+          "Paste a public start URL above. We call POST /v1/map to discover reachable pages and show them in a table you can download as CSV. For production, use the same map endpoint or the web_map MCP tool with your API key.",
       },
       {
-        question: "Can I automate this?",
+        question: "Can I export all URLs to CSV?",
         answer:
-          "Yes. Use curl, @webcrawl/client, or MCP against /v1/map with your API key after signup.",
+          "Yes. After a successful map run, download the previewed URL list as CSV from this page. With an API key, call POST /v1/map and write the links array to CSV in your own script.",
+      },
+      {
+        question: "What is the difference between map and crawl?",
+        answer:
+          "Map discovers public URLs without reading every page body. Crawl reads pages and returns content such as Markdown. Map first when you only need the URL list; crawl when you need bodies for many URLs.",
+      },
+      {
+        question: "Does map find pages that are not in the sitemap?",
+        answer:
+          "Yes when discovery needs it. Map reads sitemaps and robots.txt Sitemap lines when they exist, and can follow the public link graph (including when a sitemap is missing) so orphaned or shallow linked pages can still appear in the list.",
+      },
+      {
+        question: "Can I crawl a website for all URLs via API or MCP?",
+        answer:
+          "Yes. Call POST /v1/map with curl or @webcrawl/client, or use the web_map tool in @webcrawl/mcp (url required; optional limit and search). Point MCP clients at https://webcrawl.app/mcp or run npx @webcrawl/mcp with WEBCRAWL_API_KEY.",
       },
     ],
   },

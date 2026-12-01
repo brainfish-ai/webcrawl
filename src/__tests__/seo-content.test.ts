@@ -342,6 +342,46 @@ describe("SEO marketing content rules", () => {
     assert.match(llms, /tools\/docx-to-markdown/);
   });
 
+  it("improves website-url-extractor for find all URLs queries", () => {
+    const tool = TOOLS.find((t) => t.slug === "website-url-extractor")!;
+    assert.ok(tool);
+    const branded = brandedPageTitle(tool.title);
+    assert.equal(branded, "Find All URLs on a Website (Free URL Extractor) | Webcrawl");
+    assert.ok(branded.length >= 45 && branded.length <= 60, `title length ${branded.length}`);
+    assert.ok(tool.description.length >= 140 && tool.description.length <= 160, `description length ${tool.description.length}`);
+    assert.match(tool.intent, /find all urls on a website/i);
+    assert.match(tool.description, /table or CSV/i);
+    assert.match(tool.description, /web_map|MCP/i);
+    assert.ok(tool.faqs.length >= 5 && tool.faqs.length <= 8);
+    const faqBlob = tool.faqs.map((f) => f.question).join("\n");
+    assert.match(faqBlob, /find all URLs on a website/i);
+    assert.match(faqBlob, /get all page URLs/i);
+    assert.match(faqBlob, /CSV/i);
+    assert.match(faqBlob, /map and crawl/i);
+    assert.match(faqBlob, /not in the sitemap/i);
+    const faqLd = faqPageJsonLd(tool.faqs.map((f) => [f.question, f.answer] as const));
+    assert.equal(faqLd["@type"], "FAQPage");
+    assert.equal((faqLd.mainEntity as unknown[]).length, tool.faqs.length);
+
+    assert.ok(listMarkdownMirrorPaths().includes("/tools/website-url-extractor"));
+    const mirror = getMarkdownMirror("/tools/website-url-extractor");
+    assert.ok(mirror);
+    assert.match(mirror!, /How to find all URLs on a website/);
+    assert.match(mirror!, /POST \/v1\/map/);
+    assert.match(mirror!, /web_map/);
+    assert.match(mirror!, /sitemap\.xml/);
+    assert.match(mirror!, /## FAQ/);
+    assertCleanProse("website-url-extractor-mirror", mirror!);
+
+    const crawling = GLOSSARY.find((g) => g.slug === "web-crawling")!;
+    assert.ok(crawling.related.some((r) => r.href === "/tools/website-url-extractor" && /find all URLs/i.test(r.term)));
+
+    const llms = readFileSync(path.join(ROOT, "public/llms.txt"), "utf8");
+    const full = readFileSync(path.join(ROOT, "public/llms-full.txt"), "utf8");
+    assert.match(llms, /tools\/website-url-extractor\.md/);
+    assert.match(full, /find all URLs on a website/i);
+  });
+
   it("does not claim an official LangChain or n8n package", () => {
     const langchain = INTEGRATIONS.find((i) => i.slug === "langchain")!;
     const n8n = INTEGRATIONS.find((i) => i.slug === "n8n")!;

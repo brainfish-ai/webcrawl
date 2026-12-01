@@ -260,7 +260,7 @@ Browser-based conversion tools that run locally with no server costs:
 
 **llms.txt generator** (https://webcrawl.app/tools/llms-txt-generator): Map a site, scrape titles, and build llms.txt plus llms-full.txt. Free preview with Webcrawl map and scrape.
 
-**URL extractor** (https://webcrawl.app/tools/website-url-extractor): Discover public URLs on a website with Webcrawl map. Free table preview and CSV download for sitemap-style URL extraction.
+**URL extractor** (https://webcrawl.app/tools/website-url-extractor): Free tool to find all URLs on a website. Get every public URL as a table or CSV, then automate with POST /v1/map and MCP web_map for agents.
 
 **YouTube transcript** (https://webcrawl.app/tools/youtube-transcript): Fetch a YouTube video transcript as Markdown with Webcrawl scrape/parse. Free capped preview when captions are available.
 
