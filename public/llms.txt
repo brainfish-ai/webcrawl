@@ -28,6 +28,14 @@ Webcrawl democratizes web access for agents. Agents do better with real web acce
 - MCP setup: https://webcrawl.app/docs/mcp-setup.md
 - API reference: https://webcrawl.app/docs/api.md
 
+## Starter prompt (paste into your coding agent)
+
+```
+Set up webcrawl by following the steps in https://github.com/brainfish-ai/webcrawl
+```
+
+Task-specific short prompts also appear on free tool pages (`/tools/*`) and use-case guides (`/use-cases/*`), and in their `.md` mirrors where those pages are mirrored.
+
 ## Product
 
 - Hosted API: https://webcrawl.app

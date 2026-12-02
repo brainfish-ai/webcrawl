@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { SeoCrumbs, SeoFaq, SeoShell } from "../../_seo/SeoChrome";
 import { getTool } from "../../../src/content/tools";
+import { getToolPrompt } from "../../../src/content/agent-prompts";
+import PromptBlock from "../../_landing/PromptBlock";
 import {
   breadcrumbJsonLd,
   faqPageJsonLd,
@@ -16,6 +18,7 @@ export const runtime = "nodejs";
 export const revalidate = 3600;
 
 const tool = getTool("sitemap-generator")!;
+const toolPrompt = getToolPrompt("sitemap-generator")!;
 
 export const metadata: Metadata = pageMetadata({
   title: `${tool.title} | Webcrawl`,
@@ -51,6 +54,9 @@ export default function SitemapGeneratorPage() {
         <h1>XML Sitemap Generator</h1>
         <p>{tool.blurb}</p>
       </header>
+
+      <PromptBlock def={toolPrompt} size="compact" />
+
 
       <SitemapGeneratorWidget />
 

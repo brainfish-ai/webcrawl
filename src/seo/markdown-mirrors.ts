@@ -27,6 +27,12 @@ import { GLOSSARY, GLOSSARY_HUB, getGlossaryTerm } from "../content/glossary";
 import { INTEGRATIONS, getIntegration } from "../content/integrations";
 import { PRODUCT_LANDERS, getProductLander } from "../content/product-landers";
 import { KEYWORD_LANDERS, getKeywordLanderByHref } from "../content/keyword-landers";
+import {
+  HOME_PROMPT,
+  getToolPrompt,
+  getUseCasePrompt,
+  promptToMarkdown,
+} from "../content/agent-prompts";
 import { getTool } from "../content/tools";
 import { USE_CASE_PAGES, getUseCasePage } from "../content/use-case-pages";
 import { WEBCRAWL, WEBCRAWL_MCP_HOSTED } from "../content/webcrawl-facts";
@@ -53,6 +59,10 @@ function homeMarkdown(): string {
     HOME_DESCRIPTION,
     "",
     "Webcrawl is Brainfish's open-source, MIT-licensed Firecrawl alternative. Agents get live web access through scrape, crawl, map, search and extract on one API or MCP server. Hosted at webcrawl.app, or self-host the engine.",
+    "",
+    "Paste a short prompt into your coding agent to connect Webcrawl MCP or the API and run a real crawl.",
+    "",
+    promptToMarkdown(HOME_PROMPT).trim(),
     "",
     "## Product",
     "",
@@ -162,6 +172,7 @@ function keywordLanderMarkdown(href: string): string | null {
 
 function websiteUrlExtractorMarkdown(): string {
   const tool = getTool("website-url-extractor")!;
+  const prompt = getToolPrompt("website-url-extractor");
   return [
     `# ${tool.title}`,
     "",
@@ -169,6 +180,7 @@ function websiteUrlExtractorMarkdown(): string {
     "",
     "To find all URLs on a website, start with the site's public sitemap and robots.txt hints, then use a map call when you want a fast URL list without reading every page body. This free tool runs `POST /v1/map` for you, shows public URLs in a table, and lets you download CSV. The same map path is available over the API and MCP `web_map` for agents.",
     "",
+    ...(prompt ? [promptToMarkdown(prompt).trim(), ""] : []),
     `Endpoint: \`${tool.endpoint}\`.`,
     "",
     "## How to find all URLs on a website",
@@ -284,11 +296,13 @@ function integrationsIndexMarkdown(): string {
 function useCaseMarkdown(slug: string): string | null {
   const page = getUseCasePage(slug);
   if (!page) return null;
+  const prompt = getUseCasePrompt(slug);
   return [
     `# ${page.title}`,
     "",
     page.intro,
     "",
+    ...(prompt ? [promptToMarkdown(prompt).trim(), ""] : []),
     "## Workflow",
     "",
     ...page.steps.map((s, i) => `${i + 1}. **${s.title}.** ${s.body}`),

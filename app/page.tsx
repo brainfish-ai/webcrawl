@@ -4,6 +4,7 @@ import FinalCta from "./_landing/FinalCta";
 import { FeatureFigure } from "./_landing/Figures";
 import HeroDemo from "./_landing/HeroDemo";
 import JsonLd from "./_landing/JsonLd";
+import HeroInstallChips from "./_landing/HeroInstallChips";
 import PlanCells from "./_landing/PlanCells";
 import SiteFooter from "./_landing/SiteFooter";
 import SiteHeader from "./_landing/SiteHeader";
@@ -42,8 +43,8 @@ const FAQ = [
     "Yes. The engine is MIT licensed at github.com/brainfish-ai/webcrawl. The same code powers the CLI, the MCP server and the hosted API at webcrawl.app.",
   ],
   [
-    "How do I add it to ChatGPT, Cursor or Claude?",
-    "Add the URL https://webcrawl.app/mcp as an MCP server and sign in with your email when asked. Cursor also has a one-click button above. Or run npx webcrawl setup. The REST API works today.",
+    "How do I add it to ChatGPT, Claude or another coding agent?",
+    "Add the URL https://webcrawl.app/mcp as an MCP server and sign in with your email when asked. Or run npx webcrawl setup. The REST API works today.",
   ],
   ["Do you respect robots.txt?", "Yes. We follow robots.txt and only read publicly available pages."],
   [
@@ -80,13 +81,14 @@ export default function HomePage() {
               </a>
               <h1>Webcrawl: the web, as a tool for your agents.</h1>
               <p className="lead">
-                Search, scrape, crawl, map and extract through one API or MCP server. Webcrawl is Brainfish&apos;s
-                open-source, MIT-licensed Firecrawl alternative for live web access.
+                Search, scrape, crawl, map and extract through one API or MCP server. Give your coding agent live web
+                access. Webcrawl is Brainfish&apos;s open-source, MIT-licensed Firecrawl alternative.
               </p>
               <div className="ctas">
                 <AuthCta className="btn btn-violet" />
                 <a href="/agents" className="btn btn-ghost">Connect your agent</a>
               </div>
+              <HeroInstallChips />
               <p className="hero-note">
                 1,000 free credits a month. No card.{" "}
                 <a href="/compare/firecrawl" className="fine-link">Compare to Firecrawl</a>

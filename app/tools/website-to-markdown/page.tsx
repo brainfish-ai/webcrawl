@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { SeoCrumbs, SeoFaq, SeoShell } from "../../_seo/SeoChrome";
 import { getTool } from "../../../src/content/tools";
+import { getToolPrompt } from "../../../src/content/agent-prompts";
+import PromptBlock from "../../_landing/PromptBlock";
 import {
   WEBCRAWL_MCP_HOSTED,
   WEBCRAWL_SWITCH_CURL,
@@ -20,6 +22,7 @@ export const runtime = "nodejs";
 export const revalidate = 3600;
 
 const tool = getTool("website-to-markdown")!;
+const toolPrompt = getToolPrompt("website-to-markdown")!;
 
 export const metadata: Metadata = pageMetadata({
   title: `${tool.title} | Webcrawl`,
@@ -55,6 +58,9 @@ export default function WebsiteToMarkdownPage() {
         <h1>Website to Markdown converter</h1>
         <p>{tool.blurb} Free preview below; explanation and FAQ after the widget.</p>
       </header>
+
+      <PromptBlock def={toolPrompt} size="compact" />
+
 
       <MarkdownToolWidget />
 

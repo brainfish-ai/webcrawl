@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { SeoCrumbs, SeoFaq, SeoShell } from "../../_seo/SeoChrome";
 import { getUseCasePage } from "../../../src/content/use-case-pages";
+import { getUseCasePrompt } from "../../../src/content/agent-prompts";
+import PromptBlock from "../../_landing/PromptBlock";
 import {
   breadcrumbJsonLd,
   faqPageJsonLd,
@@ -14,6 +16,7 @@ export const runtime = "nodejs";
 export const revalidate = 3600;
 
 const page = getUseCasePage("price-monitoring")!;
+const pagePrompt = getUseCasePrompt("price-monitoring")!;
 
 export const metadata: Metadata = pageMetadata({
   title: `${page.title} | Webcrawl`,
@@ -51,6 +54,9 @@ export default function PriceMonitoringPage() {
         <h1>{page.title}</h1>
         <p>{page.intro}</p>
       </header>
+
+      <PromptBlock def={pagePrompt} size="compact" />
+
 
       <section className="seo-section" style={{ borderTop: 0, paddingTop: 0 }}>
         <h2>Workflow</h2>

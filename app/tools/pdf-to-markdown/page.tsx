@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { SeoCrumbs, SeoFaq, SeoShell } from "../../_seo/SeoChrome";
 import { getTool } from "../../../src/content/tools";
+import { getToolPrompt } from "../../../src/content/agent-prompts";
+import PromptBlock from "../../_landing/PromptBlock";
 import {
   breadcrumbJsonLd,
   faqPageJsonLd,
@@ -16,6 +18,7 @@ export const runtime = "nodejs";
 export const revalidate = 3600;
 
 const tool = getTool("pdf-to-markdown")!;
+const toolPrompt = getToolPrompt("pdf-to-markdown")!;
 
 export const metadata: Metadata = pageMetadata({
   title: `${tool.title} | Webcrawl`,
@@ -54,6 +57,9 @@ export default function PdfToMarkdownPage() {
           URL through our API with OCR support for scanned pages.
         </p>
       </header>
+
+      <PromptBlock def={toolPrompt} size="compact" />
+
 
       <section className="seo-section" style={{ paddingTop: "16px" }}>
         <h2>Browser upload</h2>

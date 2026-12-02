@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { SeoCrumbs, SeoFaq, SeoShell } from "../../_seo/SeoChrome";
 import { getTool } from "../../../src/content/tools";
+import { getToolPrompt } from "../../../src/content/agent-prompts";
+import PromptBlock from "../../_landing/PromptBlock";
 import {
   breadcrumbJsonLd,
   faqPageJsonLd,
@@ -16,6 +18,7 @@ export const runtime = "nodejs";
 export const revalidate = 3600;
 
 const tool = getTool("docx-to-markdown")!;
+const toolPrompt = getToolPrompt("docx-to-markdown")!;
 
 export const metadata: Metadata = pageMetadata({
   title: `${tool.title} | Webcrawl`,
@@ -54,6 +57,9 @@ export default function DocxToMarkdownPage() {
           Mammoth and Turndown. No server upload, nothing leaves your machine.
         </p>
       </header>
+
+      <PromptBlock def={toolPrompt} size="compact" />
+
 
       <DocxToMarkdownWidget />
 

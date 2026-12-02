@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { SeoCrumbs, SeoFaq, SeoShell } from "../../_seo/SeoChrome";
 import { getTool } from "../../../src/content/tools";
+import { getToolPrompt } from "../../../src/content/agent-prompts";
+import PromptBlock from "../../_landing/PromptBlock";
 import { WEBCRAWL_MCP_HOSTED } from "../../../src/content/webcrawl-facts";
 import {
   breadcrumbJsonLd,
@@ -17,6 +19,7 @@ export const runtime = "nodejs";
 export const revalidate = 3600;
 
 const tool = getTool("website-url-extractor")!;
+const toolPrompt = getToolPrompt("website-url-extractor")!;
 
 const MAP_CURL = `curl -s -X POST https://webcrawl.app/v1/map \\
   -H "Authorization: Bearer YOUR_API_KEY" \\
@@ -63,6 +66,9 @@ export default function WebsiteUrlExtractorPage() {
           available over the API and MCP <code>web_map</code> for agents.
         </p>
       </header>
+
+      <PromptBlock def={toolPrompt} size="compact" />
+
 
       <UrlExtractorWidget />
 

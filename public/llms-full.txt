@@ -26,6 +26,14 @@
 - MCP setup: https://webcrawl.app/docs/mcp-setup.md
 - API reference: https://webcrawl.app/docs/api.md
 
+## Starter prompt (paste into your coding agent)
+
+```
+Set up webcrawl by following the steps in https://github.com/brainfish-ai/webcrawl
+```
+
+Task-specific short prompts also appear on free tool pages (`/tools/*`) and use-case guides (`/use-cases/*`), and in their `.md` mirrors where those pages are mirrored.
+
 ## Why it exists
 
 Agents do better with real web access than guessing from training data, but search and scraping APIs are often paid and expensive. Webcrawl democratizes the web for agents: one MIT-licensed engine for local CLI/MCP use, and a hosted API at https://webcrawl.app with 1,000 free credits a month.
@@ -152,7 +160,7 @@ claude mcp add --transport http webcrawl https://webcrawl.app/mcp
 }
 ```
 
-ChatGPT: Connectors, developer mode, add https://webcrawl.app/mcp and complete OAuth. Cursor: use hosted JSON config or the one-click deeplink from https://webcrawl.app/agents.
+ChatGPT: Connectors, developer mode, add https://webcrawl.app/mcp and complete OAuth. Other coding agents: use the hosted MCP URL or run npx webcrawl setup from https://webcrawl.app/agents.
 
 ## REST API
 

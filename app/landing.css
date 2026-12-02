@@ -273,6 +273,133 @@ a.fig:hover h3 { color: var(--violet); }
 .connect-action:focus-visible, .connect-tabs button:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
 .connect-action .logo { width: 15px; height: 15px; }
 
+/* prompt-first: compact paste card + hero install chips / popover */
+.prompt-block {
+  width: 100%;
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 10px 28px -16px rgba(17, 18, 15, .18);
+}
+.prompt-block-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px 8px;
+}
+.prompt-block-label {
+  font: 600 14px var(--font-sans), sans-serif;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+.prompt-block-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--ink);
+  background: var(--ink);
+  color: #fcfcf9;
+  font: 600 12.5px var(--font-sans), sans-serif;
+  padding: 6px 11px;
+  border-radius: 8px;
+  cursor: pointer;
+  flex: none;
+}
+.prompt-block-copy:hover { background: #24261f; }
+.prompt-block-copy:focus-visible {
+  outline: 2px solid var(--violet);
+  outline-offset: 2px;
+}
+.prompt-block-inset {
+  margin: 0 12px 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--sunk);
+  border: 1px solid var(--line);
+}
+.prompt-block-line {
+  margin: 0;
+  font: 400 12.5px/1.55 var(--font-mono), ui-monospace, monospace;
+  color: var(--ink-2);
+  word-break: break-word;
+}
+.prompt-block-compact { margin: 0 0 22px; }
+.prompt-block-hero { margin: 0; box-shadow: none; }
+
+.hero-install {
+  position: relative;
+  margin-top: 16px;
+  max-width: 560px;
+  width: 100%;
+}
+.hero-install-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+}
+.hero-install-label {
+  font-size: 13px;
+  color: var(--ink-3);
+}
+.hero-install-chips {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.hero-install-chip {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+  text-decoration: none;
+  box-shadow: 0 1px 2px rgba(17, 18, 15, .06);
+  transition: border-color .15s, box-shadow .15s, transform .15s;
+}
+.hero-install-chip svg { width: 15px; height: 15px; }
+.hero-install-chip:hover,
+.hero-install-chip:focus-visible {
+  border-color: var(--ink);
+  box-shadow: 0 4px 12px -8px rgba(17, 18, 15, .35);
+  transform: translateY(-1px);
+}
+.hero-install-chip:focus-visible {
+  outline: 2px solid var(--violet);
+  outline-offset: 2px;
+}
+.hero-prompt-popover {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 10px);
+  z-index: 20;
+  width: min(100%, 420px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(6px);
+  transition: opacity .16s ease, transform .16s ease, visibility .16s;
+}
+.hero-install.is-open .hero-prompt-popover {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+.hero-prompt-popover .prompt-block {
+  box-shadow: 0 16px 40px -18px rgba(17, 18, 15, .28);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-prompt-popover,
+  .hero-install-chip { transition: none; }
+}
+
 /* pricing */
 .plan { display: flex; flex-direction: column; gap: 14px; padding: 28px; }
 .plan .price { font: 600 34px var(--font-sans), sans-serif; letter-spacing: -0.03em; }

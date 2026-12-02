@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { SeoCrumbs, SeoFaq, SeoShell } from "../../_seo/SeoChrome";
 import { getTool } from "../../../src/content/tools";
+import { getToolPrompt } from "../../../src/content/agent-prompts";
+import PromptBlock from "../../_landing/PromptBlock";
 import {
   breadcrumbJsonLd,
   faqPageJsonLd,
@@ -16,6 +18,7 @@ export const runtime = "nodejs";
 export const revalidate = 3600;
 
 const tool = getTool("broken-link-checker")!;
+const toolPrompt = getToolPrompt("broken-link-checker")!;
 
 export const metadata: Metadata = pageMetadata({
   title: `${tool.title} | Webcrawl`,
@@ -51,6 +54,9 @@ export default function BrokenLinkCheckerPage() {
         <h1>Broken Link Checker</h1>
         <p>{tool.blurb}</p>
       </header>
+
+      <PromptBlock def={toolPrompt} size="compact" />
+
 
       <BrokenLinkCheckerWidget />
 
