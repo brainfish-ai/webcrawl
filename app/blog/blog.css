@@ -585,6 +585,47 @@ tr:hover .blog-brand {
   border-top: 1px solid var(--line);
 }
 
+/* ---------- Star / API key CTA (reuses DocsCta button styles) ---------- */
+
+.blog-cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 20px;
+  margin: 0 0 28px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+}
+.blog-cta-end {
+  margin: 36px 0 0;
+}
+.blog-cta-copy {
+  min-width: 0;
+  flex: 1 1 220px;
+}
+.blog-cta-label {
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.blog-cta-text {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--ink-2);
+  max-width: 46ch;
+}
+.blog-cta .docs-cta {
+  margin: 0;
+  flex: 0 1 auto;
+}
+
 /* ---------- Author, related, footer ---------- */
 
 .blog-author {

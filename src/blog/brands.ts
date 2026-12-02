@@ -62,6 +62,20 @@ export const BRANDS: Record<string, BrandDef> = {
     monogram: "TV",
     accent: "#2563eb",
   },
+  serpapi: {
+    key: "serpapi",
+    name: "SerpAPI",
+    url: "https://serpapi.com",
+    monogram: "SP",
+    accent: "#456ced",
+  },
+  brave: {
+    key: "brave",
+    name: "Brave Search API",
+    url: "https://brave.com/search/api/",
+    monogram: "BR",
+    accent: "#fb542b",
+  },
   exa: {
     key: "exa",
     name: "Exa",

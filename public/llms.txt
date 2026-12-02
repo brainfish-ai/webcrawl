@@ -102,6 +102,7 @@ Public content pages also serve clean Markdown at the same path with a `.md` suf
 - https://webcrawl.app/web-scraping-api.md
 - https://webcrawl.app/mcp/web-search.md
 - https://webcrawl.app/blog/open-source-firecrawl-alternative.md
+- https://webcrawl.app/blog/tavily-alternatives-for-ai-agents.md
 - https://webcrawl.app/alternatives.md
 - https://webcrawl.app/compare/firecrawl.md
 - https://webcrawl.app/compare/crawl4ai.md
@@ -170,6 +171,7 @@ Public content pages also serve clean Markdown at the same path with a `.md` suf
 ## Blog
 
 - https://webcrawl.app/blog/open-source-firecrawl-alternative
+- Tavily alternatives for AI agents: https://webcrawl.app/blog/tavily-alternatives-for-ai-agents
 - Open source web scraping tools and crawlers: https://webcrawl.app/blog/best-open-source-web-scraping-tools
 - https://webcrawl.app/blog/best-mcp-servers-for-web-scraping
 - https://webcrawl.app/blog/how-to-give-ai-agent-web-access
@@ -301,6 +303,7 @@ Credit costs (from creditSchedule / health): search 1 (+2 structured); scrape 1/
 - Best MCP servers for web scraping in 2026: https://webcrawl.app/blog/best-mcp-servers-for-web-scraping.md
 - How to give your AI agent web access (free, open source): https://webcrawl.app/blog/how-to-give-ai-agent-web-access.md
 - We open-sourced a Firecrawl alternative (1.8x faster race): https://webcrawl.app/blog/open-source-firecrawl-alternative.md
+- Tavily alternatives for AI agents (sourced shortlist): https://webcrawl.app/blog/tavily-alternatives-for-ai-agents.md
 
 ## Optional
 

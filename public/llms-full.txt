@@ -84,6 +84,7 @@ Agents do better with real web access than guessing from training data, but sear
 - Integrations: https://webcrawl.app/integrations
 - Glossary: https://webcrawl.app/glossary
 - Blog post: https://webcrawl.app/blog/open-source-firecrawl-alternative
+- Tavily alternatives for AI agents: https://webcrawl.app/blog/tavily-alternatives-for-ai-agents
 - Open source web scraping tools and crawlers: https://webcrawl.app/blog/best-open-source-web-scraping-tools
 - Blog: https://webcrawl.app/blog/best-mcp-servers-for-web-scraping
 - Blog: https://webcrawl.app/blog/how-to-give-ai-agent-web-access
@@ -298,5 +299,6 @@ Browser-based conversion tools that run locally with no server costs:
 - https://webcrawl.app/tools
 - https://webcrawl.app/support
 - https://webcrawl.app/blog/open-source-firecrawl-alternative
+- https://webcrawl.app/blog/tavily-alternatives-for-ai-agents
 - https://webcrawl.app/blog/how-to-give-ai-agent-web-access
 - https://webcrawl.app/blog/best-web-scraping-apis-for-llms

@@ -6,32 +6,58 @@ import { useSignedIn } from "../_landing/authClient";
 import { OPEN_SOURCE_URL } from "../_landing/SiteHeader";
 import { formatStarCount } from "../../src/github-stars";
 
-function captureDocsCta(event: string, properties?: Record<string, string | number | boolean>) {
+function captureCta(event: string, properties?: Record<string, string | number | boolean>) {
   try {
     posthog.capture(event, properties);
   } catch {
-    // Analytics must never break docs navigation.
+    // Analytics must never break navigation.
   }
 }
 
-export function DocsCtaActions({ starCount }: { starCount: number | null }) {
+export type DocsCtaActionsProps = {
+  starCount: number | null;
+  /** PostHog event for the GitHub star button. */
+  starEvent?: string;
+  /** PostHog event for the API key button. */
+  apiKeyEvent?: string;
+  /** Analytics location tag (docs_sidebar, blog_top, blog_end, ...). */
+  location?: string;
+  /** Extra PostHog properties (e.g. post_slug on blog). */
+  properties?: Record<string, string | number | boolean>;
+  /** stack = sidebar column; row = compact horizontal card. */
+  layout?: "stack" | "row";
+  /** Accessible name for the action group. */
+  ariaLabel?: string;
+};
+
+export function DocsCtaActions({
+  starCount,
+  starEvent = "docs_github_star_click",
+  apiKeyEvent = "docs_get_api_key_click",
+  location = "docs_sidebar",
+  properties,
+  layout = "stack",
+  ariaLabel = "Docs actions",
+}: DocsCtaActionsProps) {
   const signedIn = useSignedIn();
   const apiHref = signedIn ? "/app/keys" : "/signup";
   const apiLabel = signedIn ? "API keys" : "Get an API key";
   const countLabel = starCount != null ? formatStarCount(starCount) : null;
+  const layoutClass = layout === "row" ? "docs-cta-row" : "docs-cta-stack";
 
   return (
-    <div className="docs-cta docs-cta-stack" role="group" aria-label="Docs actions">
+    <div className={`docs-cta ${layoutClass}`} role="group" aria-label={ariaLabel}>
       <a
         href={OPEN_SOURCE_URL}
         target="_blank"
         rel="noopener noreferrer"
         className="docs-star"
         onClick={() =>
-          captureDocsCta("docs_github_star_click", {
-            location: "docs_sidebar",
+          captureCta(starEvent, {
+            location,
             has_star_count: countLabel != null,
             ...(starCount != null ? { star_count: starCount } : {}),
+            ...properties,
           })
         }
       >
@@ -55,9 +81,10 @@ export function DocsCtaActions({ starCount }: { starCount: number | null }) {
         href={apiHref}
         className="btn btn-sm btn-violet docs-cta-key"
         onClick={() =>
-          captureDocsCta("docs_get_api_key_click", {
-            location: "docs_sidebar",
+          captureCta(apiKeyEvent, {
+            location,
             signed_in: signedIn,
+            ...properties,
           })
         }
       >

@@ -12,10 +12,13 @@ import {
 import JsonLd from "../../_landing/JsonLd";
 import SiteFooter from "../../_landing/SiteFooter";
 import SiteHeader from "../../_landing/SiteHeader";
+import { fetchGithubStarCount } from "../../../src/github-stars";
 import { blogPostingJsonLd, breadcrumbJsonLd, faqPageJsonLd } from "../../../src/seo/jsonld";
 import "../../landing.css";
+import "../../docs/docs.css";
 import "../blog.css";
 import AuthorCard from "../AuthorCard";
+import BlogCta from "../BlogCta";
 import { BlogFigure } from "../BlogFigures";
 import { BrandStrip } from "../BrandLogo";
 import PostBody from "../PostBody";
@@ -70,6 +73,7 @@ export default async function BlogPostPage({ params }: PageProps) {
   const post = getPost(slug);
   if (!post) notFound();
 
+  const starCount = await fetchGithubStarCount();
   const readLabel = formatReadingTime(post.readingMinutes);
   const headings = extractHeadings(post.body).filter((h) => h.depth === 2);
   const related = getRelatedPosts(post, 3);
@@ -144,9 +148,12 @@ export default async function BlogPostPage({ params }: PageProps) {
             </aside>
           )}
 
+          <BlogCta starCount={starCount} slug={post.slug} placement="top" />
+
           <div className="blog-layout">
             <div className="blog-main-col">
               <PostBody body={post.body} slug={post.slug} />
+              <BlogCta starCount={starCount} slug={post.slug} placement="end" />
               <AuthorCard />
             </div>
 

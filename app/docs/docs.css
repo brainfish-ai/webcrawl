@@ -34,6 +34,9 @@
   flex-wrap: wrap;
   align-items: center;
 }
+.docs-cta-row .docs-cta-key {
+  width: auto;
+}
 .docs-star {
   display: inline-flex;
   align-items: stretch;
