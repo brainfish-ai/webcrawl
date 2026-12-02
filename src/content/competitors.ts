@@ -108,16 +108,58 @@ export const SERPAPI_COMPARE_TITLE = "MIT search API vs SerpAPI";
 export const SERPAPI_COMPARE_DESCRIPTION =
   "Webcrawl vs SerpAPI for agents: MIT search, scrape to markdown, crawl and MCP, or SerpAPI multi-engine SERP JSON plus Extract. 1,000 free credits, no card.";
 
-/** Re-verified Exa pricing, MCP and public product surface on this date. */
-const EXA_CHECKED = "2026-11-28";
+/** Re-verified Exa and Firecrawl pricing, MCP, license and self-host docs for the three-way compare on this date. */
+const EXA_CHECKED = "2026-12-02";
 
 /** CTR-focused metadata for /alternatives/exa and /compare/exa (titles get "| Webcrawl" via pageMetadata). */
 export const EXA_ALTERNATIVES_TITLE = "Exa alternatives: search + scrape";
 export const EXA_ALTERNATIVES_DESCRIPTION =
   "Looking for Exa alternatives? Webcrawl gives agents web search, scrape to markdown, crawl and MCP. MIT self-hostable, 1,000 free credits, no card.";
-export const EXA_COMPARE_TITLE = "MIT search API vs Exa";
+/** Query-shaped three-way title for /compare/exa (Exa vs Firecrawl cluster). Kept under 60 chars with brand suffix. */
+export const EXA_COMPARE_TITLE = "Exa vs Firecrawl vs Webcrawl";
 export const EXA_COMPARE_DESCRIPTION =
-  "Webcrawl vs Exa for agents: MIT search, scrape to markdown, crawl and MCP, or Exa neural search, contents and Answer. 1,000 free credits, no card.";
+  "Exa vs Firecrawl vs Webcrawl for agents: neural search, scrape to markdown, or MIT search plus scrape, crawl and MCP. 1,000 free credits, no card.";
+
+/** Sourced three-way rows for /compare/exa. Every Exa and Firecrawl cell is tied to official docs/pricing/GitHub. */
+export type ThreeWayCompareRow = {
+  topic: string;
+  exa: string;
+  firecrawl: string;
+  webcrawl: string;
+};
+
+export const EXA_FIRECRAWL_THREE_WAY: ThreeWayCompareRow[] = [
+  {
+    topic: "What it does",
+    exa: "Neural/web search, contents, answer, monitors and agent APIs for AI apps",
+    firecrawl: "Scrape, crawl, map, search and extract APIs that turn pages into markdown for agents",
+    webcrawl: "Open-source search plus scrape, crawl, map and extract to clean markdown, with hosted API and MCP",
+  },
+  {
+    topic: "Open source / license",
+    exa: "Hosted API is proprietary; exa-mcp-server is MIT on GitHub",
+    firecrawl: "Core server AGPL-3.0; MCP server package MIT",
+    webcrawl: "Yes (MIT engine, CLI and MCP packages)",
+  },
+  {
+    topic: "Self-hosting",
+    exa: "No for the Exa search API",
+    firecrawl: "Yes for core scrape, crawl, map and search; some Cloud-only surfaces",
+    webcrawl: "Yes, from the MIT webcrawl repo and npm packages",
+  },
+  {
+    topic: "MCP server",
+    exa: "Yes: hosted at https://mcp.exa.ai/mcp; local exa-mcp-server also documented",
+    firecrawl: "Yes: hosted at mcp.firecrawl.dev; local firecrawl-mcp also documented",
+    webcrawl: "Yes: hosted at https://webcrawl.app/mcp; local via npx @webcrawl/mcp",
+  },
+  {
+    topic: "Pricing model / free tier",
+    exa: "$10 free credits monthly (up to 2,500 Lite searches), plus a one-time $10 onboarding bonus; then PAYG (Search from $4/1k; Contents $1/1k)",
+    firecrawl: "1,000 free credits a month, no card; Hobby $19 / 5k; Standard $99 / 100k; Growth $399 / 500k; Scale $749 / 1M",
+    webcrawl: "1,000 free credits a month, no card; Pro from $20 / 10,000 credits on /pricing",
+  },
+];
 
 /** Re-verified Jina Reader pricing, GitHub license, MCP and self-host docs on this date. */
 const JINA_CHECKED = "2026-11-28";
@@ -215,7 +257,7 @@ export const COMPETITORS: Competitor[] = [
           "Yes. Hosted MCP is at https://webcrawl.app/mcp, and local MCP is npx @webcrawl/mcp. Scrape returns Markdown by default, with optional JSON structured extraction. Firecrawl also documents markdown and JSON scrape output and ships hosted plus local MCP.",
       },
     ],
-    relatedSlugs: ["crawl4ai", "scrapling", "tavily", "jina-reader"],
+    relatedSlugs: ["exa", "crawl4ai", "scrapling", "tavily"],
     sources: [
       { label: "Firecrawl pricing", url: "https://www.firecrawl.dev/pricing" },
       { label: "Firecrawl open source vs cloud", url: "https://docs.firecrawl.dev/contributing/open-source-or-cloud" },
@@ -913,9 +955,9 @@ export const COMPETITORS: Competitor[] = [
       "You prefer dollar PAYG search pricing over crawl credits.",
     ],
     alternativesIntro:
-      "A good Exa alternative for AI agents needs live web search, page content as markdown, MCP access, and clear credits. Webcrawl covers search, scrape to markdown, crawl, map and extract over REST and MCP, with an MIT engine you can self-host and 1,000 free monthly credits. Exa remains a strong fit when neural search quality and Exa's index are the main purchase.",
+      "A good Exa alternative for AI agents needs live web search, page content as markdown, MCP access, and clear credits. Webcrawl covers search, scrape to markdown, crawl, map and extract over REST and MCP, with an MIT engine you can self-host and 1,000 free monthly credits. Exa remains a strong fit when neural search quality and Exa's index are the main purchase. For Exa vs Firecrawl vs Webcrawl facts, see /compare/exa.",
     compareIntro:
-      "Both give agents live web access. Exa is a hosted neural search, contents, answer and agent API with MCP. Webcrawl is an MIT search and scrape API with markdown for agents, hosted credits, MCP and self-hosting. Use this page for a sourced side-by-side, not a feature checklist swap.",
+      "Pick Exa when you need neural or semantic web search with contents and answer APIs. Pick Firecrawl when the job is scrape and crawl pages into markdown with a Firecrawl-shaped API. Pick Webcrawl when you want open-source MIT search plus scrape and crawl to clean markdown, with hosted credits and an MCP server. This page is a sourced Exa vs Firecrawl vs Webcrawl side-by-side for developers choosing web access for agents.",
     table: {
       openSource: "Proprietary hosted API; exa-mcp-server MIT on GitHub",
       selfHostable: "No for the Exa search API",
@@ -926,48 +968,53 @@ export const COMPETITORS: Competitor[] = [
     },
     switchNotes: [
       "Map Exa search calls to POST /v1/search. Product overview: /search and /mcp/web-search.",
-      "Map contents/page-read flows to /v1/scrape for markdown. See /url-to-markdown and /glossary/html-to-markdown.",
-      "Point MCP clients from https://mcp.exa.ai/mcp to https://webcrawl.app/mcp or npx @webcrawl/mcp. Setup: /docs and /alternatives/tavily for related search alternatives.",
+      "Map contents/page-read flows to /v1/scrape for markdown. See /url-to-markdown and /docs/mcp.",
+      "Point MCP clients from https://mcp.exa.ai/mcp to https://webcrawl.app/mcp or npx @webcrawl/mcp. Setup: /docs/mcp. For Firecrawl-shaped scrape/crawl, also see /compare/firecrawl and /alternatives/firecrawl.",
     ],
     faqs: [
       {
-        question: "What is a good Exa alternative for AI agents?",
+        question: "Is Exa or Firecrawl better for AI agents?",
         answer:
-          "Most teams looking for Exa alternatives want live web search, clean page content for LLMs, MCP, and clear credits. Some also want an open-source or self-hostable engine. Webcrawl covers search, scrape to markdown, crawl, map and extract over REST and MCP under MIT. Side-by-side: /compare/exa.",
+          "It depends on the job. Exa fits neural or semantic search, contents and answer APIs. Firecrawl fits scrape and crawl to markdown with a Firecrawl-shaped API. Webcrawl fits teams that want MIT search plus scrape and crawl to clean markdown, with hosted credits and MCP. Sourced table: /compare/exa. Alternatives overview: /alternatives/exa.",
       },
       {
-        question: "Is there an open-source Exa alternative?",
+        question: "Is there an open source alternative to Exa and Firecrawl?",
         answer:
-          "Yes. Webcrawl publishes an MIT engine on GitHub you can self-host, plus a hosted API with 1,000 free credits a month. Exa's search API is proprietary and hosted; exa-mcp-server is MIT on GitHub but still calls the hosted Exa API.",
+          "Yes. Webcrawl publishes an MIT engine on GitHub you can self-host, plus a hosted API with 1,000 free credits a month. Exa's search API is proprietary and hosted; exa-mcp-server is MIT but still calls the hosted Exa API. Firecrawl's core server is AGPL-3.0 on GitHub, with an MIT MCP package. See /alternatives/exa and /alternatives/firecrawl.",
       },
       {
-        question: "Does Exa support MCP, and does Webcrawl?",
+        question: "Can I self-host Exa, Firecrawl, or Webcrawl?",
         answer:
-          "Yes. Exa documents a hosted MCP server at https://mcp.exa.ai/mcp and a local exa-mcp-server npm package. Webcrawl hosts MCP at https://webcrawl.app/mcp and offers local npx @webcrawl/mcp. Agent setup: /mcp/web-search and /docs.",
+          "Exa's search API is hosted. Firecrawl documents self-hosting for core scrape, crawl, map and search, with some Cloud-only surfaces. Webcrawl's engine is MIT and self-hostable from the webcrawl repo, with a hosted credit API as well. Docs: /docs/mcp and /compare/firecrawl.",
       },
       {
-        question: "How do free tiers and pricing differ for Exa vs Webcrawl?",
+        question: "Which of Exa, Firecrawl, and Webcrawl have an MCP server?",
         answer:
-          "Exa documents $10 in free credits that reset monthly (up to 2,500 Lite searches), plus a one-time $10 onboarding bonus, then PAYG from $4 / 1k Lite searches and $1 / 1k Contents pages. Webcrawl documents 1,000 free credits a month with no card, and Pro from $20 / 10,000 credits on /pricing. Units are not 1:1.",
+          "All three. Exa documents https://mcp.exa.ai/mcp and a local exa-mcp-server package. Firecrawl documents hosted MCP at mcp.firecrawl.dev and firecrawl-mcp. Webcrawl hosts MCP at https://webcrawl.app/mcp and offers local npx @webcrawl/mcp. Setup: /docs/mcp and /mcp/web-search.",
       },
       {
-        question: "Can I self-host Exa or Webcrawl?",
+        question: "How do Exa, Firecrawl, and Webcrawl pricing models differ?",
         answer:
-          "Exa's search API is hosted. Webcrawl's engine is MIT and self-hostable from webcrawl, with a hosted credit API as well. Overview: /alternatives/exa.",
+          "Exa documents $10 free credits that reset monthly (up to 2,500 Lite searches), plus a one-time $10 onboarding bonus, then PAYG from $4 / 1k Lite searches and $1 / 1k Contents pages. Firecrawl documents 1,000 free credits a month and credit plans from Hobby $19 / 5,000. Webcrawl documents 1,000 free credits a month with no card, and Pro from $20 / 10,000 credits on /pricing. Units are not 1:1 across vendors.",
       },
       {
-        question: "When is Exa the better choice?",
+        question: "When should we choose Webcrawl over Exa or Firecrawl?",
         answer:
-          "When neural search quality, Exa's index, Answer API, Agent or Websets-style research are the buying criteria. Keep Exa for search-first research; choose Webcrawl when search is one step in an MIT scrape/crawl toolkit. Related: /alternatives/tavily and /alternatives.",
+          "Choose Webcrawl when you want one MIT toolkit for search plus scrape and crawl to clean markdown, with self-hosting, hosted credits and MCP. Keep Exa when neural search quality and Exa's index are the purchase. Keep Firecrawl when you already standardized on Firecrawl SDKs or Cloud-only surfaces. Related: /url-to-markdown, /compare/firecrawl and /alternatives.",
       },
     ],
-    relatedSlugs: ["tavily", "serper", "serpapi", "jina-reader"],
+    relatedSlugs: ["firecrawl", "tavily", "serpapi", "jina-reader"],
     sources: [
       { label: "Exa pricing", url: "https://exa.ai/pricing" },
       { label: "Exa home", url: "https://exa.ai/" },
       { label: "Exa MCP docs", url: "https://exa.ai/docs/get-started/exa-mcp" },
       { label: "Exa hosted MCP", url: "https://mcp.exa.ai/mcp" },
       { label: "exa-mcp-server on GitHub (MIT)", url: "https://github.com/exa-labs/exa-mcp-server" },
+      { label: "Firecrawl pricing", url: "https://www.firecrawl.dev/pricing" },
+      { label: "Firecrawl open source vs cloud", url: "https://docs.firecrawl.dev/contributing/open-source-or-cloud" },
+      { label: "Firecrawl GitHub (AGPL-3.0)", url: "https://github.com/firecrawl/firecrawl" },
+      { label: "Firecrawl MCP docs", url: "https://docs.firecrawl.dev/mcp-server" },
+      { label: "Firecrawl MCP server (MIT)", url: "https://github.com/firecrawl/firecrawl-mcp-server" },
     ],
   },
   {

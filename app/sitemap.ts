@@ -31,20 +31,24 @@ export default function sitemap(): MetadataRoute.Sitemap {
           : 0.7,
   }));
 
-  const compareRoutes: MetadataRoute.Sitemap = COMPETITORS.flatMap((c) => [
-    {
-      url: `${SITE_URL}/compare/${c.slug}`,
-      lastModified: now,
-      changeFrequency: "monthly" as const,
-      priority: 0.7,
-    },
-    {
-      url: `${SITE_URL}/alternatives/${c.slug}`,
-      lastModified: now,
-      changeFrequency: "monthly" as const,
-      priority: 0.7,
-    },
-  ]);
+  const compareRoutes: MetadataRoute.Sitemap = COMPETITORS.flatMap((c) => {
+    const contentChecked = new Date(`${c.pricingChecked}T12:00:00.000Z`);
+    const lastModified = contentChecked > now ? now : contentChecked;
+    return [
+      {
+        url: `${SITE_URL}/compare/${c.slug}`,
+        lastModified,
+        changeFrequency: "monthly" as const,
+        priority: 0.7,
+      },
+      {
+        url: `${SITE_URL}/alternatives/${c.slug}`,
+        lastModified,
+        changeFrequency: "monthly" as const,
+        priority: 0.7,
+      },
+    ];
+  });
 
   const posts = getAllPosts().map((post) => ({
     url: `${SITE_URL}/blog/${post.slug}`,

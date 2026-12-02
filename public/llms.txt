@@ -65,7 +65,7 @@ Task-specific short prompts also appear on free tool pages (`/tools/*`) and use-
 - SerpAPI alternatives: search + markdown: https://webcrawl.app/alternatives/serpapi
 - MIT search API vs SerpAPI: https://webcrawl.app/compare/serpapi
 - Exa alternatives: search + scrape: https://webcrawl.app/alternatives/exa
-- MIT search API vs Exa: https://webcrawl.app/compare/exa
+- Exa vs Firecrawl vs Webcrawl: https://webcrawl.app/compare/exa
 - Jina Reader alternative: markdown API: https://webcrawl.app/alternatives/jina-reader
 - MIT scrape API vs Jina Reader: https://webcrawl.app/compare/jina-reader
 - Blog: https://webcrawl.app/blog

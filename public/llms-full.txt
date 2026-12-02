@@ -77,7 +77,7 @@ Agents do better with real web access than guessing from training data, but sear
 - SerpAPI alternatives: search + markdown: https://webcrawl.app/alternatives/serpapi
 - MIT search API vs SerpAPI: https://webcrawl.app/compare/serpapi
 - Exa alternatives: search + scrape: https://webcrawl.app/alternatives/exa
-- MIT search API vs Exa: https://webcrawl.app/compare/exa
+- Exa vs Firecrawl vs Webcrawl: https://webcrawl.app/compare/exa
 - Jina Reader alternative: markdown API: https://webcrawl.app/alternatives/jina-reader
 - MIT scrape API vs Jina Reader: https://webcrawl.app/compare/jina-reader
 - Free tools: https://webcrawl.app/tools
@@ -224,6 +224,20 @@ Sources: Firecrawl pricing (https://www.firecrawl.dev/pricing), open source vs c
 | Scrape credits | 1 / page (+2 structured) | 1 / page (+4 JSON format) |
 
 Full citeable page: https://webcrawl.app/compare/firecrawl
+
+## How Exa vs Firecrawl vs Webcrawl compares (factual)
+
+Sources: Exa pricing (https://exa.ai/pricing), Exa MCP docs (https://exa.ai/docs/get-started/exa-mcp), exa-mcp-server (https://github.com/exa-labs/exa-mcp-server), Firecrawl pricing (https://www.firecrawl.dev/pricing), Firecrawl open source vs cloud (https://docs.firecrawl.dev/contributing/open-source-or-cloud), Firecrawl GitHub (https://github.com/firecrawl/firecrawl), Firecrawl MCP docs (https://docs.firecrawl.dev/mcp-server).
+
+| Topic | Exa | Firecrawl | Webcrawl |
+| --- | --- | --- | --- |
+| What it does | Neural/web search, contents, answer, monitors, agent | Scrape, crawl, map, search, extract to markdown | MIT search plus scrape, crawl, map, extract to clean markdown |
+| Open source | Hosted API proprietary; exa-mcp-server MIT | Core AGPL-3.0; MCP MIT | MIT |
+| Self-host | No for Exa search API | Yes for core scrape/crawl/map/search | Yes |
+| MCP | https://mcp.exa.ai/mcp | mcp.firecrawl.dev | https://webcrawl.app/mcp |
+| Free tier | $10 credits monthly + $10 onboarding bonus | 1,000 credits / month | 1,000 credits / month |
+
+Full citeable page: https://webcrawl.app/compare/exa (markdown: https://webcrawl.app/compare/exa.md). Related: https://webcrawl.app/alternatives/exa, https://webcrawl.app/alternatives/firecrawl, https://webcrawl.app/compare/firecrawl, https://webcrawl.app/docs/mcp, https://webcrawl.app/url-to-markdown.
 
 ## Comparisons
 

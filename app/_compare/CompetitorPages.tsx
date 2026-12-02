@@ -28,6 +28,7 @@ import { breadcrumbJsonLd, faqPageJsonLd, webPageJsonLd } from "../../src/seo/js
 import { GITHUB_ENGINE } from "../../src/seo/site";
 import { CompareHero } from "./CompareHero";
 import CompareGrid from "./CompareGrid";
+import ExaFirecrawlThreeWay from "./ExaFirecrawlThreeWay";
 import FirecrawlAlternativesRanked from "./FirecrawlAlternativesRanked";
 import "../tools/tools.css";
 
@@ -101,7 +102,7 @@ export function ComparePageBody({ competitor }: { competitor: Competitor }) {
           </h1>
           {hasCtrCompareTitle ? (
             <p className="cmp-sub" style={{ marginTop: 0 }}>
-              Webcrawl vs {competitor.name}
+              {isExa ? "Exa vs Firecrawl compared" : `Webcrawl vs ${competitor.name}`}
             </p>
           ) : null}
           <p>{competitor.compareIntro}</p>
@@ -111,13 +112,22 @@ export function ComparePageBody({ competitor }: { competitor: Competitor }) {
             <a href={competitor.pricingSourceUrl} target="_blank" rel="noopener noreferrer">
               {competitor.name}&apos;s public pricing
             </a>
+            {isExa ? (
+              <>
+                {" "}
+                and{" "}
+                <a href="https://www.firecrawl.dev/pricing" target="_blank" rel="noopener noreferrer">
+                  Firecrawl&apos;s public pricing
+                </a>
+              </>
+            ) : null}
             . If a claim is not clearly published there, we omit it.
           </p>
         </div>
         <CompareHero competitorName={competitor.name} />
       </header>
 
-      <CompareGrid competitor={competitor} />
+      {isExa ? <ExaFirecrawlThreeWay /> : <CompareGrid competitor={competitor} />}
 
       <section className="cmp-section">
         <h2>When to choose {competitor.name} instead</h2>
@@ -173,6 +183,16 @@ export function ComparePageBody({ competitor }: { competitor: Competitor }) {
             <a href="/alternatives" className="btn btn-ghost">
               All alternatives
             </a>
+            {isExa ? (
+              <>
+                <a href="/alternatives/firecrawl" className="btn btn-ghost">
+                  Firecrawl alternatives
+                </a>
+                <a href="/compare/firecrawl" className="btn btn-ghost">
+                  Webcrawl vs Firecrawl
+                </a>
+              </>
+            ) : null}
             {isTavily || isSerpapi || isExa ? (
               <a href="/search" className="btn btn-ghost">
                 Search
@@ -181,6 +201,11 @@ export function ComparePageBody({ competitor }: { competitor: Competitor }) {
             {isExa || isJina ? (
               <a href="/mcp/web-search" className="btn btn-ghost">
                 Web search MCP
+              </a>
+            ) : null}
+            {isExa ? (
+              <a href="/docs/mcp" className="btn btn-ghost">
+                MCP docs
               </a>
             ) : null}
             <a href="/web-scraping-api" className="btn btn-ghost">
@@ -220,6 +245,11 @@ export function ComparePageBody({ competitor }: { competitor: Competitor }) {
         <a href="/pricing" className="btn btn-ghost">
           Pricing
         </a>
+        {isExa ? (
+          <a href={GITHUB_ENGINE} className="btn btn-ghost" target="_blank" rel="noopener noreferrer">
+            GitHub
+          </a>
+        ) : null}
         <a href="/signup" className="btn btn-violet">
           Start for free
         </a>
@@ -549,7 +579,7 @@ function RelatedSection({
                 mode === "compare" ? (
                   <a href="/alternatives/exa">Exa alternatives</a>
                 ) : (
-                  <a href="/compare/exa">MIT search API vs Exa</a>
+                  <a href="/compare/exa">{EXA_COMPARE_TITLE}</a>
                 )
               ) : isJinaPage ? (
                 mode === "compare" ? (
@@ -563,6 +593,14 @@ function RelatedSection({
                 <a href="/compare/scraperapi">MIT scrape API vs ScraperAPI</a>
               )}
               {" · "}
+              {isExaPage && mode === "compare" ? (
+                <>
+                  <a href="/alternatives/firecrawl">Firecrawl alternatives</a>
+                  {" · "}
+                  <a href="/compare/firecrawl">Webcrawl vs Firecrawl</a>
+                  {" · "}
+                </>
+              ) : null}
               {isTavilyPage || isSerpapiPage || isExaPage ? (
                 <>
                   <a href="/search">Search</a>
@@ -572,6 +610,12 @@ function RelatedSection({
               {isExaPage || isJinaPage ? (
                 <>
                   <a href="/mcp/web-search">Web search MCP</a>
+                  {" · "}
+                </>
+              ) : null}
+              {isExaPage ? (
+                <>
+                  <a href="/docs/mcp">MCP docs</a>
                   {" · "}
                 </>
               ) : null}

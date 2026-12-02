@@ -100,6 +100,18 @@
   background: #fbfaf8;
 }
 .cmp-grid tbody td { color: var(--ink-2); width: 42%; }
+.cmp-grid.cmp-grid-three { min-width: 920px; }
+.cmp-grid.cmp-grid-three tbody th { width: 14%; }
+.cmp-grid.cmp-grid-three tbody td { width: 28.5%; }
+.cmp-three-note {
+  margin: 0;
+  padding: 12px 16px 14px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+.cmp-three-note a { color: var(--violet-d); }
 .cmp-grid tr:last-child th,
 .cmp-grid tr:last-child td { border-bottom: 0; }
 .cmp-cell {

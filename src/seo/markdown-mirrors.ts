@@ -14,6 +14,7 @@ import {
 import {
   COMPETITORS,
   EXA_COMPARE_TITLE,
+  EXA_FIRECRAWL_THREE_WAY,
   FIRECRAWL_COMPARE_TITLE,
   JINA_COMPARE_TITLE,
   TAVILY_COMPARE_TITLE,
@@ -433,29 +434,46 @@ function compareMarkdown(slug: string): string | null {
               : isJina
                 ? JINA_COMPARE_TITLE
         : `Webcrawl vs ${competitor.name}`;
+  const comparisonSnapshot = isExa
+    ? [
+        "## Comparison snapshot",
+        "",
+        "| Topic | Exa | Firecrawl | Webcrawl |",
+        "| --- | --- | --- | --- |",
+        ...EXA_FIRECRAWL_THREE_WAY.map(
+          (row) => `| ${row.topic} | ${row.exa} | ${row.firecrawl} | ${row.webcrawl} |`
+        ),
+        "",
+      ]
+    : [
+        "## Comparison snapshot",
+        "",
+        `| Topic | Webcrawl | ${competitor.name} |`,
+        `| --- | --- | --- |`,
+        `| Open source | ${WEBCRAWL.openSource} | ${competitor.table.openSource} |`,
+        `| Self-hostable | ${WEBCRAWL.selfHostable} | ${competitor.table.selfHostable} |`,
+        `| MCP | ${WEBCRAWL.mcp} | ${competitor.table.mcp} |`,
+        `| Free tier | ${WEBCRAWL.freeCredits} | ${competitor.table.freeTier} |`,
+        `| Paid plans | ${WEBCRAWL.paidPlans} | ${competitor.table.paidPlans} |`,
+        `| Capabilities | ${WEBCRAWL.endpoints} | ${competitor.table.coreCapabilities} |`,
+        "",
+      ];
+
   return [
     `# ${heading}`,
     "",
-    ...(isFirecrawl || isTavily || isSerpapi || isScrapling || isScraperapi || isExa || isJina
-      ? [`Webcrawl vs ${competitor.name}.`, ""]
-      : []),
+    ...(isExa
+      ? ["Exa vs Firecrawl compared.", ""]
+      : isFirecrawl || isTavily || isSerpapi || isScrapling || isScraperapi || isJina
+        ? [`Webcrawl vs ${competitor.name}.`, ""]
+        : []),
     competitor.compareIntro,
     "",
     `## What ${competitor.name} is`,
     "",
     competitor.whatItIs,
     "",
-    "## Comparison snapshot",
-    "",
-    `| Topic | Webcrawl | ${competitor.name} |`,
-    `| --- | --- | --- |`,
-    `| Open source | ${WEBCRAWL.openSource} | ${competitor.table.openSource} |`,
-    `| Self-hostable | ${WEBCRAWL.selfHostable} | ${competitor.table.selfHostable} |`,
-    `| MCP | ${WEBCRAWL.mcp} | ${competitor.table.mcp} |`,
-    `| Free tier | ${WEBCRAWL.freeCredits} | ${competitor.table.freeTier} |`,
-    `| Paid plans | ${WEBCRAWL.paidPlans} | ${competitor.table.paidPlans} |`,
-    `| Capabilities | ${WEBCRAWL.endpoints} | ${competitor.table.coreCapabilities} |`,
-    "",
+    ...comparisonSnapshot,
     faqBlock(competitor.faqs),
     ...(isFirecrawl
       ? [
@@ -529,16 +547,20 @@ function compareMarkdown(slug: string): string | null {
           "## Related pages",
           "",
           `- ${mdLink("Exa alternatives", "/alternatives/exa")}`,
+          `- ${mdLink("Firecrawl alternatives", "/alternatives/firecrawl")}`,
+          `- ${mdLink("Webcrawl vs Firecrawl", "/compare/firecrawl")}`,
           `- ${mdLink("Alternatives hub", "/alternatives")}`,
           `- ${mdLink("Tavily alternatives", "/alternatives/tavily")}`,
           `- ${mdLink("Search", "/search")}`,
           `- ${mdLink("Web search MCP", "/mcp/web-search")}`,
+          `- ${mdLink("MCP docs", "/docs/mcp")}`,
           `- ${mdLink("Web scraping API", "/web-scraping-api")}`,
           `- ${mdLink("URL to Markdown", "/url-to-markdown")}`,
           `- ${mdLink("HTML to Markdown", "/glossary/html-to-markdown")}`,
           `- ${mdLink("HTML to Markdown tool", "/tools/html-to-markdown")}`,
           `- ${mdLink("How to give an AI agent web access", "/blog/how-to-give-ai-agent-web-access")}`,
           `- ${mdLink("Docs", "/docs")}`,
+          `- [GitHub](${GITHUB_ENGINE})`,
           "",
         ]
       : []),

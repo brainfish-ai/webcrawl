@@ -6,6 +6,7 @@ import {
   EXA_ALTERNATIVES_TITLE,
   EXA_COMPARE_DESCRIPTION,
   EXA_COMPARE_TITLE,
+  EXA_FIRECRAWL_THREE_WAY,
   FIRECRAWL_COMPARE_DESCRIPTION,
   FIRECRAWL_COMPARE_TITLE,
   JINA_ALTERNATIVES_DESCRIPTION,
@@ -153,6 +154,7 @@ describe("competitors content", () => {
       EXA_ALTERNATIVES_DESCRIPTION,
       EXA_COMPARE_TITLE,
       EXA_COMPARE_DESCRIPTION,
+      ...EXA_FIRECRAWL_THREE_WAY.flatMap((row) => [row.topic, row.exa, row.firecrawl, row.webcrawl]),
       JINA_ALTERNATIVES_TITLE,
       JINA_ALTERNATIVES_DESCRIPTION,
       JINA_COMPARE_TITLE,
@@ -331,8 +333,9 @@ describe("competitors content", () => {
 
     assert.match(EXA_ALTERNATIVES_TITLE, /Exa alternatives/i);
     assert.match(EXA_ALTERNATIVES_DESCRIPTION, /search/i);
-    assert.match(EXA_COMPARE_TITLE, /Exa/i);
-    assert.match(EXA_COMPARE_DESCRIPTION, /Webcrawl vs Exa|agents/i);
+    assert.match(EXA_COMPARE_TITLE, /Exa vs Firecrawl vs Webcrawl/i);
+    assert.match(EXA_COMPARE_DESCRIPTION, /Exa vs Firecrawl|neural search|agents/i);
+    assert.notEqual(EXA_ALTERNATIVES_TITLE, EXA_COMPARE_TITLE);
 
     const exa = COMPETITORS.find((c) => c.slug === "exa");
     assert.ok(exa);
@@ -341,20 +344,29 @@ describe("competitors content", () => {
     assert.ok(exa.sources.some((s) => /exa\.ai\/pricing/i.test(s.url)));
     assert.ok(exa.sources.some((s) => /exa\.ai\/docs\/get-started\/exa-mcp/i.test(s.url)));
     assert.ok(exa.sources.some((s) => /github\.com\/exa-labs\/exa-mcp-server/i.test(s.url)));
+    assert.ok(exa.sources.some((s) => /firecrawl\.dev\/pricing/i.test(s.url)));
+    assert.ok(exa.sources.some((s) => /github\.com\/firecrawl\/firecrawl$/i.test(s.url)));
+    assert.ok(exa.relatedSlugs.includes("firecrawl"));
     assert.ok(exa.relatedSlugs.includes("tavily"));
     const faqBlob = exa.faqs.map((f) => `${f.question}\n${f.answer}`).join("\n");
     for (const topic of [
-      /What is a good Exa alternative/i,
-      /open-source Exa alternative/i,
+      /Is Exa or Firecrawl better/i,
+      /open source alternative to Exa and Firecrawl/i,
       /MCP/i,
-      /free tiers|pricing/i,
+      /pricing models differ/i,
       /self-host/i,
-      /When is Exa the better choice/i,
+      /When should we choose Webcrawl/i,
     ]) {
       assert.match(faqBlob, topic);
     }
     assert.match(exa.alternativesIntro, /Exa alternative/i);
-    assert.match(exa.compareIntro, /Exa is a hosted|neural search/i);
+    assert.match(exa.alternativesIntro, /\/compare\/exa/);
+    assert.match(exa.compareIntro, /Pick Exa|neural|Firecrawl|Pick Webcrawl/i);
+
+    assert.equal(EXA_FIRECRAWL_THREE_WAY.length, 5);
+    for (const topic of [/What it does/i, /Open source/i, /Self-host/i, /MCP/i, /Pricing|free tier/i]) {
+      assert.ok(EXA_FIRECRAWL_THREE_WAY.some((row) => topic.test(row.topic)), String(topic));
+    }
   });
 
   it("keeps Jina Reader alternatives and compare titles CTR-sized with developer value", () => {
