@@ -23,6 +23,8 @@ export type ProductLander = {
   endpoint: string;
   credits: string;
   faqs: { question: string; answer: string }[];
+  /** Optional contextual links (for example scrape → crawl API). */
+  related?: { label: string; href: string }[];
 };
 
 const freeCredits = FREE_MONTHLY_CREDITS.toLocaleString("en-US");
@@ -35,10 +37,10 @@ export const PRODUCT_LANDERS: ProductLander[] = [
     fig: "scrape",
     name: "Scrape",
     title: "Scrape API for AI agents | Webcrawl",
-    description: `Turn any URL into clean Markdown or JSON for agent context. MIT-licensed open source with a hosted API, MCP server, and ${freeCredits} free credits a month.`,
+    description: `Turn any single URL into clean Markdown or JSON for agent context. MIT-licensed open source with a hosted API, MCP server, and ${freeCredits} free credits a month.`,
     eyebrow: "Scrape",
-    headline: "Any URL, ready for your agent.",
-    lead: `Agents perform better with live web access than guessing from training data. Webcrawl scrape returns clean Markdown or JSON from a single page so your agent can cite what is on the web right now. MIT-licensed open source with a hosted API, MCP server, and ${freeCredits} free credits a month.`,
+    headline: "Any single URL, ready for your agent.",
+    lead: `Agents perform better with live web access than guessing from training data. Webcrawl scrape returns clean Markdown or JSON from one known page so your agent can cite what is on the web right now. Use scrape when you already have the URL. MIT-licensed open source with a hosted API, MCP server, and ${freeCredits} free credits a month.`,
     valueProps: [
       "POST /v1/scrape returns main content as Markdown for LLM context",
       "Optional prompt or schema extraction on the same request (+2 credits)",
@@ -71,10 +73,15 @@ export const PRODUCT_LANDERS: ProductLander[] = [
         answer: `Create a free account for ${freeCredits} credits a month with no card, or connect the hosted MCP URL at https://webcrawl.app/mcp.`,
       },
       {
-        question: "Looking for URL to Markdown or a full web scraping API?",
+        question: "Need whole-site or recursive crawling instead?",
         answer:
-          "See /url-to-markdown for website to Markdown and RAG, /glossary/html-to-markdown for HTML to Markdown conversion details, /web-scraping-api for scrape, crawl, map, search and extract in one API, and /compare/firecrawl for a sourced Firecrawl comparison.",
+          "Scrape is for one known URL. For whole-site or recursive crawling from a start URL, use the crawl API at /crawl. See /url-to-markdown for website to Markdown and RAG, and /web-scraping-api for scrape, crawl, map, search and extract in one API.",
       },
+    ],
+    related: [
+      { label: "crawl API", href: "/crawl" },
+      { label: "URL to Markdown", href: "/url-to-markdown" },
+      { label: "Web scraping API", href: "/web-scraping-api" },
     ],
   },
   {
@@ -83,28 +90,44 @@ export const PRODUCT_LANDERS: ProductLander[] = [
     docsHref: "/docs/crawl",
     fig: "crawl",
     name: "Crawl",
-    title: "Crawl API for AI agents | Webcrawl",
-    description: `Crawl a docs site or catalogue into LLM-ready pages. MIT-licensed open source with a hosted API, MCP server, and ${freeCredits} free credits a month.`,
-    eyebrow: "Crawl",
-    headline: "Whole sites, agent-ready.",
-    lead: `Agents perform better with live web access than guessing from training data. Webcrawl crawl reads many pages from a start URL so your agent can load a docs tree or catalogue into context. MIT-licensed open source with a hosted API, MCP server, and ${freeCredits} free credits a month.`,
+    title: "Crawl API: crawl a whole website to markdown | Webcrawl",
+    description: `Crawl a whole website to Markdown with POST /v1/crawl. Recursive crawl from a start URL for agents and RAG. MIT open source, ${freeCredits} free credits a month.`,
+    eyebrow: "Crawl API",
+    headline: "Crawl API: a web crawler API for whole websites.",
+    lead: `A crawl API starts at one URL, follows in-scope links, and returns each page as Markdown so you can load a docs site or catalogue into agent or RAG context. Webcrawl crawl (POST /v1/crawl) is that web crawler API: recursive crawl from a start URL, path include and exclude filters, 1 credit per page, and the same path over REST or MCP web_crawl. MIT-licensed open source with a hosted API and ${freeCredits} free credits a month.`,
     valueProps: [
-      "POST /v1/crawl reads pages from a start URL at 1 credit per page",
-      "Path include and exclude filters keep crawls scoped",
+      "POST /v1/crawl recursively reads pages from a start URL at 1 credit per page",
+      "Returns page Markdown ready for LLM context, agents and RAG ingestion",
+      "Path include and exclude filters keep whole-site crawls scoped",
       "Async mode returns a run id you can poll with GET /v1/runs/{id}",
     ],
     exampleTitle: "Crawl a docs section",
     example: `curl -s -X POST https://webcrawl.app/v1/crawl \\
   -H "Authorization: Bearer YOUR_API_KEY" \\
   -H "Content-Type: application/json" \\
-  -d '{"url":"https://docs.example.com/guides","maxPages":25}'`,
+  -d '{"url":"https://docs.example.com/guides","maxPages":25,"excludePaths":["/guides/archive"]}'`,
     endpoint: "POST /v1/crawl",
     credits: "1 credit per page crawled",
     faqs: [
       {
-        question: "When should I crawl instead of scrape?",
+        question: "What is a crawl API?",
         answer:
-          "Use scrape for one known URL. Use crawl when you want many pages discovered and read from a start URL.",
+          "A crawl API takes a start URL, discovers linked pages in scope, and reads each page so you get multi-page content instead of one known URL. Webcrawl crawl (POST /v1/crawl) returns those pages as Markdown for agents, RAG and docs ingestion.",
+      },
+      {
+        question: "Crawl API vs scrape API: what is the difference?",
+        answer:
+          "Scrape (POST /v1/scrape) fetches one known URL. Crawl (POST /v1/crawl) starts from a URL, follows in-scope links, and reads many pages. Use scrape when you already have the page; use the crawl API for whole-site or recursive crawling.",
+      },
+      {
+        question: "Can I crawl a site recursively?",
+        answer:
+          "Yes. POST /v1/crawl recursively discovers and reads pages from your start URL. Use maxPages (or limit) to cap how many pages are read, and includePaths or excludePaths to keep the crawl under the paths you care about. With no includePaths, a start URL that has a path stays under that path.",
+      },
+      {
+        question: "How do I use the crawl API from an AI agent or MCP?",
+        answer:
+          "Point an MCP client at https://webcrawl.app/mcp or run npx @webcrawl/mcp with WEBCRAWL_API_KEY, then call web_crawl. The same job is available over REST as POST /v1/crawl with your API key. Setup details are on /docs/mcp and /docs/crawl.",
       },
       {
         question: "Can crawls run asynchronously?",
@@ -113,17 +136,14 @@ export const PRODUCT_LANDERS: ProductLander[] = [
       },
       {
         question: "How are crawl credits charged?",
-        answer: "Crawl costs 1 credit per page read. Path filters help you avoid pages you do not need.",
+        answer: `Crawl costs 1 credit per page read. Free includes ${freeCredits} credits a month with no card. See /pricing for Pro plans.`,
       },
-      {
-        question: "Is there a free tier?",
-        answer: `Yes. Free includes ${freeCredits} credits a month with no card. See /pricing for Pro plans.`,
-      },
-      {
-        question: "Need scrape, map, search or a full web scraping API?",
-        answer:
-          "See /scrape for a single URL, /map to discover URLs, /search for live web search, and /web-scraping-api for scrape, crawl, map, search and extract in one API.",
-      },
+    ],
+    related: [
+      { label: "Scrape API", href: "/scrape" },
+      { label: "Map API", href: "/map" },
+      { label: "Crawl docs", href: "/docs/crawl" },
+      { label: "Web scraping API", href: "/web-scraping-api" },
     ],
   },
   {

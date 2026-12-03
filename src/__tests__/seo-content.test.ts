@@ -103,7 +103,52 @@ describe("SEO marketing content rules", () => {
     assert.ok(getMarkdownMirror("/")?.includes("Webcrawl"));
     assert.ok(getMarkdownMirror("/docs/scrape")?.includes("POST /v1/scrape"));
     assert.ok(getMarkdownMirror("/scrape")?.includes("Agents perform better"));
+    assert.ok(getMarkdownMirror("/scrape")?.includes("crawl API"));
     assert.ok(getMarkdownMirror("/url-to-markdown")?.includes("POST /v1/scrape"));
+  });
+
+  it("makes /crawl the primary crawl API lander with FAQ JSON-LD signals", () => {
+    const crawl = PRODUCT_LANDERS.find((p) => p.slug === "crawl")!;
+    const scrape = PRODUCT_LANDERS.find((p) => p.slug === "scrape")!;
+    assert.equal(crawl.title, "Crawl API: crawl a whole website to markdown | Webcrawl");
+    assert.ok(brandedPageTitle(crawl.title).length <= 60, `title length ${brandedPageTitle(crawl.title).length}`);
+    assert.ok(crawl.description.length >= 140 && crawl.description.length <= 160, `description length ${crawl.description.length}`);
+    assert.match(crawl.headline, /crawl API/i);
+    assert.match(crawl.headline, /web crawler API/i);
+    assert.match(crawl.lead, /POST \/v1\/crawl/);
+    assert.match(crawl.lead, /Markdown/);
+    assert.match(crawl.example, /excludePaths/);
+    assert.match(crawl.example, /maxPages":25/);
+
+    const faqBlob = crawl.faqs.map((f) => `${f.question}\n${f.answer}`).join("\n");
+    for (const topic of [
+      /What is a crawl API/i,
+      /Crawl API vs scrape API/i,
+      /crawl a site recursively/i,
+      /AI agent or MCP/i,
+    ]) {
+      assert.match(faqBlob, topic);
+    }
+    assert.match(faqBlob, /web_crawl/);
+    const faqLd = faqPageJsonLd(crawl.faqs.map((f) => [f.question, f.answer] as const));
+    assert.equal(faqLd["@type"], "FAQPage");
+    assert.equal((faqLd.mainEntity as unknown[]).length, crawl.faqs.length);
+
+    assert.match(scrape.headline + "\n" + scrape.lead + "\n" + scrape.description, /single/i);
+    assert.ok(scrape.related?.some((r) => r.href === "/crawl" && r.label === "crawl API"));
+
+    const docsCrawl = DOCS_PAGES.find((p) => p.slug === "crawl")!;
+    assert.match(docsCrawl.markdown, /\[crawl API\]\(\/crawl\)/);
+
+    const mirror = getMarkdownMirror("/crawl")!;
+    assert.match(mirror, /Crawl API: a web crawler API for whole websites/);
+    assert.match(mirror, /What is a crawl API/);
+    assert.match(mirror, /excludePaths/);
+
+    const llms = readFileSync(path.join(ROOT, "public/llms.txt"), "utf8");
+    const full = readFileSync(path.join(ROOT, "public/llms-full.txt"), "utf8");
+    assert.match(llms, /Crawl API: recursive whole-site crawl to Markdown: https:\/\/webcrawl\.app\/crawl/);
+    assert.match(full, /Product crawl API: recursive whole-site crawl to Markdown: https:\/\/webcrawl\.app\/crawl/);
   });
 
   it("includes the second SEO batch routes", () => {
@@ -186,11 +231,13 @@ describe("SEO marketing content rules", () => {
         `lander-${page.slug}`,
         [
           page.title,
+          page.description,
           page.headline,
           page.lead,
           ...page.valueProps,
           page.exampleTitle,
           ...page.faqs.flatMap((f) => [f.question, f.answer]),
+          ...(page.related ?? []).map((r) => r.label),
         ].join("\n")
       );
     }

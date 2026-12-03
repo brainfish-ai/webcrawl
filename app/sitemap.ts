@@ -20,13 +20,22 @@ export default function sitemap(): MetadataRoute.Sitemap {
     url: `${SITE_URL}${path}`,
     lastModified: now,
     changeFrequency:
-      path === "/blog" || path === "/docs" || path === "/alternatives" || path === "/tools" || path === "/integrations"
+      path === "/blog" ||
+      path === "/docs" ||
+      path === "/alternatives" ||
+      path === "/tools" ||
+      path === "/integrations" ||
+      path === "/crawl"
         ? "weekly"
         : "monthly",
     priority:
       path === ""
         ? 1
-        : path === "/blog" || path === "/docs" || path === "/alternatives" || path === "/tools"
+        : path === "/blog" ||
+            path === "/docs" ||
+            path === "/alternatives" ||
+            path === "/tools" ||
+            path === "/crawl"
           ? 0.8
           : 0.7,
   }));

@@ -92,6 +92,23 @@ export default function ProductLanderPage({ page }: { page: ProductLander }) {
           </div>
         </section>
 
+        {page.related && page.related.length > 0 ? (
+          <section className="section" id="related">
+            <div className="frame">
+              <p className="eyebrow">Related</p>
+              <h2>Keep building</h2>
+              <ul className="also" aria-label="Related pages">
+                {page.related.map((r) => (
+                  <li key={r.href}>
+                    <a href={r.href}>{r.label}</a>
+                    {r.href === "/crawl" ? " for whole-site or recursive crawling" : null}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </section>
+        ) : null}
+
         <section className="section" id="faq">
           <div className="frame split">
             <h2>Questions</h2>

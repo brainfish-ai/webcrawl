@@ -113,7 +113,7 @@ function landerMarkdown(slug: string): string | null {
   const page = getProductLander(slug);
   if (!page) return null;
   return [
-    `# ${page.name}`,
+    `# ${page.headline}`,
     "",
     page.lead,
     "",
@@ -133,6 +133,9 @@ function landerMarkdown(slug: string): string | null {
     `GitHub: ${WEBCRAWL.github}.`,
     `Sign up: ${mdLink("/signup", "/signup")}.`,
     "",
+    ...(page.related?.length
+      ? [`Related: ${page.related.map((r) => mdLink(r.label, r.href)).join(", ")}.`, ""]
+      : []),
     faqBlock(page.faqs),
     `HTML: ${absoluteUrl(page.href)}`,
     "",

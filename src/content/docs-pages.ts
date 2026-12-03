@@ -258,7 +258,7 @@ Optional header \`X-Retain-Images: none\` strips images from the Markdown. Send 
 
 \`POST /v1/crawl\` finds the pages of a site and reads them. Costs 1 credit per page read. Pass \`async: true\` to return immediately with a run id; a request that runs longer than the response window also returns \`202\` with a run id. Poll \`GET /v1/runs/{id}\` for the result. With no \`includePaths\`, a start URL that has a path stays under that path.
 
-Product page: [/crawl](/crawl).
+For whole-site or recursive crawling, see the [crawl API](/crawl) product page.
 
 ## Example
 
@@ -282,6 +282,7 @@ curl -s -X POST https://webcrawl.app/v1/crawl \\
 
 ## Related
 
+- [crawl API](/crawl) product page for whole-site and recursive crawling
 - [Map](/docs/map) to discover URLs without reading bodies
 - [Scrape](/docs/scrape) for a single page
 - [API reference](/docs/api)

@@ -39,8 +39,8 @@ Task-specific short prompts also appear on free tool pages (`/tools/*`) and use-
 ## Product
 
 - Hosted API: https://webcrawl.app
-- Scrape: https://webcrawl.app/scrape
-- Crawl: https://webcrawl.app/crawl
+- Scrape: single-page scrape API: https://webcrawl.app/scrape
+- Crawl API: recursive whole-site crawl to Markdown: https://webcrawl.app/crawl
 - Search: https://webcrawl.app/search
 - Map: https://webcrawl.app/map
 - URL to Markdown API: clean, LLM-ready Markdown from any website URL in one API call, plus MCP for agents: https://webcrawl.app/url-to-markdown

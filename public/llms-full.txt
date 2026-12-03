@@ -55,8 +55,8 @@ Agents do better with real web access than guessing from training data, but sear
 - Docs self-hosting: https://webcrawl.app/docs/self-hosting
 - Docs SDKs: https://webcrawl.app/docs/sdks
 - Docs API: https://webcrawl.app/docs/api
-- Product scrape: https://webcrawl.app/scrape
-- Product crawl: https://webcrawl.app/crawl
+- Product scrape: single-page scrape API: https://webcrawl.app/scrape
+- Product crawl API: recursive whole-site crawl to Markdown: https://webcrawl.app/crawl
 - Product search: https://webcrawl.app/search
 - Product map: https://webcrawl.app/map
 - URL to Markdown API: clean, LLM-ready Markdown from any website URL in one API call, plus MCP for agents: https://webcrawl.app/url-to-markdown
