@@ -1,8 +1,8 @@
 # @webcrawl/mcp
 
-Model Context Protocol (MCP) server for **[Webcrawl Anything](https://github.com/brainfish-ai/webcrawl-anything)**.
+Model Context Protocol (MCP) server for **[Webcrawl Anything](https://github.com/brainfish-ai/webcrawl)**.
 
-Gives Claude Code, Cursor, Codex, Windsurf, and Gemini CLI live access to web search, structured verticals (shopping, flights, hotels, real-estate, local business, CVEs), page reading for JavaScript-heavy sites, and PDF/Office parsing. It runs on your machine with no API key and no account.
+Gives Claude Code, Codex, Windsurf, and Gemini CLI live access to web search, structured verticals (shopping, flights, hotels, real-estate, local business, CVEs), page reading, and PDF/Office parsing. It runs on your machine with no API key and no account.
 
 ## One-Command Agent Setup
 
@@ -12,11 +12,11 @@ Register `@webcrawl/mcp` and install the `webcrawl-anything` Agent Skill (`SKILL
 npx webcrawl setup
 ```
 
-if webcrawl helps, a [star on github](https://github.com/brainfish-ai/webcrawl-anything) means a lot.
+If this is useful, give us a [star](https://github.com/brainfish-ai/webcrawl).
 
 ## Manual MCP Configuration
 
-Add to `.cursor/mcp.json`, `~/.claude.json`, or your MCP client config:
+Add to Claude Desktop (`claude_desktop_config.json`), Claude Code (`~/.claude.json`), or your MCP client config:
 
 ```json
 {
