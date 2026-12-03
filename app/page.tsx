@@ -5,10 +5,12 @@ import { FeatureFigure } from "./_landing/Figures";
 import HeroDemo from "./_landing/HeroDemo";
 import JsonLd from "./_landing/JsonLd";
 import HeroInstallChips from "./_landing/HeroInstallChips";
+import McpQuickstart from "./_landing/McpQuickstart";
 import PlanCells from "./_landing/PlanCells";
 import SiteFooter from "./_landing/SiteFooter";
 import SiteHeader from "./_landing/SiteHeader";
 import { billingAvailableFor } from "../src/billing/stripe";
+import { fetchGithubStarCount } from "../src/github-stars";
 import {
   faqPageJsonLd,
   organizationJsonLd,
@@ -17,6 +19,7 @@ import {
 } from "../src/seo/jsonld";
 import { HOME_DESCRIPTION, HOME_TITLE, pageMetadata } from "../src/seo/site";
 import "./landing.css";
+import "./docs/docs.css";
 
 export const runtime = "nodejs";
 export const revalidate = 3600;
@@ -57,8 +60,9 @@ const FAQ = [
   ],
 ] as const;
 
-export default function HomePage() {
+export default async function HomePage() {
   const proAvailable = billingAvailableFor(null);
+  const starCount = await fetchGithubStarCount();
 
   return (
     <div className="lp">
@@ -105,6 +109,8 @@ export default function HomePage() {
             </div>
           </div>
         </section>
+
+        <McpQuickstart starCount={starCount} />
 
         <section className="section" id="product">
           <div className="frame">

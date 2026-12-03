@@ -21,7 +21,7 @@ export const DOCS_NAV: DocsNavItem[] = [
   { slug: "map", href: "/docs/map", title: "Map", nav: "Map" },
   { slug: "search", href: "/docs/search", title: "Search", nav: "Search" },
   { slug: "extract", href: "/docs/extract", title: "Extract", nav: "Extract" },
-  { slug: "mcp", href: "/docs/mcp", title: "MCP server", nav: "MCP server" },
+  { slug: "mcp", href: "/docs/mcp", title: "Webcrawl MCP server quickstart", nav: "MCP quickstart" },
   { slug: "mcp-setup", href: "/docs/mcp-setup", title: "MCP setup", nav: "MCP setup" },
   { slug: "self-hosting", href: "/docs/self-hosting", title: "Self-hosting", nav: "Self-hosting" },
   { slug: "sdks", href: "/docs/sdks", title: "SDKs and CLI", nav: "SDKs and CLI" },
@@ -184,7 +184,8 @@ print(results)
 - [Map](/docs/map): discover URLs without reading bodies
 - [Search](/docs/search): live web search
 - [Extract](/docs/extract): prompt or schema extraction
-- [MCP setup](/docs/mcp-setup): connect to Claude, Cursor, ChatGPT and more
+- [MCP quickstart](/docs/mcp): install \`@webcrawl/mcp\` for Claude Desktop, Claude Code and any MCP client
+- [MCP setup](/docs/mcp-setup): more clients and copy-paste configs
 - [Self-hosting](/docs/self-hosting): MIT engine on your infra
 - [SDKs and CLI](/docs/sdks): \`webcrawl\`, \`@webcrawl/mcp\`, \`@webcrawl/client\`
 - [API reference](/docs/api): endpoints and credits
@@ -408,47 +409,123 @@ curl -s -X POST https://webcrawl.app/v1/extract \\
   {
     slug: "mcp",
     href: "/docs/mcp",
-    title: "MCP server",
-    heading: "MCP server",
+    title: "Webcrawl MCP server quickstart",
+    heading: "MCP quickstart",
     description:
-      "Connect Webcrawl over Model Context Protocol. Hosted MCP at https://webcrawl.app/mcp or local npx @webcrawl/mcp.",
-    markdown: `# MCP server
+      "Install @webcrawl/mcp for Claude Desktop, Claude Code and any MCP client. Search, scrape, crawl and map from your agent.",
+    markdown: `# MCP quickstart
 
-Hosted MCP URL: \`https://webcrawl.app/mcp\`. Sign in with email when your client asks. See also [/agents](/agents) and the [/mcp/web-search](/mcp/web-search) setup guide for Claude Desktop, Cursor and other clients.
+We built \`@webcrawl/mcp\` so your agent can call search, scrape, crawl, map and extract over the Model Context Protocol. Local mode runs on your machine with no API key. For hosted cloud, [get an API key](/signup) or connect to \`https://webcrawl.app/mcp\`.
 
-## Hosted (Cursor, Claude, ChatGPT and other MCP clients)
+Package: [\`@webcrawl/mcp\`](https://www.npmjs.com/package/@webcrawl/mcp). Engine: [brainfish-ai/webcrawl](${GITHUB_ENGINE}).
 
-\`\`\`json
-{
-  "mcpServers": {
-    "webcrawl": { "url": "https://webcrawl.app/mcp" }
-  }
-}
-\`\`\`
-
-## Claude CLI
+## One-command setup
 
 \`\`\`bash
-claude mcp add --transport http webcrawl https://webcrawl.app/mcp
+npx webcrawl setup
 \`\`\`
 
-## Local MCP with an API key
+This registers \`@webcrawl/mcp\` and installs the agent skill for supported clients. Restart your client when it finishes.
+
+## Claude Desktop
+
+Add this to \`~/Library/Application Support/Claude/claude_desktop_config.json\` (macOS) or \`%APPDATA%\\Claude\\claude_desktop_config.json\` (Windows), then restart Claude Desktop:
 
 \`\`\`json
 {
   "mcpServers": {
     "webcrawl": {
       "command": "npx",
-      "args": ["-y", "@webcrawl/mcp"],
-      "env": { "WEBCRAWL_API_KEY": "YOUR_API_KEY" }
+      "args": ["-y", "@webcrawl/mcp@latest"],
+      "env": {
+        "WEBCRAWL_MCP_SCHEMA_PROFILE": "compact"
+      }
     }
   }
 }
 \`\`\`
 
-ChatGPT: add the hosted MCP URL under Connectors in developer mode and complete OAuth. Cursor also supports a one-click MCP install deeplink from the agents page.
+## Claude Code
 
-Package: [\`@webcrawl/mcp\`](https://www.npmjs.com/package/@webcrawl/mcp).
+Hosted MCP (sign in with email when asked):
+
+\`\`\`bash
+claude mcp add --transport http webcrawl https://webcrawl.app/mcp
+\`\`\`
+
+Or run the local stdio server by adding the same JSON block as Claude Desktop to \`~/.claude.json\`.
+
+## Generic MCP client
+
+Any client that reads an \`mcpServers\` map can use this config:
+
+\`\`\`json
+{
+  "mcpServers": {
+    "webcrawl": {
+      "command": "npx",
+      "args": ["-y", "@webcrawl/mcp@latest"],
+      "env": {
+        "WEBCRAWL_MCP_SCHEMA_PROFILE": "compact"
+      }
+    }
+  }
+}
+\`\`\`
+
+Hosted URL form (OAuth in the browser, no local process):
+
+\`\`\`json
+{
+  "mcpServers": {
+    "webcrawl": {
+      "url": "https://webcrawl.app/mcp"
+    }
+  }
+}
+\`\`\`
+
+## Optional: webcrawl.app cloud
+
+Local mode is the default. To use the hosted API from the same MCP package, [sign up](/signup), create a key, and add it to \`env\`:
+
+\`\`\`json
+{
+  "mcpServers": {
+    "webcrawl": {
+      "command": "npx",
+      "args": ["-y", "@webcrawl/mcp@latest"],
+      "env": {
+        "WEBCRAWL_API_KEY": "wc_live_...",
+        "WEBCRAWL_MCP_SCHEMA_PROFILE": "compact"
+      }
+    }
+  }
+}
+\`\`\`
+
+\`WEBCRAWL_MODE\` can be \`local\`, \`cloud\` or \`auto\` (default: local unless a key is set). Set \`WEBCRAWL_MCP_SCHEMA_PROFILE=full\` if you want verbose tool parameter descriptions.
+
+## Tools
+
+Once connected, your agent can call:
+
+- \`web_search\`: live web and structured categories
+- \`web_read\`: fetch a URL as clean Markdown
+- \`web_map\`: discover URLs on a site
+- \`web_crawl\`: crawl pages from a start URL
+- \`web_extract\`: structured JSON with a prompt or schema
+- \`web_parse\`: PDFs, Office files, YouTube and media into Markdown
+- \`web_rerank\`: rank candidates by relevance
+- \`web_monitor\`: scheduled watches (cloud)
+- \`search_categories\`: list supported search categories
+
+## Related
+
+- [MCP setup](/docs/mcp-setup): more clients and copy-paste configs
+- [Agents](/agents): connect flow overview
+- [SDKs and CLI](/docs/sdks): \`webcrawl\`, \`@webcrawl/mcp\`, \`@webcrawl/client\`
+- [API reference](/docs/api): REST endpoints and credits
 `,
   },
   {
