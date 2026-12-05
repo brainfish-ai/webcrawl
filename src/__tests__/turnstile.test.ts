@@ -5,11 +5,15 @@ import { Readable } from "node:stream";
 import handler from "../../api/index.js";
 import {
   extractTurnstileToken,
+  formatTurnstileFailureLog,
   isBrowserOriginatedRequest,
   isTurnstileAction,
   isTurnstileConfigured,
+  logTurnstileFailure,
   parseTurnstileHostnames,
   resetTurnstileConfigWarning,
+  setTurnstileWarnForTests,
+  turnstileEmailDomain,
   turnstileRemoteIp,
   verifyTurnstile,
 } from "../auth/turnstile.js";
@@ -45,6 +49,7 @@ afterEach(() => {
     else process.env[key] = saved[key];
   }
   resetTurnstileConfigWarning();
+  setTurnstileWarnForTests(null);
   mock.restoreAll();
 });
 
@@ -115,6 +120,12 @@ describe("turnstile config helpers", () => {
       }),
       true
     );
+  });
+
+  it("turnstileEmailDomain returns only the domain", () => {
+    assert.equal(turnstileEmailDomain("jane.doe@Example.COM"), "example.com");
+    assert.equal(turnstileEmailDomain("not-an-email"), undefined);
+    assert.equal(turnstileEmailDomain(null), undefined);
   });
 });
 
@@ -189,6 +200,12 @@ describe("verifyTurnstile", () => {
       fetchImpl: fetchImpl as unknown as typeof fetch,
     });
     assert.equal(res.ok, false);
+    if (!res.ok) {
+      assert.equal(res.reason, "action-mismatch");
+      assert.equal(res.expectedAction, "signup");
+      assert.equal(res.receivedAction, "login");
+      assert.equal(res.receivedHostname, "webcrawl.app");
+    }
   });
 
   it("rejects wrong hostname", async () => {
@@ -211,6 +228,10 @@ describe("verifyTurnstile", () => {
       fetchImpl: fetchImpl as unknown as typeof fetch,
     });
     assert.equal(res.ok, false);
+    if (!res.ok) {
+      assert.equal(res.reason, "hostname-mismatch");
+      assert.equal(res.receivedHostname, "evil.example");
+    }
   });
 
   it("fails closed on network failure", async () => {
@@ -228,6 +249,7 @@ describe("verifyTurnstile", () => {
       fetchImpl: fetchImpl as unknown as typeof fetch,
     });
     assert.equal(res.ok, false);
+    if (!res.ok) assert.equal(res.reason, "siteverify-network-error");
   });
 
   it("fails closed on non-2xx siteverify", async () => {
@@ -247,6 +269,48 @@ describe("verifyTurnstile", () => {
       fetchImpl: fetchImpl as unknown as typeof fetch,
     });
     assert.equal(res.ok, false);
+    if (!res.ok) assert.equal(res.reason, "siteverify-http-error");
+  });
+
+  it("maps Cloudflare error-codes and timeouts", async () => {
+    setEnv({
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: "site",
+      TURNSTILE_SECRET: "secret",
+      TURNSTILE_HOSTNAMES: "webcrawl.app",
+    });
+
+    const rejected = await verifyTurnstile({
+      token: "tok",
+      expectedAction: "login",
+      fetchImpl: mock.fn(async () => ({
+        ok: true,
+        json: async () => ({
+          success: false,
+          "error-codes": ["invalid-input-response", "timeout-or-duplicate"],
+          action: "login",
+          hostname: "webcrawl.app",
+        }),
+      })) as unknown as typeof fetch,
+    });
+    assert.equal(rejected.ok, false);
+    if (!rejected.ok) {
+      assert.deepEqual(rejected.reason, ["invalid-input-response", "timeout-or-duplicate"]);
+      assert.deepEqual(rejected.cloudflareErrorCodes, [
+        "invalid-input-response",
+        "timeout-or-duplicate",
+      ]);
+    }
+
+    const timeoutErr = Object.assign(new Error("aborted"), { name: "TimeoutError" });
+    const timedOut = await verifyTurnstile({
+      token: "tok",
+      expectedAction: "login",
+      fetchImpl: mock.fn(async () => {
+        throw timeoutErr;
+      }) as unknown as typeof fetch,
+    });
+    assert.equal(timedOut.ok, false);
+    if (!timedOut.ok) assert.equal(timedOut.reason, "siteverify-timeout");
   });
 
   it("rejects missing, non-string, or oversized tokens", async () => {
@@ -265,9 +329,84 @@ describe("verifyTurnstile", () => {
         fetchImpl: fetchImpl as unknown as typeof fetch,
       });
       assert.equal(res.ok, false, `token=${String(token).slice(0, 20)}`);
+      if (!res.ok) assert.equal(res.reason, "missing-token");
     }
     assert.equal(fetchImpl.mock.callCount(), 0);
   });
+});
+
+describe("turnstile failure logging", () => {
+  it("maps reasons into a structured warning line", () => {
+    const line = formatTurnstileFailureLog({
+      endpoint: "otp/send",
+      reason: "action-mismatch",
+      expectedAction: "signup",
+      receivedAction: "login",
+      expectedHostnames: ["webcrawl.app"],
+      receivedHostname: "webcrawl.app",
+      emailDomain: "example.com",
+    });
+    const parsed = JSON.parse(line) as Record<string, unknown>;
+    assert.equal(parsed.msg, "turnstile_verification_failed");
+    assert.equal(parsed.endpoint, "otp/send");
+    assert.equal(parsed.reason, "action-mismatch");
+    assert.equal(parsed.expectedAction, "signup");
+    assert.equal(parsed.receivedAction, "login");
+    assert.equal(parsed.emailDomain, "example.com");
+  });
+
+  it("never includes the token or secret in log output", async () => {
+    setEnv({
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: "site-key-public",
+      TURNSTILE_SECRET: "super-secret-value-xyz",
+      TURNSTILE_HOSTNAMES: "webcrawl.app",
+    });
+
+    const token = "cf-turnstile-token-SHOULD-NOT-APPEAR-in-logs";
+    const lines: string[] = [];
+    setTurnstileWarnForTests((msg) => {
+      lines.push(String(msg));
+    });
+
+    const res = await verifyTurnstile({
+      token,
+      expectedAction: "login",
+      fetchImpl: mock.fn(async () => ({
+        ok: true,
+        json: async () => ({
+          success: false,
+          "error-codes": ["invalid-input-secret"],
+          action: "login",
+          hostname: "webcrawl.app",
+        }),
+      })) as unknown as typeof fetch,
+    });
+    assert.equal(res.ok, false);
+    if (!res.ok) {
+      logTurnstileFailure({
+        endpoint: "otp/verify",
+        reason: res.reason,
+        expectedAction: res.expectedAction,
+        receivedAction: res.receivedAction,
+        expectedHostnames: res.expectedHostnames,
+        receivedHostname: res.receivedHostname,
+        cloudflareErrorCodes: res.cloudflareErrorCodes,
+        emailDomain: turnstileEmailDomain("alice@company.com"),
+      });
+    }
+
+    assert.equal(lines.length, 1);
+    const line = lines[0]!;
+    assert.match(line, /turnstile_verification_failed/);
+    assert.match(line, /invalid-input-secret/);
+    assert.match(line, /otp\/verify/);
+    assert.equal(line.includes(token), false);
+    assert.equal(line.includes("super-secret-value-xyz"), false);
+    assert.equal(line.includes("alice@company.com"), false);
+    assert.match(line, /"emailDomain":"company.com"/);
+    assert.equal(line.includes("1.2.3.4"), false);
+  });
+
 });
 
 /** In-memory HTTP invoke matching platform.test.ts (no listening port). */
@@ -426,5 +565,56 @@ describe("OTP HTTP Turnstile gate (browser vs non-browser)", () => {
     assert.equal(verifyRes.status, 200);
     assert.equal(verifyRes.json.success, true);
     assert.ok(String(verifyRes.json.sessionToken || "").startsWith("wc_sess_"));
+  });
+
+  it("logs endpoint when a browser OTP request is rejected without leaking secrets", async () => {
+    setEnv({
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: "site",
+      TURNSTILE_SECRET: "secret-should-not-leak",
+      TURNSTILE_HOSTNAMES: "webcrawl.app",
+    });
+    const lines: string[] = [];
+    setTurnstileWarnForTests((msg) => lines.push(String(msg)));
+
+    globalThis.fetch = mock.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("challenges.cloudflare.com/turnstile/v0/siteverify")) {
+        return {
+          ok: true,
+          json: async () => ({
+            success: false,
+            "error-codes": ["timeout-or-duplicate"],
+            action: "login",
+            hostname: "webcrawl.app",
+          }),
+        } as Response;
+      }
+      throw new Error(`unexpected fetch: ${url}`);
+    }) as unknown as typeof fetch;
+
+    const token = "browser-missing-ok-token-value";
+    const res = await invokeApi({
+      method: "POST",
+      url: "/v1/auth/otp/send",
+      headers: {
+        origin: "https://webcrawl.app",
+        "sec-fetch-site": "same-origin",
+      },
+      body: {
+        email: "bob@example.com",
+        action: "login",
+        "cf-turnstile-response": token,
+      },
+    });
+    assert.equal(res.status, 403);
+    assert.equal(res.json.error, "Bot verification failed. Please try again.");
+    assert.ok(lines.length >= 1);
+    const joined = lines.join("\n");
+    assert.match(joined, /"endpoint":"otp\/send"/);
+    assert.match(joined, /timeout-or-duplicate/);
+    assert.equal(joined.includes(token), false);
+    assert.equal(joined.includes("secret-should-not-leak"), false);
+    assert.equal(joined.includes("bob@example.com"), false);
+    assert.match(joined, /"emailDomain":"example.com"/);
   });
 });
