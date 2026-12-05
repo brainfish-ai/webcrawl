@@ -15,6 +15,7 @@
   <a href="https://skills.sh/brainfish-ai/webcrawl-anything"><img src="https://skills.sh/b/brainfish-ai/webcrawl-anything" alt="skills.sh installs"></a>
   <a href="https://github.com/brainfish-ai/webcrawl"><img src="https://img.shields.io/github/stars/brainfish-ai/webcrawl?style=flat&color=f59e0b" alt="GitHub stars"></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
+  <a href="https://glama.ai/mcp/servers/brainfish-ai/webcrawl-anything"><img src="https://glama.ai/mcp/servers/brainfish-ai/webcrawl-anything/badges/score.svg" alt="brainfish-ai/webcrawl-anything MCP server"></a>
 </p>
 
 <p align="center">
