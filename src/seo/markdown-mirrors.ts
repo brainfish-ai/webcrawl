@@ -232,6 +232,81 @@ function websiteUrlExtractorMarkdown(): string {
   ].join("\n");
 }
 
+function brokenLinkCheckerMarkdown(): string {
+  const tool = getTool("broken-link-checker")!;
+  const prompt = getToolPrompt("broken-link-checker");
+  return [
+    `# ${tool.title}`,
+    "",
+    tool.description,
+    "",
+    tool.blurb,
+    "",
+    ...(prompt ? [promptToMarkdown(prompt).trim(), ""] : []),
+    `Endpoint: \`${tool.endpoint}\`.`,
+    "",
+    "## Check broken links from Node.js or any API client",
+    "",
+    "Use `POST /v1/map` to find all URLs on a website, then `POST /v1/status-batch` to read each HTTP status. From Node, `@webcrawl/client` wraps map; status-batch is a plain authenticated fetch.",
+    "",
+    "### Node.js (@webcrawl/client + status-batch)",
+    "",
+    "```ts",
+    `import { createClient } from "@webcrawl/client";`,
+    "",
+    `const client = createClient({ apiKey: process.env.WEBCRAWL_API_KEY });`,
+    "",
+    `const mapped = await client.map({ url: "https://example.com", limit: 100 });`,
+    `const urls = (mapped.links as string[]) ?? [];`,
+    "",
+    `const res = await fetch("https://webcrawl.app/v1/status-batch", {`,
+    `  method: "POST",`,
+    `  headers: {`,
+    "    Authorization: `Bearer ${process.env.WEBCRAWL_API_KEY}`,",
+    `    "Content-Type": "application/json",`,
+    `  },`,
+    `  body: JSON.stringify({ urls }),`,
+    `});`,
+    `const { results } = await res.json();`,
+    `const broken = results.filter((r) => !r.ok);`,
+    "```",
+    "",
+    "### curl map",
+    "",
+    "```bash",
+    `curl -s -X POST https://webcrawl.app/v1/map \\`,
+    `  -H "Authorization: Bearer YOUR_API_KEY" \\`,
+    `  -H "Content-Type: application/json" \\`,
+    `  -d '{"url":"https://example.com","limit":100}'`,
+    "```",
+    "",
+    "### curl status-batch",
+    "",
+    "```bash",
+    `curl -s -X POST https://webcrawl.app/v1/status-batch \\`,
+    `  -H "Authorization: Bearer YOUR_API_KEY" \\`,
+    `  -H "Content-Type: application/json" \\`,
+    `  -d '{"urls":["https://example.com","https://example.com/missing"]}'`,
+    "```",
+    "",
+    `Related: ${mdLink("find all URLs on a website", "/tools/website-url-extractor")}, ${mdLink("XML sitemap generator", "/tools/sitemap-generator")}, ${mdLink("crawl", "/crawl")}, ${mdLink("map docs", "/docs/map")}, ${mdLink("API docs", "/docs")}.`,
+    "",
+    "## Looking for broken-link-checker on npm?",
+    "",
+    "[broken-link-checker](https://www.npmjs.com/package/broken-link-checker) on npm is a popular open source Node library and CLI for finding broken links and missing images in HTML. It ships as a programmatic API plus a `blc` command (for example site-wide checks with `blc http://yoursite.com -ro`). Source and docs live on [GitHub](https://github.com/stevenvachon/broken-link-checker).",
+    "",
+    "Choose that package when you want to run a local Node crawler yourself. Prefer a hosted API when you do not want to operate a crawler, need the same check from any language, or want a quick CSV export from this online tool after mapping the site.",
+    "",
+    "## How link checking works",
+    "",
+    "Webcrawl discovers public URLs with `POST /v1/map` and checks each target with an SSRF-safe HTTP request (`HEAD` with automatic `GET` fallback on the free tool). For API runs, `POST /v1/status-batch` returns status codes for a URL list.",
+    "",
+    faqBlock(tool.faqs),
+    `HTML: ${absoluteUrl(tool.href)}`,
+    "",
+  ].join("\n");
+}
+
 function blogMarkdown(slug: string): string | null {
   const post = getPost(slug);
   if (!post) return null;
@@ -629,6 +704,7 @@ export function getMarkdownMirror(pathname: string): string | null {
   if (path.startsWith("/compare/")) return compareMarkdown(path.slice("/compare/".length));
 
   if (path === "/tools/website-url-extractor") return websiteUrlExtractorMarkdown();
+  if (path === "/tools/broken-link-checker") return brokenLinkCheckerMarkdown();
 
   return null;
 }
@@ -651,6 +727,7 @@ export function listMarkdownMirrorPaths(): string[] {
   paths.add("/alternatives");
   for (const c of COMPETITORS) paths.add(`/compare/${c.slug}`);
   paths.add("/tools/website-url-extractor");
+  paths.add("/tools/broken-link-checker");
   return [...paths].sort();
 }
 

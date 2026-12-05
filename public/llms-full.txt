@@ -285,6 +285,10 @@ Browser-based conversion tools that run locally with no server costs:
 
 **URL extractor** (https://webcrawl.app/tools/website-url-extractor): Free tool to find all URLs on a website. Get every public URL as a table or CSV, then automate with POST /v1/map and MCP web_map for agents.
 
+**Broken link checker** (https://webcrawl.app/tools/broken-link-checker): Broken link checker API and online tool. Map a site with /v1/map, check 404s and 5xx via /v1/status-batch, or call from Node with @webcrawl/client. CSV export.
+
+**Sitemap generator** (https://webcrawl.app/tools/sitemap-generator): Generate a valid sitemap.xml for any public website using Webcrawl /v1/map. Preview URLs and download sitemap.xml.
+
 **YouTube transcript** (https://webcrawl.app/tools/youtube-transcript): Fetch a YouTube video transcript as Markdown with Webcrawl scrape/parse. Free capped preview when captions are available.
 
 ## Related pages

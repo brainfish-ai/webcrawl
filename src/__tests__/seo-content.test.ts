@@ -429,6 +429,63 @@ describe("SEO marketing content rules", () => {
     assert.match(full, /find all URLs on a website/i);
   });
 
+  it("improves broken-link-checker for API and npm queries", () => {
+    const tool = TOOLS.find((t) => t.slug === "broken-link-checker")!;
+    assert.ok(tool);
+    const branded = brandedPageTitle(tool.title);
+    assert.equal(branded, "Broken Link Checker API and Online Tool | Webcrawl");
+    assert.ok(branded.length >= 45 && branded.length <= 60, `title length ${branded.length}`);
+    assert.ok(tool.description.length >= 140 && tool.description.length <= 165, `description length ${tool.description.length}`);
+    assert.match(tool.intent, /broken link checker api/i);
+    assert.match(tool.description, /\/v1\/map/i);
+    assert.match(tool.description, /\/v1\/status-batch/i);
+    assert.match(tool.description, /@webcrawl\/client|Node/i);
+    assert.match(tool.blurb, /404|5xx/i);
+    assert.match(tool.blurb, /online or from your code|from your code/i);
+    assert.ok(tool.faqs.length >= 6 && tool.faqs.length <= 8);
+    const faqBlob = tool.faqs.map((f) => `${f.question}\n${f.answer}`).join("\n");
+    assert.match(faqBlob, /Is there a broken link checker API/i);
+    assert.match(faqBlob, /npm\/Node\.js|Node\.js/i);
+    assert.match(faqBlob, /whole site/i);
+    assert.match(faqBlob, /status-batch/i);
+    const faqLd = faqPageJsonLd(tool.faqs.map((f) => [f.question, f.answer] as const));
+    assert.equal(faqLd["@type"], "FAQPage");
+    assert.equal((faqLd.mainEntity as unknown[]).length, tool.faqs.length);
+
+    assert.ok(listMarkdownMirrorPaths().includes("/tools/broken-link-checker"));
+    const mirror = getMarkdownMirror("/tools/broken-link-checker");
+    assert.ok(mirror);
+    assert.match(mirror!, /Check broken links from Node\.js/);
+    assert.match(mirror!, /POST \/v1\/map/);
+    assert.match(mirror!, /POST \/v1\/status-batch/);
+    assert.match(mirror!, /@webcrawl\/client/);
+    assert.match(mirror!, /broken-link-checker/);
+    assert.match(mirror!, /npmjs\.com\/package\/broken-link-checker/);
+    assert.match(mirror!, /github\.com\/stevenvachon\/broken-link-checker/);
+    assert.match(mirror!, /find all URLs on a website/);
+    assert.match(mirror!, /sitemap-generator/);
+    assert.match(mirror!, /## FAQ/);
+    assertCleanProse("broken-link-checker-mirror", mirror!);
+    assertCleanProse(
+      "broken-link-checker-tool",
+      [tool.title, tool.intent, tool.description, tool.blurb, ...tool.faqs.flatMap((f) => [f.question, f.answer])].join("\n")
+    );
+
+    const pageSrc = readFileSync(path.join(ROOT, "app/tools/broken-link-checker/page.tsx"), "utf8");
+    assert.match(pageSrc, /Check broken links from Node\.js or any API client/);
+    assert.match(pageSrc, /Looking for broken-link-checker on npm/);
+    assert.match(pageSrc, /website-url-extractor/);
+    assert.match(pageSrc, /sitemap-generator/);
+    assert.match(pageSrc, /createClient/);
+    assert.match(pageSrc, /status-batch/);
+    assertCleanProse("broken-link-checker-page", stripCodeFences(pageSrc).replace(/`[^`]+`/g, ""));
+
+    const llms = readFileSync(path.join(ROOT, "public/llms.txt"), "utf8");
+    const full = readFileSync(path.join(ROOT, "public/llms-full.txt"), "utf8");
+    assert.match(llms, /tools\/broken-link-checker\.md/);
+    assert.match(full, /Broken link checker API and online tool/i);
+  });
+
   it("does not claim an official LangChain or n8n package", () => {
     const langchain = INTEGRATIONS.find((i) => i.slug === "langchain")!;
     const n8n = INTEGRATIONS.find((i) => i.slug === "n8n")!;

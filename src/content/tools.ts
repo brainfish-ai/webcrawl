@@ -322,14 +322,30 @@ export const TOOLS: ToolDef[] = [
   {
     slug: "broken-link-checker",
     href: "/tools/broken-link-checker",
-    title: "Broken Link Checker",
+    title: "Broken Link Checker API and Online Tool",
     shortTitle: "Broken link checker",
-    intent: "broken link checker",
+    intent: "broken link checker api",
     description:
-      "Find 404s, 5xx errors, and redirects on any public website. Discovers URLs with Webcrawl /v1/map and checks HTTP status codes with CSV export.",
-    blurb: "Scan public pages on a site for 404s, server errors, and redirects.",
-    endpoint: "POST /v1/map + HTTP check",
+      "Broken link checker API and online tool. Map a site with /v1/map, check 404s and 5xx via /v1/status-batch, or call from Node with @webcrawl/client. CSV export.",
+    blurb:
+      "Find broken links (404s, 5xx errors) and redirects across a whole public site, online or from your code. Paste a URL to map pages and check statuses, then reuse the same path with POST /v1/map and POST /v1/status-batch from Node, curl, or any API client.",
+    endpoint: "POST /v1/map + POST /v1/status-batch",
     faqs: [
+      {
+        question: "Is there a broken link checker API?",
+        answer:
+          "Yes. Discover public URLs with POST /v1/map, then check HTTP statuses with POST /v1/status-batch. The free tool on this page uses the same map path and returns CSV you can download.",
+      },
+      {
+        question: "How do I check broken links with npm/Node.js?",
+        answer:
+          "Install @webcrawl/client, call client.map({ url, limit }) to list pages, then POST the links array to /v1/status-batch with your API key. You can also use curl or any HTTP client in other languages.",
+      },
+      {
+        question: "Can I check broken links on a whole site, not just one page?",
+        answer:
+          "Yes. Map the origin (or a path) with /v1/map to collect public URLs across the site, then run /v1/status-batch on that list. The free preview checks up to 30 discovered URLs per run.",
+      },
       {
         question: "How does the broken link checker find and test URLs?",
         answer:
@@ -343,7 +359,7 @@ export const TOOLS: ToolDef[] = [
       {
         question: "Is there a URL limit on the free checker?",
         answer:
-          "Yes. To keep the free tool fast and fair, each run checks up to 30 discovered URLs per request. Sign up for 1,000 free credits a month to crawl or map larger sites.",
+          "Yes. To keep the free tool fast and fair, each run checks up to 30 discovered URLs per request. Sign up for 1,000 free credits a month to map or status-check larger sites via the API.",
       },
       {
         question: "Is the link checker safe against internal network probing?",
