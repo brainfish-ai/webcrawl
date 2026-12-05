@@ -510,6 +510,46 @@ paths:
                 properties:
                   success: { type: boolean }
         "401": { $ref: "#/components/responses/Unauthorized" }
+  /v1/credits/redeem:
+    post:
+      tags: [Account]
+      operationId: redeemCoupon
+      summary: Redeem a coupon code for bonus credits
+      description: >
+        Adds bonus credits that survive the free monthly reset. Monthly plan
+        credits are spent first, then bonus credits. One redemption per user
+        per code.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code: { type: string, example: WELCOME50 }
+      responses:
+        "200":
+          description: Credits granted.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  code: { type: string }
+                  creditsGranted: { type: integer }
+                  bonusCredits: { type: integer }
+                  creditsRemaining: { type: integer }
+        "400":
+          description: Invalid code.
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "409":
+          description: Already used or fully redeemed.
+        "410":
+          description: Code expired.
+        "429":
+          description: Rate limited.
   /v1/account/usage:
     get:
       tags: [Account]

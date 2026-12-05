@@ -54,6 +54,7 @@ import {
   effectiveOverageCap,
   getProTier,
   overageEnabled,
+  remainingCredits,
   spendableCredits,
 } from "../src/billing/plans.js";
 import {
@@ -258,7 +259,8 @@ function billingStatus(u: DbUser) {
     hasBillingAccount: Boolean(u.stripeCustomerId),
     creditsLimit: u.creditsLimit,
     creditsUsed: u.creditsUsed,
-    creditsRemaining: Math.max(0, u.creditsLimit - u.creditsUsed),
+    bonusCredits: u.bonusCredits ?? 0,
+    creditsRemaining: remainingCredits(u),
     overageEnabled: overageEnabled(u),
     overageUsed: u.overageUsed,
     overageCap: effectiveOverageCap(u),
@@ -267,6 +269,17 @@ function billingStatus(u: DbUser) {
     spendableCredits: spendableCredits(u),
   };
 }
+
+/** Coupon redeem attempts: per user + IP, same sliding-window helper as demo/auth-sensitive routes. */
+const REDEEM_RATE_LIMIT = { max: 10, windowMs: 60 * 60 * 1000 };
+
+const REDEEM_HTTP_STATUS: Record<string, number> = {
+  invalid: 400,
+  expired: 410,
+  already_used: 409,
+  fully_redeemed: 409,
+  unavailable: 503,
+};
 
 async function readJsonBody(
   req: IncomingMessage
@@ -663,6 +676,7 @@ async function handleRequest(
         "POST /v1/account/keys",
         "DELETE /v1/account/keys/:id",
         "PATCH /v1/account/settings",
+        "POST /v1/credits/redeem",
         "POST /v1/search (1 credit | +2 structured vertical)",
         "POST /v1/scrape (1 credit/page | +2 structured schema)",
         "POST /v1/interact (3 credits for the first browser minute, +2 per extra minute; sessionSeconds default 120, max 600; async: true returns a run id)",
@@ -720,10 +734,7 @@ async function handleRequest(
           user: {
             ...verifyRes.user,
             unlimited: verifyRes.user.plan === "enterprise",
-            creditsRemaining: Math.max(
-              0,
-              verifyRes.user.creditsLimit - verifyRes.user.creditsUsed
-            ),
+            creditsRemaining: remainingCredits(verifyRes.user),
           },
           sessionToken: verifyRes.sessionToken,
           apiKey: verifyRes.apiKey,
@@ -783,12 +794,56 @@ async function handleRequest(
         user: {
           ...auth.user,
           unlimited: auth.user.plan === "enterprise",
-          creditsRemaining: Math.max(
-            0,
-            auth.user.creditsLimit - auth.user.creditsUsed
-          ),
+          bonusCredits: auth.user.bonusCredits ?? 0,
+          creditsRemaining: remainingCredits(auth.user),
         },
         ...(keys ? { apiKeys: keys.map(({ keyHash: _kh, ...rest }) => rest) } : {}),
+      });
+      return;
+    }
+
+    // ========================================================================
+    // A1b. Coupon redeem (`POST /v1/credits/redeem`)
+    // ========================================================================
+    if (pathname === "/v1/credits/redeem" && req.method === "POST") {
+      if (!auth.user) {
+        sendJson(res, 401, {
+          success: false,
+          error: "Authentication required. Sign in with your email OTP.",
+        });
+        return;
+      }
+      const rlKey = `redeem:${auth.user.id}:${getClientIp(req)}`;
+      const rl = checkDemoRateLimit(rlKey, Date.now(), REDEEM_RATE_LIMIT);
+      if (!rl.allowed) {
+        sendJson(
+          res,
+          429,
+          {
+            success: false,
+            error: "Too many redeem attempts. Try again later.",
+            code: "rate_limited",
+          },
+          { "Retry-After": String(rl.retryAfterSec) }
+        );
+        return;
+      }
+      const body = await readJsonBody(req);
+      const result = await db.redeemCoupon(auth.user.id, String(body.code || ""));
+      if (!result.ok) {
+        sendJson(res, REDEEM_HTTP_STATUS[result.error] ?? 400, {
+          success: false,
+          error: result.message,
+          code: result.error,
+        });
+        return;
+      }
+      sendJson(res, 200, {
+        success: true,
+        code: result.code,
+        creditsGranted: result.creditsGranted,
+        bonusCredits: result.bonusCredits,
+        creditsRemaining: result.creditsRemaining,
       });
       return;
     }

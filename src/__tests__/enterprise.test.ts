@@ -30,10 +30,11 @@ const ent: PlanState = {
 
 describe("enterprise plan rules", () => {
   it("splitDeduction always allows enterprise regardless of creditsUsed or creditsLimit", () => {
-    assert.deepEqual(splitDeduction(ent, 25), { allowed: true, included: 25, overage: 0 });
+    assert.deepEqual(splitDeduction(ent, 25), { allowed: true, included: 25, bonus: 0, overage: 0 });
     assert.deepEqual(splitDeduction({ ...ent, creditsLimit: 0, creditsUsed: 999_999 }, 5), {
       allowed: true,
       included: 5,
+      bonus: 0,
       overage: 0,
     });
   });

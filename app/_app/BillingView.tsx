@@ -97,13 +97,18 @@ export function BillingView({ refreshUser }: { refreshUser: () => Promise<void> 
                 <b>{isEnterprise ? "Enterprise" : isPro ? `Pro · ${usd(b.tier.priceCents)}/mo` : "Free"}</b>
               </div>
               <div className="stat">
-                <span>{isEnterprise ? "Credits" : "Included credits left"}</span>
+                <span>{isEnterprise ? "Credits" : "Credits left"}</span>
                 <b>
                   {isEnterprise ? (
                     "Unlimited"
                   ) : (
                     <>
-                      {fmtNum(b.creditsRemaining)} <small className="muted">of {fmtNum(b.creditsLimit)}</small>
+                      {fmtNum(b.creditsRemaining)}{" "}
+                      <small className="muted">
+                        {b.bonusCredits > 0
+                          ? `(${fmtNum(Math.max(0, b.creditsLimit - b.creditsUsed))} plan + ${fmtNum(b.bonusCredits)} bonus)`
+                          : `of ${fmtNum(b.creditsLimit)}`}
+                      </small>
                     </>
                   )}
                 </b>
@@ -164,9 +169,73 @@ export function BillingView({ refreshUser }: { refreshUser: () => Promise<void> 
               onPick={(t) => go("/v1/billing/checkout", { tier: t.id }, "checkout")}
             />
           )}
+
+          <RedeemCodeCard
+            onRedeemed={async (next) => {
+              setB({ ...b, ...next });
+              await refreshUser();
+            }}
+          />
         </div>
       )}
     </>
+  );
+}
+
+function RedeemCodeCard({ onRedeemed }: { onRedeemed: (next: Json) => Promise<void> }) {
+  const id = useId();
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [ok, setOk] = useState<string | null>(null);
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    setOk(null);
+    const { data } = await api("/v1/credits/redeem", { method: "POST", body: { code } });
+    setBusy(false);
+    if (!data.success) {
+      setError(data.error || "Couldn't redeem that code.");
+      return;
+    }
+    setOk(`Added ${fmtNum(data.creditsGranted)} bonus credits. You now have ${fmtNum(data.creditsRemaining)} credits left.`);
+    setCode("");
+    await onRedeemed({
+      bonusCredits: data.bonusCredits,
+      creditsRemaining: data.creditsRemaining,
+    });
+  };
+
+  return (
+    <form className="card" style={{ maxWidth: 560 }} onSubmit={submit}>
+      <div className="card-head">
+        <h2>Have a code?</h2>
+      </div>
+      <div className="card-body stack">
+        <div className="field">
+          <label htmlFor={id}>Coupon code</label>
+          <input
+            id={id}
+            className="input"
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            placeholder="ENTER-CODE"
+            autoComplete="off"
+            spellCheck={false}
+          />
+          <span className="help">Bonus credits stay on your account after the monthly free reset.</span>
+        </div>
+        {error && <div className="alert alert-bad">{error}</div>}
+        {ok && <div className="alert alert-ok">{ok}</div>}
+      </div>
+      <div className="card-foot">
+        <button type="submit" className="btn" disabled={busy || !code.trim()}>
+          {busy ? "Redeeming…" : "Redeem"}
+        </button>
+      </div>
+    </form>
   );
 }
 

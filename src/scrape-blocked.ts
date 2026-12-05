@@ -21,15 +21,20 @@ export function blockedScrapeError(statusCode: number): string {
 }
 
 /** Credits block for a request that was not charged. */
-export function zeroChargeCredits(user?: { creditsUsed?: number; creditsLimit?: number }) {
+export function zeroChargeCredits(user?: {
+  creditsUsed?: number;
+  creditsLimit?: number;
+  bonusCredits?: number;
+}) {
   const used = user?.creditsUsed ?? 0;
   const limit = user?.creditsLimit ?? 0;
+  const bonus = Math.max(0, user?.bonusCredits ?? 0);
   return {
     charged: 0,
     baseCredits: 0,
     structuredDataCredits: 0,
     used,
-    remaining: Math.max(0, limit - used),
+    remaining: Math.max(0, limit - used) + bonus,
     limit,
   };
 }

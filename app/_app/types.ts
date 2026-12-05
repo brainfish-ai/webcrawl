@@ -7,6 +7,7 @@ export interface SsrUser {
   unlimited?: boolean;
   monthlyCreditLimit: number;
   creditsUsed: number;
+  bonusCredits?: number;
   creditsRemaining: number;
 }
 

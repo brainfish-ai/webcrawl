@@ -76,6 +76,8 @@ export interface PlanState {
   plan: "free" | "pro" | "enterprise";
   creditsLimit: number;
   creditsUsed: number;
+  /** Promo / coupon balance that survives monthly free resets. */
+  bonusCredits?: number;
   subscriptionStatus?: string | null;
   overageUsed?: number;
   /** null/undefined = default cap (2x included); 0 = overage off. */
@@ -108,33 +110,49 @@ export interface DeductionSplit {
   allowed: boolean;
   /** Credits drawn from the monthly allowance. */
   included: number;
+  /** Credits drawn from the bonus (coupon) balance. */
+  bonus: number;
   /** Credits billed as overage. */
   overage: number;
 }
 
+/** Monthly included credits still available this period. */
+export function includedCreditsLeft(u: Pick<PlanState, "creditsLimit" | "creditsUsed">): number {
+  return Math.max(0, u.creditsLimit - u.creditsUsed);
+}
+
+/** Remaining display balance: unused included credits plus bonus credits. */
+export function remainingCredits(
+  u: Pick<PlanState, "creditsLimit" | "creditsUsed" | "bonusCredits">
+): number {
+  return includedCreditsLeft(u) + Math.max(0, u.bonusCredits ?? 0);
+}
+
 /**
- * How a request of `cost` credits is paid for. Included credits go first;
- * the rest is overage, allowed only up to the cap. All-or-nothing: if the
- * request does not fit, nothing is charged.
+ * How a request of `cost` credits is paid for. Monthly included credits go
+ * first, then bonus credits, then overage (Pro only, up to the cap).
+ * All-or-nothing: if the request does not fit, nothing is charged.
  */
 export function splitDeduction(u: PlanState, cost: number): DeductionSplit {
   const c = Math.max(0, Math.ceil(cost));
   if (u.plan === "enterprise") {
-    return { allowed: true, included: c, overage: 0 };
+    return { allowed: true, included: c, bonus: 0, overage: 0 };
   }
-  const includedLeft = Math.max(0, u.creditsLimit - u.creditsUsed);
+  const includedLeft = includedCreditsLeft(u);
+  const bonusLeft = Math.max(0, u.bonusCredits ?? 0);
   const included = Math.min(c, includedLeft);
-  const overage = c - included;
-  if (overage === 0) return { allowed: true, included, overage: 0 };
+  let rest = c - included;
+  const bonus = Math.min(rest, bonusLeft);
+  rest -= bonus;
+  if (rest === 0) return { allowed: true, included, bonus, overage: 0 };
   const overageLeft = Math.max(0, effectiveOverageCap(u) - (u.overageUsed ?? 0));
-  if (overage > overageLeft) return { allowed: false, included: 0, overage: 0 };
-  return { allowed: true, included, overage };
+  if (rest > overageLeft) return { allowed: false, included: 0, bonus: 0, overage: 0 };
+  return { allowed: true, included, bonus, overage: rest };
 }
 
-/** Credits a user can still spend this period, counting overage headroom. */
+/** Credits a user can still spend this period, counting bonus and overage headroom. */
 export function spendableCredits(u: PlanState): number {
   if (u.plan === "enterprise") return Number.POSITIVE_INFINITY;
-  const includedLeft = Math.max(0, u.creditsLimit - u.creditsUsed);
   const overageLeft = Math.max(0, effectiveOverageCap(u) - (u.overageUsed ?? 0));
-  return includedLeft + overageLeft;
+  return remainingCredits(u) + overageLeft;
 }

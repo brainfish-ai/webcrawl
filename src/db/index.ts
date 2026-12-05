@@ -4,12 +4,15 @@ import path from "node:path";
 import pg from "pg";
 import {
   BILLING_SCHEMA_SQL,
+  COUPON_SCHEMA_SQL,
   INIT_SCHEMA_SQL,
   LEDGER_IDEMPOTENCY_SQL,
   MONITOR_SCHEMA_SQL,
   OAUTH_SCHEMA_SQL,
   type DbActivityLog,
   type DbApiKey,
+  type DbCoupon,
+  type DbCouponRedemption,
   type DbCrawledPage,
   type DbCrawledSite,
   type DbCreditLedgerEntry,
@@ -22,7 +25,7 @@ import {
   type DbUserSession,
   type DbWebMonitor,
 } from "./schema.js";
-import { splitDeduction } from "../billing/plans.js";
+import { remainingCredits, splitDeduction } from "../billing/plans.js";
 
 const { Pool } = pg;
 
@@ -95,13 +98,24 @@ export async function getPgPool(): Promise<pg.Pool | null> {
  * Apply real migrations with `scripts/migrate.ts` as the table owner.
  */
 async function initSchemaOnce(pool: pg.Pool): Promise<boolean> {
-  let state: { has_users: boolean; has_billing: boolean };
+  let state: {
+    has_users: boolean;
+    has_billing: boolean;
+    has_bonus_credits: boolean;
+    has_coupons: boolean;
+    has_redemptions: boolean;
+  };
   try {
     const res = await pool.query(
       `SELECT to_regclass('public.users') IS NOT NULL AS has_users,
               EXISTS (SELECT 1 FROM information_schema.columns
                       WHERE table_schema = 'public' AND table_name = 'users' AND column_name = 'overage_cap')
-              AND to_regclass('public.billing_emails') IS NOT NULL AS has_billing`
+              AND to_regclass('public.billing_emails') IS NOT NULL AS has_billing,
+              EXISTS (SELECT 1 FROM information_schema.columns
+                      WHERE table_schema = 'public' AND table_name = 'users' AND column_name = 'bonus_credits')
+              AS has_bonus_credits,
+              to_regclass('public.coupons') IS NOT NULL AS has_coupons,
+              to_regclass('public.coupon_redemptions') IS NOT NULL AS has_redemptions`
     );
     state = res.rows[0];
   } catch (err) {
@@ -132,6 +146,26 @@ async function initSchemaOnce(pool: pg.Pool): Promise<boolean> {
     }
   }
   billingSchemaReady = true;
+
+  applyCouponProbe({
+    column: Boolean(state.has_bonus_credits),
+    tables: Boolean(state.has_coupons) && Boolean(state.has_redemptions),
+  });
+  // Best-effort lazy migrate. App roles often cannot ALTER; never assume success.
+  if (!bonusCreditsColumnReady || !couponTablesReady) {
+    try {
+      await pool.query(COUPON_SCHEMA_SQL);
+    } catch (err) {
+      console.error("[db] coupon schema missing; run scripts/migrate.ts as the table owner", {
+        error: (err as Error).message,
+      });
+    }
+    try {
+      applyCouponProbe(await probeCouponFeatures(pool));
+    } catch {
+      // keep previous probe result
+    }
+  }
   return true;
 }
 
@@ -153,6 +187,8 @@ interface FallbackState {
   oauthClients: Record<string, DbOauthClient>;
   oauthCodes: Record<string, DbOauthCode>;
   oauthGrants: Record<string, DbOauthGrant>;
+  coupons: Record<string, DbCoupon>;
+  couponRedemptions: DbCouponRedemption[];
 }
 
 const memState: FallbackState = loadFallbackState();
@@ -181,6 +217,8 @@ function loadFallbackState(): FallbackState {
         oauthClients: parsed.oauthClients || {},
         oauthCodes: parsed.oauthCodes || {},
         oauthGrants: parsed.oauthGrants || {},
+        coupons: parsed.coupons || {},
+        couponRedemptions: parsed.couponRedemptions || [],
       };
     }
   } catch {
@@ -199,6 +237,8 @@ function loadFallbackState(): FallbackState {
     oauthClients: {},
     oauthCodes: {},
     oauthGrants: {},
+    coupons: {},
+    couponRedemptions: [],
   };
 }
 
@@ -223,6 +263,9 @@ export function resetMemoryStoreForTests(): void {
   memState.oauthClients = {};
   memState.oauthCodes = {};
   memState.oauthGrants = {};
+  memState.coupons = {};
+  memState.couponRedemptions = [];
+  couponFeaturesTestOverride = null;
   persistFallbackState();
 }
 
@@ -234,6 +277,7 @@ function mapRowToUser(row: Record<string, unknown>): DbUser {
     plan: (row.plan as DbUser["plan"]) || "free",
     creditsLimit: Number(row.credits_limit ?? DEFAULT_MONTHLY_CREDITS),
     creditsUsed: Number(row.credits_used ?? 0),
+    bonusCredits: Number(row.bonus_credits ?? 0),
     billingCycleAnchor: new Date(
       String(row.billing_cycle_anchor || Date.now())
     ).toISOString(),
@@ -243,6 +287,23 @@ function mapRowToUser(row: Record<string, unknown>): DbUser {
       String(row.last_login_at || Date.now())
     ).toISOString(),
     ...mapBillingColumns(row),
+  };
+}
+
+function mapRowToCoupon(row: Record<string, unknown>): DbCoupon {
+  return {
+    id: String(row.id),
+    code: String(row.code),
+    credits: Number(row.credits),
+    maxRedemptions:
+      row.max_redemptions === null || row.max_redemptions === undefined
+        ? null
+        : Number(row.max_redemptions),
+    redeemedCount: Number(row.redeemed_count ?? 0),
+    expiresAt: row.expires_at ? new Date(String(row.expires_at)).toISOString() : null,
+    active: row.active !== false && row.active !== "f",
+    createdAt: new Date(String(row.created_at || Date.now())).toISOString(),
+    note: row.note ? String(row.note) : null,
   };
 }
 
@@ -278,6 +339,7 @@ function mapBillingColumns(
 }
 
 const EMPTY_BILLING = {
+  bonusCredits: 0,
   stripeCustomerId: null,
   stripeSubscriptionId: null,
   subscriptionStatus: null,
@@ -289,7 +351,212 @@ const EMPTY_BILLING = {
 
 let oauthTablesReady = false;
 let ledgerIdempotencyReady = false;
+/** Postgres has `users.bonus_credits` (probed; do not assume after a failed lazy ALTER). */
+let bonusCreditsColumnReady = false;
+/** Postgres has `coupons` + `coupon_redemptions`. */
+let couponTablesReady = false;
 let monitorColumnsState: boolean | null = null;
+/** Serializes in-memory coupon redemptions so concurrent tests stay atomic. */
+let memCouponLock: Promise<void> = Promise.resolve();
+/** Test-only override for coupon/bonus schema readiness. `null` = use real probe / memory defaults. */
+let couponFeaturesTestOverride: { column: boolean; tables: boolean } | null = null;
+
+export type CouponRedeemError =
+  | "invalid"
+  | "expired"
+  | "already_used"
+  | "fully_redeemed"
+  | "unavailable";
+
+function applyCouponProbe(p: { column: boolean; tables: boolean }): void {
+  bonusCreditsColumnReady = p.column;
+  couponTablesReady = p.tables;
+}
+
+async function probeCouponFeatures(pool: pg.Pool): Promise<{ column: boolean; tables: boolean }> {
+  const res = await pool.query(
+    `SELECT
+       EXISTS (
+         SELECT 1 FROM information_schema.columns
+         WHERE table_schema = 'public' AND table_name = 'users' AND column_name = 'bonus_credits'
+       ) AS has_bonus_credits,
+       to_regclass('public.coupons') IS NOT NULL AS has_coupons,
+       to_regclass('public.coupon_redemptions') IS NOT NULL AS has_redemptions`
+  );
+  const r = res.rows[0];
+  return {
+    column: Boolean(r.has_bonus_credits),
+    tables: Boolean(r.has_coupons) && Boolean(r.has_redemptions),
+  };
+}
+
+/** True when Postgres (or the in-memory store) can read/write `users.bonus_credits`. */
+export function isBonusCreditsColumnReady(): boolean {
+  if (couponFeaturesTestOverride !== null) return couponFeaturesTestOverride.column;
+  // Memory fallback always supports the field on DbUser.
+  if (!getDatabaseUrl() || pgHealthy === false) return true;
+  return bonusCreditsColumnReady;
+}
+
+/** True when coupon tables exist and bonus credits can be granted. */
+export function couponsAvailable(): boolean {
+  if (couponFeaturesTestOverride !== null) {
+    return couponFeaturesTestOverride.column && couponFeaturesTestOverride.tables;
+  }
+  if (!getDatabaseUrl() || pgHealthy === false) return true;
+  return bonusCreditsColumnReady && couponTablesReady;
+}
+
+/**
+ * Test helper: force the pre-migration or post-migration code paths.
+ * Pass `null` to clear the override.
+ */
+export function setCouponSchemaReadyForTests(ready: boolean | null): void {
+  couponFeaturesTestOverride =
+    ready === null ? null : { column: ready, tables: ready };
+}
+
+/**
+ * SELECT list for the api_keys ⋈ users auth join. Exported so tests can assert
+ * the pre-migration path never references `bonus_credits`.
+ */
+export function buildApiKeyAuthSelectSql(includeBonusCredits: boolean): string {
+  const bonusLine = includeBonusCredits
+    ? `\n                u.bonus_credits AS u_bonus_credits,`
+    : "";
+  return `SELECT k.*,
+                u.id AS u_id, u.email AS u_email, u.name AS u_name, u.plan AS u_plan,
+                u.credits_limit AS u_credits_limit, u.credits_used AS u_credits_used,${bonusLine}
+                u.billing_cycle_anchor AS u_billing_cycle_anchor, u.webhook_url AS u_webhook_url,
+                u.created_at AS u_created_at, u.last_login_at AS u_last_login_at,
+                u.stripe_customer_id AS u_stripe_customer_id,
+                u.stripe_subscription_id AS u_stripe_subscription_id,
+                u.subscription_status AS u_subscription_status,
+                u.pro_tier AS u_pro_tier, u.current_period_end AS u_current_period_end,
+                u.overage_used AS u_overage_used, u.overage_cap AS u_overage_cap
+         FROM api_keys k
+         JOIN users u ON u.id = k.user_id
+         WHERE k.key_hash = $1 AND k.revoked_at IS NULL
+         LIMIT 1`;
+}
+
+/** UPDATE used by credit deduction; pre-migration omits `bonus_credits`. */
+export function buildDeductCreditsUpdateSql(includeBonusCredits: boolean): string {
+  if (includeBonusCredits) {
+    return `UPDATE users SET credits_used = credits_used + $2,
+         bonus_credits = GREATEST(0, bonus_credits - $3),
+         overage_used = overage_used + $4
+        WHERE id = $1 RETURNING *`;
+  }
+  return `UPDATE users SET credits_used = credits_used + $2, overage_used = overage_used + $3
+        WHERE id = $1 RETURNING *`;
+}
+
+export function normalizeCouponCode(raw: string): string {
+  return raw.trim().toUpperCase();
+}
+
+function couponRejectReason(
+  coupon: DbCoupon
+): { ok: false; error: CouponRedeemError; message: string } | null {
+  if (!coupon.active) {
+    return { ok: false, error: "invalid", message: "That code is not valid." };
+  }
+  if (coupon.expiresAt && Date.parse(coupon.expiresAt) <= Date.now()) {
+    return { ok: false, error: "expired", message: "That code has expired." };
+  }
+  if (coupon.maxRedemptions !== null && coupon.redeemedCount >= coupon.maxRedemptions) {
+    return {
+      ok: false,
+      error: "fully_redeemed",
+      message: "This code has already been fully redeemed.",
+    };
+  }
+  return null;
+}
+
+function isUniqueViolation(err: unknown): boolean {
+  return Boolean(err && typeof err === "object" && "code" in err && (err as { code: string }).code === "23505");
+}
+
+async function withMemCouponLock<T>(fn: () => T | Promise<T>): Promise<T> {
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const prev = memCouponLock;
+  memCouponLock = prev.then(() => gate);
+  await prev;
+  try {
+    return await fn();
+  } finally {
+    release();
+  }
+}
+
+function redeemCouponMemory(
+  userId: string,
+  code: string
+):
+  | {
+      ok: true;
+      creditsGranted: number;
+      bonusCredits: number;
+      creditsRemaining: number;
+      code: string;
+    }
+  | { ok: false; error: CouponRedeemError; message: string } {
+  const coupon = Object.values(memState.coupons).find(
+    (c) => c.code.toLowerCase() === code.toLowerCase()
+  );
+  if (!coupon) {
+    return { ok: false, error: "invalid", message: "That code is not valid." };
+  }
+  const reject = couponRejectReason(coupon);
+  if (reject) return reject;
+
+  const user = memState.users[userId];
+  if (!user) {
+    return { ok: false, error: "invalid", message: "Account not found." };
+  }
+  if (memState.couponRedemptions.some((r) => r.couponId === coupon.id && r.userId === userId)) {
+    return {
+      ok: false,
+      error: "already_used",
+      message: "You already redeemed this code.",
+    };
+  }
+
+  coupon.redeemedCount += 1;
+  user.bonusCredits = (user.bonusCredits ?? 0) + coupon.credits;
+  const rem = remainingCredits(user);
+  const nowIso = new Date().toISOString();
+  memState.couponRedemptions.push({
+    id: crypto.randomUUID(),
+    couponId: coupon.id,
+    userId,
+    redeemedAt: nowIso,
+  });
+  memState.creditLedger.unshift({
+    id: crypto.randomUUID(),
+    userId,
+    apiKeyId: null,
+    delta: coupon.credits,
+    balanceAfter: rem,
+    reason: `coupon:${coupon.code}`,
+    requestId: null,
+    metadata: { couponId: coupon.id },
+    createdAt: nowIso,
+  });
+  persistFallbackState();
+  return {
+    ok: true,
+    creditsGranted: coupon.credits,
+    bonusCredits: user.bonusCredits,
+    creditsRemaining: rem,
+    code: coupon.code,
+  };
+}
 
 interface MonitorExtendedMeta {
   name?: string | null;
@@ -483,11 +750,30 @@ async function ensureLedgerIdempotency(pool: pg.Pool): Promise<void> {
   ledgerIdempotencyReady = true;
 }
 
+/** Try lazy coupon DDL once, then re-probe. Returns true only when column + tables exist. */
+async function ensureCouponSchema(pool: pg.Pool): Promise<boolean> {
+  if (couponsAvailable()) return true;
+  try {
+    await pool.query(COUPON_SCHEMA_SQL);
+  } catch (err) {
+    console.error("[db] coupon schema missing; run scripts/migrate.ts as the table owner", {
+      error: (err as Error).message,
+    });
+  }
+  try {
+    applyCouponProbe(await probeCouponFeatures(pool));
+  } catch {
+    // keep previous probe result
+  }
+  return couponsAvailable();
+}
+
 type DeductResult = {
   allowed: boolean;
   creditsUsed: number;
   creditsLimit: number;
   creditsRemaining: number;
+  bonusCredits?: number;
   /** True when this requestId was already charged; nothing was deducted this time. */
   replayed?: boolean;
   /** Credits from this request billed as Pro overage (0 when all came from the allowance). */
@@ -496,12 +782,17 @@ type DeductResult = {
   stripeCustomerId?: string | null;
 };
 
-function deductResultFor(u: Pick<DbUser, "creditsUsed" | "creditsLimit" | "overageUsed" | "stripeCustomerId">, allowed: boolean, overageCharged = 0): DeductResult {
+function deductResultFor(
+  u: Pick<DbUser, "creditsUsed" | "creditsLimit" | "bonusCredits" | "overageUsed" | "stripeCustomerId">,
+  allowed: boolean,
+  overageCharged = 0
+): DeductResult {
   return {
     allowed,
     creditsUsed: u.creditsUsed,
     creditsLimit: u.creditsLimit,
-    creditsRemaining: Math.max(0, u.creditsLimit - u.creditsUsed),
+    creditsRemaining: remainingCredits(u),
+    bonusCredits: u.bonusCredits ?? 0,
     overageCharged,
     overageUsed: u.overageUsed,
     stripeCustomerId: u.stripeCustomerId,
@@ -539,18 +830,31 @@ async function deductPg(
       return { allowed: false, creditsUsed: 0, creditsLimit: 0, creditsRemaining: 0 };
     }
     const current = mapRowToUser(locked.rows[0]);
+    const bonusReady = isBonusCreditsColumnReady();
+    if (!bonusReady) current.bonusCredits = 0;
     const split = splitDeduction(current, params.cost);
     if (!split.allowed) {
       await client.query("ROLLBACK");
       return deductResultFor(current, false);
     }
-    const updated = await client.query(
-      `UPDATE users SET credits_used = credits_used + $2, overage_used = overage_used + $3
-        WHERE id = $1 RETURNING *`,
-      [params.userId, split.included, split.overage]
-    );
+    const updated = bonusReady
+      ? await client.query(buildDeductCreditsUpdateSql(true), [
+          params.userId,
+          split.included,
+          split.bonus,
+          split.overage,
+        ])
+      : await client.query(buildDeductCreditsUpdateSql(false), [
+          params.userId,
+          split.included,
+          split.overage,
+        ]);
     const after = mapRowToUser(updated.rows[0]);
+    if (!bonusReady) after.bonusCredits = 0;
     const result = deductResultFor(after, true, split.overage);
+    const meta: Record<string, unknown> = { ...(params.metadata || {}) };
+    if (split.bonus > 0) meta.bonusCredits = split.bonus;
+    if (split.overage > 0) meta.overageCredits = split.overage;
     await client.query(
       `INSERT INTO credit_ledger (user_id, api_key_id, delta, balance_after, reason, request_id, metadata)
        VALUES ($1, $2, $3, $4, $5, $6, $7)`,
@@ -561,7 +865,7 @@ async function deductPg(
         result.creditsRemaining,
         params.reason,
         params.requestId ?? null,
-        JSON.stringify(split.overage > 0 ? { ...params.metadata, overageCredits: split.overage } : params.metadata || {}),
+        JSON.stringify(meta),
       ]
     );
     await client.query("COMMIT");
@@ -836,7 +1140,7 @@ export const db = {
     return u;
   },
 
-  /** New billing period: zero both counters and grant the allowance. */
+  /** New billing period: zero monthly/overage counters (bonus credits are kept) and grant the allowance. */
   async resetBillingPeriod(userId: string, note: string): Promise<DbUser | null> {
     const nowIso = new Date().toISOString();
     const pool = await getPgPool();
@@ -850,8 +1154,8 @@ export const db = {
       const u = mapRowToUser(res.rows[0]);
       await pool.query(
         `INSERT INTO credit_ledger (user_id, delta, balance_after, reason, metadata)
-         VALUES ($1, $2, $2, 'monthly_grant', $3)`,
-        [userId, u.creditsLimit, JSON.stringify({ note })]
+         VALUES ($1, $2, $3, 'monthly_grant', $4)`,
+        [userId, u.creditsLimit, remainingCredits(u), JSON.stringify({ note })]
       );
       return u;
     }
@@ -865,7 +1169,7 @@ export const db = {
       userId,
       apiKeyId: null,
       delta: u.creditsLimit,
-      balanceAfter: u.creditsLimit,
+      balanceAfter: remainingCredits(u),
       reason: "monthly_grant",
       requestId: null,
       metadata: { note },
@@ -993,10 +1297,11 @@ export const db = {
       const updated = mapRowToUser(res.rows[0]);
       await pool.query(
         `INSERT INTO credit_ledger (user_id, delta, balance_after, reason, metadata)
-         VALUES ($1, $2, $2, 'monthly_grant', $3)`,
+         VALUES ($1, $2, $3, 'monthly_grant', $4)`,
         [
           user.id,
           updated.creditsLimit,
+          remainingCredits(updated),
           JSON.stringify({ note: "Monthly credit cycle reset" }),
         ]
       );
@@ -1009,7 +1314,7 @@ export const db = {
       userId: user.id,
       apiKeyId: null,
       delta: user.creditsLimit,
-      balanceAfter: user.creditsLimit,
+      balanceAfter: remainingCredits(user),
       reason: "monthly_grant",
       requestId: null,
       metadata: { note: "Monthly credit cycle reset" },
@@ -1619,23 +1924,8 @@ export const db = {
   ): Promise<{ apiKey: DbApiKey; user: DbUser } | null> {
     const pool = await getPgPool();
     if (pool) {
-      const res = await pool.query(
-        `SELECT k.*,
-                u.id AS u_id, u.email AS u_email, u.name AS u_name, u.plan AS u_plan,
-                u.credits_limit AS u_credits_limit, u.credits_used AS u_credits_used,
-                u.billing_cycle_anchor AS u_billing_cycle_anchor, u.webhook_url AS u_webhook_url,
-                u.created_at AS u_created_at, u.last_login_at AS u_last_login_at,
-                u.stripe_customer_id AS u_stripe_customer_id,
-                u.stripe_subscription_id AS u_stripe_subscription_id,
-                u.subscription_status AS u_subscription_status,
-                u.pro_tier AS u_pro_tier, u.current_period_end AS u_current_period_end,
-                u.overage_used AS u_overage_used, u.overage_cap AS u_overage_cap
-         FROM api_keys k
-         JOIN users u ON u.id = k.user_id
-         WHERE k.key_hash = $1 AND k.revoked_at IS NULL
-         LIMIT 1`,
-        [keyHash]
-      );
+      const includeBonus = isBonusCreditsColumnReady();
+      const res = await pool.query(buildApiKeyAuthSelectSql(includeBonus), [keyHash]);
       if (res.rows.length === 0) {
         return null;
       }
@@ -1666,6 +1956,7 @@ export const db = {
         plan: (r.u_plan as DbUser["plan"]) || "free",
         creditsLimit: Number(r.u_credits_limit ?? DEFAULT_MONTHLY_CREDITS),
         creditsUsed: Number(r.u_credits_used ?? 0),
+        bonusCredits: includeBonus ? Number(r.u_bonus_credits ?? 0) : 0,
         billingCycleAnchor: new Date(
           String(r.u_billing_cycle_anchor)
         ).toISOString(),
@@ -1745,13 +2036,25 @@ export const db = {
     if (!user) {
       return { allowed: false, creditsUsed: 0, creditsLimit: 0, creditsRemaining: 0 };
     }
-    const split = splitDeduction(user, cost);
+    const bonusReady = isBonusCreditsColumnReady();
+    const billed = bonusReady ? user : { ...user, bonusCredits: 0 };
+    const split = splitDeduction(billed, cost);
     if (!split.allowed) {
-      return deductResultFor(user, false);
+      return deductResultFor(billed, false);
     }
     user.creditsUsed += split.included;
+    if (bonusReady) {
+      user.bonusCredits = Math.max(0, (user.bonusCredits ?? 0) - split.bonus);
+    }
     user.overageUsed = (user.overageUsed ?? 0) + split.overage;
-    const result = deductResultFor(user, true, split.overage);
+    const result = deductResultFor(
+      bonusReady ? user : { ...user, bonusCredits: 0 },
+      true,
+      split.overage
+    );
+    const meta: Record<string, unknown> = { ...(params.metadata || {}) };
+    if (split.bonus > 0) meta.bonusCredits = split.bonus;
+    if (split.overage > 0) meta.overageCredits = split.overage;
     memState.creditLedger.unshift({
       id: crypto.randomUUID(),
       userId: user.id,
@@ -1760,7 +2063,7 @@ export const db = {
       balanceAfter: result.creditsRemaining,
       reason: params.reason,
       requestId: params.requestId ?? null,
-      metadata: split.overage > 0 ? { ...params.metadata, overageCredits: split.overage } : params.metadata || {},
+      metadata: meta,
       createdAt: new Date().toISOString(),
     });
     if (memState.creditLedger.length > 2000) {
@@ -1768,6 +2071,207 @@ export const db = {
     }
     persistFallbackState();
     return result;
+  },
+
+  // --------------------------------------------------------------------------
+  // Coupons
+  // --------------------------------------------------------------------------
+  async createCoupon(input: {
+    code: string;
+    credits: number;
+    maxRedemptions?: number | null;
+    expiresAt?: string | null;
+    note?: string | null;
+  }): Promise<DbCoupon> {
+    const code = normalizeCouponCode(input.code);
+    if (!code) throw new Error("Coupon code is required");
+    const credits = Math.floor(Number(input.credits));
+    if (!Number.isFinite(credits) || credits <= 0) {
+      throw new Error("credits must be a positive integer");
+    }
+    const maxRedemptions =
+      input.maxRedemptions === null || input.maxRedemptions === undefined
+        ? null
+        : Math.floor(Number(input.maxRedemptions));
+    if (maxRedemptions !== null && (!Number.isFinite(maxRedemptions) || maxRedemptions <= 0)) {
+      throw new Error("maxRedemptions must be null or a positive integer");
+    }
+    const expiresAt = input.expiresAt ? new Date(input.expiresAt).toISOString() : null;
+    if (expiresAt && Number.isNaN(Date.parse(expiresAt))) {
+      throw new Error("expiresAt must be a valid date");
+    }
+    const note = input.note?.trim() || null;
+
+    const pool = await getPgPool();
+    if (pool) {
+      if (!(await ensureCouponSchema(pool))) {
+        throw new Error("Coupons are not available yet. Run scripts/migrate.ts as the table owner.");
+      }
+      const res = await pool.query(
+        `INSERT INTO coupons (code, credits, max_redemptions, expires_at, note)
+         VALUES ($1, $2, $3, $4, $5)
+         RETURNING *`,
+        [code, credits, maxRedemptions, expiresAt, note]
+      );
+      return mapRowToCoupon(res.rows[0]);
+    }
+
+    if (!couponsAvailable()) {
+      throw new Error("Coupons are not available yet. Run scripts/migrate.ts as the table owner.");
+    }
+
+    const existing = Object.values(memState.coupons).find(
+      (c) => c.code.toLowerCase() === code.toLowerCase()
+    );
+    if (existing) throw new Error(`Coupon code already exists: ${code}`);
+    const coupon: DbCoupon = {
+      id: crypto.randomUUID(),
+      code,
+      credits,
+      maxRedemptions,
+      redeemedCount: 0,
+      expiresAt,
+      active: true,
+      createdAt: new Date().toISOString(),
+      note,
+    };
+    memState.coupons[coupon.id] = coupon;
+    persistFallbackState();
+    return coupon;
+  },
+
+  /**
+   * Atomically redeem a coupon for a user: check validity, grant bonus credits,
+   * write a ledger row, and record the redemption.
+   */
+  async redeemCoupon(
+    userId: string,
+    rawCode: string
+  ): Promise<
+    | {
+        ok: true;
+        creditsGranted: number;
+        bonusCredits: number;
+        creditsRemaining: number;
+        code: string;
+      }
+    | { ok: false; error: CouponRedeemError; message: string }
+  > {
+    const code = normalizeCouponCode(rawCode);
+    if (!code) {
+      return { ok: false, error: "invalid", message: "Enter a coupon code." };
+    }
+
+    const pool = await getPgPool();
+    if (pool) {
+      if (!(await ensureCouponSchema(pool))) {
+        return {
+          ok: false,
+          error: "unavailable",
+          message: "Coupons are not available yet.",
+        };
+      }
+      const client = await pool.connect();
+      try {
+        await client.query("BEGIN");
+        const couponRes = await client.query(
+          `SELECT * FROM coupons WHERE LOWER(code) = LOWER($1) FOR UPDATE`,
+          [code]
+        );
+        if (couponRes.rows.length === 0) {
+          await client.query("ROLLBACK");
+          return { ok: false, error: "invalid", message: "That code is not valid." };
+        }
+        const coupon = mapRowToCoupon(couponRes.rows[0]);
+        const reject = couponRejectReason(coupon);
+        if (reject) {
+          await client.query("ROLLBACK");
+          return reject;
+        }
+
+        const userRes = await client.query(`SELECT * FROM users WHERE id = $1 FOR UPDATE`, [userId]);
+        if (userRes.rows.length === 0) {
+          await client.query("ROLLBACK");
+          return { ok: false, error: "invalid", message: "Account not found." };
+        }
+
+        try {
+          await client.query(
+            `INSERT INTO coupon_redemptions (coupon_id, user_id) VALUES ($1, $2)`,
+            [coupon.id, userId]
+          );
+        } catch (err) {
+          await client.query("ROLLBACK");
+          if (isUniqueViolation(err)) {
+            return {
+              ok: false,
+              error: "already_used",
+              message: "You already redeemed this code.",
+            };
+          }
+          throw err;
+        }
+
+        const updated = await client.query(
+          `UPDATE coupons SET redeemed_count = redeemed_count + 1 WHERE id = $1
+           RETURNING *`,
+          [coupon.id]
+        );
+        const afterCoupon = mapRowToCoupon(updated.rows[0]);
+        if (
+          afterCoupon.maxRedemptions !== null &&
+          afterCoupon.redeemedCount > afterCoupon.maxRedemptions
+        ) {
+          await client.query("ROLLBACK");
+          return {
+            ok: false,
+            error: "fully_redeemed",
+            message: "This code has already been fully redeemed.",
+          };
+        }
+
+        const userUpdated = await client.query(
+          `UPDATE users SET bonus_credits = bonus_credits + $2 WHERE id = $1 RETURNING *`,
+          [userId, coupon.credits]
+        );
+        const user = mapRowToUser(userUpdated.rows[0]);
+        const rem = remainingCredits(user);
+        await client.query(
+          `INSERT INTO credit_ledger (user_id, delta, balance_after, reason, metadata)
+           VALUES ($1, $2, $3, $4, $5)`,
+          [
+            userId,
+            coupon.credits,
+            rem,
+            `coupon:${coupon.code}`,
+            JSON.stringify({ couponId: coupon.id }),
+          ]
+        );
+        await client.query("COMMIT");
+        return {
+          ok: true,
+          creditsGranted: coupon.credits,
+          bonusCredits: user.bonusCredits,
+          creditsRemaining: rem,
+          code: coupon.code,
+        };
+      } catch (err) {
+        await client.query("ROLLBACK").catch(() => {});
+        throw err;
+      } finally {
+        client.release();
+      }
+    }
+
+    if (!couponsAvailable()) {
+      return {
+        ok: false,
+        error: "unavailable",
+        message: "Coupons are not available yet.",
+      };
+    }
+
+    return withMemCouponLock(() => redeemCouponMemory(userId, code));
   },
 
   async insertActivityLog(

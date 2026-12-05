@@ -116,7 +116,11 @@ export default function AppShell({ initialUser, children }: { initialUser: SsrUs
 
   const isEnterprise = user.plan === "enterprise" || user.unlimited === true;
   const limit = user.monthlyCreditLimit || 0;
-  const leftPct = isEnterprise ? 100 : limit ? Math.round((user.creditsRemaining / limit) * 100) : 0;
+  const leftPct = isEnterprise
+    ? 100
+    : limit
+      ? Math.min(100, Math.round((user.creditsRemaining / limit) * 100))
+      : 0;
 
   return (
     <SessionCtx.Provider value={{ user, refreshUser }}>

@@ -1,11 +1,17 @@
-// Apply idempotent schema migrations (billing columns, Stripe event log, billing emails, CVE cache).
+// Apply idempotent schema migrations (billing columns, Stripe event log, billing emails, CVE cache, coupons).
 // Usage: DATABASE_URL=... npx tsx scripts/migrate.ts
 // Runs each statement on its own so a pooler that rejects multi-statement queries
 // still works, and reports the real error instead of swallowing it like the lazy path.
 // Each schema gets its own transaction: the app role can create the CVE tables but
 // can't ALTER `users` (owner only), so a billing failure must not roll back the rest.
 import pg from "pg";
-import { BILLING_SCHEMA_SQL, CVE_SCHEMA_SQL, MONITOR_SCHEMA_SQL, STEALTH_SESSION_SCHEMA_SQL } from "../src/db/schema";
+import {
+  BILLING_SCHEMA_SQL,
+  COUPON_SCHEMA_SQL,
+  CVE_SCHEMA_SQL,
+  MONITOR_SCHEMA_SQL,
+  STEALTH_SESSION_SCHEMA_SQL,
+} from "../src/db/schema";
 
 const url = process.env.DATABASE_URL || process.env.POSTGRES_URL || process.env.SUPABASE_POSTGRES_URL;
 if (!url) {
@@ -26,9 +32,19 @@ const STEPS: SchemaStep[] = [
     sql: BILLING_SCHEMA_SQL,
     verify: async (c) => {
       const cols = await c.query(
-        "SELECT column_name FROM information_schema.columns WHERE table_name = 'users' AND column_name IN ('stripe_customer_id','stripe_subscription_id','subscription_status','pro_tier','current_period_end','overage_used','overage_cap') ORDER BY 1",
+        "SELECT column_name FROM information_schema.columns WHERE table_name = 'users' AND column_name IN ('stripe_customer_id','stripe_subscription_id','subscription_status','pro_tier','current_period_end','overage_used','overage_cap','bonus_credits') ORDER BY 1",
       );
       return `billing columns: ${cols.rows.map((r) => r.column_name).join(", ")}`;
+    },
+  },
+  {
+    name: "coupons",
+    sql: COUPON_SCHEMA_SQL,
+    verify: async (c) => {
+      const r = await c.query(
+        "SELECT to_regclass('public.coupons') IS NOT NULL AS coupons, to_regclass('public.coupon_redemptions') IS NOT NULL AS redemptions",
+      );
+      return `coupons: ${r.rows[0].coupons}, coupon_redemptions: ${r.rows[0].redemptions}`;
     },
   },
   {

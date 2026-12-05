@@ -8,6 +8,7 @@ CREATE TABLE IF NOT EXISTS users (
   plan TEXT NOT NULL DEFAULT 'free',
   credits_limit INTEGER NOT NULL DEFAULT 1000,
   credits_used INTEGER NOT NULL DEFAULT 0,
+  bonus_credits INTEGER NOT NULL DEFAULT 0,
   billing_cycle_anchor TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   webhook_url TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -163,6 +164,30 @@ CREATE TABLE IF NOT EXISTS stealth_sessions (
 );
 
 CREATE INDEX IF NOT EXISTS idx_stealth_sessions_expires ON stealth_sessions (expires_at);
+
+CREATE TABLE IF NOT EXISTS coupons (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  code TEXT NOT NULL,
+  credits INTEGER NOT NULL CHECK (credits > 0),
+  max_redemptions INTEGER CHECK (max_redemptions IS NULL OR max_redemptions > 0),
+  redeemed_count INTEGER NOT NULL DEFAULT 0 CHECK (redeemed_count >= 0),
+  expires_at TIMESTAMPTZ,
+  active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  note TEXT
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_coupons_code_lower ON coupons (LOWER(code));
+
+CREATE TABLE IF NOT EXISTS coupon_redemptions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  coupon_id UUID NOT NULL REFERENCES coupons(id) ON DELETE CASCADE,
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  redeemed_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (coupon_id, user_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_coupon_redemptions_user ON coupon_redemptions (user_id, redeemed_at DESC);
 `;
 
 /**
@@ -206,6 +231,7 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS pro_tier TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS current_period_end TIMESTAMPTZ;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS overage_used INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS overage_cap INTEGER;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS bonus_credits INTEGER NOT NULL DEFAULT 0;
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_users_stripe_customer
   ON users (stripe_customer_id) WHERE stripe_customer_id IS NOT NULL;
@@ -225,6 +251,38 @@ CREATE TABLE IF NOT EXISTS billing_emails (
   sent_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   PRIMARY KEY (user_id, kind, dedupe_key)
 );
+`;
+
+/**
+ * Coupon codes that grant bonus credits (survive free monthly resets).
+ * Applied lazily / via scripts/migrate.ts because existing databases skip INIT_SCHEMA_SQL.
+ */
+export const COUPON_SCHEMA_SQL = `
+ALTER TABLE users ADD COLUMN IF NOT EXISTS bonus_credits INTEGER NOT NULL DEFAULT 0;
+
+CREATE TABLE IF NOT EXISTS coupons (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  code TEXT NOT NULL,
+  credits INTEGER NOT NULL CHECK (credits > 0),
+  max_redemptions INTEGER CHECK (max_redemptions IS NULL OR max_redemptions > 0),
+  redeemed_count INTEGER NOT NULL DEFAULT 0 CHECK (redeemed_count >= 0),
+  expires_at TIMESTAMPTZ,
+  active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  note TEXT
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_coupons_code_lower ON coupons (LOWER(code));
+
+CREATE TABLE IF NOT EXISTS coupon_redemptions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  coupon_id UUID NOT NULL REFERENCES coupons(id) ON DELETE CASCADE,
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  redeemed_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (coupon_id, user_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_coupon_redemptions_user ON coupon_redemptions (user_id, redeemed_at DESC);
 `;
 
 /**
@@ -344,6 +402,8 @@ export interface DbUser {
   plan: "free" | "pro" | "enterprise";
   creditsLimit: number;
   creditsUsed: number;
+  /** Promo / coupon balance; not cleared by the free monthly reset. */
+  bonusCredits: number;
   billingCycleAnchor: string;
   webhookUrl: string | null;
   createdAt: string;
@@ -358,6 +418,25 @@ export interface DbUser {
   overageUsed: number;
   /** null = default cap (2x included credits); 0 = overage off. */
   overageCap: number | null;
+}
+
+export interface DbCoupon {
+  id: string;
+  code: string;
+  credits: number;
+  maxRedemptions: number | null;
+  redeemedCount: number;
+  expiresAt: string | null;
+  active: boolean;
+  createdAt: string;
+  note: string | null;
+}
+
+export interface DbCouponRedemption {
+  id: string;
+  couponId: string;
+  userId: string;
+  redeemedAt: string;
 }
 
 export interface DbOtpCode {

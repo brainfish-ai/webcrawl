@@ -180,6 +180,12 @@ export function UsageView() {
               <span>Used this month</span>
               <b>{u ? fmtNum(used) : "-"}</b>
             </div>
+            {(u?.bonusCredits ?? 0) > 0 && (
+              <div className="stat">
+                <span>Bonus credits</span>
+                <b>{fmtNum(u?.bonusCredits)}</b>
+              </div>
+            )}
             <div className="stat">
               <span>Resets</span>
               <b style={{ fontSize: 18, marginTop: 10 }}>{u?.nextResetAt ? new Date(u.nextResetAt).toLocaleDateString("en", { day: "numeric", month: "short" }) : "-"}</b>

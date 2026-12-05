@@ -184,8 +184,23 @@ Turnstile applies to the website forms only. CLI, SDK, curl, and agent clients t
 
 If `NEXT_PUBLIC_TURNSTILE_SITE_KEY` or `TURNSTILE_SECRET` is unset, the widget and the server check are skipped so local development, preview deploys, and tests keep working. See `.env.example`.
 
+### Database migrations (production)
+
+Schema changes are applied with `scripts/migrate.ts` (idempotent `IF NOT EXISTS` / `ADD COLUMN IF NOT EXISTS`). The app role often cannot `ALTER` tables, so production deploys run migrations with a table-owner URL before `vercel deploy`.
+
+| Secret | Purpose |
+| --- | --- |
+| `DATABASE_MIGRATION_URL` | Table-owner Postgres connection string used only by GitHub Actions migrations (never logged) |
+
+- **Deploy workflow** (`.github/workflows/deploy.yml`): after `npm ci` and typecheck, runs `npx tsx scripts/migrate.ts`. If the secret is empty, the step warns and skips so deploys still work before the secret is set; if the migration fails, the job fails and nothing deploys. Optional `workflow_dispatch` input `migrate_only` runs migrations and skips the Vercel build/deploy.
+- **Migrate-only workflow** (`.github/workflows/migrate.yml`): `workflow_dispatch` to apply schema without deploying. Fails if `DATABASE_MIGRATION_URL` is unset.
+- Locally: `DATABASE_URL=... npx tsx scripts/migrate.ts`
+
+Until the coupon migration is applied, the API falls back to pre-coupon SQL (no `bonus_credits` references) and `POST /v1/credits/redeem` returns 503.
+
 ---
 
 ### License
 
 MIT
+

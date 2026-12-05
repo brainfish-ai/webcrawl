@@ -7,7 +7,13 @@ import {
   resolveUsageSource,
   targetHostname,
 } from "../request-analytics-context.js";
-import { effectiveOverageCap, overageEnabled, splitDeduction, type PlanState } from "./plans.js";
+import {
+  effectiveOverageCap,
+  overageEnabled,
+  remainingCredits,
+  splitDeduction,
+  type PlanState,
+} from "./plans.js";
 import { reportOverage } from "./stripe.js";
 import { notifyLimitBlocked, notifyOverageCharge } from "./emails.js";
 import {
@@ -399,10 +405,7 @@ export async function checkCreditsAvailable(
 
   const freshUser = (await db.getUserById(auth.user.id)) || auth.user;
   const unlimited = freshUser.plan === "enterprise";
-  const remaining = Math.max(
-    0,
-    freshUser.creditsLimit - freshUser.creditsUsed
-  );
+  const remaining = remainingCredits(freshUser);
   const split = splitDeduction(freshUser, breakdown.totalCredits);
 
   if (!split.allowed) {
@@ -627,6 +630,7 @@ export async function finalizeMeteredRequest(params: {
 export async function getUserUsageSummary(userId: string): Promise<{
   creditsLimit: number;
   creditsUsed: number;
+  bonusCredits: number;
   creditsRemaining: number;
   unlimited: boolean;
   usagePercent: number;
@@ -643,7 +647,10 @@ export async function getUserUsageSummary(userId: string): Promise<{
   const unlimited = user?.plan === "enterprise";
   const creditsLimit = user?.creditsLimit ?? DEFAULT_MONTHLY_CREDITS;
   const creditsUsed = user?.creditsUsed ?? 0;
-  const creditsRemaining = Math.max(0, creditsLimit - creditsUsed);
+  const bonusCredits = user?.bonusCredits ?? 0;
+  const creditsRemaining = user
+    ? remainingCredits(user)
+    : Math.max(0, creditsLimit - creditsUsed);
   const anchor = user?.billingCycleAnchor || new Date().toISOString();
   const nextResetAt = new Date(
     new Date(anchor).getTime() + 30 * 24 * 60 * 60 * 1000
@@ -678,6 +685,7 @@ export async function getUserUsageSummary(userId: string): Promise<{
   return {
     creditsLimit,
     creditsUsed,
+    bonusCredits,
     creditsRemaining,
     unlimited,
     usagePercent:

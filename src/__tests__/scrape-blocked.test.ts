@@ -24,6 +24,10 @@ describe("cloud scrape blocked pages", () => {
       remaining: 960,
       limit: 1000,
     });
+    assert.equal(
+      zeroChargeCredits({ creditsUsed: 40, creditsLimit: 1000, bonusCredits: 25 }).remaining,
+      985
+    );
     assert.equal(zeroChargeCredits().charged, 0);
     assert.match(blockedScrapeError(403), /HTTP 403.*no credits were charged/);
   });

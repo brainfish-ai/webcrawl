@@ -70,13 +70,38 @@ describe("overage eligibility", () => {
 
 describe("splitDeduction", () => {
   it("charges included credits first", () => {
-    assert.deepEqual(splitDeduction({ ...pro, creditsUsed: 9_990 }, 5), { allowed: true, included: 5, overage: 0 });
+    assert.deepEqual(splitDeduction({ ...pro, creditsUsed: 9_990 }, 5), {
+      allowed: true,
+      included: 5,
+      bonus: 0,
+      overage: 0,
+    });
   });
   it("spills the remainder into overage for pro", () => {
-    assert.deepEqual(splitDeduction({ ...pro, creditsUsed: 9_998 }, 5), { allowed: true, included: 2, overage: 3 });
+    assert.deepEqual(splitDeduction({ ...pro, creditsUsed: 9_998 }, 5), {
+      allowed: true,
+      included: 2,
+      bonus: 0,
+      overage: 3,
+    });
+  });
+  it("spends bonus after included and before overage", () => {
+    assert.deepEqual(
+      splitDeduction({ ...free, creditsUsed: 998, bonusCredits: 10 }, 5),
+      { allowed: true, included: 2, bonus: 3, overage: 0 }
+    );
+    assert.deepEqual(
+      splitDeduction({ ...pro, creditsUsed: 9_999, bonusCredits: 2 }, 5),
+      { allowed: true, included: 1, bonus: 2, overage: 2 }
+    );
   });
   it("blocks free users at the limit (all or nothing)", () => {
-    assert.deepEqual(splitDeduction({ ...free, creditsUsed: 998 }, 5), { allowed: false, included: 0, overage: 0 });
+    assert.deepEqual(splitDeduction({ ...free, creditsUsed: 998 }, 5), {
+      allowed: false,
+      included: 0,
+      bonus: 0,
+      overage: 0,
+    });
   });
   it("blocks when overage would exceed the cap", () => {
     const atCap = { ...pro, creditsUsed: 10_000, overageCap: 100, overageUsed: 98 };
@@ -95,5 +120,8 @@ describe("spendableCredits", () => {
   it("adds overage headroom for pro", () => {
     assert.equal(spendableCredits({ ...pro, creditsUsed: 4_000 }), 6_000 + 20_000);
     assert.equal(spendableCredits({ ...free, creditsUsed: 400 }), 600);
+  });
+  it("includes bonus credits", () => {
+    assert.equal(spendableCredits({ ...free, creditsUsed: 900, bonusCredits: 50 }), 150);
   });
 });

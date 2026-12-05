@@ -2,6 +2,12 @@
 
 Every request uses credits. Free accounts get 1,000 credits each month. Pro plans include 10,000 to 250,000 credits each billing period, depending on the size you pick. See [Plans and billing](plans-and-billing.md).
 
+## Coupon codes
+
+If you have a coupon code, redeem it in **Dashboard → Billing** under **Have a code?**, or with `POST /v1/credits/redeem` and `{ "code": "YOUR-CODE" }` while signed in.
+
+Redeemed credits are added as **bonus credits**. They stay on your account when the free monthly allowance resets. Usage spends your monthly plan credits first, then bonus credits, then Pro overage (if enabled).
+
 ## What things cost
 
 | Action | Credits |

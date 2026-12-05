@@ -5,6 +5,11 @@ on:
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      migrate_only:
+        description: Only run database migrations (skip Vercel deploy)
+        type: boolean
+        default: false
 
 concurrency:
   group: vercel-production-deploy
@@ -12,7 +17,7 @@ concurrency:
 
 jobs:
   deploy:
-    name: Typecheck, build, and deploy
+    name: Typecheck, migrate, build, and deploy
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -34,22 +39,44 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
+      - name: Run database migrations
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_MIGRATION_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "${DATABASE_URL}" ]; then
+            echo "::warning::DATABASE_MIGRATION_URL secret is empty; skipping migrations. Set the table-owner connection string so schema changes apply before deploy."
+            exit 0
+          fi
+          # Do not print DATABASE_URL (or any connection string). migrate.ts logs role/db only.
+          npx tsx scripts/migrate.ts
+
+      - name: Skip deploy when migrate_only
+        if: ${{ inputs.migrate_only == true }}
+        run: echo "migrate_only=true; skipping build and deploy."
+
       - name: Build
+        if: ${{ inputs.migrate_only != true }}
         run: npm run build
 
       - name: Install Vercel CLI
+        if: ${{ inputs.migrate_only != true }}
         run: npm install --global vercel@latest
 
       - name: Pull Vercel production environment
+        if: ${{ inputs.migrate_only != true }}
         run: vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
 
       - name: Build with Vercel
+        if: ${{ inputs.migrate_only != true }}
         run: vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
 
       - name: Deploy to Vercel production
+        if: ${{ inputs.migrate_only != true }}
         run: vercel deploy --prebuilt --prod --token=${{ secrets.VERCEL_TOKEN }}
 
       - name: Smoke check production
+        if: ${{ inputs.migrate_only != true }}
         run: |
           set -euo pipefail
           for url in \
@@ -65,5 +92,6 @@ jobs:
           done
 
       - name: Submit sitemap URLs to IndexNow
+        if: ${{ inputs.migrate_only != true }}
         continue-on-error: true
         run: npm run indexnow

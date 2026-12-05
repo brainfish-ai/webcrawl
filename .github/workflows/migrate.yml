@@ -1,0 +1,39 @@
+name: Database migrate
+
+# Idempotent schema apply (scripts/migrate.ts). Safe to run repeatedly.
+# Uses DATABASE_MIGRATION_URL (table-owner connection string). Never prints the URL.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: database-migrate
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    name: Run scripts/migrate.ts
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run database migrations
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_MIGRATION_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "${DATABASE_URL}" ]; then
+            echo "::error::DATABASE_MIGRATION_URL secret is empty. Add the table-owner Postgres URL as a repository secret, then re-run."
+            exit 1
+          fi
+          npx tsx scripts/migrate.ts

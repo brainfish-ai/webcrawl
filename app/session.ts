@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { hashSecret } from "../src/auth/index.js";
+import { remainingCredits } from "../src/billing/plans.js";
 import { db } from "../src/db/index.js";
 import type { SsrUser } from "./_app/types.js";
 
@@ -20,7 +21,8 @@ export async function getSsrUser(): Promise<SsrUser | null> {
       unlimited: user.plan === "enterprise",
       monthlyCreditLimit: user.creditsLimit,
       creditsUsed: user.creditsUsed,
-      creditsRemaining: Math.max(0, user.creditsLimit - user.creditsUsed),
+      bonusCredits: user.bonusCredits ?? 0,
+      creditsRemaining: remainingCredits(user),
     };
   } catch {
     return null;
