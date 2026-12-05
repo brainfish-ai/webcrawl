@@ -170,6 +170,20 @@ On the Vercel deployment, prompt/schema extraction uses the AI Gateway. Ensure o
 
 Enable AI Gateway for the Vercel project (OIDC) or set `AI_GATEWAY_API_KEY` in project env vars. Without credentials, custom prompt/schema extracts return empty and are not billed.
 
+### Turnstile bot protection (signup / login)
+
+Email OTP signup and login on the [`webcrawl.app`](https://webcrawl.app) website forms use [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/) when configured. The widget appears on `/signup` and `/login`; browser requests to `POST /v1/auth/otp/send` and `POST /v1/auth/otp/verify` must pass siteverify before mail is sent or a session/account is created.
+
+Turnstile applies to the website forms only. CLI, SDK, curl, and agent clients that call the same OTP endpoints without browser `Origin` / `Sec-Fetch-*` headers are not required to solve Turnstile; they still go through the existing OTP rate limits.
+
+| Variable | Purpose |
+| --- | --- |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Public Turnstile site key (widget) |
+| `TURNSTILE_SECRET` | Server-side Turnstile secret (siteverify) |
+| `TURNSTILE_HOSTNAMES` | Allowed frontend hostnames from siteverify (e.g. `webcrawl.app,www.webcrawl.app`) |
+
+If `NEXT_PUBLIC_TURNSTILE_SITE_KEY` or `TURNSTILE_SECRET` is unset, the widget and the server check are skipped so local development, preview deploys, and tests keep working. See `.env.example`.
+
 ---
 
 ### License

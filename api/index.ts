@@ -10,6 +10,14 @@ import {
   type RequestAuthContext,
 } from "../src/auth/index.js";
 import {
+  extractTurnstileToken,
+  isBrowserOriginatedRequest,
+  isTurnstileAction,
+  isTurnstileConfigured,
+  turnstileRemoteIp,
+  verifyTurnstile,
+} from "../src/auth/turnstile.js";
+import {
   CREDIT_PRICING,
   calculateRequestCredits,
   checkCreditsAvailable,
@@ -301,6 +309,47 @@ function getClientIp(req: IncomingMessage): string {
     return xff.split(",")[0].trim();
   }
   return req.socket?.remoteAddress || "127.0.0.1";
+}
+
+/**
+ * Gate OTP send/verify on Turnstile for browser-originated requests only.
+ * CLI/SDK/curl/agents (no Origin / Sec-Fetch-*) skip Turnstile and still hit
+ * existing OTP rate limits. Also skips when site key or secret is unset.
+ * Returns true when the response was already sent (rejected).
+ */
+async function rejectFailedTurnstile(
+  req: IncomingMessage,
+  res: ServerResponse,
+  body: Record<string, unknown>
+): Promise<boolean> {
+  if (!isBrowserOriginatedRequest(req.headers)) {
+    return false;
+  }
+
+  // When Turnstile is on, the browser client must declare which surface issued the token.
+  if (isTurnstileConfigured() && !isTurnstileAction(body.action)) {
+    sendJson(res, 403, {
+      success: false,
+      error: "Bot verification failed. Please try again.",
+    });
+    return true;
+  }
+
+  const expectedAction = isTurnstileAction(body.action) ? body.action : "login";
+  const result = await verifyTurnstile({
+    token: extractTurnstileToken(body, req.headers),
+    expectedAction,
+    remoteip: turnstileRemoteIp(req.headers) ?? getClientIp(req),
+  });
+
+  if (!result.ok) {
+    sendJson(res, 403, {
+      success: false,
+      error: result.error,
+    });
+    return true;
+  }
+  return false;
 }
 
 function creditHeaders(meter: {
@@ -611,6 +660,7 @@ async function handleRequest(
     // ========================================================================
     if (pathname === "/v1/auth/otp/send" && req.method === "POST") {
       const body = await readJsonBody(req);
+      if (await rejectFailedTurnstile(req, res, body)) return;
       const email = String(body.email || "");
       const otpRes = await sendOtpCode(email, getClientIp(req));
       if (!otpRes.success) {
@@ -623,6 +673,7 @@ async function handleRequest(
 
     if (pathname === "/v1/auth/otp/verify" && req.method === "POST") {
       const body = await readJsonBody(req);
+      if (await rejectFailedTurnstile(req, res, body)) return;
       const email = String(body.email || "");
       const code = String(body.code || "");
       const name = body.name ? String(body.name) : undefined;

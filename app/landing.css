@@ -1010,6 +1010,8 @@ a.fig:hover h3 { color: var(--violet); }
 .auth-panel .fig-no { margin-bottom: 14px; }
 .auth-lead { margin-top: 12px; color: var(--ink-2); font-size: 16px; max-width: 38ch; }
 .auth-form { margin-top: 28px; display: grid; gap: 16px; }
+.auth-form .auth-turnstile { min-height: 0; display: flex; justify-content: flex-start; }
+.auth-form .auth-turnstile:empty { display: none; }
 .auth-form .field { display: grid; gap: 6px; }
 .auth-form label { font-size: 13px; font-weight: 500; color: var(--ink); }
 .auth-form label span { color: var(--ink-3); font-weight: 400; }
