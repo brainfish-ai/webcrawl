@@ -1,6 +1,12 @@
 import { waitUntil } from "@vercel/functions";
 import crypto from "node:crypto";
 import type { RequestAuthContext } from "../auth/index.js";
+import { trackApiKeyFirstUsed, trackApiRequest } from "../posthog-analytics.js";
+import {
+  getRequestAnalyticsContext,
+  resolveUsageSource,
+  targetHostname,
+} from "../request-analytics-context.js";
 import { effectiveOverageCap, overageEnabled, splitDeduction, type PlanState } from "./plans.js";
 import { reportOverage } from "./stripe.js";
 import { notifyLimitBlocked, notifyOverageCharge } from "./emails.js";
@@ -532,16 +538,37 @@ export async function finalizeMeteredRequest(params: {
     runInBackground(notifyOverageCharge(params.auth.user.id, deduction.overageCharged));
   }
 
+  const method = params.method || "POST";
+  const creditsCharged = deduction.allowed ? breakdown.totalCredits : 0;
+  const analyticsCtx = getRequestAnalyticsContext();
+  const usageSource = resolveUsageSource({
+    source:
+      params.auth.authVia === "mcp_oauth"
+        ? "mcp"
+        : analyticsCtx.source,
+    path: analyticsCtx.path,
+    userAgent: analyticsCtx.userAgent,
+  });
+  const userAgent = analyticsCtx.userAgent || null;
+  const mcpClientName =
+    analyticsCtx.mcpClientName || params.auth.mcpClientName || null;
+  const apiKeyId = params.auth.apiKey?.id ?? null;
+  // lastUsedAt on the auth key is the pre-update value (see findActiveApiKeyByHash).
+  // Strict null check: workflow stubs may pass `{ id }` without lastUsedAt.
+  const isFirstKeyUse = Boolean(
+    apiKeyId && params.auth.apiKey && params.auth.apiKey.lastUsedAt === null
+  );
+
   // The log row is telemetry: write it after the response instead of on the request path.
   runInBackground(db.insertActivityLog({
     userId: params.auth.user.id,
-    apiKeyId: params.auth.apiKey?.id ?? null,
+    apiKeyId,
     endpoint: params.costInput.endpoint,
-    method: params.method || "POST",
+    method,
     targetUrlOrQuery: params.targetUrlOrQuery,
     category: params.costInput.category || null,
     statusCode,
-    creditsCharged: deduction.allowed ? breakdown.totalCredits : 0,
+    creditsCharged,
     cacheHit,
     cacheLayer,
     latencyMs,
@@ -552,9 +579,42 @@ export async function finalizeMeteredRequest(params: {
     },
   }));
 
+  // Attributed usage events (same moment as activity_logs). Never await — failures are swallowed.
+  const userId = params.auth.user.id;
+  if (isFirstKeyUse && params.auth.apiKey) {
+    // Mark locally so a second finalize in the same request cannot double-fire.
+    params.auth.apiKey.lastUsedAt = new Date().toISOString();
+  }
+  runInBackground(
+    Promise.resolve().then(() => {
+      trackApiRequest(userId, {
+        apiKeyId,
+        endpoint: params.costInput.endpoint,
+        method,
+        status: statusCode,
+        credits: creditsCharged,
+        cached: cacheHit,
+        latencyMs,
+        source: usageSource,
+        targetHost: targetHostname(params.targetUrlOrQuery),
+        mcpClientName,
+        userAgent,
+      });
+      if (isFirstKeyUse && apiKeyId) {
+        trackApiKeyFirstUsed(userId, {
+          apiKeyId,
+          source: usageSource,
+          endpoint: params.costInput.endpoint,
+          userAgent,
+          mcpClientName,
+        });
+      }
+    })
+  );
+
   return {
     allowed: deduction.allowed,
-    creditsCharged: deduction.allowed ? breakdown.totalCredits : 0,
+    creditsCharged,
     baseCredits: breakdown.baseCredits,
     structuredDataCredits: breakdown.structuredDataCredits,
     creditsUsed: deduction.creditsUsed,

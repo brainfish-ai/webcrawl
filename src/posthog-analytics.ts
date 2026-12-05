@@ -43,10 +43,12 @@ export function getPostHogServerClient(): PostHogAnalyticsClient | null {
     client = null;
     return null;
   }
+  // Batch in-process and flush after the response (see api-bridge) so capture
+  // stays off the critical path. Never block a request on analytics I/O.
   client = new PostHog(env.token, {
     host: env.host,
-    flushAt: 1,
-    flushInterval: 0,
+    flushAt: 20,
+    flushInterval: 10_000,
   });
   return client;
 }
@@ -107,7 +109,16 @@ function sanitizeProperties(
   for (const [key, value] of Object.entries(properties)) {
     if (value === undefined) continue;
     // Never forward raw API keys or other secrets if a caller slips.
-    if (/secret|raw[_-]?key|api[_-]?key|token|password/i.test(key)) continue;
+    // Allow id/name/prefix labels (e.g. api_key_id) — those are not secrets.
+    if (
+      /secret|raw[_-]?key|api[_-]?key|token|password/i.test(key) &&
+      !/(_id|_name|_prefix)$/i.test(key) &&
+      key !== "key_id" &&
+      key !== "key_name" &&
+      key !== "key_prefix"
+    ) {
+      continue;
+    }
     out[key] = value;
   }
   return out;
@@ -168,9 +179,70 @@ export function trackApiKeyCreated(
 ): void {
   captureProductEvent(userId, "api_key_created", {
     source: details.source,
+    // Auto-provisioned at sign-up (Default API Key).
+    is_auto: details.source === "signup_default",
     ...(details.keyId ? { key_id: details.keyId } : {}),
     ...(details.keyName ? { key_name: details.keyName } : {}),
     ...(details.keyPrefix ? { key_prefix: details.keyPrefix } : {}),
+  });
+}
+
+/**
+ * One event per metered API/MCP request (same place as activity_logs).
+ * Uses the frontend person id so usage joins to the existing PostHog person.
+ * No $set — high-volume events must not update person properties.
+ */
+export function trackApiRequest(
+  userId: string,
+  details: {
+    apiKeyId?: string | null;
+    endpoint: string;
+    method: string;
+    status: number;
+    credits: number;
+    cached: boolean;
+    latencyMs: number;
+    source: "api" | "mcp";
+    targetHost?: string | null;
+    mcpClientName?: string | null;
+    userAgent?: string | null;
+  }
+): void {
+  captureProductEvent(userId, "api_request", {
+    // Attach to the existing identified person without creating/updating props.
+    $process_person_profile: true,
+    ...(details.apiKeyId ? { api_key_id: details.apiKeyId } : {}),
+    endpoint: details.endpoint,
+    method: details.method,
+    status: details.status,
+    credits: details.credits,
+    cached: details.cached,
+    latency_ms: details.latencyMs,
+    source: details.source,
+    ...(details.targetHost ? { target_host: details.targetHost } : {}),
+    ...(details.mcpClientName ? { mcp_client: details.mcpClientName } : {}),
+    ...(details.userAgent ? { user_agent: details.userAgent.slice(0, 300) } : {}),
+  });
+}
+
+/** Fire once when a key's last_used_at was null before this request. */
+export function trackApiKeyFirstUsed(
+  userId: string,
+  details: {
+    apiKeyId: string;
+    source: "api" | "mcp";
+    endpoint?: string;
+    userAgent?: string | null;
+    mcpClientName?: string | null;
+  }
+): void {
+  captureProductEvent(userId, "api_key_first_used", {
+    $process_person_profile: true,
+    api_key_id: details.apiKeyId,
+    source: details.source,
+    ...(details.endpoint ? { endpoint: details.endpoint } : {}),
+    ...(details.mcpClientName ? { mcp_client: details.mcpClientName } : {}),
+    ...(details.userAgent ? { user_agent: details.userAgent.slice(0, 300) } : {}),
   });
 }
 

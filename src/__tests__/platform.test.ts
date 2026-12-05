@@ -199,6 +199,7 @@ describe("WebCrawl Platform: Email OTP Auth, API Keys, 1,000 Credits, L3 Postgre
       assert.equal(signup?.distinctId, goodVerify.user!.id);
       const keyEvent = captureCalls.find((c) => c.event === "api_key_created");
       assert.equal((keyEvent?.properties as { source?: string })?.source, "signup_default");
+      assert.equal((keyEvent?.properties as { is_auto?: boolean })?.is_auto, true);
       assert.ok(!(keyEvent?.properties as Record<string, unknown>)?.api_key);
       assert.ok(!(keyEvent?.properties as Record<string, unknown>)?.rawKey);
 

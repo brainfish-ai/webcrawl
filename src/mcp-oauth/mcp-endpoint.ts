@@ -3,6 +3,7 @@ import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/
 import { createWebcrawlMcpServer } from "@webcrawl/mcp";
 import { WebcrawlClient } from "@webcrawl/client";
 import { resolveRequestAuth } from "../auth/index.js";
+import { runWithRequestAnalyticsContext } from "../request-analytics-context.js";
 import { getOrigin, wwwAuthenticate } from "./metadata.js";
 
 const CORS = {
@@ -45,22 +46,42 @@ export async function handleMcpRequest(req: Request): Promise<Response> {
     return unauthorized(origin, auth.error || "Invalid token");
   }
 
-  const apiBase = (process.env.WEBCRAWL_INTERNAL_URL || origin).replace(/\/+$/, "");
-  const client = new WebcrawlClient({
-    apiKey: token,
-    baseUrl: apiBase,
-    timezone: req.headers.get("x-user-timezone") || undefined,
-  });
-  const server = createWebcrawlMcpServer(client);
-  const transport = new WebStandardStreamableHTTPServerTransport({
-    sessionIdGenerator: undefined,
-    enableJsonResponse: true,
-  });
-  await server.connect(transport);
-  try {
-    return withCors(await transport.handleRequest(req));
-  } finally {
-    // Stateless: nothing outlives the request.
-    void transport.close().catch(() => undefined);
-  }
+  const inboundUa = (req.headers.get("user-agent") || "").slice(0, 200);
+  const mcpClientName = auth.mcpClientName || undefined;
+  // Tag internal /v1 calls so metering attributes them as MCP (matches local
+  // `@webcrawl/mcp` which sends user-agent: webcrawl-mcp/0.1).
+  const userAgent = `webcrawl-mcp/hosted${inboundUa ? ` (${inboundUa})` : ""}`.slice(
+    0,
+    300
+  );
+
+  return runWithRequestAnalyticsContext(
+    {
+      path: "/mcp",
+      source: "mcp",
+      userAgent,
+      mcpClientName,
+    },
+    async () => {
+      const apiBase = (process.env.WEBCRAWL_INTERNAL_URL || origin).replace(/\/+$/, "");
+      const client = new WebcrawlClient({
+        apiKey: token,
+        baseUrl: apiBase,
+        timezone: req.headers.get("x-user-timezone") || undefined,
+        userAgent,
+      });
+      const server = createWebcrawlMcpServer(client);
+      const transport = new WebStandardStreamableHTTPServerTransport({
+        sessionIdGenerator: undefined,
+        enableJsonResponse: true,
+      });
+      await server.connect(transport);
+      try {
+        return withCors(await transport.handleRequest(req));
+      } finally {
+        // Stateless: nothing outlives the request.
+        void transport.close().catch(() => undefined);
+      }
+    }
+  );
 }

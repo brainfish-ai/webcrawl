@@ -1640,6 +1640,11 @@ export const db = {
         return null;
       }
       const r = res.rows[0];
+      // Keep the pre-update last_used_at so callers can detect first use
+      // (null → used). The DB bump is fire-and-forget telemetry.
+      const previousLastUsedAt = r.last_used_at
+        ? new Date(String(r.last_used_at)).toISOString()
+        : null;
       void pool
         .query(`UPDATE api_keys SET last_used_at = NOW() WHERE id = $1`, [r.id])
         .catch(() => {});
@@ -1650,7 +1655,7 @@ export const db = {
         keyPrefix: String(r.key_prefix),
         keyHash: String(r.key_hash),
         scopes: Array.isArray(r.scopes) ? r.scopes.map(String) : [],
-        lastUsedAt: new Date().toISOString(),
+        lastUsedAt: previousLastUsedAt,
         revokedAt: null,
         createdAt: new Date(String(r.created_at)).toISOString(),
       };
@@ -1683,10 +1688,15 @@ export const db = {
     if (!rawUser) {
       return null;
     }
+    // Snapshot pre-update lastUsedAt for first-use analytics, then bump.
+    const previousLastUsedAt = foundKey.lastUsedAt;
     foundKey.lastUsedAt = new Date().toISOString();
     const user = await this.ensureMonthlyCycleReset(rawUser);
     persistFallbackState();
-    return { apiKey: foundKey, user };
+    return {
+      apiKey: { ...foundKey, lastUsedAt: previousLastUsedAt },
+      user,
+    };
   },
 
   async revokeApiKey(userId: string, keyId: string): Promise<boolean> {

@@ -267,6 +267,8 @@ export function parseCookies(cookieHeader: string | undefined): Record<string, s
   return out;
 }
 
+export type AuthVia = "api_key" | "mcp_oauth" | "session" | "system";
+
 export interface RequestAuthContext {
   authenticated: boolean;
   isSystemKey: boolean;
@@ -274,6 +276,10 @@ export interface RequestAuthContext {
   user?: DbUser;
   apiKey?: DbApiKey;
   sessionTokenHash?: string;
+  /** How the request was authenticated — used for usage attribution. */
+  authVia?: AuthVia;
+  /** OAuth MCP client display name when authVia is mcp_oauth. */
+  mcpClientName?: string;
   error?: string;
 }
 
@@ -305,6 +311,7 @@ export async function resolveRequestAuth(
         authenticated: true,
         isSystemKey: true,
         isAnonymousAllowed: true,
+        authVia: "system",
       };
     }
   }
@@ -334,6 +341,7 @@ export async function resolveRequestAuth(
       isAnonymousAllowed: false,
       user: found.user,
       apiKey: found.apiKey,
+      authVia: "api_key",
     };
   }
 
@@ -351,11 +359,14 @@ export async function resolveRequestAuth(
         error: "Invalid, expired or revoked access token",
       };
     }
+    const oauthClient = await db.getOauthClient(grant.clientId).catch(() => null);
     return {
       authenticated: true,
       isSystemKey: false,
       isAnonymousAllowed: false,
       user,
+      authVia: "mcp_oauth",
+      ...(oauthClient?.clientName ? { mcpClientName: oauthClient.clientName } : {}),
     };
   }
 
@@ -378,6 +389,7 @@ export async function resolveRequestAuth(
       isAnonymousAllowed: false,
       user,
       sessionTokenHash: tokenHash,
+      authVia: "session",
     };
   }
 

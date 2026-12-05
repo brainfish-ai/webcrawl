@@ -124,6 +124,7 @@ import {
   type SearchProviderChoice,
 } from "../src/search/catalog.js";
 import { listTargets } from "../src/targets.js";
+import { runWithRequestAnalyticsContext } from "../src/request-analytics-context.js";
 
 /** Charge nothing for empty/failed extracts; keep the caller's credit balance headers. */
 function extractZeroMeter(auth: RequestAuthContext) {
@@ -549,6 +550,21 @@ export default async function handler(
     pathname = sub === "health" ? "/health" : `/v1/${sub}`;
   }
 
+  await runWithRequestAnalyticsContext(
+    {
+      path: rawPathname,
+      userAgent: String(req.headers["user-agent"] || ""),
+    },
+    () => handleRequest(req, res, reqUrl, pathname)
+  );
+}
+
+async function handleRequest(
+  req: IncomingMessage,
+  res: ServerResponse,
+  reqUrl: URL,
+  pathname: string
+): Promise<void> {
   if (
     pathname === "/health" ||
     pathname === "/v1/health" ||
