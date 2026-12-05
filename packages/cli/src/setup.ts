@@ -191,8 +191,8 @@ export function runDoctor(
   const major = Number(nodeVer.split(".")[0]);
   checks.push({
     name: "Node.js runtime",
-    status: major >= 20 ? "ok" : "warn",
-    detail: `v${nodeVer} (requires >=20)`,
+    status: major >= 22 ? "ok" : "warn",
+    detail: `v${nodeVer} (requires >=22)`,
   });
 
   // 2. Execution mode & Cloud API key

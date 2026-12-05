@@ -4,6 +4,8 @@ Model Context Protocol (MCP) server for **[Webcrawl Anything](https://github.com
 
 Gives Claude Code, Codex, Windsurf, and Gemini CLI live access to web search, structured verticals (shopping, flights, hotels, real-estate, local business, CVEs), page reading, and PDF/Office parsing. It runs on your machine with no API key and no account.
 
+We recommend Node 24 LTS. Node 22.20+ also works.
+
 ## One-Command Agent Setup
 
 Register `@webcrawl/mcp` and install the `webcrawl-anything` Agent Skill (`SKILL.md`) automatically:

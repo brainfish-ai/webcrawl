@@ -66,6 +66,8 @@ If webcrawl saves you time, a [star on GitHub](https://github.com/brainfish-ai/w
 
 ## MCP quickstart
 
+We recommend Node 24 LTS. Node 22.20+ also works.
+
 We ship `@webcrawl/mcp` so agents can call scrape, crawl, map, search, extract, and monitor tools over MCP. Run the server with:
 
 ```bash

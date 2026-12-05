@@ -6,7 +6,7 @@ Thank you for helping build **Webcrawl Anything**! Because the open-source CLI (
 
 ## Quick Development Setup
 
-Requires **Node.js >= 20**.
+Requires **Node.js >= 22**. We recommend Node 24 LTS.
 
 ```bash
 git clone https://github.com/brainfish-ai/webcrawl-anything.git
