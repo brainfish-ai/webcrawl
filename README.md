@@ -13,7 +13,7 @@
   <a href="https://www.npmjs.com/package/@webcrawl/mcp"><img src="https://img.shields.io/npm/v/@webcrawl/mcp?label=%40webcrawl%2Fmcp&color=2563eb" alt="MCP Server"></a>
   <a href="https://www.npmjs.com/package/webcrawl"><img src="https://img.shields.io/npm/dm/webcrawl?color=10b981" alt="npm downloads"></a>
   <a href="https://skills.sh/brainfish-ai/webcrawl-anything"><img src="https://skills.sh/b/brainfish-ai/webcrawl-anything" alt="skills.sh installs"></a>
-  <a href="https://github.com/brainfish-ai/webcrawl/stargazers"><img src="https://img.shields.io/github/stars/brainfish-ai/webcrawl?style=flat&color=f59e0b" alt="GitHub stars"></a>
+  <a href="https://github.com/brainfish-ai/webcrawl"><img src="https://img.shields.io/github/stars/brainfish-ai/webcrawl?style=flat&color=f59e0b" alt="GitHub stars"></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
 </p>
 
@@ -61,6 +61,8 @@ reaches the front page. Show me the monitor you created.
 More reproducible prompts, each with the command it runs: **[docs/demos.md](./docs/demos.md)**.
 
 No agent? Use the CLI directly: `npx webcrawl search "react 19 compiler"`.
+
+If webcrawl saves you time, a [star on GitHub](https://github.com/brainfish-ai/webcrawl) helps other developers find it.
 
 ## MCP quickstart
 
@@ -114,8 +116,6 @@ Any MCP client that launches stdio servers can use the same config:
 
 Optional cloud: set `WEBCRAWL_API_KEY` in `env` (get a key at [webcrawl.app](https://webcrawl.app)). `WEBCRAWL_MODE` can be `local`, `cloud`, or `auto`.
 
-If this is useful, give us a [star](https://github.com/brainfish-ai/webcrawl).
-
 ---
 
 ### What You Can Crawl & Search
@@ -144,8 +144,6 @@ One command registers the `@webcrawl/mcp` server and installs the `webcrawl-anyt
 ```bash
 npx webcrawl setup
 ```
-
-if webcrawl helps, a [star on github](https://github.com/brainfish-ai/webcrawl-anything) means a lot.
 
 Or target specific coding agents:
 
