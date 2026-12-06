@@ -60,10 +60,15 @@ const CHECKED = "2026-11-13";
 /** Re-verified Firecrawl pricing, open-source vs cloud, GitHub license and MCP on this date. */
 const FIRECRAWL_CHECKED = "2026-11-15";
 
-/** CTR-focused compare metadata for /compare/firecrawl (title gets "| Webcrawl" via pageMetadata). */
-export const FIRECRAWL_COMPARE_TITLE = "MIT Firecrawl alternative: scrape API";
+/** CTR-focused metadata for /alternatives/firecrawl (title gets "| Webcrawl" via pageMetadata). */
+export const FIRECRAWL_ALTERNATIVES_TITLE = "Firecrawl alternatives: MIT scrape API";
+export const FIRECRAWL_ALTERNATIVES_DESCRIPTION =
+  "Looking for Firecrawl alternatives? Webcrawl gives agents an MIT scrape, crawl, map and search API with MCP, self-hosting, and 1,000 free credits a month.";
+
+/** Head-to-head compare metadata for /compare/firecrawl (title gets "| Webcrawl" via pageMetadata). */
+export const FIRECRAWL_COMPARE_TITLE = "Webcrawl vs Firecrawl";
 export const FIRECRAWL_COMPARE_DESCRIPTION =
-  "MIT open-source Firecrawl alternative: self-hostable scrape, crawl, map, search API and MCP. URL to markdown for agents. 1,000 free credits, no card.";
+  "Webcrawl vs Firecrawl for agents: MIT scrape, crawl, map, search and MCP with self-hosting, or Firecrawl AGPL core and cloud plans. 1,000 free credits, no card.";
 
 /** Re-verified Tavily pricing, MCP and public product surface on this date. */
 const TAVILY_CHECKED = "2026-11-18";
@@ -207,9 +212,9 @@ export const COMPETITORS: Competitor[] = [
       "You want Firecrawl's published pay-as-you-go credit top-ups on paid plans.",
     ],
     alternativesIntro:
-      "Firecrawl popularized the scrape/crawl/map/search shape many agent stacks expect. Webcrawl keeps that familiar surface while shipping an MIT engine you can self-host, plus a hosted API with 1,000 free monthly credits.",
+      "A good Firecrawl alternative gives your agents scrape, crawl, map and search to clean markdown, with a license and hosting model you can ship. Webcrawl is an MIT, self-hostable option with a hosted API (1,000 free credits a month, no card) and MCP. Below we rank other real options from public sources so you can compare before you switch.",
     compareIntro:
-      "We built Webcrawl as an MIT, self-hostable Firecrawl alternative with scrape, crawl, map, search and extract over REST and MCP. Compare license, self-hosting, MCP, pricing and API migration below.",
+      "Webcrawl vs Firecrawl is a head-to-head on license, self-hosting, MCP, pricing and API shape. Use this page when you are choosing between the two. For a wider shortlist of Firecrawl alternatives, see /alternatives/firecrawl.",
     table: {
       openSource: "Core AGPL-3.0; SDKs/some UI MIT; MCP MIT",
       selfHostable: "Yes for core scrape/crawl/map/search; some Cloud-only surfaces",
@@ -232,9 +237,19 @@ export const COMPETITORS: Competitor[] = [
     ],
     faqs: [
       {
-        question: "Is Webcrawl an open-source Firecrawl alternative?",
+        question: "What is a good Firecrawl alternative?",
         answer:
-          "Yes. We ship an MIT-licensed scrape, crawl, map, search and extract API with hosted credits and MCP at webcrawl.app, plus self-hosting from the webcrawl repo. Firecrawl's core server is AGPL-3.0 on GitHub, with MIT SDKs and MCP package.",
+          "A good Firecrawl alternative keeps scrape, crawl, map and search for agents, returns clean markdown (or JSON), then differs on license, self-hosting and price. Webcrawl is an MIT option with hosted credits, MCP and self-hosting from the webcrawl repo. Crawl4AI, Scrapling and Jina Reader are other sourced open options on this page.",
+      },
+      {
+        question: "What are open source Firecrawl alternatives?",
+        answer:
+          "Open source Firecrawl alternatives on this shortlist include Webcrawl (MIT), Crawl4AI (Apache-2.0), Scrapling (BSD-3-Clause) and Jina Reader (Apache-2.0 Reader repo). Firecrawl's own core server is AGPL-3.0 on GitHub, with MIT SDKs and MCP package.",
+      },
+      {
+        question: "Is there a cheaper Firecrawl alternative?",
+        answer:
+          "Both Webcrawl and Firecrawl publish 1,000 free credits a month with no card. Firecrawl paid plans start at Hobby $19 / 5,000 credits on firecrawl.dev/pricing. Webcrawl Pro starts at $20 / 10,000 credits on /pricing, with live endpoint costs on GET /health. Library-only options like Crawl4AI and Scrapling are free to self-host (you pay infra).",
       },
       {
         question: "How do Webcrawl and Firecrawl pricing models differ?",
@@ -250,11 +265,6 @@ export const COMPETITORS: Competitor[] = [
         question: "How do I migrate from the Firecrawl API to Webcrawl?",
         answer:
           "Map scrape, crawl, map and search calls to our POST /v1/scrape, /v1/crawl, /v1/map and /v1/search endpoints. Point MCP clients at https://webcrawl.app/mcp or run npx @webcrawl/mcp with WEBCRAWL_API_KEY. Auth uses Authorization: Bearer or X-API-Key. See /docs and /scrape to start.",
-      },
-      {
-        question: "Does Webcrawl support MCP, and what output formats do we return?",
-        answer:
-          "Yes. Hosted MCP is at https://webcrawl.app/mcp, and local MCP is npx @webcrawl/mcp. Scrape returns Markdown by default, with optional JSON structured extraction. Firecrawl also documents markdown and JSON scrape output and ships hosted plus local MCP.",
       },
     ],
     relatedSlugs: ["exa", "crawl4ai", "scrapling", "tavily"],

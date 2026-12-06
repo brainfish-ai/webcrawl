@@ -3,6 +3,7 @@ import type { Competitor } from "../../src/content/competitors";
 import {
   EXA_ALTERNATIVES_TITLE,
   EXA_COMPARE_TITLE,
+  FIRECRAWL_ALTERNATIVES_TITLE,
   FIRECRAWL_COMPARE_TITLE,
   JINA_ALTERNATIVES_TITLE,
   JINA_COMPARE_TITLE,
@@ -160,7 +161,7 @@ export function ComparePageBody({ competitor }: { competitor: Competitor }) {
 
       <p className="cmp-more">
         <a href={`/alternatives/${competitor.slug}`} className="btn btn-ghost">
-          {competitor.name} alternative overview
+          {isFirecrawl ? "Firecrawl alternatives" : `${competitor.name} alternative overview`}
         </a>
         {isFirecrawl ? (
           <>
@@ -276,7 +277,7 @@ export function AlternativesPageBody({ competitor }: { competitor: Competitor })
           <p className="eyebrow">Alternatives</p>
           <h1>
             {isFirecrawl
-              ? "Best Firecrawl alternatives for AI agents"
+              ? FIRECRAWL_ALTERNATIVES_TITLE
               : isTavily
                 ? TAVILY_ALTERNATIVES_TITLE
                 : isSerpapi
@@ -385,6 +386,22 @@ export function AlternativesPageBody({ competitor }: { competitor: Competitor })
         <a href={`/compare/${competitor.slug}`} className="btn btn-ghost">
           Webcrawl vs {competitor.name}
         </a>
+        {isFirecrawl ? (
+          <>
+            <a href="/alternatives" className="btn btn-ghost">
+              All alternatives
+            </a>
+            <a href="/blog/open-source-firecrawl-alternative" className="btn btn-ghost">
+              Origin story
+            </a>
+            <a href="/web-scraping-api" className="btn btn-ghost">
+              Web scraping API
+            </a>
+            <a href="/blog/best-open-source-web-scraping-tools" className="btn btn-ghost">
+              Open source scraping tools
+            </a>
+          </>
+        ) : null}
         {isTavily || isSerpapi || isScrapling || isScraperapi || isExa || isJina ? (
           <>
             <a href="/alternatives" className="btn btn-ghost">
@@ -541,7 +558,7 @@ function RelatedSection({
         {isFirecrawlCompare ? (
           <>
             <li>
-              <a href="/alternatives/firecrawl">Best Firecrawl alternatives</a>
+              <a href="/alternatives/firecrawl">Firecrawl alternatives</a>
               {" · "}
               <a href="/blog/open-source-firecrawl-alternative">Open-source Firecrawl alternative blog</a>
             </li>

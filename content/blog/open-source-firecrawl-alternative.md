@@ -46,7 +46,7 @@ A 20-page sample from one network is a snapshot, not a claim about every site on
 
 ## How do you try webcrawl?
 
-The fastest way in is the hosted MCP endpoint. Add `https://webcrawl.app/mcp` as an MCP server in Claude, Cursor, Codex or another client, or get an API key at [webcrawl.app](https://webcrawl.app). The free plan is 1,000 credits a month, and it does not need a card. For a sourced head-to-head on license, self-hosting, MCP and pricing, see [Webcrawl vs Firecrawl](/compare/firecrawl). For a broader shortlist of open source web scraping tools and crawlers, see [open source web scraping tools](/blog/best-open-source-web-scraping-tools).
+The fastest way in is the hosted MCP endpoint. Add `https://webcrawl.app/mcp` as an MCP server in Claude, Cursor, Codex or another client, or get an API key at [webcrawl.app](https://webcrawl.app). The free plan is 1,000 credits a month, and it does not need a card. For a ranked shortlist of [Firecrawl alternatives](/alternatives/firecrawl), see that page. For a sourced head-to-head on license, self-hosting, MCP and pricing, see [Webcrawl vs Firecrawl](/compare/firecrawl). For a broader shortlist of open source web scraping tools and crawlers, see [open source web scraping tools](/blog/best-open-source-web-scraping-tools).
 
 To register the MCP server and agent skills for Claude Code, Cursor, Codex and other agents that read `SKILL.md`:
 

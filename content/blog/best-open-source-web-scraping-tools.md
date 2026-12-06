@@ -18,7 +18,7 @@ Picking **open source web scraping tools** or an **open source web crawler** for
 
 {{logos:webcrawl,crawl4ai,scrapling,firecrawl,jina,apify}}
 
-For LLM-oriented APIs including proprietary search layers, see [best web scraping APIs for LLMs](/blog/best-web-scraping-apis-for-llms). For a dedicated head-to-head on Firecrawl, see [Webcrawl vs Firecrawl](/compare/firecrawl).
+For LLM-oriented APIs including proprietary search layers, see [best web scraping APIs for LLMs](/blog/best-web-scraping-apis-for-llms). For a dedicated shortlist of [Firecrawl alternatives](/alternatives/firecrawl), see that page. For a head-to-head, see [Webcrawl vs Firecrawl](/compare/firecrawl).
 
 ## How did we rank these tools?
 
@@ -80,7 +80,7 @@ We checked each project's public license file, language, MCP story, self-host do
 - **Self-host:** Yes for core scrape, crawl, map, and search; some surfaces cloud-only
 - **Free tier:** 1,000 credits a month (public pricing)
 - **Best for:** Teams standardized on Firecrawl SDKs and credit semantics
-- **Sources:** [firecrawl.dev/pricing](https://www.firecrawl.dev/pricing), [open source vs cloud](https://docs.firecrawl.dev/contributing/open-source-or-cloud), [GitHub](https://github.com/firecrawl/firecrawl), our [compare page](/compare/firecrawl)
+- **Sources:** [firecrawl.dev/pricing](https://www.firecrawl.dev/pricing), [open source vs cloud](https://docs.firecrawl.dev/contributing/open-source-or-cloud), [GitHub](https://github.com/firecrawl/firecrawl), our [Firecrawl alternatives](/alternatives/firecrawl) page, [Webcrawl vs Firecrawl](/compare/firecrawl)
 
 ### 5. Jina Reader
 

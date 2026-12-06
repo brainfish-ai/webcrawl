@@ -245,6 +245,12 @@ describe("keyword landers", () => {
       /URL to Markdown API: clean, LLM-ready Markdown from any website URL in one API call, plus MCP for agents: https:\/\/webcrawl\.app\/url-to-markdown/
     );
     assert.match(llms, /compare\/firecrawl/);
+    assert.match(llms, /alternatives\/firecrawl/);
+    assert.match(llms, /Firecrawl alternatives: MIT scrape API/);
+    assert.match(llms, /Webcrawl vs Firecrawl/);
+    assert.match(full, /Firecrawl alternatives: MIT scrape API/);
+    assert.match(full, /Webcrawl vs Firecrawl/);
+    assert.match(full, /Firecrawl alternatives \(summary\)/);
     assert.match(llms, /compare\/crawl4ai/);
     assert.match(llms, /compare\/scrapling/);
     assert.match(llms, /compare\/tavily/);
@@ -300,10 +306,20 @@ describe("keyword landers", () => {
       assert.ok(mirror, slug);
     }
     const firecrawlMd = getMarkdownMirror("/compare/firecrawl")!;
-    assert.match(firecrawlMd, /MIT Firecrawl alternative: scrape API/);
+    assert.match(firecrawlMd, /Webcrawl vs Firecrawl/);
     assert.match(firecrawlMd, /migrate from the Firecrawl API/i);
     assert.match(firecrawlMd, /\/alternatives\/firecrawl/);
+    assert.match(firecrawlMd, /Firecrawl alternatives/);
     assert.match(firecrawlMd, /\/web-scraping-api/);
+    const firecrawlAltMd = getMarkdownMirror("/alternatives/firecrawl")!;
+    assert.ok(firecrawlAltMd);
+    assert.match(firecrawlAltMd, /Firecrawl alternatives: MIT scrape API/);
+    assert.match(firecrawlAltMd, /good Firecrawl alternative/i);
+    assert.match(firecrawlAltMd, /Open source and self-hosted Firecrawl alternatives/);
+    assert.match(firecrawlAltMd, /Pricing and credits/);
+    assert.match(firecrawlAltMd, /\/compare\/firecrawl/);
+    assert.match(firecrawlAltMd, /Scrapling/);
+    assert.ok(listMarkdownMirrorPaths().includes("/alternatives/firecrawl"));
     const scraplingMd = getMarkdownMirror("/compare/scrapling")!;
     assert.match(scraplingMd, /Hosted scrape API vs Scrapling/);
     assert.match(scraplingMd, /Webcrawl vs Scrapling/);

@@ -72,7 +72,9 @@ export default function AlternativesIndexPage() {
           <ul className="cmp-related">
             {priority.map((c) => (
               <li key={c.slug}>
-                <a href={`/alternatives/${c.slug}`}>{c.name} alternative</a>
+                <a href={`/alternatives/${c.slug}`}>
+                  {c.slug === "firecrawl" ? "Firecrawl alternatives" : `${c.name} alternative`}
+                </a>
                 {" · "}
                 <a href={`/compare/${c.slug}`}>Webcrawl vs {c.name}</a>
               </li>
@@ -95,7 +97,9 @@ export default function AlternativesIndexPage() {
                   <th scope="row">{c.name}</th>
                   <td>{c.category}</td>
                   <td>
-                    <a href={`/alternatives/${c.slug}`}>{c.name} alternative</a>
+                    <a href={`/alternatives/${c.slug}`}>
+                      {c.slug === "firecrawl" ? "Firecrawl alternatives" : `${c.name} alternative`}
+                    </a>
                     {" · "}
                     <a href={`/compare/${c.slug}`}>Webcrawl vs {c.name}</a>
                   </td>

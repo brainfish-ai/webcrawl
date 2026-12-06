@@ -95,7 +95,9 @@ export default async function HomePage() {
               <HeroInstallChips />
               <p className="hero-note">
                 1,000 free credits a month. No card.{" "}
-                <a href="/compare/firecrawl" className="fine-link">Compare to Firecrawl</a>
+                <a href="/alternatives/firecrawl" className="fine-link">Firecrawl alternatives</a>
+                {" · "}
+                <a href="/compare/firecrawl" className="fine-link">Webcrawl vs Firecrawl</a>
                 {" · "}
                 <a href="/alternatives" className="fine-link">Alternatives</a>
                 {" · "}

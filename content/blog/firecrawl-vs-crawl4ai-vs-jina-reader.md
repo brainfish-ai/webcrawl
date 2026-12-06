@@ -18,7 +18,7 @@ Teams building AI agents or RAG pipelines usually narrow down to four web-to-Mar
 
 {{logos:webcrawl,firecrawl,crawl4ai,jina,python}}
 
-For detailed matrix pages, see [Webcrawl vs Firecrawl](/compare/firecrawl), [Webcrawl vs Crawl4AI](/compare/crawl4ai), and [Jina Reader alternatives](/alternatives/jina-reader).
+For detailed matrix pages, see [Firecrawl alternatives](/alternatives/firecrawl), [Webcrawl vs Firecrawl](/compare/firecrawl), [Webcrawl vs Crawl4AI](/compare/crawl4ai), and [Jina Reader alternatives](/alternatives/jina-reader).
 
 ## How do the four compare side by side?
 

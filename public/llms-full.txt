@@ -65,8 +65,8 @@ Agents do better with real web access than guessing from training data, but sear
 - Web search MCP server: https://webcrawl.app/mcp/web-search
 - Pricing: https://webcrawl.app/pricing
 - Alternatives hub: https://webcrawl.app/alternatives
-- Best Firecrawl alternatives: https://webcrawl.app/alternatives/firecrawl
-- MIT Firecrawl alternative: scrape API (compare): https://webcrawl.app/compare/firecrawl
+- Firecrawl alternatives: MIT scrape API: https://webcrawl.app/alternatives/firecrawl
+- Webcrawl vs Firecrawl: https://webcrawl.app/compare/firecrawl
 - Compare Crawl4AI: https://webcrawl.app/compare/crawl4ai
 - Hosted scrape API vs Scrapling: https://webcrawl.app/compare/scrapling
 - Scrapling alternatives: hosted API: https://webcrawl.app/alternatives/scrapling
@@ -210,6 +210,12 @@ From https://webcrawl.app/pricing and src/billing/plans:
 - Overage: $2 per 1,000 credits, default cap 2× included credits
 - Custom: above 350,000 credits / month, invoicing (hello@ballet.dev)
 
+## Firecrawl alternatives (summary)
+
+A good Firecrawl alternative keeps scrape, crawl, map and search for agents, then differs on license, self-hosting and price. Webcrawl is an MIT option with hosted credits and MCP; Crawl4AI, Scrapling and Jina Reader are other open source options on the ranked page.
+
+Full citeable page: https://webcrawl.app/alternatives/firecrawl (markdown: https://webcrawl.app/alternatives/firecrawl.md)
+
 ## How it compares to Firecrawl (factual)
 
 Sources: Firecrawl pricing (https://www.firecrawl.dev/pricing), open source vs cloud docs (https://docs.firecrawl.dev/contributing/open-source-or-cloud), Firecrawl GitHub README license notes (https://github.com/firecrawl/firecrawl), Firecrawl MCP (https://github.com/firecrawl/firecrawl-mcp-server), Firecrawl docs intro (https://docs.firecrawl.dev/).
@@ -224,7 +230,7 @@ Sources: Firecrawl pricing (https://www.firecrawl.dev/pricing), open source vs c
 | Search credits | 1 base (+2 structured) | 2 credits per 10 results |
 | Scrape credits | 1 / page (+2 structured) | 1 / page (+4 JSON format) |
 
-Full citeable page: https://webcrawl.app/compare/firecrawl
+Full citeable page: https://webcrawl.app/compare/firecrawl (markdown: https://webcrawl.app/compare/firecrawl.md). Related shortlist: https://webcrawl.app/alternatives/firecrawl
 
 ## How Exa vs Firecrawl vs Webcrawl compares (factual)
 

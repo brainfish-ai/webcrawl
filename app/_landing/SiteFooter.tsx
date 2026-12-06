@@ -17,7 +17,8 @@ const PRODUCT = [
   ["Docs", "/docs"],
   ["Glossary", "/glossary"],
   ["Alternatives", "/alternatives"],
-  ["Compare to Firecrawl", "/compare/firecrawl"],
+  ["Firecrawl alternatives", "/alternatives/firecrawl"],
+  ["Webcrawl vs Firecrawl", "/compare/firecrawl"],
   ["Pricing", "/pricing"],
   ["Blog", "/blog"],
 ] as const;

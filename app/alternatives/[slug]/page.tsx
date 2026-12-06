@@ -7,6 +7,8 @@ import {
   COMPETITORS,
   EXA_ALTERNATIVES_DESCRIPTION,
   EXA_ALTERNATIVES_TITLE,
+  FIRECRAWL_ALTERNATIVES_DESCRIPTION,
+  FIRECRAWL_ALTERNATIVES_TITLE,
   JINA_ALTERNATIVES_DESCRIPTION,
   JINA_ALTERNATIVES_TITLE,
   TAVILY_ALTERNATIVES_DESCRIPTION,
@@ -33,9 +35,8 @@ export function generateStaticParams() {
 function alternativesMeta(competitor: NonNullable<ReturnType<typeof getCompetitor>>) {
   if (competitor.slug === "firecrawl") {
     return {
-      title: "Best Firecrawl alternatives for AI agents (2026)",
-      description:
-        "Ranked Firecrawl alternatives for AI agents: license, MCP, self-host, and free tier. Webcrawl, Crawl4AI, Jina Reader, Spider, Apify, ScrapingBee. Checked 2026-11-13.",
+      title: FIRECRAWL_ALTERNATIVES_TITLE,
+      description: FIRECRAWL_ALTERNATIVES_DESCRIPTION,
     };
   }
   if (competitor.slug === "tavily") {
@@ -93,6 +94,7 @@ export async function generateMetadata({
     title,
     description,
     path: `/alternatives/${competitor.slug}`,
+    markdownAlternate: true,
   });
 }
 

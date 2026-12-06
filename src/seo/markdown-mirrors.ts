@@ -13,16 +13,30 @@ import {
 } from "../content/alternatives-hub";
 import {
   COMPETITORS,
+  EXA_ALTERNATIVES_TITLE,
   EXA_COMPARE_TITLE,
   EXA_FIRECRAWL_THREE_WAY,
+  FIRECRAWL_ALTERNATIVES_TITLE,
   FIRECRAWL_COMPARE_TITLE,
+  JINA_ALTERNATIVES_TITLE,
   JINA_COMPARE_TITLE,
+  TAVILY_ALTERNATIVES_TITLE,
   TAVILY_COMPARE_TITLE,
   getCompetitor,
+  SCRAPERAPI_ALTERNATIVES_TITLE,
   SCRAPERAPI_COMPARE_TITLE,
+  SCRAPLING_ALTERNATIVES_TITLE,
   SCRAPLING_COMPARE_TITLE,
+  SERPAPI_ALTERNATIVES_TITLE,
   SERPAPI_COMPARE_TITLE,
 } from "../content/competitors";
+import {
+  FIRECRAWL_ALTERNATIVES_INTRO,
+  FIRECRAWL_ALTERNATIVES_OPEN_SOURCE,
+  FIRECRAWL_ALTERNATIVES_PRICING,
+  FIRECRAWL_ALTERNATIVES_RANKED,
+  FIRECRAWL_ALTERNATIVES_CHECKED,
+} from "../content/firecrawl-alternatives";
 import { DOCS_NAV, DOCS_PAGES, getDocsPageByHref } from "../content/docs-pages";
 import { GLOSSARY, GLOSSARY_HUB, getGlossaryTerm } from "../content/glossary";
 import { INTEGRATIONS, getIntegration } from "../content/integrations";
@@ -476,13 +490,101 @@ function alternativesHubMarkdown(): string {
     "## Alternatives and comparisons",
     "",
     ...competitors.flatMap((c) => [
-      `- ${mdLink(`${c.name} alternative`, `/alternatives/${c.slug}`)} · ${mdLink(`Webcrawl vs ${c.name}`, `/compare/${c.slug}`)}`,
+      `- ${mdLink(
+        c.slug === "firecrawl" ? "Firecrawl alternatives" : `${c.name} alternative`,
+        `/alternatives/${c.slug}`
+      )} · ${mdLink(`Webcrawl vs ${c.name}`, `/compare/${c.slug}`)}`,
     ]),
     "",
     "## FAQ",
     "",
     ...faqMd,
     `HTML: ${absoluteUrl("/alternatives")}`,
+    "",
+  ].join("\n");
+}
+
+function alternativesMarkdown(slug: string): string | null {
+  const competitor = getCompetitor(slug);
+  if (!competitor) return null;
+  const isFirecrawl = competitor.slug === "firecrawl";
+  const isTavily = competitor.slug === "tavily";
+  const isSerpapi = competitor.slug === "serpapi";
+  const isScrapling = competitor.slug === "scrapling";
+  const isScraperapi = competitor.slug === "scraperapi";
+  const isExa = competitor.slug === "exa";
+  const isJina = competitor.slug === "jina-reader";
+  const heading = isFirecrawl
+    ? FIRECRAWL_ALTERNATIVES_TITLE
+    : isTavily
+      ? TAVILY_ALTERNATIVES_TITLE
+      : isSerpapi
+        ? SERPAPI_ALTERNATIVES_TITLE
+        : isScrapling
+          ? SCRAPLING_ALTERNATIVES_TITLE
+          : isScraperapi
+            ? SCRAPERAPI_ALTERNATIVES_TITLE
+            : isExa
+              ? EXA_ALTERNATIVES_TITLE
+              : isJina
+                ? JINA_ALTERNATIVES_TITLE
+                : `Best open-source ${competitor.altNoun} alternative for AI agents`;
+
+  const ranked = isFirecrawl
+    ? [
+        "## Firecrawl alternatives compared",
+        "",
+        FIRECRAWL_ALTERNATIVES_INTRO,
+        "",
+        `Facts checked ${FIRECRAWL_ALTERNATIVES_CHECKED}.`,
+        "",
+        "| # | Product | License | MCP | Self-host | Free tier | Best for |",
+        "| --- | --- | --- | --- | --- | --- | --- |",
+        ...FIRECRAWL_ALTERNATIVES_RANKED.map(
+          (row) =>
+            `| ${row.rank} | ${mdLink(row.name, row.href)} | ${row.license} | ${row.mcp} | ${row.selfHost} | ${row.freeTier} | ${row.bestFor} |`
+        ),
+        "",
+        ...FIRECRAWL_ALTERNATIVES_RANKED.map((row) => `${row.rank}. **${row.name}.** ${row.note}`),
+        "",
+        "## Open source and self-hosted Firecrawl alternatives",
+        "",
+        FIRECRAWL_ALTERNATIVES_OPEN_SOURCE,
+        "",
+        "## Pricing and credits",
+        "",
+        FIRECRAWL_ALTERNATIVES_PRICING,
+        "",
+      ]
+    : [];
+
+  return [
+    `# ${heading}`,
+    "",
+    competitor.alternativesIntro,
+    "",
+    ...ranked,
+    `## What ${competitor.name} is`,
+    "",
+    competitor.whatItIs,
+    "",
+    faqBlock(competitor.faqs),
+    ...(isFirecrawl
+      ? [
+          "## Related pages",
+          "",
+          `- ${mdLink("Webcrawl vs Firecrawl", "/compare/firecrawl")}`,
+          `- ${mdLink("Alternatives hub", "/alternatives")}`,
+          `- ${mdLink("Open-source Firecrawl alternative blog", "/blog/open-source-firecrawl-alternative")}`,
+          `- ${mdLink("Open source web scraping tools", "/blog/best-open-source-web-scraping-tools")}`,
+          `- ${mdLink("Web scraping API", "/web-scraping-api")}`,
+          `- ${mdLink("Docs", "/docs")}`,
+          "",
+        ]
+      : []),
+    `Sources checked ${competitor.pricingChecked}.`,
+    "",
+    `HTML: ${absoluteUrl(`/alternatives/${competitor.slug}`)}`,
     "",
   ].join("\n");
 }
@@ -557,7 +659,7 @@ function compareMarkdown(slug: string): string | null {
       ? [
           "## Related pages",
           "",
-          `- ${mdLink("Best Firecrawl alternatives", "/alternatives/firecrawl")}`,
+          `- ${mdLink("Firecrawl alternatives", "/alternatives/firecrawl")}`,
           `- ${mdLink("Alternatives hub", "/alternatives")}`,
           `- ${mdLink("Open-source Firecrawl alternative blog", "/blog/open-source-firecrawl-alternative")}`,
           `- ${mdLink("Web scraping API", "/web-scraping-api")}`,
@@ -700,6 +802,7 @@ export function getMarkdownMirror(pathname: string): string | null {
   if (path.startsWith("/glossary/")) return glossaryMarkdown(path.slice("/glossary/".length));
 
   if (path === "/alternatives") return alternativesHubMarkdown();
+  if (path.startsWith("/alternatives/")) return alternativesMarkdown(path.slice("/alternatives/".length));
 
   if (path.startsWith("/compare/")) return compareMarkdown(path.slice("/compare/".length));
 
@@ -725,7 +828,10 @@ export function listMarkdownMirrorPaths(): string[] {
   paths.add("/glossary");
   for (const term of GLOSSARY) paths.add(term.href);
   paths.add("/alternatives");
-  for (const c of COMPETITORS) paths.add(`/compare/${c.slug}`);
+  for (const c of COMPETITORS) {
+    paths.add(`/alternatives/${c.slug}`);
+    paths.add(`/compare/${c.slug}`);
+  }
   paths.add("/tools/website-url-extractor");
   paths.add("/tools/broken-link-checker");
   return [...paths].sort();

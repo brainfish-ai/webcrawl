@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import {
   COMPETITORS,
   EXA_ALTERNATIVES_TITLE,
+  FIRECRAWL_ALTERNATIVES_TITLE,
   JINA_ALTERNATIVES_TITLE,
   TAVILY_ALTERNATIVES_TITLE,
   getCompetitor,
@@ -20,7 +21,7 @@ export function generateStaticParams() {
 }
 
 function alternativesOgTitle(competitor: NonNullable<ReturnType<typeof getCompetitor>>) {
-  if (competitor.slug === "firecrawl") return "Best Firecrawl alternatives for AI agents";
+  if (competitor.slug === "firecrawl") return FIRECRAWL_ALTERNATIVES_TITLE;
   if (competitor.slug === "tavily") return TAVILY_ALTERNATIVES_TITLE;
   if (competitor.slug === "serpapi") return SERPAPI_ALTERNATIVES_TITLE;
   if (competitor.slug === "scrapling") return SCRAPLING_ALTERNATIVES_TITLE;

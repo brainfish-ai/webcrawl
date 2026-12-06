@@ -16,8 +16,14 @@ import {
 } from "../content/alternatives-hub";
 import {
   FIRECRAWL_ALTERNATIVES_INTRO,
+  FIRECRAWL_ALTERNATIVES_OPEN_SOURCE,
+  FIRECRAWL_ALTERNATIVES_PRICING,
   FIRECRAWL_ALTERNATIVES_RANKED,
 } from "../content/firecrawl-alternatives";
+import {
+  FIRECRAWL_ALTERNATIVES_DESCRIPTION,
+  FIRECRAWL_ALTERNATIVES_TITLE,
+} from "../content/competitors";
 import { DOCS_PAGES } from "../content/docs-pages";
 import { PRODUCT_LANDERS } from "../content/product-landers";
 import { KEYWORD_LANDERS } from "../content/keyword-landers";
@@ -63,6 +69,9 @@ describe("SEO marketing content rules", () => {
     assert.ok(SEO_STATIC_ROUTES.includes("/tools/pdf-to-markdown"));
     assert.ok(SEO_STATIC_ROUTES.includes("/tools/docx-to-markdown"));
     assert.equal(FIRECRAWL_ALTERNATIVES_RANKED[0]?.name, "Webcrawl");
+    assert.ok(FIRECRAWL_ALTERNATIVES_RANKED.some((row) => row.name === "Scrapling"));
+    assert.match(FIRECRAWL_ALTERNATIVES_TITLE, /Firecrawl alternatives/i);
+    assert.match(FIRECRAWL_ALTERNATIVES_DESCRIPTION, /Firecrawl alternatives/i);
   });
 
   it("keeps glossary definitions in the 150-700 word band", () => {
@@ -259,6 +268,12 @@ describe("SEO marketing content rules", () => {
       );
     }
     assertCleanProse("firecrawl-alternatives-intro", FIRECRAWL_ALTERNATIVES_INTRO);
+    assertCleanProse("firecrawl-alternatives-open-source", FIRECRAWL_ALTERNATIVES_OPEN_SOURCE);
+    assertCleanProse("firecrawl-alternatives-pricing", FIRECRAWL_ALTERNATIVES_PRICING);
+    assertCleanProse(
+      "firecrawl-alternatives-meta",
+      [FIRECRAWL_ALTERNATIVES_TITLE, FIRECRAWL_ALTERNATIVES_DESCRIPTION].join("\n")
+    );
     for (const row of FIRECRAWL_ALTERNATIVES_RANKED) {
       assertCleanProse(`firecrawl-alt-${row.rank}`, [row.name, row.license, row.mcp, row.selfHost, row.freeTier, row.bestFor, row.note].join("\n"));
     }
@@ -282,8 +297,13 @@ describe("SEO marketing content rules", () => {
     const hubMd = getMarkdownMirror("/alternatives");
     assert.ok(hubMd);
     assert.match(hubMd!, /ScraperAPI alternatives/);
+    assert.match(hubMd!, /Firecrawl alternatives/);
     assert.match(hubMd!, /Webcrawl vs Zyte/);
     assert.ok(listMarkdownMirrorPaths().includes("/alternatives"));
+    const firecrawlAltMd = getMarkdownMirror("/alternatives/firecrawl");
+    assert.ok(firecrawlAltMd);
+    assert.match(firecrawlAltMd!, /Firecrawl alternatives: MIT scrape API/);
+    assert.match(firecrawlAltMd!, /Pricing and credits/);
   });
 
   it("forbids em dashes, double hyphens, and SPA in blog posts outside code fences", () => {
