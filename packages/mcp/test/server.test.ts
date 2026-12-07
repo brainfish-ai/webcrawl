@@ -10,7 +10,7 @@ import { LOCAL_ENGINE_LOAD_ERROR, MAX_OUTPUT_CHARS, createServer } from "../src/
 
 type Handler = (url: string, body: Record<string, unknown> | undefined) => { status?: number; json: unknown };
 
-async function connect(handler: Handler) {
+async function connect(handler: Handler, opts?: { hosted?: boolean; schemaProfile?: "compact" | "full" }) {
   const calls: Array<{ url: string; body?: Record<string, unknown> }> = [];
   const f = (async (url: string, init: RequestInit) => {
     const body = init.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : undefined;
@@ -18,7 +18,7 @@ async function connect(handler: Handler) {
     const r = handler(url, body);
     return new Response(JSON.stringify(r.json), { status: r.status ?? 200 });
   }) as unknown as typeof fetch;
-  const server = createServer(new WebcrawlClient({ apiKey: "k", baseUrl: "https://x.test", fetch: f }));
+  const server = createServer(new WebcrawlClient({ apiKey: "k", baseUrl: "https://x.test", fetch: f }), opts);
   const [a, b] = InMemoryTransport.createLinkedPair();
   await server.connect(a);
   const client = new Client({ name: "t", version: "0" });
@@ -27,6 +27,8 @@ async function connect(handler: Handler) {
 }
 
 const text = (r: unknown) => ((r as { content: Array<{ text: string }> }).content[0]?.text ?? "");
+
+const CREDIT_NOTE = "Uses credits from the connected account.";
 
 describe("webcrawl MCP server", () => {
   it("lists all tools with instructions", async () => {
@@ -45,6 +47,7 @@ describe("webcrawl MCP server", () => {
       "web_search",
     ]);
     assert.match(client.getInstructions() ?? "", /web_search/);
+    assert.match(client.getInstructions() ?? "", /zero-key local engine/);
   });
 
   // ChatGPT/Codex plugin review requires all three hints as explicit booleans on every tool.
@@ -59,7 +62,73 @@ describe("webcrawl MCP server", () => {
     }
     const byName = Object.fromEntries(tools.map((t) => [t.name, t.annotations]));
     assert.equal(byName.web_parse?.readOnlyHint, false, "web_parse can queue a background job");
+    assert.equal(byName.web_crawl?.readOnlyHint, false);
+    assert.equal(byName.web_crawl?.destructiveHint, false);
+    assert.equal(byName.web_crawl?.openWorldHint, true);
+    assert.equal(byName.web_extract?.readOnlyHint, false);
+    assert.equal(byName.web_extract?.destructiveHint, false);
+    assert.equal(byName.web_extract?.openWorldHint, true);
     assert.equal(byName.web_monitor?.destructiveHint, true, "web_monitor can delete monitors");
+  });
+
+  it("appends connected-account credit note to billed tool descriptions", async () => {
+    const { client } = await connect(() => ({ json: {} }));
+    const { tools } = await client.listTools();
+    const byName = Object.fromEntries(tools.map((t) => [t.name, t.description ?? ""]));
+    for (const name of ["web_search", "web_read", "web_parse", "web_map", "web_crawl", "web_extract", "web_rerank"]) {
+      assert.match(byName[name], new RegExp(CREDIT_NOTE), `${name} should mention credits`);
+    }
+    assert.doesNotMatch(byName.search_categories, new RegExp(CREDIT_NOTE));
+    assert.doesNotMatch(byName.web_parse_status, new RegExp(CREDIT_NOTE));
+  });
+
+  it("hosted mode uses directory-safe instructions and split monitor tools", async () => {
+    const { client } = await connect(() => ({ json: {} }), { hosted: true });
+    const instructions = client.getInstructions() ?? "";
+    assert.match(instructions, /credits from the connected account/);
+    assert.doesNotMatch(instructions, /zero-key local engine/);
+    assert.doesNotMatch(instructions, /\bSPAs\b/);
+    assert.doesNotMatch(instructions, /target evidence/);
+    assert.doesNotMatch(instructions, /GitHub, ArXiv, llms\.txt/);
+    assert.match(instructions, /web_monitor_list/);
+    assert.match(instructions, /web_monitor_create/);
+    assert.doesNotMatch(instructions, /^- web_monitor:/m);
+
+    const { tools } = await client.listTools();
+    assert.deepEqual(tools.map((t) => t.name).sort(), [
+      "search_categories",
+      "web_crawl",
+      "web_extract",
+      "web_map",
+      "web_monitor_check",
+      "web_monitor_create",
+      "web_monitor_delete",
+      "web_monitor_list",
+      "web_monitor_update",
+      "web_parse",
+      "web_parse_status",
+      "web_read",
+      "web_rerank",
+      "web_search",
+    ]);
+
+    for (const t of tools) {
+      for (const hint of ["readOnlyHint", "destructiveHint", "openWorldHint"] as const) {
+        assert.equal(typeof t.annotations?.[hint], "boolean", `${t.name} is missing ${hint}`);
+      }
+    }
+    const byName = Object.fromEntries(tools.map((t) => [t.name, t.annotations]));
+    assert.equal(byName.web_monitor_list?.readOnlyHint, true);
+    assert.equal(byName.web_monitor_list?.openWorldHint, false);
+    assert.equal(byName.web_monitor_create?.readOnlyHint, false);
+    assert.equal(byName.web_monitor_create?.destructiveHint, false);
+    assert.equal(byName.web_monitor_create?.openWorldHint, true);
+    assert.equal(byName.web_monitor_check?.readOnlyHint, false);
+    assert.equal(byName.web_monitor_check?.destructiveHint, false);
+    assert.equal(byName.web_monitor_update?.readOnlyHint, false);
+    assert.equal(byName.web_monitor_update?.destructiveHint, false);
+    assert.equal(byName.web_monitor_delete?.readOnlyHint, false);
+    assert.equal(byName.web_monitor_delete?.destructiveHint, true);
   });
 
   it("web_search formats structured hotels and passes arguments through", async () => {
@@ -174,6 +243,7 @@ describe("webcrawl MCP server", () => {
     const searchTool = tools.find((t) => t.name === "web_search");
     assert.ok(searchTool);
     assert.match(searchTool.description ?? "", /Search the web or structured verticals/);
+    assert.match(searchTool.description ?? "", new RegExp(CREDIT_NOTE));
   });
 
   it("web_monitor creates, lists, checks, pauses, and deletes watches", async () => {
@@ -280,6 +350,91 @@ describe("webcrawl MCP server", () => {
     assert.match(text(paused), /\(paused/);
 
     const deleted = await client.callTool({ name: "web_monitor", arguments: { action: "delete", id: "mon_42" } });
+    assert.match(text(deleted), /Monitor deleted\./);
+  });
+
+  it("hosted monitor tools create, list, check, pause, and delete", async () => {
+    const { client, calls } = await connect((url, body) => {
+      if (url.endsWith("/v1/monitors") && body) {
+        return {
+          json: {
+            success: true,
+            monitor: {
+              id: "mon_42",
+              name: "Pricing Watch",
+              mode: body.mode ?? "page",
+              url: body.url,
+              intervalMinutes: 60,
+              status: "active",
+              conditionJev: body.condition,
+            },
+            credits: { charged: 1, remaining: 99 },
+          },
+        };
+      }
+      if (url.endsWith("/v1/monitors/mon_42/check")) {
+        return {
+          json: {
+            success: true,
+            monitor: {
+              id: "mon_42",
+              name: "Pricing Watch",
+              status: "active",
+              lastDiffSummary: "Price dropped to $45",
+            },
+          },
+        };
+      }
+      if (url.endsWith("/v1/monitors/mon_42") && body) {
+        return {
+          json: {
+            success: true,
+            monitor: {
+              id: "mon_42",
+              name: "Pricing Watch",
+              status: body.status ?? "paused",
+            },
+          },
+        };
+      }
+      if (url.endsWith("/v1/monitors/mon_42") && !body) {
+        // GET one monitor, or DELETE
+        return { json: { success: true, deleted: true, monitor: { id: "mon_42", name: "Pricing Watch", status: "active" } } };
+      }
+      return {
+        json: {
+          success: true,
+          monitors: [{ id: "mon_42", name: "Pricing Watch", status: "active", url: "https://example.com/pricing" }],
+        },
+      };
+    }, { hosted: true });
+
+    const created = await client.callTool({
+      name: "web_monitor_create",
+      arguments: {
+        url: "https://example.com/pricing",
+        name: "Pricing Watch",
+        condition: "price < 50",
+        notify_email: "true",
+      },
+    });
+    assert.ok(!created.isError);
+    assert.match(text(created), /Pricing Watch \[mon_42\]/);
+    assert.equal(calls[0].body?.notifyEmail, true);
+
+    const listed = await client.callTool({ name: "web_monitor_list", arguments: { action: "list" } });
+    assert.match(text(listed), /monitors \(1\):/);
+
+    const checked = await client.callTool({ name: "web_monitor_check", arguments: { id: "mon_42" } });
+    assert.match(text(checked), /Price dropped to \$45/);
+
+    const paused = await client.callTool({
+      name: "web_monitor_update",
+      arguments: { id: "mon_42", action: "pause" },
+    });
+    assert.match(text(paused), /\(paused/);
+
+    const deleted = await client.callTool({ name: "web_monitor_delete", arguments: { id: "mon_42" } });
     assert.match(text(deleted), /Monitor deleted\./);
   });
 
