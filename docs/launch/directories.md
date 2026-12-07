@@ -19,7 +19,7 @@ Also submit through the web forms on Smithery, Glama, mcp.so and PulseMCP (listi
 ## Entry A (MCP lists)
 
 ```markdown
-- [brainfish-ai/webcrawl-anything](https://github.com/brainfish-ai/webcrawl-anything) 📇 🏠 ☁️ - Scrape, map, crawl, search (incl. CVEs via NVD/OSV) and monitor the web. Runs locally with no API key; every result carries source URL, fetch tier and content hash.
+- [brainfish-ai/webcrawl](https://github.com/brainfish-ai/webcrawl) 📇 🏠 ☁️ - Scrape, map, crawl, search (incl. CVEs via NVD/OSV) and monitor the web. Runs locally with no API key; every result carries source URL, fetch tier and content hash.
 ```
 
 (📇 = TypeScript, 🏠 = local, ☁️ = optional cloud. Match the list's legend.)
@@ -27,13 +27,13 @@ Also submit through the web forms on Smithery, Glama, mcp.so and PulseMCP (listi
 ## Entry B (agent and Claude Code lists)
 
 ```markdown
-- [webcrawl](https://github.com/brainfish-ai/webcrawl-anything) - Gives Claude Code, Cursor and Codex the web: scrape → Markdown, crawl docs into RAG corpora, search, CVE lookup and change monitors. `npx webcrawl setup`, local, no API key, MIT.
+- [webcrawl](https://github.com/brainfish-ai/webcrawl) - Gives Claude Code, Cursor and Codex the web: scrape → Markdown, crawl docs into RAG corpora, search, CVE lookup and change monitors. `npx webcrawl setup`, local, no API key, MIT.
 ```
 
 ## Entry C (web-scraping list)
 
 ```markdown
-- [webcrawl](https://github.com/brainfish-ai/webcrawl-anything) - CLI and MCP server for scraping, crawling and site maps to clean Markdown, with Chrome TLS impersonation and a browser fallback. Local, MIT.
+- [webcrawl](https://github.com/brainfish-ai/webcrawl) - CLI and MCP server for scraping, crawling and site maps to clean Markdown, with Chrome TLS impersonation and a browser fallback. Local, MIT.
 ```
 
 ## PR body for awesome lists

@@ -6,7 +6,7 @@ Webcrawl ships as [Agent Skills](https://agentskills.io/specification) so any co
 
 ```bash
 # All skills from this repo
-npx skills add brainfish-ai/webcrawl-anything
+npx skills add brainfish-ai/webcrawl
 
 # Or the MCP server + skill in one shot
 npx webcrawl setup

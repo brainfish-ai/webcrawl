@@ -27,7 +27,7 @@ The REA pattern was to own one channel per day, then let creators carry it. Don'
 
 **Title** (80 char max): `Show HN: Webcrawl – free, local web scraping and search for coding agents (MCP)`
 
-**URL:** https://github.com/brainfish-ai/webcrawl-anything
+**URL:** https://github.com/brainfish-ai/webcrawl
 
 **First comment** (post immediately):
 
@@ -80,7 +80,7 @@ The REA pattern was to own one channel per day, then let creators carry it. Don'
 
 **5/**
 > MIT. Adding a site is one file + one test.
-> Repo: github.com/brainfish-ai/webcrawl-anything
+> Repo: github.com/brainfish-ai/webcrawl
 > On HN today: <HN link>
 
 ---
@@ -112,4 +112,4 @@ Write a native post per sub. Lead with the problem and the clip, put the link at
 
 > Subject: Open-source web layer for coding agents (free, local)
 >
-> webcrawl gives Claude Code, Cursor and Codex the web: scrape → Markdown, crawl docs into RAG corpora, search including CVEs, and change monitors. `npx webcrawl setup`, MIT, runs locally with no API key, and every result carries provenance so agents cite instead of guess. Reproducible benchmark: 47/50 OK, median 568 ms on a laptop. Repo: github.com/brainfish-ai/webcrawl-anything. Happy to send a 30s clip.
+> webcrawl gives Claude Code, Cursor and Codex the web: scrape → Markdown, crawl docs into RAG corpora, search including CVEs, and change monitors. `npx webcrawl setup`, MIT, runs locally with no API key, and every result carries provenance so agents cite instead of guess. Reproducible benchmark: 47/50 OK, median 568 ms on a laptop. Repo: github.com/brainfish-ai/webcrawl. Happy to send a 30s clip.

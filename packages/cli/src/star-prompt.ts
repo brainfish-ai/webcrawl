@@ -3,7 +3,7 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 
 /** Public repo URL used in the one-time CLI star nudge. */
-export const STAR_REPO_URL = "https://github.com/brainfish-ai/webcrawl-anything";
+export const STAR_REPO_URL = "https://github.com/brainfish-ai/webcrawl";
 
 /** One-line message printed to stderr (dim when color is allowed). */
 export const STAR_PROMPT_MESSAGE =

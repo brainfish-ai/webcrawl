@@ -6,7 +6,7 @@
 //
 // Set GITHUB_TOKEN to avoid the 60 req/h unauthenticated GitHub limit (CI provides one).
 // Hosted signups are not public, so add them by hand from the webcrawl.app admin.
-const REPO = process.env.METRICS_REPO || "brainfish-ai/webcrawl-anything";
+const REPO = process.env.METRICS_REPO || "brainfish-ai/webcrawl";
 const PACKAGES = ["webcrawl", "@webcrawl/mcp", "@webcrawl/client", "@webcrawl/curl-impersonate"];
 const DAYS = 7;
 const since = new Date(Date.now() - DAYS * 864e5);
