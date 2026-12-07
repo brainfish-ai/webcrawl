@@ -10,6 +10,25 @@ import {
   type RequestAuthContext,
 } from "../src/auth/index.js";
 import {
+  buildGitHubAuthorizeUrl,
+  clearGitHubOAuthCookie,
+  completeGitHubSignIn,
+  createGitHubOAuthState,
+  exchangeGitHubCode,
+  fetchGitHubIdentity,
+  getGitHubOAuthConfig,
+  githubAuthReturnPath,
+  githubOAuthRedirectUri,
+  githubOAuthStateCookie,
+  GITHUB_OAUTH_STATE_COOKIE,
+  isGitHubAuthConfigured,
+  mapGitHubOAuthCallbackError,
+  parseGitHubOAuthState,
+  pickVerifiedGitHubEmail,
+  sessionCookieValue,
+  type GitHubAuthMode,
+} from "../src/auth/github.js";
+import {
   extractTurnstileToken,
   isBrowserOriginatedRequest,
   isTurnstileAction,
@@ -179,7 +198,7 @@ function sendJson(
   res: ServerResponse,
   status: number,
   payload: unknown,
-  extraHeaders?: Record<string, string>
+  extraHeaders?: Record<string, string | string[]>
 ): void {
   const body = JSON.stringify(payload);
   res.writeHead(status, {
@@ -194,6 +213,19 @@ function sendJson(
     ...extraHeaders,
   });
   res.end(body);
+}
+
+function sendRedirect(
+  res: ServerResponse,
+  location: string,
+  extraHeaders?: Record<string, string | string[]>
+): void {
+  res.writeHead(302, {
+    Location: location,
+    "Cache-Control": "no-store",
+    ...extraHeaders,
+  });
+  res.end();
 }
 
 /** 400s the request when the target is not a public http(s) URL. Returns true when it replied. */
@@ -668,6 +700,8 @@ async function handleRequest(
       endpoints: [
         "POST /v1/auth/otp/send",
         "POST /v1/auth/otp/verify",
+        "GET  /v1/auth/github",
+        "GET  /v1/auth/github/callback",
         "GET  /v1/auth/me",
         "POST /v1/auth/logout",
         "GET  /v1/account/usage",
@@ -725,7 +759,6 @@ async function handleRequest(
         sendJson(res, 400, verifyRes);
         return;
       }
-      const cookieMaxAge = 30 * 24 * 60 * 60;
       sendJson(
         res,
         200,
@@ -742,9 +775,151 @@ async function handleRequest(
           isNewUser: verifyRes.isNewUser,
         },
         {
-          "Set-Cookie": `wc_session=${encodeURIComponent(verifyRes.sessionToken)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${cookieMaxAge}`,
+          "Set-Cookie": sessionCookieValue(verifyRes.sessionToken),
         }
       );
+      return;
+    }
+
+    // ========================================================================
+    // A2. GitHub OAuth (`/v1/auth/github*`) — website signup / login only
+    // ========================================================================
+    if (pathname === "/v1/auth/github" && req.method === "GET") {
+      const urlObj = new URL(req.url || "/", "http://localhost");
+      const mode: GitHubAuthMode =
+        urlObj.searchParams.get("mode") === "signup" ? "signup" : "login";
+      const next = urlObj.searchParams.get("next");
+      if (!isGitHubAuthConfigured()) {
+        sendRedirect(
+          res,
+          githubAuthReturnPath(mode, "github_unavailable", next),
+          { "Set-Cookie": clearGitHubOAuthCookie() }
+        );
+        return;
+      }
+      const config = getGitHubOAuthConfig()!;
+      const baseUrl = publicBaseUrl(req);
+      const redirectUri = githubOAuthRedirectUri(baseUrl);
+      const { state, nonce } = createGitHubOAuthState({ next, mode });
+      const authorizeUrl = buildGitHubAuthorizeUrl({
+        clientId: config.clientId,
+        redirectUri,
+        state,
+      });
+      sendRedirect(res, authorizeUrl, {
+        "Set-Cookie": githubOAuthStateCookie(nonce),
+      });
+      return;
+    }
+
+    if (pathname === "/v1/auth/github/callback" && req.method === "GET") {
+      const urlObj = new URL(req.url || "/", "http://localhost");
+      const cookies = parseCookies(req.headers.cookie);
+      const stateRaw = urlObj.searchParams.get("state");
+      const parsedState = parseGitHubOAuthState(
+        stateRaw,
+        cookies[GITHUB_OAUTH_STATE_COOKIE]
+      );
+      const mode: GitHubAuthMode = parsedState?.mode ?? "login";
+      const next = parsedState?.next ?? urlObj.searchParams.get("next");
+
+      const oauthError = urlObj.searchParams.get("error");
+      if (oauthError) {
+        sendRedirect(
+          res,
+          githubAuthReturnPath(mode, mapGitHubOAuthCallbackError(oauthError), next),
+          { "Set-Cookie": clearGitHubOAuthCookie() }
+        );
+        return;
+      }
+
+      if (!isGitHubAuthConfigured()) {
+        sendRedirect(
+          res,
+          githubAuthReturnPath(mode, "github_unavailable", next),
+          { "Set-Cookie": clearGitHubOAuthCookie() }
+        );
+        return;
+      }
+
+      if (!parsedState) {
+        sendRedirect(
+          res,
+          githubAuthReturnPath(mode, "github_state", next),
+          { "Set-Cookie": clearGitHubOAuthCookie() }
+        );
+        return;
+      }
+
+      const code = urlObj.searchParams.get("code");
+      if (!code) {
+        sendRedirect(
+          res,
+          githubAuthReturnPath(mode, "github_failed", next),
+          { "Set-Cookie": clearGitHubOAuthCookie() }
+        );
+        return;
+      }
+
+      const config = getGitHubOAuthConfig()!;
+      const baseUrl = publicBaseUrl(req);
+      const redirectUri = githubOAuthRedirectUri(baseUrl);
+      const tokenRes = await exchangeGitHubCode({
+        code,
+        clientId: config.clientId,
+        clientSecret: config.clientSecret,
+        redirectUri,
+      });
+      if ("error" in tokenRes) {
+        sendRedirect(
+          res,
+          githubAuthReturnPath(mode, "github_failed", next),
+          { "Set-Cookie": clearGitHubOAuthCookie() }
+        );
+        return;
+      }
+
+      const identity = await fetchGitHubIdentity({
+        accessToken: tokenRes.accessToken,
+      });
+      if ("error" in identity) {
+        sendRedirect(
+          res,
+          githubAuthReturnPath(mode, "github_failed", next),
+          { "Set-Cookie": clearGitHubOAuthCookie() }
+        );
+        return;
+      }
+
+      const email = pickVerifiedGitHubEmail(
+        identity.emails,
+        identity.profile.email
+      );
+      if (!email) {
+        sendRedirect(
+          res,
+          githubAuthReturnPath(mode, "github_email", next),
+          { "Set-Cookie": clearGitHubOAuthCookie() }
+        );
+        return;
+      }
+
+      const displayName =
+        identity.profile.name?.trim() || identity.profile.login || undefined;
+      const signedIn = await completeGitHubSignIn({
+        email,
+        name: displayName,
+        userAgent: String(req.headers["user-agent"] || ""),
+        ipAddress: getClientIp(req),
+      });
+
+      const destination = parsedState.next || "/app";
+      sendRedirect(res, destination, {
+        "Set-Cookie": [
+          sessionCookieValue(signedIn.sessionToken),
+          clearGitHubOAuthCookie(),
+        ],
+      });
       return;
     }
 

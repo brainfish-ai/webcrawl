@@ -184,6 +184,19 @@ Turnstile applies to the website forms only. CLI, SDK, curl, and agent clients t
 
 If `NEXT_PUBLIC_TURNSTILE_SITE_KEY` or `TURNSTILE_SECRET` is unset, the widget and the server check are skipped so local development, preview deploys, and tests keep working. See `.env.example`.
 
+### GitHub OAuth (signup / login)
+
+`/signup` and `/login` show **Continue with GitHub** when both OAuth app credentials are set. New GitHub users get the same free credits, default API key, and signup analytics as email OTP. An existing account with the same verified email is reused (no duplicate user).
+
+| Variable | Purpose |
+| --- | --- |
+| `GITHUB_CLIENT_ID` | GitHub OAuth App client ID |
+| `GITHUB_CLIENT_SECRET` | GitHub OAuth App client secret |
+| `GITHUB_OAUTH_REDIRECT_URI` | Optional absolute callback URL override |
+| `PUBLIC_BASE_URL` | Preferred public origin for OAuth redirect + Stripe (e.g. `https://webcrawl.app`) |
+
+If `GITHUB_CLIENT_ID` or `GITHUB_CLIENT_SECRET` is unset, the button is hidden so deploys stay healthy before the OAuth app exists. Callback path: `/v1/auth/github/callback`.
+
 ### Database migrations (production)
 
 Schema changes are applied with `scripts/migrate.ts` (idempotent `IF NOT EXISTS` / `ADD COLUMN IF NOT EXISTS`). The app role often cannot `ALTER` tables, so production deploys run migrations with a table-owner URL before `vercel deploy`.

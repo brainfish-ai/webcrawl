@@ -1,7 +1,14 @@
 import { PostHog } from "posthog-node";
 
-const AUTH_PROVIDER = "email";
-const AUTH_METHOD = "email_otp";
+const DEFAULT_AUTH_PROVIDER = "email";
+const DEFAULT_AUTH_METHOD = "email_otp";
+
+export type AuthProvider = "email" | "github";
+export type AuthMethod = "email_otp" | "github";
+export type AuthEventAttribution = {
+  method?: AuthMethod;
+  provider?: AuthProvider;
+};
 
 export type ApiKeySource = "signup_default" | "cli" | "dashboard";
 
@@ -124,46 +131,61 @@ function sanitizeProperties(
   return out;
 }
 
-export function authPersonProperties(user: {
-  email: string;
-  name?: string | null;
-  createdAt?: string | null;
-}): ProductProperties {
+export function authPersonProperties(
+  user: {
+    email: string;
+    name?: string | null;
+    createdAt?: string | null;
+  },
+  attribution?: AuthEventAttribution
+): ProductProperties {
+  const method = attribution?.method ?? DEFAULT_AUTH_METHOD;
+  const provider = attribution?.provider ?? DEFAULT_AUTH_PROVIDER;
   return {
     email: user.email,
-    signup_method: AUTH_METHOD,
-    provider: AUTH_PROVIDER,
+    signup_method: method,
+    provider,
     ...(user.createdAt ? { created_at: user.createdAt } : {}),
     ...(user.name ? { name: user.name } : {}),
   };
 }
 
 /** Fire once when findOrCreateUserByEmail inserts a new row. */
-export function trackUserSignedUp(user: {
-  id: string;
-  email: string;
-  name?: string | null;
-  createdAt?: string | null;
-}): void {
-  identifyProductUser(user.id, authPersonProperties(user));
+export function trackUserSignedUp(
+  user: {
+    id: string;
+    email: string;
+    name?: string | null;
+    createdAt?: string | null;
+  },
+  attribution?: AuthEventAttribution
+): void {
+  const method = attribution?.method ?? DEFAULT_AUTH_METHOD;
+  const provider = attribution?.provider ?? DEFAULT_AUTH_PROVIDER;
+  identifyProductUser(user.id, authPersonProperties(user, { method, provider }));
   captureProductEvent(user.id, "user_signed_up", {
-    signup_method: AUTH_METHOD,
-    provider: AUTH_PROVIDER,
+    signup_method: method,
+    provider,
     ...(user.createdAt ? { created_at: user.createdAt } : {}),
   });
 }
 
-/** Fire on successful OTP verify for an existing account. */
-export function trackUserLoggedIn(user: {
-  id: string;
-  email: string;
-  name?: string | null;
-  createdAt?: string | null;
-}): void {
-  identifyProductUser(user.id, authPersonProperties(user));
+/** Fire on successful OTP or OAuth sign-in for an existing account. */
+export function trackUserLoggedIn(
+  user: {
+    id: string;
+    email: string;
+    name?: string | null;
+    createdAt?: string | null;
+  },
+  attribution?: AuthEventAttribution
+): void {
+  const method = attribution?.method ?? DEFAULT_AUTH_METHOD;
+  const provider = attribution?.provider ?? DEFAULT_AUTH_PROVIDER;
+  identifyProductUser(user.id, authPersonProperties(user, { method, provider }));
   captureProductEvent(user.id, "user_logged_in", {
-    login_method: AUTH_METHOD,
-    provider: AUTH_PROVIDER,
+    login_method: method,
+    provider,
   });
 }
 

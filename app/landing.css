@@ -1010,6 +1010,14 @@ a.fig:hover h3 { color: var(--violet); }
 .auth-panel .fig-no { margin-bottom: 14px; }
 .auth-lead { margin-top: 12px; color: var(--ink-2); font-size: 16px; max-width: 38ch; }
 .auth-form { margin-top: 28px; display: grid; gap: 16px; }
+.auth-oauth + .auth-form { margin-top: 0; }
+.auth-oauth { margin-top: 28px; display: grid; gap: 16px; }
+.auth-github { gap: 10px; text-decoration: none; }
+.auth-github:hover { color: #fff; }
+.auth-divider { display: flex; align-items: center; gap: 14px; color: var(--ink-3); font-size: 13px; font-weight: 500; letter-spacing: 0.02em; }
+.auth-divider::before,
+.auth-divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.auth-banner-error { margin-top: 18px; padding: 10px 12px; border-radius: 10px; background: #fef3f2; border: 1px solid #fecdca; }
 .auth-form .auth-turnstile { min-height: 0; display: flex; justify-content: flex-start; }
 .auth-form .auth-turnstile:empty { display: none; }
 .auth-form .field { display: grid; gap: 6px; }

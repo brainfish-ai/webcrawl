@@ -6,6 +6,8 @@ import {
   trackUserLoggedIn,
   trackUserSignedUp,
   type ApiKeySource,
+  type AuthMethod,
+  type AuthProvider,
 } from "../posthog-analytics.js";
 import { mailer, type MailTransport } from "./mailer.js";
 import { reviewerLoginCode } from "./reviewer.js";
@@ -14,8 +16,14 @@ export { mailer, Mailer } from "./mailer.js";
 
 const OTP_TTL_MS = 10 * 60 * 1000; // 10 minutes
 const MAX_OTP_ATTEMPTS = 5;
-const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
+export const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
+export const SESSION_COOKIE_MAX_AGE_SEC = Math.floor(SESSION_TTL_MS / 1000);
 const API_KEY_CACHE_TTL_MS = 30_000; // 30-second hot cache for Bearer wc_live_...
+
+export type AuthAttribution = {
+  method?: AuthMethod;
+  provider?: AuthProvider;
+};
 
 interface CachedAuthEntry {
   user: DbUser;
@@ -166,6 +174,39 @@ export async function verifyOtpCode(
 
   await db.consumeOtpCode(activeOtp.id);
 
+  return establishAuthenticatedSession(email, {
+    userAgent: meta?.userAgent,
+    ipAddress: meta?.ipAddress,
+    name: meta?.name,
+    auth: { method: "email_otp", provider: "email" },
+  });
+}
+
+/**
+ * Provisions (or resumes) a user by verified email: free monthly credits on
+ * first insert, default API key when missing, session cookie token, and
+ * signup/login analytics. Shared by email OTP and GitHub OAuth.
+ */
+export async function establishAuthenticatedSession(
+  rawEmail: string,
+  meta?: {
+    userAgent?: string;
+    ipAddress?: string;
+    name?: string;
+    auth?: AuthAttribution;
+  }
+): Promise<{
+  success: true;
+  user: DbUser;
+  sessionToken: string;
+  apiKey?: string;
+  apiKeys: Array<Omit<DbApiKey, "keyHash">>;
+  isNewUser: boolean;
+}> {
+  const email = rawEmail.trim().toLowerCase();
+  const method = meta?.auth?.method ?? "email_otp";
+  const provider = meta?.auth?.provider ?? "email";
+
   const { user, isNewUser } = await db.findOrCreateUserByEmail(
     email,
     meta?.name
@@ -201,11 +242,11 @@ export async function verifyOtpCode(
     meta?.ipAddress
   );
 
-  // Server-side so CLI/MCP OTP verify is covered; isNewUser is the DB insert flag.
+  // Server-side so CLI/MCP OTP verify (and GitHub OAuth) are covered; isNewUser is the DB insert flag.
   if (isNewUser) {
-    trackUserSignedUp(user);
+    trackUserSignedUp(user, { method, provider });
   } else {
-    trackUserLoggedIn(user);
+    trackUserLoggedIn(user, { method, provider });
   }
 
   return {

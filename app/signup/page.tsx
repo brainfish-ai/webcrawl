@@ -16,10 +16,17 @@ export const metadata: Metadata = {
 export default async function SignupPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string | string[] }>;
+  searchParams: Promise<{ next?: string | string[]; error?: string | string[] }>;
 }) {
-  const { next } = await searchParams;
+  const { next, error } = await searchParams;
   const nextPath = safeNextPath(Array.isArray(next) ? next[0] : next);
+  const authError = Array.isArray(error) ? error[0] : error;
   if (await getSsrUser()) redirect(nextPath ?? "/app");
-  return <AuthPage mode="signup" nextPath={nextPath ?? undefined} />;
+  return (
+    <AuthPage
+      mode="signup"
+      nextPath={nextPath ?? undefined}
+      authError={authError ?? null}
+    />
+  );
 }
