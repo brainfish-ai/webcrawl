@@ -427,7 +427,7 @@ describe("WebCrawl Platform: Email OTP Auth, API Keys, 1,000 Credits, L3 Postgre
     const dashboard = fs.readFileSync(path.resolve(process.cwd(), "app/_app/AppShell.tsx"), "utf8");
     const layout = fs.readFileSync(path.resolve(process.cwd(), "app/app/layout.tsx"), "utf8");
     // Every nav item is a real route.
-    for (const view of ["search", "scrape", "interact", "parse", "crawl", "monitor", "activity", "usage", "billing", "keys", "settings"]) {
+    for (const view of ["overview", "search", "scrape", "interact", "parse", "crawl", "monitor", "activity", "usage", "billing", "keys", "settings"]) {
       assert.ok(fs.existsSync(path.resolve(process.cwd(), `app/app/${view}/page.tsx`)), `Missing route /app/${view}`);
     }
 
@@ -441,8 +441,9 @@ describe("WebCrawl Platform: Email OTP Auth, API Keys, 1,000 Credits, L3 Postgre
     const ui = [dashboard, ...fs.readdirSync(appDir).map((f) => fs.readFileSync(path.join(appDir, f), "utf8"))].join("\n");
     assert.ok(!/Supabase|Postgres|\bL3\b|storageDriver/.test(ui));
 
-    // All 6 PLAYGROUND items + 4 ACCOUNT items from screenshots
+    // Overview + all 6 PLAYGROUND items + 4 ACCOUNT items from screenshots
     for (const label of [
+      "Overview",
       "Playground",
       "Search the web",
       "Scrape a web page",

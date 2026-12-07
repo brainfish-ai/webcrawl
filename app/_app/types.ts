@@ -13,7 +13,7 @@ export interface SsrUser {
 
 export type RunViewId = "search" | "scrape" | "interact" | "parse" | "crawl" | "monitor";
 export type AccountViewId = "activity" | "usage" | "billing" | "keys" | "settings";
-export type ViewId = RunViewId | AccountViewId;
+export type ViewId = "overview" | RunViewId | AccountViewId;
 
 /** Shared by every view: refresh the signed-in user (credits change after each run). */
 export type ViewProps = { refreshUser: () => Promise<void> };

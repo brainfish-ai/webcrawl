@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { SeoCrumbs, SeoFaq, SeoShell } from "../../_seo/SeoChrome";
+import { SeoFaq } from "../../_seo/SeoChrome";
+import DocsShell from "../../docs/DocsShell";
+import { CodeSnippetEditor } from "../../tools/_components/CodeSnippetEditor";
 import {
   CLIENT_MAP_TS,
   CLIENT_SCRAPE_TS,
@@ -17,13 +19,13 @@ import {
   ZAPIER_CODE_JS,
 } from "../../../src/content/integrations";
 import {
-  breadcrumbJsonLd,
   faqPageJsonLd,
   techArticleJsonLd,
 } from "../../../src/seo/jsonld";
 import { pageMetadata } from "../../../src/seo/site";
 import "../../landing.css";
 import "../../tools/tools.css";
+import "../../docs/docs.css";
 
 export const runtime = "nodejs";
 export const revalidate = 3600;
@@ -55,21 +57,13 @@ function IntegrationBody({ slug }: { slug: string }) {
       return (
         <>
           <h2>Install</h2>
-          <pre>
-            <code>{SETUP_COMMANDS.claude}</code>
-          </pre>
+          <CodeSnippetEditor code={SETUP_COMMANDS.claude} language="shell" label="Shell" />
           <p>Or add the hosted MCP server with the Claude CLI:</p>
-          <pre>
-            <code>{SETUP_COMMANDS.claudeMcpHosted}</code>
-          </pre>
+          <CodeSnippetEditor code={SETUP_COMMANDS.claudeMcpHosted} language="shell" label="Shell" />
           <h2>Hosted MCP config</h2>
-          <pre>
-            <code>{MCP_HOSTED_JSON}</code>
-          </pre>
+          <CodeSnippetEditor code={MCP_HOSTED_JSON} language="json" label="JSON" />
           <h2>Local MCP with API key</h2>
-          <pre>
-            <code>{MCP_LOCAL_JSON}</code>
-          </pre>
+          <CodeSnippetEditor code={MCP_LOCAL_JSON} language="json" label="JSON" />
           <h2>Example prompts</h2>
           <ul>
             <li>Scrape https://example.com/docs and summarize install steps in Markdown.</li>
@@ -90,25 +84,17 @@ function IntegrationBody({ slug }: { slug: string }) {
       return (
         <>
           <h2>Install</h2>
-          <pre>
-            <code>{SETUP_COMMANDS.cursor}</code>
-          </pre>
+          <CodeSnippetEditor code={SETUP_COMMANDS.cursor} language="shell" label="Shell" />
           <p>
             Cursor reads MCP servers from <code>~/.cursor/mcp.json</code> (and project-level MCP config when you use
             it).
           </p>
           <h2>mcp.json (hosted)</h2>
-          <pre>
-            <code>{MCP_HOSTED_JSON}</code>
-          </pre>
+          <CodeSnippetEditor code={MCP_HOSTED_JSON} language="json" label="mcp.json" />
           <h2>mcp.json (local)</h2>
-          <pre>
-            <code>{MCP_LOCAL_JSON}</code>
-          </pre>
+          <CodeSnippetEditor code={MCP_LOCAL_JSON} language="json" label="mcp.json" />
           <h2>REST from a custom tool</h2>
-          <pre>
-            <code>{REST_SCRAPE_CURL}</code>
-          </pre>
+          <CodeSnippetEditor code={REST_SCRAPE_CURL} language="shell" label="cURL" />
           <h2>Example prompts</h2>
           <ul>
             <li>Use Webcrawl to scrape this PR&apos;s linked docs and quote the auth section.</li>
@@ -127,25 +113,19 @@ function IntegrationBody({ slug }: { slug: string }) {
       return (
         <>
           <h2>Install</h2>
-          <pre>
-            <code>{SETUP_COMMANDS.codex}</code>
-          </pre>
+          <CodeSnippetEditor code={SETUP_COMMANDS.codex} language="shell" label="Shell" />
           <p>
             Setup registers Codex MCP config (typically <code>~/.codex/mcp.json</code>) and skill files.
           </p>
           <h2>Hosted and local MCP</h2>
-          <pre>
-            <code>{MCP_HOSTED_JSON}</code>
-          </pre>
-          <pre>
-            <code>{MCP_LOCAL_JSON}</code>
-          </pre>
+          <CodeSnippetEditor code={MCP_HOSTED_JSON} language="json" label="Hosted MCP (JSON)" />
+          <CodeSnippetEditor code={MCP_LOCAL_JSON} language="json" label="Local MCP (JSON)" />
           <h2>Verify</h2>
-          <pre>
-            <code>{`${SETUP_COMMANDS.doctor}
-${SETUP_COMMANDS.login}
-npx webcrawl whoami`}</code>
-          </pre>
+          <CodeSnippetEditor
+            code={`${SETUP_COMMANDS.doctor}\n${SETUP_COMMANDS.login}\nnpx webcrawl whoami`}
+            language="shell"
+            label="Shell"
+          />
           <h2>Example prompts</h2>
           <ul>
             <li>Scrape the OpenAPI reference and draft a TypeScript client method.</li>
@@ -162,17 +142,13 @@ npx webcrawl whoami`}</code>
             SDK, call <code>@webcrawl/client</code> (or REST) from your own tool or route handler.
           </p>
           <h2>@webcrawl/client tool wrapper</h2>
-          <pre>
-            <code>{CLIENT_SCRAPE_TS}</code>
-          </pre>
+          <CodeSnippetEditor code={CLIENT_SCRAPE_TS} language="typescript" label="TypeScript" />
           <p>
             Wire that call into an AI SDK <code>tool</code> execute function, keep <code>WEBCRAWL_API_KEY</code> in
             server env, and never expose the key to the browser.
           </p>
           <h2>REST equivalent</h2>
-          <pre>
-            <code>{REST_SCRAPE_CURL}</code>
-          </pre>
+          <CodeSnippetEditor code={REST_SCRAPE_CURL} language="shell" label="cURL" />
           <h2>Troubleshooting</h2>
           <ul>
             <li>Run scrape only on the server (Route Handler, Server Action, or workflow).</li>
@@ -189,9 +165,7 @@ npx webcrawl whoami`}</code>
             inside a custom LangChain tool or retriever you maintain.
           </p>
           <h2>Client scrape helper</h2>
-          <pre>
-            <code>{CLIENT_SCRAPE_TS}</code>
-          </pre>
+          <CodeSnippetEditor code={CLIENT_SCRAPE_TS} language="typescript" label="TypeScript" />
           <h2>Suggested tool surface</h2>
           <ul>
             <li>
@@ -221,15 +195,13 @@ npx webcrawl whoami`}</code>
             <code>https://webcrawl.app/v1/*</code>.
           </p>
           <h2>Example workflow JSON</h2>
-          <pre>
-            <code>{N8N_WORKFLOW_JSON}</code>
-          </pre>
+          <CodeSnippetEditor code={N8N_WORKFLOW_JSON} language="json" label="n8n Workflow JSON" />
           <h2>Auth</h2>
-          <pre>
-            <code>{`Authorization: Bearer YOUR_API_KEY
-# or
-X-API-Key: YOUR_API_KEY`}</code>
-          </pre>
+          <CodeSnippetEditor
+            code={`Authorization: Bearer YOUR_API_KEY\n# or\nX-API-Key: YOUR_API_KEY`}
+            language="shell"
+            label="Headers"
+          />
           <h2>Monitors into n8n</h2>
           <p>
             Point a Webcrawl monitor webhook at an n8n webhook trigger to react to price or content changes. See{" "}
@@ -247,13 +219,9 @@ X-API-Key: YOUR_API_KEY`}</code>
             <code>@webcrawl/client</code> or REST, then register those tools with your agent.
           </p>
           <h2>Scrape helper</h2>
-          <pre>
-            <code>{CLIENT_SCRAPE_TS}</code>
-          </pre>
+          <CodeSnippetEditor code={CLIENT_SCRAPE_TS} language="typescript" label="TypeScript" />
           <h2>Search helper</h2>
-          <pre>
-            <code>{CLIENT_SEARCH_TS}</code>
-          </pre>
+          <CodeSnippetEditor code={CLIENT_SEARCH_TS} language="typescript" label="TypeScript" />
           <h2>Suggested tool surface</h2>
           <ul>
             <li>
@@ -282,17 +250,11 @@ X-API-Key: YOUR_API_KEY`}</code>
             <code>@webcrawl/client</code> with a server-side <code>WEBCRAWL_API_KEY</code>.
           </p>
           <h2>Client scrape helper</h2>
-          <pre>
-            <code>{CLIENT_SCRAPE_TS}</code>
-          </pre>
+          <CodeSnippetEditor code={CLIENT_SCRAPE_TS} language="typescript" label="TypeScript" />
           <h2>Map docs before scraping</h2>
-          <pre>
-            <code>{CLIENT_MAP_TS}</code>
-          </pre>
+          <CodeSnippetEditor code={CLIENT_MAP_TS} language="typescript" label="TypeScript" />
           <h2>REST equivalent</h2>
-          <pre>
-            <code>{REST_SCRAPE_CURL}</code>
-          </pre>
+          <CodeSnippetEditor code={REST_SCRAPE_CURL} language="shell" label="cURL" />
           <p>
             Related: <a href="/integrations/vercel-ai-sdk">Vercel AI SDK</a>,{" "}
             <a href="/integrations/openai-agents-sdk">OpenAI Agents SDK</a>.
@@ -308,12 +270,8 @@ X-API-Key: YOUR_API_KEY`}</code>
             construct LlamaIndex documents from the returned text.
           </p>
           <h2>Discover then scrape</h2>
-          <pre>
-            <code>{CLIENT_MAP_TS}</code>
-          </pre>
-          <pre>
-            <code>{CLIENT_SCRAPE_TS}</code>
-          </pre>
+          <CodeSnippetEditor code={CLIENT_MAP_TS} language="typescript" label="Map URLs (TypeScript)" />
+          <CodeSnippetEditor code={CLIENT_SCRAPE_TS} language="typescript" label="Scrape Page (TypeScript)" />
           <h2>Ingestion tips</h2>
           <ul>
             <li>
@@ -338,15 +296,13 @@ X-API-Key: YOUR_API_KEY`}</code>
             <code>requests</code> or <code>httpx</code>.
           </p>
           <h2>Python scrape helper</h2>
-          <pre>
-            <code>{CREWAI_SCRAPE_PY}</code>
-          </pre>
+          <CodeSnippetEditor code={CREWAI_SCRAPE_PY} language="python" label="Python" />
           <h2>Auth</h2>
-          <pre>
-            <code>{`Authorization: Bearer YOUR_API_KEY
-# or
-X-API-Key: YOUR_API_KEY`}</code>
-          </pre>
+          <CodeSnippetEditor
+            code={`Authorization: Bearer YOUR_API_KEY\n# or\nX-API-Key: YOUR_API_KEY`}
+            language="shell"
+            label="Headers"
+          />
           <h2>Suggested crew tools</h2>
           <ul>
             <li>
@@ -374,15 +330,13 @@ X-API-Key: YOUR_API_KEY`}</code>
             <code>https://webcrawl.app/v1/*</code>.
           </p>
           <h2>Scrape module settings</h2>
-          <pre>
-            <code>{MAKE_HTTP_STEPS}</code>
-          </pre>
+          <CodeSnippetEditor code={MAKE_HTTP_STEPS} language="json" label="HTTP Module Settings" />
           <h2>Auth</h2>
-          <pre>
-            <code>{`Authorization: Bearer YOUR_API_KEY
-# or
-X-API-Key: YOUR_API_KEY`}</code>
-          </pre>
+          <CodeSnippetEditor
+            code={`Authorization: Bearer YOUR_API_KEY\n# or\nX-API-Key: YOUR_API_KEY`}
+            language="shell"
+            label="Headers"
+          />
           <h2>Monitors into Make</h2>
           <p>
             Point a Webcrawl monitor webhook at a Make custom webhook module. See{" "}
@@ -400,9 +354,7 @@ X-API-Key: YOUR_API_KEY`}</code>
             <code>POST /v1/scrape</code>.
           </p>
           <h2>Code by Zapier example</h2>
-          <pre>
-            <code>{ZAPIER_CODE_JS}</code>
-          </pre>
+          <CodeSnippetEditor code={ZAPIER_CODE_JS} language="javascript" label="JavaScript" />
           <h2>Custom Request settings</h2>
           <ul>
             <li>
@@ -433,36 +385,29 @@ export default async function IntegrationPage({ params }: { params: Promise<{ sl
   if (!item) notFound();
 
   return (
-    <SeoShell
-      jsonLd={[
+    <DocsShell
+      page={{
+        href: item.href,
+        heading: item.title,
+        description: item.blurb,
+      }}
+      eyebrow="Docs / Integrations"
+      crumbs={[
+        { name: "Home", path: "/" },
+        { name: "Docs", path: "/docs" },
+        { name: "Integrations", path: "/integrations" },
+        { name: item.name, path: item.href },
+      ]}
+      extraJsonLd={[
         techArticleJsonLd({
           title: item.title,
           description: item.description,
           path: item.href,
         }),
-        breadcrumbJsonLd([
-          { name: "Home", path: "/" },
-          { name: "Integrations", path: "/integrations" },
-          { name: item.name, path: item.href },
-        ]),
         faqPageJsonLd(item.faqs.map((f) => [f.question, f.answer] as const)),
       ]}
     >
-      <header className="seo-head">
-        <SeoCrumbs
-          items={[
-            { name: "Home", href: "/" },
-            { name: "Integrations", href: "/integrations" },
-            { name: item.name, href: item.href },
-          ]}
-        />
-        <h1>{item.title}</h1>
-        <p>{item.blurb}</p>
-      </header>
-
-      <section className="seo-section" style={{ borderTop: 0, paddingTop: 0 }}>
-        <IntegrationBody slug={item.slug} />
-      </section>
+      <IntegrationBody slug={item.slug} />
 
       <SeoFaq faqs={item.faqs} />
 
@@ -480,6 +425,6 @@ export default async function IntegrationPage({ params }: { params: Promise<{ sl
           </a>
         </div>
       </section>
-    </SeoShell>
+    </DocsShell>
   );
 }

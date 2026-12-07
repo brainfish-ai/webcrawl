@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 
-const VIEWS = new Set(["search", "scrape", "interact", "parse", "crawl", "monitor", "activity", "usage", "billing", "keys", "settings"]);
+const VIEWS = new Set(["overview", "search", "scrape", "interact", "parse", "crawl", "monitor", "activity", "usage", "billing", "keys", "settings"]);
 
 /**
  * `/app` picks the view on the client: only the browser can see the hash in
@@ -12,7 +12,7 @@ const VIEWS = new Set(["search", "scrape", "interact", "parse", "crawl", "monito
 export default function DashboardIndex() {
   useEffect(() => {
     const h = window.location.hash.slice(1);
-    const view = VIEWS.has(h) ? h : "search";
+    const view = VIEWS.has(h) ? h : "overview";
     window.location.replace(`/app/${view}${window.location.search}`);
   }, []);
   return null;
