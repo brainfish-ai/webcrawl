@@ -316,6 +316,10 @@ Every community improvement to a target plugin (`src/targets/`), vertical extrac
 
 ---
 
+### Examples
+
+**[Collections Demos](./examples/collections-demos)** — Six business workflow demos showing how Webcrawl Collections + other APIs build competitive intelligence, compliance checks, vendor due diligence, sales research, support knowledge bases, and SEO analysis. Each demo includes ROI calculators and source citations.
+
 ### Show your build
 
 Built something with webcrawl, like a price tracker, a docs corpus, a research agent, or a monitor that saved you a refresh? Open a [Show your build](https://github.com/brainfish-ai/webcrawl/discussions/categories/show-and-tell) discussion with the prompt you used and a screenshot. We feature the best ones here and in release notes.
