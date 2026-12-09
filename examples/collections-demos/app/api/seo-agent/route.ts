@@ -8,34 +8,47 @@ const MAX_TOOL_ITERATIONS = 20;
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
+function badRequest(error: string) {
+  return new Response(JSON.stringify({ error }), { status: 400, headers: { 'Content-Type': 'application/json' } });
+}
+
 export async function POST(request: Request) {
-  // Rate limiting
+  const anthropicKey = process.env.ANTHROPIC_API_KEY;
+  const missing = [!anthropicKey && 'ANTHROPIC_API_KEY', !process.env.WEBCRAWL_API_KEY && 'WEBCRAWL_API_KEY'].filter(
+    Boolean,
+  ) as string[];
+  if (missing.length || !anthropicKey) {
+    return new Response(
+      JSON.stringify({
+        error: `The SEO agent isn't configured yet. Set ${missing.join(' and ')} in your environment.`,
+        setup: { envVar: missing.join(', ') },
+      }),
+      { status: 503, headers: { 'Content-Type': 'application/json' } }
+    );
+  }
+
   const identifier = getClientIdentifier(request);
   const rateLimit = checkRateLimit(identifier, { maxRequests: 3, windowMs: 3600000 }); // 3 per hour
 
   if (!rateLimit.allowed) {
     return new Response(
-      JSON.stringify({ error: 'Rate limit exceeded. Try again in an hour.' }),
+      JSON.stringify({ error: 'This demo allows 3 analyses per hour per address. Try again later.' }),
       { status: 429, headers: { 'Content-Type': 'application/json' } }
     );
   }
 
-  const anthropicKey = process.env.ANTHROPIC_API_KEY;
-  if (!anthropicKey) {
-    return new Response(
-      JSON.stringify({ error: 'ANTHROPIC_API_KEY not configured' }),
-      { status: 500, headers: { 'Content-Type': 'application/json' } }
-    );
-  }
-
   try {
-    const { siteUrl, query } = await request.json();
+    const body = await request.json().catch(() => ({}));
+    const siteUrl = typeof body.siteUrl === 'string' ? body.siteUrl.trim() : '';
+    const query = typeof body.query === 'string' ? body.query.trim() : '';
 
-    if (!siteUrl || !query) {
-      return new Response(
-        JSON.stringify({ error: 'siteUrl and query are required' }),
-        { status: 400, headers: { 'Content-Type': 'application/json' } }
-      );
+    if (!siteUrl || !query) return badRequest('Enter both a site URL and a target query.');
+    if (query.length > 200) return badRequest('Keep the target query under 200 characters.');
+    try {
+      const parsed = new URL(siteUrl);
+      if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') throw new Error();
+    } catch {
+      return badRequest('Enter a full site URL, starting with https://');
     }
 
     const webcrawl = getWebcrawlClient();
