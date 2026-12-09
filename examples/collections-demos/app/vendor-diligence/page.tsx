@@ -38,7 +38,7 @@ export default function VendorDiligencePage() {
     impact: {
       title: 'Business Impact',
       benefits: [
-        'Complete questionnaires in 30-60 minutes vs 3-10 hours',
+        'Answer questionnaires with cited evidence',
         'No waiting for vendor responses',
         'Source-backed answers for audit purposes',
         'Instant CVE and security posture checks',
@@ -51,7 +51,7 @@ export default function VendorDiligencePage() {
   const calculator = {
     defaultHoursPerWeek: 6,
     defaultHourlyRate: 125,
-    timeSavingsDescription: 'Security and procurement teams typically spend 3-10 hours per vendor questionnaire. Automated search and CVE checks reduce this to 30-60 minutes.',
+    timeSavingsDescription: 'Security and procurement teams typically spend hours per vendor questionnaire. Automated search and CVE checks with source citations reduce manual research.',
   };
 
   const sampleQuestions = [
@@ -77,7 +77,7 @@ export default function VendorDiligencePage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           collectionId: 'demo-vendor-trust',
-          query: question,
+          q: question,
           k: 3,
         }),
       });
@@ -168,6 +168,7 @@ export default function VendorDiligencePage() {
                           className="text-xs text-lime hover:underline flex items-center gap-1"
                         >
                           Source: {result.title}
+                          {result.section && ` → ${result.section}`}
                           <ExternalLink className="w-3 h-3" />
                         </a>
                       </div>

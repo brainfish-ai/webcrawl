@@ -1,9 +1,9 @@
 /**
  * Webcrawl API client for Collections
- * API docs: https://api.webcrawl.app
+ * API docs: https://webcrawl.app/docs
  */
 
-const BASE_URL = 'https://api.webcrawl.app';
+const BASE_URL = process.env.WEBCRAWL_API_URL || 'https://webcrawl.app';
 
 export interface Collection {
   id: string;
@@ -32,12 +32,17 @@ export interface Source {
 export interface SearchResult {
   ord: number;
   score: number;
+  bm25: number;
+  vector: number;
   id: string;
   title: string;
   section?: string;
-  url: string;
+  sectionFreq?: number;
   path: string;
-  type: 'web' | 'code' | 'pdf';
+  url: string;
+  lang: string;
+  type: string;
+  src: string;
   snippet: string;
 }
 
@@ -110,7 +115,7 @@ class WebcrawlClient {
   // Search
   async search(
     collectionId: string,
-    query: string,
+    q: string,
     options?: {
       scope?: SearchScope;
       k?: number;
@@ -120,7 +125,7 @@ class WebcrawlClient {
     return this.fetch(`/v1/collections/${collectionId}/search`, {
       method: 'POST',
       body: JSON.stringify({
-        q: query,
+        q,
         ...options,
       }),
     });

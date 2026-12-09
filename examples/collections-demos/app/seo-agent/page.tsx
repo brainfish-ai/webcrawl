@@ -127,7 +127,7 @@ export default function SEOAgentPage() {
     impact: {
       title: 'Business Impact',
       benefits: [
-        'Complete audits in 5-10 minutes vs 4-8 hours',
+        'Automated analysis vs manual audits',
         'Source-cited findings with direct links',
         'Repeatable analysis for ongoing optimization',
         'AEO insights for AI answer engine visibility',
@@ -140,7 +140,7 @@ export default function SEOAgentPage() {
   const calculator = {
     defaultHoursPerWeek: 6,
     defaultHourlyRate: 125,
-    timeSavingsDescription: 'Manual SEO audits and competitive analysis typically take 4-8 hours per site. The AI agent completes the same work in 5-10 minutes.',
+    timeSavingsDescription: 'Manual SEO audits and competitive analysis typically take hours per site. AI-powered analysis with cited recommendations reduces manual work.',
   };
 
   return (
@@ -214,7 +214,7 @@ export default function SEOAgentPage() {
             )}
           </Button>
           <p className="text-sm text-gray-400">
-            Crawl capped at 10 pages · Analysis takes 2-3 minutes
+            Crawl capped at 10 pages · Rate limited
           </p>
         </div>
 

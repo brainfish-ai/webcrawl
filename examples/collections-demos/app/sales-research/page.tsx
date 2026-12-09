@@ -37,7 +37,7 @@ export default function SalesResearchPage() {
     impact: {
       title: 'Business Impact',
       benefits: [
-        'Pre-call research in 10-15 minutes vs 1-2 hours',
+        'Automated research vs manual gathering',
         'Source-cited intelligence for discovery calls',
         'Repeatable process for every prospect',
         'No manual note-taking or screenshots',
@@ -50,7 +50,7 @@ export default function SalesResearchPage() {
   const calculator = {
     defaultHoursPerWeek: 10,
     defaultHourlyRate: 85,
-    timeSavingsDescription: 'Sales teams typically spend 1-2 hours per prospect on pre-call research. Automated intelligence gathering reduces this to 10-15 minutes.',
+    timeSavingsDescription: 'Sales teams typically spend hours per prospect on pre-call research. Automated intelligence gathering with cited sources reduces manual work.',
   };
 
   const handleGenerate = async () => {
@@ -116,7 +116,7 @@ export default function SalesResearchPage() {
         </div>
         <p className="text-lg text-gray-400">
           Build account briefs from prospect websites, news, and public docs. Get cited intelligence 
-          for discovery calls in minutes instead of hours.
+          for discovery calls.
         </p>
       </div>
 

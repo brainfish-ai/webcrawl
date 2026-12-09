@@ -13,16 +13,16 @@ export async function POST(request: Request) {
   }
 
   try {
-    const { collectionId, query, scope, k = 10 } = await request.json();
+    const { collectionId, q, scope, k = 10 } = await request.json();
 
-    if (!collectionId || !query) {
+    if (!collectionId || !q) {
       return new Response(
-        JSON.stringify({ error: 'collectionId and query are required' }),
+        JSON.stringify({ error: 'collectionId and q are required' }),
         { status: 400, headers: { 'Content-Type': 'application/json' } }
       );
     }
 
-    if (query.length > 500) {
+    if (q.length > 500) {
       return new Response(
         JSON.stringify({ error: 'Query too long (max 500 chars)' }),
         { status: 400, headers: { 'Content-Type': 'application/json' } }
@@ -30,7 +30,7 @@ export async function POST(request: Request) {
     }
 
     const webcrawl = getWebcrawlClient();
-    const result = await webcrawl.search(collectionId, query, { scope, k });
+    const result = await webcrawl.search(collectionId, q, { scope, k });
 
     return new Response(JSON.stringify(result), {
       headers: { 'Content-Type': 'application/json' },

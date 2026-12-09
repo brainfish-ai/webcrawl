@@ -71,7 +71,7 @@ export default function CompetitorResearchPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           collectionId,
-          query: question,
+          q: question,
           k: 5,
         }),
       });
@@ -99,7 +99,7 @@ export default function CompetitorResearchPage() {
         </div>
         <p className="text-lg text-gray-400">
           Build a collection from competitor sites, pricing pages, docs, and changelogs. 
-          Get instant cited answers and automatic alerts when anything changes.
+          Get cited answers and automatic alerts when anything changes.
         </p>
       </div>
 
@@ -149,7 +149,12 @@ export default function CompetitorResearchPage() {
             {results.map((result, i) => (
               <div key={i} className="p-4 bg-bg rounded-lg border border-border">
                 <div className="flex items-start justify-between mb-2">
-                  <h3 className="font-semibold">{result.title}</h3>
+                  <div>
+                    <h3 className="font-semibold">{result.title}</h3>
+                    {result.section && (
+                      <p className="text-xs text-gray-500 mt-1">{result.section}</p>
+                    )}
+                  </div>
                   <span className="text-xs text-gray-500">
                     Score: {result.score.toFixed(2)}
                   </span>

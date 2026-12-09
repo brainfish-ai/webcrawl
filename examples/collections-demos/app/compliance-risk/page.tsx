@@ -37,7 +37,7 @@ export default function ComplianceRiskPage() {
     impact: {
       title: 'Business Impact',
       benefits: [
-        'Policy reviews in minutes vs hours',
+        'Automated search vs manual PDF reading',
         'Complete audit trail with source citations',
         'Never miss guidance updates with auto-alerts',
         'Repeatable checks as requirements evolve',
@@ -50,7 +50,7 @@ export default function ComplianceRiskPage() {
   const calculator = {
     defaultHoursPerWeek: 4,
     defaultHourlyRate: 150,
-    timeSavingsDescription: 'Compliance teams typically spend 2-6 hours per policy review researching applicable guidance. Automated search with citations reduces this to 15-30 minutes.',
+    timeSavingsDescription: 'Compliance teams typically spend hours per policy review researching applicable guidance. Automated search with citations reduces manual research work.',
   };
 
   const examplePolicies = [
@@ -70,7 +70,7 @@ export default function ComplianceRiskPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           collectionId: 'demo-gdpr-guidance',
-          query: policyText,
+          q: policyText,
           k: 5,
         }),
       });
@@ -157,7 +157,12 @@ export default function ComplianceRiskPage() {
             {results.map((result, i) => (
               <div key={i} className="p-4 bg-bg rounded-lg border border-border">
                 <div className="flex items-start justify-between mb-2">
-                  <h4 className="font-semibold text-sm">{result.title}</h4>
+                  <div>
+                    <h4 className="font-semibold text-sm">{result.title}</h4>
+                    {result.section && (
+                      <p className="text-xs text-gray-500 mt-1">{result.section}</p>
+                    )}
+                  </div>
                   <span className="text-xs px-2 py-1 bg-lime/20 text-lime rounded">
                     {result.type}
                   </span>
