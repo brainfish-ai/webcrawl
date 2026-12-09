@@ -4,13 +4,14 @@ import { useState } from 'react';
 import { Card } from '@/components/Card';
 import { Button } from '@/components/Button';
 import { ROIPanel } from '@/components/ROIPanel';
-import { Search, ExternalLink, Bell } from 'lucide-react';
+import { Search, ExternalLink } from 'lucide-react';
+import { cleanResultTitle, cleanResultSnippet } from '@/lib/result-utils';
 
 export default function CompetitorResearchPage() {
-  const [collectionId, setCollectionId] = useState('demo-competitor-research');
   const [question, setQuestion] = useState('');
   const [results, setResults] = useState<any[]>([]);
   const [isSearching, setIsSearching] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const workflow = {
     manual: {
@@ -55,31 +56,39 @@ export default function CompetitorResearchPage() {
   };
 
   const demoQuestions = [
-    'How does Vercel price seats?',
-    'What authentication methods does Auth0 support?',
-    'What features are in Stripe\'s latest release?',
-    'How does Cloudflare price bandwidth?',
+    'What plans are available?',
+    'How is pricing structured?',
+    'What features are included?',
+    'What are the limits?',
   ];
 
   const handleSearch = async () => {
     if (!question) return;
     setIsSearching(true);
+    setError(null);
     
     try {
-      const response = await fetch('/api/collection-search', {
+      const response = await fetch('/api/competitor-search', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          collectionId,
           q: question,
           k: 5,
         }),
       });
 
       const data = await response.json();
-      setResults(data.results || []);
+      
+      if (!response.ok) {
+        setError(data.error || 'Search failed');
+        setResults([]);
+      } else {
+        setResults(data.results || []);
+      }
     } catch (error) {
       console.error('Search failed:', error);
+      setError('Search failed. Please try again.');
+      setResults([]);
     } finally {
       setIsSearching(false);
     }
@@ -108,8 +117,8 @@ export default function CompetitorResearchPage() {
       <Card className="mb-8">
         <h2 className="text-2xl font-semibold mb-6">Demo Collection</h2>
         <p className="text-gray-400 mb-4">
-          We have prebuilt a collection from public pricing and docs pages of Vercel, Stripe, 
-          Cloudflare, and Auth0. Ask questions to see cited answers.
+          This demo uses a collection built from a competitor pricing page. 
+          Run the seed script to create your own demo collection.
         </p>
 
         <div className="grid grid-cols-2 gap-2 mb-6">
@@ -146,70 +155,40 @@ export default function CompetitorResearchPage() {
 
         {results.length > 0 && (
           <div className="mt-6 space-y-4">
-            {results.map((result, i) => (
-              <div key={i} className="p-4 bg-bg rounded-lg border border-border">
-                <div className="flex items-start justify-between mb-2">
-                  <div>
-                    <h3 className="font-semibold">{result.title}</h3>
-                    {result.section && (
-                      <p className="text-xs text-gray-500 mt-1">{result.section}</p>
-                    )}
+            {results.map((result, i) => {
+              const title = cleanResultTitle(result);
+              const snippet = cleanResultSnippet(result);
+              
+              return (
+                <div key={i} className="p-4 bg-bg rounded-lg border border-border">
+                  <div className="flex items-start justify-between mb-2">
+                    <div>
+                      <h3 className="font-semibold">{title}</h3>
+                      {result.section && (
+                        <p className="text-xs text-gray-500 mt-1">{result.section}</p>
+                      )}
+                    </div>
+                    <span className="text-xs text-gray-500">
+                      Score: {result.score.toFixed(2)}
+                    </span>
                   </div>
-                  <span className="text-xs text-gray-500">
-                    Score: {result.score.toFixed(2)}
-                  </span>
+                  <p className="text-sm text-gray-400 mb-3">{snippet}</p>
+                  <a
+                    href={result.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-xs text-lime hover:underline flex items-center gap-1"
+                  >
+                    {result.url}
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
                 </div>
-                <p className="text-sm text-gray-400 mb-3">{result.snippet}</p>
-                <a
-                  href={result.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-xs text-lime hover:underline flex items-center gap-1"
-                >
-                  {result.url}
-                  <ExternalLink className="w-3 h-3" />
-                </a>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </Card>
 
-      <Card className="mb-8">
-        <div className="flex items-center gap-2 mb-4">
-          <Bell className="w-5 h-5 text-lime" />
-          <h2 className="text-2xl font-semibold">Change Monitoring</h2>
-        </div>
-        <p className="text-gray-400 mb-4">
-          Add monitors to track competitor pages. Get email or webhook alerts when pricing, 
-          features, or product updates change.
-        </p>
-
-        <div className="space-y-3 p-4 bg-bg rounded-lg border border-border">
-          <div className="flex items-center justify-between">
-            <div>
-              <div className="font-medium text-sm">Vercel Pricing</div>
-              <div className="text-xs text-gray-500">https://vercel.com/pricing</div>
-            </div>
-            <span className="text-xs px-2 py-1 bg-lime/20 text-lime rounded">Active</span>
-          </div>
-          <div className="flex items-center justify-between">
-            <div>
-              <div className="font-medium text-sm">Stripe Changelog</div>
-              <div className="text-xs text-gray-500">https://stripe.com/blog/changelog</div>
-            </div>
-            <span className="text-xs px-2 py-1 bg-lime/20 text-lime rounded">Active</span>
-          </div>
-        </div>
-
-        <div className="mt-4 p-4 bg-lime/10 border border-lime/20 rounded-lg">
-          <div className="text-sm font-medium mb-1">Setup your own monitors</div>
-          <p className="text-xs text-gray-400">
-            Use <code className="px-1 py-0.5 bg-bg rounded">POST /v1/monitors</code> with a URL 
-            and check interval. You will receive alerts via email or webhook when the content changes.
-          </p>
-        </div>
-      </Card>
 
       <Card>
         <h2 className="text-2xl font-semibold mb-4">Implementation</h2>

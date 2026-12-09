@@ -29,8 +29,9 @@ interface ROIPanelProps {
 export function ROIPanel({ workflow, calculator }: ROIPanelProps) {
   const [hoursPerWeek, setHoursPerWeek] = useState(calculator.defaultHoursPerWeek);
   const [hourlyRate, setHourlyRate] = useState(calculator.defaultHourlyRate);
+  const [timeSavedPercent, setTimeSavedPercent] = useState(0);
 
-  const weeklyTimeSaved = hoursPerWeek * 0.7; // Conservative 70% reduction
+  const weeklyTimeSaved = (hoursPerWeek * timeSavedPercent) / 100;
   const weeklyCostSaved = weeklyTimeSaved * hourlyRate;
   const monthlyCostSaved = weeklyCostSaved * 4;
   const yearlyCostSaved = monthlyCostSaved * 12;
@@ -81,10 +82,10 @@ export function ROIPanel({ workflow, calculator }: ROIPanelProps) {
       </div>
 
       <div className="border-t border-border pt-6">
-        <h3 className="font-semibold mb-4">Calculate your savings</h3>
+        <h3 className="font-semibold mb-4">Estimate your savings</h3>
         <p className="text-sm text-gray-400 mb-4">{calculator.timeSavingsDescription}</p>
         
-        <div className="grid md:grid-cols-2 gap-4 mb-6">
+        <div className="grid md:grid-cols-3 gap-4 mb-6">
           <div>
             <label className="block text-sm font-medium mb-2">
               Hours per week on this workflow
@@ -93,8 +94,22 @@ export function ROIPanel({ workflow, calculator }: ROIPanelProps) {
               type="number"
               min="0"
               step="0.5"
-              value={hoursPerWeek}
-              onChange={(e) => setHoursPerWeek(Number(e.target.value))}
+              value={hoursPerWeek || ''}
+              onChange={(e) => setHoursPerWeek(e.target.value === '' ? 0 : Number(e.target.value))}
+              className="w-full px-4 py-2 bg-bg border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-lime"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-2">
+              Expected time saved (%)
+            </label>
+            <input
+              type="number"
+              min="0"
+              max="100"
+              step="5"
+              value={timeSavedPercent || ''}
+              onChange={(e) => setTimeSavedPercent(e.target.value === '' ? 0 : Number(e.target.value))}
               className="w-full px-4 py-2 bg-bg border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-lime"
             />
           </div>
@@ -108,34 +123,36 @@ export function ROIPanel({ workflow, calculator }: ROIPanelProps) {
                 type="number"
                 min="0"
                 step="1"
-                value={hourlyRate}
-                onChange={(e) => setHourlyRate(Number(e.target.value))}
+                value={hourlyRate || ''}
+                onChange={(e) => setHourlyRate(e.target.value === '' ? 0 : Number(e.target.value))}
                 className="w-full pl-8 pr-4 py-2 bg-bg border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-lime"
               />
             </div>
           </div>
         </div>
 
-        <div className="grid grid-cols-3 gap-4 p-4 bg-lime/10 border border-lime/20 rounded-lg">
-          <div>
-            <div className="text-2xl font-bold text-lime">
-              {weeklyTimeSaved.toFixed(1)}h
+        {weeklyTimeSaved > 0 && (
+          <div className="grid grid-cols-3 gap-4 p-4 bg-lime/10 border border-lime/20 rounded-lg">
+            <div>
+              <div className="text-2xl font-bold text-lime">
+                {weeklyTimeSaved.toFixed(1)}h
+              </div>
+              <div className="text-sm text-gray-400">per week estimated</div>
             </div>
-            <div className="text-sm text-gray-400">per week saved</div>
-          </div>
-          <div>
-            <div className="text-2xl font-bold text-lime">
-              ${monthlyCostSaved.toLocaleString('en-US', { maximumFractionDigits: 0 })}
+            <div>
+              <div className="text-2xl font-bold text-lime">
+                ${monthlyCostSaved.toLocaleString('en-US', { maximumFractionDigits: 0 })}
+              </div>
+              <div className="text-sm text-gray-400">per month estimated</div>
             </div>
-            <div className="text-sm text-gray-400">per month saved</div>
-          </div>
-          <div>
-            <div className="text-2xl font-bold text-lime">
-              ${yearlyCostSaved.toLocaleString('en-US', { maximumFractionDigits: 0 })}
+            <div>
+              <div className="text-2xl font-bold text-lime">
+                ${yearlyCostSaved.toLocaleString('en-US', { maximumFractionDigits: 0 })}
+              </div>
+              <div className="text-sm text-gray-400">per year estimated</div>
             </div>
-            <div className="text-sm text-gray-400">per year saved</div>
           </div>
-        </div>
+        )}
       </div>
     </Card>
   );

@@ -66,7 +66,7 @@ export default function SupportKBPage() {
 
   const examplePrompt = `Search my Next.js docs collection for server actions with file uploads.`;
 
-  const cursorPrompt = `I need to implement file uploads in a Next.js server action. Search the Next.js docs collection (collection ID: my-nextjs-docs) for examples of:
+  const cursorPrompt = `I need to implement file uploads in a Next.js server action. Search the Next.js docs collection for examples of:
 - Server actions with file handling
 - FormData in server components
 - Error handling for uploads

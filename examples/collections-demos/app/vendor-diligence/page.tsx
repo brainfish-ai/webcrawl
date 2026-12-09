@@ -4,13 +4,14 @@ import { useState } from 'react';
 import { Card } from '@/components/Card';
 import { Button } from '@/components/Button';
 import { ROIPanel } from '@/components/ROIPanel';
-import { FileCheck, ExternalLink, Shield } from 'lucide-react';
+import { FileCheck, ExternalLink } from 'lucide-react';
+import { cleanResultTitle, cleanResultSnippet } from '@/lib/result-utils';
 
 export default function VendorDiligencePage() {
-  const [vendorUrl, setVendorUrl] = useState('');
   const [questionnaire, setQuestionnaire] = useState<string[]>([]);
   const [answers, setAnswers] = useState<Record<string, any>>({});
   const [isProcessing, setIsProcessing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const workflow = {
     manual: {
@@ -68,24 +69,29 @@ export default function VendorDiligencePage() {
   };
 
   const handleAnswer = async (question: string) => {
-    if (!vendorUrl) return;
-    
     setIsProcessing(true);
+    setError(null);
+    
     try {
-      const response = await fetch('/api/collection-search', {
+      const response = await fetch('/api/vendor-search', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          collectionId: 'demo-vendor-trust',
           q: question,
           k: 3,
         }),
       });
 
       const data = await response.json();
-      setAnswers(prev => ({ ...prev, [question]: data.results || [] }));
+      
+      if (!response.ok) {
+        setError(data.error || 'Search failed');
+      } else {
+        setAnswers(prev => ({ ...prev, [question]: data.results || [] }));
+      }
     } catch (error) {
       console.error('Answer failed:', error);
+      setError('Search failed. Please try again.');
     } finally {
       setIsProcessing(false);
     }
@@ -114,28 +120,13 @@ export default function VendorDiligencePage() {
       <Card className="mb-8">
         <h2 className="text-2xl font-semibold mb-6">Demo Collection</h2>
         <p className="text-gray-400 mb-4">
-          We have prebuilt a collection from public trust centers and security pages of major SaaS vendors. 
-          Generate a sample questionnaire to see cited answers.
+          This demo uses a collection built from a vendor trust center. 
+          Run the seed script to create your own demo collection.
         </p>
 
-        <div className="space-y-4 mb-6">
-          <div>
-            <label className="block text-sm font-medium mb-2">
-              Vendor trust center or security page (optional for demo)
-            </label>
-            <input
-              type="url"
-              placeholder="https://vendor.com/trust"
-              value={vendorUrl}
-              onChange={(e) => setVendorUrl(e.target.value)}
-              className="w-full px-4 py-2 bg-bg border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-lime"
-            />
-          </div>
-
-          <Button onClick={handleGenerate}>
-            Generate Sample Questionnaire
-          </Button>
-        </div>
+        <Button onClick={handleGenerate} className="mb-6">
+          Generate Sample Questionnaire
+        </Button>
 
         {questionnaire.length > 0 && (
           <div className="space-y-4">
@@ -158,21 +149,26 @@ export default function VendorDiligencePage() {
                 
                 {answers[question] && (
                   <div className="p-4 border-t border-border space-y-3">
-                    {answers[question].map((result: any, j: number) => (
-                      <div key={j} className="text-sm">
-                        <p className="text-gray-400 mb-2">{result.snippet}</p>
-                        <a
-                          href={result.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-xs text-lime hover:underline flex items-center gap-1"
-                        >
-                          Source: {result.title}
-                          {result.section && ` → ${result.section}`}
-                          <ExternalLink className="w-3 h-3" />
-                        </a>
-                      </div>
-                    ))}
+                    {answers[question].map((result: any, j: number) => {
+                      const title = cleanResultTitle(result);
+                      const snippet = cleanResultSnippet(result);
+                      
+                      return (
+                        <div key={j} className="text-sm">
+                          <p className="text-gray-400 mb-2">{snippet}</p>
+                          <a
+                            href={result.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-xs text-lime hover:underline flex items-center gap-1"
+                          >
+                            Source: {title}
+                            {result.section && ` → ${result.section}`}
+                            <ExternalLink className="w-3 h-3" />
+                          </a>
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
               </div>
@@ -181,33 +177,6 @@ export default function VendorDiligencePage() {
         )}
       </Card>
 
-      <Card className="mb-8">
-        <div className="flex items-center gap-2 mb-4">
-          <Shield className="w-5 h-5 text-lime" />
-          <h2 className="text-2xl font-semibold">CVE & Vulnerability Check</h2>
-        </div>
-        <p className="text-gray-400 mb-4">
-          Search CVE databases automatically for known vulnerabilities in vendor products.
-        </p>
-
-        <div className="space-y-3 p-4 bg-bg rounded-lg border border-border">
-          <div className="flex items-start justify-between">
-            <div>
-              <div className="font-medium text-sm">Vendor Product X</div>
-              <div className="text-xs text-gray-500">Last checked: 2 hours ago</div>
-            </div>
-            <span className="text-xs px-2 py-1 bg-green-500/20 text-green-400 rounded">
-              0 High CVEs
-            </span>
-          </div>
-          <div className="text-xs text-gray-400">
-            Use <code className="px-1 py-0.5 bg-surface rounded">web_search</code> with 
-            <code className="px-1 py-0.5 bg-surface rounded ml-1">category: "security"</code> and 
-            <code className="px-1 py-0.5 bg-surface rounded ml-1">subcategory: "cve"</code> to 
-            search the CVE database.
-          </div>
-        </div>
-      </Card>
 
       <Card>
         <h2 className="text-2xl font-semibold mb-4">Implementation</h2>

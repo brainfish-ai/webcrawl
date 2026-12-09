@@ -54,23 +54,33 @@ Claude agent audits your site for search and AI answer engines. Finds content ga
    npm install
    ```
 
-3. **Set up environment variables:**
+3. **Seed demo collections:**
    ```bash
-   cp .env.example .env
+   WEBCRAWL_API_KEY=wc_live_... npm run seed
    ```
    
-   Edit `.env` and add your keys:
+   The seed script will create demo collections and print their IDs.
+
+4. **Set up environment variables:**
+   ```bash
+   cp .env.example .env.local
+   ```
+   
+   Edit `.env.local` and add your keys and collection IDs:
    ```
    WEBCRAWL_API_KEY=wc_live_...
-   ANTHROPIC_API_KEY=sk-ant-...  # Optional, for SEO demo
+   COMPETITOR_COLLECTION_ID=... # from seed script
+   COMPLIANCE_COLLECTION_ID=... # from seed script
+   VENDOR_COLLECTION_ID=...     # from seed script
+   ANTHROPIC_API_KEY=sk-ant-... # Optional, for SEO demo
    ```
 
-4. **Run the development server:**
+5. **Run the development server:**
    ```bash
    npm run dev
    ```
 
-5. **Open [http://localhost:3000](http://localhost:3000)**
+6. **Open [http://localhost:3000](http://localhost:3000)**
 
 ### Deploy to Vercel
 

@@ -10,6 +10,7 @@ export default function ComplianceRiskPage() {
   const [policyText, setPolicyText] = useState('');
   const [results, setResults] = useState<any[]>([]);
   const [isChecking, setIsChecking] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const workflow = {
     manual: {
@@ -63,22 +64,30 @@ export default function ComplianceRiskPage() {
   const handleCheck = async () => {
     if (!policyText) return;
     setIsChecking(true);
+    setError(null);
 
     try {
-      const response = await fetch('/api/collection-search', {
+      const response = await fetch('/api/compliance-search', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          collectionId: 'demo-gdpr-guidance',
           q: policyText,
           k: 5,
         }),
       });
 
       const data = await response.json();
-      setResults(data.results || []);
+      
+      if (!response.ok) {
+        setError(data.error || 'Check failed');
+        setResults([]);
+      } else {
+        setResults(data.results || []);
+      }
     } catch (error) {
       console.error('Check failed:', error);
+      setError('Check failed. Please try again.');
+      setResults([]);
     } finally {
       setIsChecking(false);
     }
@@ -116,8 +125,8 @@ export default function ComplianceRiskPage() {
       <Card className="mb-8">
         <h2 className="text-2xl font-semibold mb-6">Demo Collection</h2>
         <p className="text-gray-400 mb-4">
-          We have prebuilt a collection from GDPR guidance, ICO (UK) privacy guidance, and CCPA 
-          documentation. Paste policy text to find relevant clauses.
+          This demo uses a collection built from privacy regulator guidance. 
+          Run the seed script to create your own demo collection.
         </p>
 
         <div className="grid grid-cols-2 gap-2 mb-6">

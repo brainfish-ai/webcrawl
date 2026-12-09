@@ -4,7 +4,6 @@ import {
   Search, 
   Shield, 
   FileCheck, 
-  TrendingUp, 
   MessageSquare,
   LineChart,
   ArrowRight 
@@ -16,7 +15,7 @@ const demos = [
     title: 'Competitor Research',
     description: 'Track pricing, features, and product changes across competitors. Get cited answers and automatic alerts when anything changes.',
     icon: Search,
-    roi: 'Manual competitive analysis takes 4-8 hours per week. Automated tracking and instant search reduces this to minutes.',
+    roi: 'Automated tracking and cited answers reduce manual competitive research work.',
     apis: ['Collections', 'Monitors', 'Scrape'],
   },
   {
@@ -24,7 +23,7 @@ const demos = [
     title: 'Compliance & Regulatory Risk',
     description: 'Build a searchable library of regulator guidance and check policies against it. Get source-cited clauses and automatic update alerts.',
     icon: Shield,
-    roi: 'Policy reviews take 2-6 hours each. Instant search with citations cuts research time by 70-90%.',
+    roi: 'Automated search with citations reduces manual policy research work.',
     apis: ['Collections', 'Parse', 'Monitors'],
   },
   {
@@ -32,23 +31,15 @@ const demos = [
     title: 'Vendor & Security Due Diligence',
     description: 'Create collections from vendor trust centers, security pages, and CVE databases. Answer questionnaires with sourced evidence.',
     icon: FileCheck,
-    roi: 'Security questionnaires take 3-10 hours per vendor. Automated search and CVE checks reduce this to 30-60 minutes.',
+    roi: 'Automated search with cited evidence reduces manual questionnaire work.',
     apis: ['Collections', 'Search', 'CVE'],
-  },
-  {
-    id: 'sales-research',
-    title: 'Sales & Account Research',
-    description: 'Build account briefs from prospect websites, news, and public docs. Get cited intelligence for discovery calls.',
-    icon: TrendingUp,
-    roi: 'Pre-call research takes 1-2 hours per prospect. Automated intelligence gathering cuts this to 10-15 minutes.',
-    apis: ['Collections', 'Web Search', 'Scrape'],
   },
   {
     id: 'support-kb',
     title: 'Support & Docs Knowledge Base',
     description: 'Give coding agents instant access to your docs via MCP. Search with citations from Cursor, Claude, or any MCP client.',
     icon: MessageSquare,
-    roi: 'Engineers spend 30-60 minutes per day searching docs. Instant MCP search saves 15-30 minutes daily.',
+    roi: 'MCP integration reduces time spent searching docs during development.',
     apis: ['Collections', 'MCP'],
   },
   {
@@ -56,7 +47,7 @@ const demos = [
     title: 'SEO & AEO Analysis Agent',
     description: 'Claude agent audits your site for search and AI answer engines. Finds content gaps, technical issues, and AEO opportunities with citations.',
     icon: LineChart,
-    roi: 'Manual SEO audits take 4-8 hours per site. AI-powered analysis completes in 5-10 minutes with cited recommendations.',
+    roi: 'AI-powered analysis with cited recommendations reduces manual audit work.',
     apis: ['Map', 'Crawl', 'Search', 'Collections', 'Claude'],
   },
 ];
