@@ -50,14 +50,6 @@ See how your docs become a collection that any MCP client can search, with the s
 
 [Watch the MP4](docs/recordings/support-kb.mp4)
 
-### SEO and AEO analysis
-
-Point the analysis at a site and a target query to get a cited audit of content gaps and technical fixes. This recording shows the form and the keys it needs, and it runs with your own Webcrawl and Anthropic keys.
-
-![SEO and AEO analysis demo](docs/recordings/seo-agent.gif)
-
-[Watch the MP4](docs/recordings/seo-agent.mp4)
-
 ## Setup
 
 ### Prerequisites
@@ -121,7 +113,7 @@ Every demo has a calculator where the visitor enters hours per week, the share t
 
 ### Results
 
-Search results link back to their source URL. Titles and snippets are cleaned before display: YAML frontmatter is removed, and snippets are trimmed at a word or sentence boundary.
+Search results link back to their source URL. Titles and snippets are cleaned before display: YAML frontmatter and markdown formatting are removed, and snippets are trimmed at a word or sentence boundary.
 
 ## Webcrawl endpoints used
 

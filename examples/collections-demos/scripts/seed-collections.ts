@@ -2,8 +2,8 @@
 /**
  * Seed demo collections for Webcrawl Collections demos
  * 
- * Creates collections with single sources (multi-source collections currently 
- * only search the last source). Prints collection IDs for use in environment variables.
+ * Creates one collection per demo, each with a single source, and prints the
+ * collection IDs for use in environment variables.
  * 
  * Usage:
  *   WEBCRAWL_API_KEY=wc_live_... npm run seed
@@ -120,7 +120,7 @@ async function createCollection(coll: Collection, apiKey: string) {
     attempts++;
   }
 
-  console.log(`  ⚠ Indexing incomplete after ${maxAttempts * 2}s, but collection is created`);
+  console.log(`  Still indexing after ${maxAttempts * 2}s. The collection is created and becomes searchable when indexing finishes.`);
   return { id: collection.id, envVar: coll.envVar, name: coll.name };
 }
 
@@ -156,8 +156,6 @@ async function main() {
   }
   
   console.log('\n' + '='.repeat(60));
-  console.log('\nNote: Collections index one source each due to current API limitations.');
-  console.log('Multi-source collections only search the most recently indexed source.');
 }
 
 main().catch(console.error);
