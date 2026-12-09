@@ -1,0 +1,29 @@
+{
+  "name": "webcrawl",
+  "displayName": "Webcrawl",
+  "version": "1.0.0",
+  "description": "Search the web, read pages and documents as clean Markdown with source links, map and crawl sites, extract structured data, and watch pages for changes.",
+  "author": {
+    "name": "Brainfish",
+    "email": "support@brainfi.sh",
+    "url": "https://webcrawl.app"
+  },
+  "homepage": "https://webcrawl.app",
+  "repository": "https://github.com/brainfish-ai/webcrawl",
+  "license": "MIT",
+  "keywords": [
+    "web search",
+    "scrape",
+    "crawl",
+    "markdown",
+    "pdf",
+    "research",
+    "monitor"
+  ],
+  "defaultEnabled": true,
+  "mcpServers": {
+    "webcrawl": {
+      "url": "https://webcrawl.app/mcp"
+    }
+  }
+}

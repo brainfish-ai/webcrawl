@@ -65,6 +65,28 @@ No agent? Use the CLI directly: `npx webcrawl search "react 19 compiler"`.
 
 If webcrawl saves you time, a [star on GitHub](https://github.com/brainfish-ai/webcrawl) helps other developers find it.
 
+## Plugin marketplaces
+
+Install webcrawl as a plugin from the Cursor or Claude Code marketplace for one-click setup:
+
+### Cursor
+
+1. Open Customize in the sidebar
+2. Search for "webcrawl"
+3. Click Install
+
+Or add it from the marketplace at [cursor.com/marketplace](https://cursor.com/marketplace).
+
+### Claude Code
+
+1. Open `/plugin` in Claude Code
+2. Search for "webcrawl"
+3. Click Install
+
+Or browse the directory at [claude.ai/directory](https://claude.ai/directory).
+
+Both plugin installs connect to the hosted MCP server at `https://webcrawl.app/mcp`. Sign in with OAuth when prompted to create monitors and use authenticated features.
+
 ## MCP quickstart
 
 We recommend Node 24 LTS. Node 22.20+ also works.
