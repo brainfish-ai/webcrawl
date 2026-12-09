@@ -14,6 +14,50 @@ The app follows the webcrawl.app brand: the same color tokens, Fraunces, Geist a
 | Support and docs knowledge base | Connecting coding agents to your collections over the hosted MCP server | Collections, MCP |
 | SEO and AEO analysis agent | A Claude agent that maps, crawls and searches a site, streaming each tool call | Map, Crawl, Search, Anthropic SDK |
 
+## See it in action
+
+Recordings of each demo running locally against the Webcrawl API. Select the MP4 link under a clip for the full-resolution video.
+
+### Competitor research
+
+Ask a plain-language question about a competitor's pricing and get the passages that answer it, each linked to its source page.
+
+![Competitor research demo](docs/recordings/competitor-research.gif)
+
+[Watch the MP4](docs/recordings/competitor-research.mp4)
+
+### Compliance and regulatory risk
+
+Paste a policy clause and see the regulator guidance that applies to it, with a link to each ICO page.
+
+![Compliance and regulatory risk demo](docs/recordings/compliance-risk.gif)
+
+[Watch the MP4](docs/recordings/compliance-risk.mp4)
+
+### Vendor and security due diligence
+
+Pull the evidence for a security questionnaire item straight from a vendor's public trust center.
+
+![Vendor and security due diligence demo](docs/recordings/vendor-diligence.gif)
+
+[Watch the MP4](docs/recordings/vendor-diligence.mp4)
+
+### Support and docs knowledge base
+
+See how your docs become a collection that any MCP client can search, with the setup steps and the collection tools in one place.
+
+![Support and docs knowledge base demo](docs/recordings/support-kb.gif)
+
+[Watch the MP4](docs/recordings/support-kb.mp4)
+
+### SEO and AEO analysis
+
+Point the analysis at a site and a target query to get a cited audit of content gaps and technical fixes. This recording shows the form and the keys it needs, and it runs with your own Webcrawl and Anthropic keys.
+
+![SEO and AEO analysis demo](docs/recordings/seo-agent.gif)
+
+[Watch the MP4](docs/recordings/seo-agent.mp4)
+
 ## Setup
 
 ### Prerequisites
