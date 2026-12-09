@@ -1,169 +1,152 @@
 import Link from 'next/link';
-import { Card } from '@/components/Card';
-import { 
-  Search, 
-  Shield, 
-  FileCheck, 
-  MessageSquare,
-  LineChart,
-  ArrowRight 
-} from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
+import { IsoScene } from '@/components/iso/IsoScene';
+import { demoScenes, heroScene } from '@/components/iso/scenes';
+import { demos } from '@/lib/demos';
 
-const demos = [
+const steps = [
   {
-    id: 'competitor-research',
-    title: 'Competitor Research',
-    description: 'Track pricing, features, and product changes across competitors. Get cited answers and automatic alerts when anything changes.',
-    icon: Search,
-    roi: 'Automated tracking and cited answers reduce manual competitive research work.',
-    apis: ['Collections', 'Monitors', 'Scrape'],
+    no: '01',
+    title: 'Create a collection',
+    body: 'Add websites, docs sites or sitemaps as sources. Webcrawl crawls and indexes them for you.',
   },
   {
-    id: 'compliance-risk',
-    title: 'Compliance & Regulatory Risk',
-    description: 'Build a searchable library of regulator guidance and check policies against it. Get source-cited clauses and automatic update alerts.',
-    icon: Shield,
-    roi: 'Automated search with citations reduces manual policy research work.',
-    apis: ['Collections', 'Parse', 'Monitors'],
+    no: '02',
+    title: 'Search with scope',
+    body: 'Query by meaning and keyword, scoped by source, path or type. Every passage comes back with its URL.',
   },
   {
-    id: 'vendor-diligence',
-    title: 'Vendor & Security Due Diligence',
-    description: 'Create collections from vendor trust centers, security pages, and CVE databases. Answer questionnaires with sourced evidence.',
-    icon: FileCheck,
-    roi: 'Automated search with cited evidence reduces manual questionnaire work.',
-    apis: ['Collections', 'Search', 'CVE'],
+    no: '03',
+    title: 'Answer with citations',
+    body: 'Show the passages in your app, or hand them to an agent so its answer links back to the source.',
   },
   {
-    id: 'support-kb',
-    title: 'Support & Docs Knowledge Base',
-    description: 'Give coding agents instant access to your docs via MCP. Search with citations from Cursor, Claude, or any MCP client.',
-    icon: MessageSquare,
-    roi: 'MCP integration reduces time spent searching docs during development.',
-    apis: ['Collections', 'MCP'],
-  },
-  {
-    id: 'seo-agent',
-    title: 'SEO & AEO Analysis Agent',
-    description: 'Claude agent audits your site for search and AI answer engines. Finds content gaps, technical issues, and AEO opportunities with citations.',
-    icon: LineChart,
-    roi: 'AI-powered analysis with cited recommendations reduces manual audit work.',
-    apis: ['Map', 'Crawl', 'Search', 'Collections', 'Claude'],
+    no: '04',
+    title: 'Connect over MCP',
+    body: 'Point Cursor, Claude or any MCP client at webcrawl.app/mcp to search your collections from the editor.',
   },
 ];
 
 export default function HomePage() {
   return (
-    <div className="container mx-auto px-4 py-12">
-      <div className="max-w-4xl mx-auto text-center mb-16">
-        <h1 className="text-5xl font-bold mb-6 text-balance">
-          Turn web content into business intelligence
-        </h1>
-        <p className="text-xl text-gray-400 mb-8 text-balance">
-          Webcrawl Collections crawls websites, docs, and PDFs into searchable knowledge stores. 
-          Get source-cited answers, automatic change tracking, and an audit trail of evidence.
-        </p>
-        <div className="flex items-center justify-center gap-4">
-          <a
-            href="https://webcrawl.app"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 px-6 py-3 bg-lime text-bg rounded-lg font-medium hover:bg-lime-dark transition-colors"
-          >
-            Get API Key
-            <ArrowRight className="w-4 h-4" />
-          </a>
-          <a
-            href="https://github.com/brainfish-ai/webcrawl"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 px-6 py-3 bg-surface border border-border rounded-lg font-medium hover:bg-surface/80 transition-colors"
-          >
-            View on GitHub
-          </a>
+    <>
+      <section className="hero-bg border-b border-line">
+        <div className="mx-auto grid max-w-site items-center gap-10 px-4 pb-16 pt-12 sm:px-6 md:grid-cols-[1fr_1.05fr] md:pb-20 md:pt-16">
+          <div className="flex flex-col items-start">
+            <a
+              href="https://github.com/brainfish-ai/webcrawl/tree/main/examples/collections-demos"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="pill mb-6 hover:border-line-strong"
+            >
+              <span className="pill-dot" aria-hidden="true" />
+              Open-source examples, MIT licensed
+            </a>
+            <h1 className="display max-w-[14ch] text-[clamp(40px,5.4vw,64px)]">
+              Collections, put to work.
+            </h1>
+            <p className="mt-5 max-w-[44ch] text-lg text-ink-2">
+              Five business workflows built on Webcrawl Collections. Each one turns public web pages into a
+              searchable store and answers with the source of every passage.
+            </p>
+            <div className="mt-7 flex flex-wrap gap-2.5">
+              <Link href="#demos" className="btn btn-primary">
+                Explore the demos
+              </Link>
+              <a href="https://webcrawl.app" target="_blank" rel="noopener noreferrer" className="btn">
+                Get an API key
+              </a>
+            </div>
+            <p className="mt-4 text-[13px] text-ink-3">
+              Runs on the hosted API at webcrawl.app. Keys stay on the server.
+            </p>
+          </div>
+
+          <div className="iso-hover mx-auto w-full max-w-[520px] md:ml-auto">
+            <IsoScene shapes={heroScene()} title="A grid of crawled pages with one page lifted out as a cited answer" />
+          </div>
         </div>
-      </div>
+      </section>
 
-      <div className="grid md:grid-cols-2 gap-6 max-w-6xl mx-auto">
-        {demos.map((demo) => {
-          const Icon = demo.icon;
-          return (
-            <Link key={demo.id} href={`/${demo.id}`}>
-              <Card className="h-full hover:border-lime/50 transition-all cursor-pointer group">
-                <div className="flex items-start gap-4">
-                  <div className="p-3 bg-lime/10 rounded-lg group-hover:bg-lime/20 transition-colors">
-                    <Icon className="w-6 h-6 text-lime" />
-                  </div>
-                  <div className="flex-1">
-                    <h3 className="text-xl font-semibold mb-2 group-hover:text-lime transition-colors">
-                      {demo.title}
-                    </h3>
-                    <p className="text-gray-400 mb-4">{demo.description}</p>
-                    <div className="space-y-2">
-                      <p className="text-sm text-gray-500">{demo.roi}</p>
-                      <div className="flex flex-wrap gap-2">
-                        {demo.apis.map((api) => (
-                          <span
-                            key={api}
-                            className="text-xs px-2 py-1 bg-surface border border-border rounded"
-                          >
-                            {api}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                  <ArrowRight className="w-5 h-5 text-gray-600 group-hover:text-lime transition-colors" />
+      <section id="demos" className="scroll-mt-24 border-b border-line py-20 md:py-24">
+        <div className="mx-auto max-w-site px-4 sm:px-6">
+          <p className="eyebrow">Demos</p>
+          <h2 className="display mt-3 max-w-[18ch] text-[clamp(30px,3.6vw,44px)]">
+            Five workflows. Every answer cited.
+          </h2>
+          <p className="mt-4 max-w-[60ch] text-ink-2">
+            Each demo includes a business case you fill in with your own numbers, a live search against a seeded
+            collection, and the code to build it yourself.
+          </p>
+
+          <div className="mt-12 grid gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-3">
+            {demos.map((demo) => (
+              <Link
+                key={demo.id}
+                href={`/${demo.id}`}
+                className="iso-hover group flex flex-col bg-card p-6 transition-colors hover:bg-[#fdfdfb]"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="fig-no">{demo.fig}</span>
+                  <ArrowRight className="h-4 w-4 text-ink-3 transition-transform group-hover:translate-x-0.5 group-hover:text-ink" />
                 </div>
-              </Card>
-            </Link>
-          );
-        })}
-      </div>
-
-      <div className="max-w-4xl mx-auto mt-16">
-        <Card>
-          <h2 className="text-2xl font-semibold mb-4">How it works</h2>
-          <div className="space-y-4 text-gray-400">
-            <div className="flex items-start gap-3">
-              <div className="w-6 h-6 rounded-full bg-lime text-bg flex items-center justify-center font-semibold text-sm flex-shrink-0">
-                1
-              </div>
+                <div className="my-5 grid h-[150px] place-items-center">
+                  <IsoScene shapes={demoScenes[demo.id]()} className="max-h-[150px] max-w-[190px]" />
+                </div>
+                <h3 className="text-[15px] tracking-[-0.01em]">{demo.title}</h3>
+                <p className="mt-1.5 text-sm text-ink-3">{demo.tagline}</p>
+                <div className="mt-4 flex flex-wrap gap-1.5">
+                  {demo.apis.map((api) => (
+                    <span key={api} className="chip">
+                      {api}
+                    </span>
+                  ))}
+                </div>
+              </Link>
+            ))}
+            <div className="flex flex-col justify-between bg-sunk p-6">
               <div>
-                <strong className="text-white">Create a collection</strong> and add sources: websites, 
-                GitHub repos, PDFs, or sitemaps.
+                <span className="fig-no">Your turn</span>
+                <h3 className="mt-5 text-[15px]">Build your own</h3>
+                <p className="mt-1.5 text-sm text-ink-3">
+                  Fork the repo, run the seed script against your own sources and deploy to Vercel.
+                </p>
               </div>
-            </div>
-            <div className="flex items-start gap-3">
-              <div className="w-6 h-6 rounded-full bg-lime text-bg flex items-center justify-center font-semibold text-sm flex-shrink-0">
-                2
-              </div>
-              <div>
-                <strong className="text-white">Search with scope</strong> by domain, path, file type, 
-                or source. Get ranked results with citations.
-              </div>
-            </div>
-            <div className="flex items-start gap-3">
-              <div className="w-6 h-6 rounded-full bg-lime text-bg flex items-center justify-center font-semibold text-sm flex-shrink-0">
-                3
-              </div>
-              <div>
-                <strong className="text-white">Add monitors</strong> to track changes. Get alerts when 
-                pricing, features, policies, or guidance updates.
-              </div>
-            </div>
-            <div className="flex items-start gap-3">
-              <div className="w-6 h-6 rounded-full bg-lime text-bg flex items-center justify-center font-semibold text-sm flex-shrink-0">
-                4
-              </div>
-              <div>
-                <strong className="text-white">Connect via MCP</strong> to give Cursor, Claude, or 
-                any agent instant access to your collections.
-              </div>
+              <a
+                href="https://github.com/brainfish-ai/webcrawl/tree/main/examples/collections-demos"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-sm mt-6 self-start"
+              >
+                View the source
+              </a>
             </div>
           </div>
-        </Card>
-      </div>
-    </div>
+        </div>
+      </section>
+
+      <section className="py-20 md:py-24">
+        <div className="mx-auto max-w-site px-4 sm:px-6">
+          <p className="eyebrow">How it works</p>
+          <h2 className="display mt-3 max-w-[18ch] text-[clamp(30px,3.6vw,44px)]">From pages to cited answers.</h2>
+          <ol className="mt-12 grid border-y border-line sm:grid-cols-2 lg:grid-cols-4">
+            {steps.map((s, i) => (
+              <li
+                key={s.no}
+                className={`p-6 ${i ? 'border-t border-line sm:border-t-0' : ''} ${
+                  i % 2 ? 'sm:border-l' : ''
+                } ${i === 2 ? 'sm:border-t lg:border-t-0' : ''} ${i === 3 ? 'sm:border-t lg:border-t-0' : ''} ${
+                  i === 2 ? 'lg:border-l' : ''
+                } border-line`}
+              >
+                <span className="fig-no">{s.no}</span>
+                <h3 className="mt-3 text-[15px]">{s.title}</h3>
+                <p className="mt-1.5 text-sm text-ink-3">{s.body}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+    </>
   );
 }

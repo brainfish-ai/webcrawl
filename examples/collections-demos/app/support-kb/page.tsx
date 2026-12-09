@@ -1,62 +1,42 @@
-'use client';
-
-import { Card } from '@/components/Card';
+import type { Metadata } from 'next';
+import { DemoHeader } from '@/components/DemoHeader';
 import { ROIPanel } from '@/components/ROIPanel';
-import { MessageSquare, Copy, CheckCircle } from 'lucide-react';
-import { useState } from 'react';
+import { CodeBlock } from '@/components/CodeBlock';
+import { Card, CardHeader } from '@/components/Card';
+import { DemoBody } from '@/components/BuildIt';
 
-export default function SupportKBPage() {
-  const [copiedSection, setCopiedSection] = useState<string | null>(null);
+export const metadata: Metadata = { title: 'Support and docs knowledge base' };
 
-  const workflow = {
-    manual: {
-      title: 'Manual Docs Search',
-      steps: [
-        'Open docs site in browser and use search',
-        'Click through multiple results to find answer',
-        'Copy-paste code examples and descriptions',
-        'Open multiple tabs to compare approaches',
-        'No citation trail for where code came from',
-        'Repeat process multiple times per day',
-      ],
-    },
-    automated: {
-      title: 'MCP Integration',
-      capabilities: [
-        'Collections index your docs automatically',
-        'Agent searches from Cursor, Claude, or any MCP client',
-        'Instant answers with source URLs',
-        'Scoped search by path, section, or doc type',
-        'No context switching to browser',
-        'Full citation trail in agent responses',
-      ],
-    },
-    impact: {
-      title: 'Business Impact',
-      benefits: [
-        'Engineers save 15-30 minutes daily',
-        'No tab switching during development',
-        'Source-cited code examples',
-        'Instant access to internal docs',
-        'Repeatable queries as docs evolve',
-        'Reduced onboarding time for new engineers',
-      ],
-    },
-  };
+const workflow = {
+  manual: {
+    title: 'Searching docs by hand',
+    steps: [
+      'Leave the editor and search the docs site',
+      'Open several results to find the right page',
+      'Copy examples back into the editor',
+      'Lose track of where each snippet came from',
+    ],
+  },
+  automated: {
+    title: 'Docs over MCP',
+    capabilities: [
+      'Index your docs into a collection',
+      'Your agent searches it from Cursor, Claude or any MCP client',
+      'Scope by path, site or document type',
+      'Answers include links to the pages used',
+    ],
+  },
+  impact: {
+    title: 'What you get',
+    benefits: [
+      'Fewer trips out of the editor',
+      'Code suggestions you can trace to the docs',
+      'Internal docs available to the same agent',
+    ],
+  },
+};
 
-  const calculator = {
-    defaultHoursPerWeek: 2.5,
-    defaultHourlyRate: 120,
-    timeSavingsDescription: 'Engineers typically spend 30-60 minutes per day searching docs and copying examples. MCP integration saves 15-30 minutes daily.',
-  };
-
-  const handleCopy = (section: string, text: string) => {
-    navigator.clipboard.writeText(text);
-    setCopiedSection(section);
-    setTimeout(() => setCopiedSection(null), 2000);
-  };
-
-  const mcpConfig = `{
+const mcpConfig = `{
   "mcpServers": {
     "webcrawl": {
       "url": "https://webcrawl.app/mcp"
@@ -64,243 +44,96 @@ export default function SupportKBPage() {
   }
 }`;
 
-  const examplePrompt = `Search my Next.js docs collection for server actions with file uploads.`;
+const createCollection = `curl -X POST https://webcrawl.app/v1/collections \\
+  -H "Authorization: Bearer $WEBCRAWL_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{"name": "Next.js docs"}'
 
-  const cursorPrompt = `I need to implement file uploads in a Next.js server action. Search the Next.js docs collection for examples of:
-- Server actions with file handling
-- FormData in server components
-- Error handling for uploads
+curl -X POST https://webcrawl.app/v1/collections/COLLECTION_ID/sources \\
+  -H "Authorization: Bearer $WEBCRAWL_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{"type": "website", "url": "https://nextjs.org/docs/app"}'`;
 
-Show me the relevant docs with source URLs.`;
+const prompt = `I need to handle file uploads in a Next.js server action. Search my "Next.js docs" collection for:
+- server actions that receive FormData
+- limits on request body size
+- error handling for uploads
 
+Cite the docs pages you used.`;
+
+const tools = [
+  { name: 'collections_list', body: 'List your collections with document counts.', ask: 'List my collections' },
+  {
+    name: 'collection_search',
+    body: 'Search a collection, optionally scoped by source, site, path or type.',
+    ask: 'Search my Next.js docs for "server actions" under /app',
+  },
+  { name: 'collection_read', body: 'Read the full content of one indexed document.', ask: 'Read the server actions page in full' },
+  {
+    name: 'collection_add_source',
+    body: 'Add a website, GitHub repo or sitemap to a collection.',
+    ask: 'Add https://docs.stripe.com/api to my API docs collection',
+  },
+  { name: 'collection_status', body: 'Show build status and document counts.', ask: 'Is my docs collection done indexing?' },
+];
+
+export default function SupportKBPage() {
   return (
-    <div className="container mx-auto px-4 py-12 max-w-6xl">
-      <div className="mb-8">
-        <div className="flex items-center gap-3 mb-4">
-          <div className="p-3 bg-lime/10 rounded-lg">
-            <MessageSquare className="w-8 h-8 text-lime" />
-          </div>
-          <div>
-            <h1 className="text-4xl font-bold">Support & Docs Knowledge Base</h1>
-            <p className="text-gray-400">Give agents instant access via MCP</p>
-          </div>
-        </div>
-        <p className="text-lg text-gray-400">
-          Build collections from your docs and connect them to Cursor, Claude, or any MCP client. 
-          Search with citations without leaving your editor.
-        </p>
-      </div>
+    <>
+      <DemoHeader id="support-kb" />
+      <DemoBody>
+        <Card>
+          <CardHeader
+            eyebrow="Set up in three steps"
+            title="Connect your docs to your agent"
+            description="No UI needed here: once the MCP server is added, your agent calls the collection tools directly."
+          />
+          <ol className="grid gap-px bg-line lg:grid-cols-3">
+            <li className="flex flex-col gap-3 bg-card p-6">
+              <span className="fig-no">01</span>
+              <h3 className="text-[15px]">Add the MCP server</h3>
+              <p className="text-sm text-ink-3">
+                Add this to your client’s MCP settings: Cursor settings, <code className="text-[12px]">claude_desktop_config.json</code> or{' '}
+                <code className="text-[12px]">~/.claude.json</code>.
+              </p>
+              <CodeBlock code={mcpConfig} label="mcp.json" />
+            </li>
+            <li className="flex flex-col gap-3 bg-card p-6">
+              <span className="fig-no">02</span>
+              <h3 className="text-[15px]">Create a docs collection</h3>
+              <p className="text-sm text-ink-3">Index the docs, wiki or help centre your team searches most.</p>
+              <CodeBlock code={createCollection} label="Shell" />
+            </li>
+            <li className="flex flex-col gap-3 bg-card p-6">
+              <span className="fig-no">03</span>
+              <h3 className="text-[15px]">Ask your agent</h3>
+              <p className="text-sm text-ink-3">Name the collection in your prompt and ask for citations.</p>
+              <CodeBlock code={prompt} label="Prompt" wrap />
+            </li>
+          </ol>
+        </Card>
 
-      <ROIPanel workflow={workflow} calculator={calculator} />
+        <Card>
+          <CardHeader eyebrow="Reference" title="Collection tools on the MCP server" />
+          <ul className="grid gap-px bg-line sm:grid-cols-2 lg:grid-cols-3">
+            {tools.map((t) => (
+              <li key={t.name} className="bg-card p-5">
+                <code className="text-[13px] font-semibold text-olive">{t.name}</code>
+                <p className="mt-1.5 text-sm text-ink-2">{t.body}</p>
+                <p className="mt-3 border-l-2 border-lime pl-3 text-[13px] italic text-ink-3">“{t.ask}”</p>
+              </li>
+            ))}
+          </ul>
+        </Card>
 
-      <Card className="mb-8">
-        <h2 className="text-2xl font-semibold mb-6">MCP Setup</h2>
-        <p className="text-gray-400 mb-4">
-          Connect Webcrawl Collections to Cursor, Claude Desktop, or any MCP client in one step.
-        </p>
-
-        <div className="space-y-6">
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <h3 className="font-semibold">1. Add MCP Server</h3>
-              <button
-                onClick={() => handleCopy('config', mcpConfig)}
-                className="text-xs text-gray-400 hover:text-lime flex items-center gap-1"
-              >
-                {copiedSection === 'config' ? (
-                  <>
-                    <CheckCircle className="w-3 h-3" />
-                    Copied
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-3 h-3" />
-                    Copy
-                  </>
-                )}
-              </button>
-            </div>
-            <p className="text-sm text-gray-400 mb-3">
-              Add this to your MCP settings file:
-            </p>
-            <pre className="p-4 bg-bg rounded-lg border border-border text-xs overflow-x-auto">
-              {mcpConfig}
-            </pre>
-            <p className="text-xs text-gray-500 mt-2">
-              <strong>Cursor:</strong> Settings → Features → Model Context Protocol<br />
-              <strong>Claude Desktop:</strong> <code>claude_desktop_config.json</code><br />
-              <strong>Claude Code:</strong> <code>~/.claude.json</code>
-            </p>
-          </div>
-
-          <div>
-            <h3 className="font-semibold mb-2">2. Create Your Collection</h3>
-            <p className="text-sm text-gray-400 mb-3">
-              Index your docs, internal wikis, or support articles:
-            </p>
-            <pre className="p-4 bg-bg rounded-lg border border-border text-xs overflow-x-auto">
-{`curl -X POST https://api.webcrawl.app/v1/collections \\
-  -H "Authorization: Bearer YOUR_KEY" \\
-  -d '{"name": "My Docs"}'
-
-# Add your docs site
-curl -X POST https://api.webcrawl.app/v1/collections/COLLECTION_ID/sources \\
-  -H "Authorization: Bearer YOUR_KEY" \\
-  -d '{
-    "type": "website",
-    "url": "https://docs.yoursite.com",
-    "include": ["/guides", "/api"]
-  }'`}
-            </pre>
-          </div>
-
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <h3 className="font-semibold">3. Use in Your Agent</h3>
-              <button
-                onClick={() => handleCopy('prompt', cursorPrompt)}
-                className="text-xs text-gray-400 hover:text-lime flex items-center gap-1"
-              >
-                {copiedSection === 'prompt' ? (
-                  <>
-                    <CheckCircle className="w-3 h-3" />
-                    Copied
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-3 h-3" />
-                    Copy
-                  </>
-                )}
-              </button>
-            </div>
-            <p className="text-sm text-gray-400 mb-3">
-              Example prompt for Cursor or Claude:
-            </p>
-            <div className="p-4 bg-bg rounded-lg border border-border text-sm whitespace-pre-wrap">
-              {cursorPrompt}
-            </div>
-          </div>
-        </div>
-      </Card>
-
-      <Card className="mb-8">
-        <h2 className="text-2xl font-semibold mb-4">Available MCP Tools</h2>
-        <div className="space-y-4">
-          <div className="p-4 bg-bg rounded-lg border border-border">
-            <h3 className="font-semibold text-sm mb-2">collections_list</h3>
-            <p className="text-xs text-gray-400 mb-2">
-              List all your collections with document counts and metadata.
-            </p>
-            <code className="text-xs text-lime">
-              List my collections
-            </code>
-          </div>
-
-          <div className="p-4 bg-bg rounded-lg border border-border">
-            <h3 className="font-semibold text-sm mb-2">collection_search</h3>
-            <p className="text-xs text-gray-400 mb-2">
-              Search within a collection with optional scope filters (source, site, path, type).
-            </p>
-            <code className="text-xs text-lime">
-              Search my-docs-collection for "authentication middleware" in /api paths
-            </code>
-          </div>
-
-          <div className="p-4 bg-bg rounded-lg border border-border">
-            <h3 className="font-semibold text-sm mb-2">collection_read</h3>
-            <p className="text-xs text-gray-400 mb-2">
-              Read the full content of a specific document with its metadata.
-            </p>
-            <code className="text-xs text-lime">
-              Read document at https://docs.example.com/api/auth
-            </code>
-          </div>
-
-          <div className="p-4 bg-bg rounded-lg border border-border">
-            <h3 className="font-semibold text-sm mb-2">collection_add_source</h3>
-            <p className="text-xs text-gray-400 mb-2">
-              Add a website, GitHub repo, or sitemap to a collection.
-            </p>
-            <code className="text-xs text-lime">
-              Add https://docs.stripe.com/api to my-collection
-            </code>
-          </div>
-
-          <div className="p-4 bg-bg rounded-lg border border-border">
-            <h3 className="font-semibold text-sm mb-2">collection_status</h3>
-            <p className="text-xs text-gray-400 mb-2">
-              Get build status, document counts, and storage info for a collection.
-            </p>
-            <code className="text-xs text-lime">
-              Show status of my-docs-collection
-            </code>
-          </div>
-        </div>
-      </Card>
-
-      <Card className="mb-8">
-        <h2 className="text-2xl font-semibold mb-4">Use Cases</h2>
-        <div className="space-y-4">
-          <div>
-            <h3 className="font-semibold text-sm mb-2">Internal Documentation</h3>
-            <p className="text-xs text-gray-400">
-              Index Notion wikis, Confluence pages, or internal docs. Engineers get instant 
-              answers without leaving their editor.
-            </p>
-          </div>
-          <div>
-            <h3 className="font-semibold text-sm mb-2">Support Knowledge Base</h3>
-            <p className="text-xs text-gray-400">
-              Support agents use Claude or Cursor to search help articles, troubleshooting 
-              guides, and known issues with citations.
-            </p>
-          </div>
-          <div>
-            <h3 className="font-semibold text-sm mb-2">Code Examples Library</h3>
-            <p className="text-xs text-gray-400">
-              Index GitHub repos with examples. Agents find and suggest relevant code patterns 
-              with source links.
-            </p>
-          </div>
-          <div>
-            <h3 className="font-semibold text-sm mb-2">API Documentation</h3>
-            <p className="text-xs text-gray-400">
-              Developers ask questions about API endpoints and get cited examples from your 
-              OpenAPI specs and guides.
-            </p>
-          </div>
-        </div>
-      </Card>
-
-      <Card>
-        <h2 className="text-2xl font-semibold mb-4">Implementation</h2>
-        <pre className="p-4 bg-bg rounded-lg border border-border text-xs overflow-x-auto">
-{`// Create collection from your docs
-const { collection } = await fetch('https://api.webcrawl.app/v1/collections', {
-  method: 'POST',
-  body: JSON.stringify({ name: 'Next.js Docs' })
-}).then(r => r.json());
-
-// Add docs site as source
-await fetch(\`https://api.webcrawl.app/v1/collections/\${collection.id}/sources\`, {
-  method: 'POST',
-  body: JSON.stringify({
-    type: 'website',
-    url: 'https://nextjs.org/docs',
-    include: ['/app', '/pages']
-  })
-});
-
-// Search from your agent via MCP
-// Agent calls collection_search tool with:
-// - collection_id: collection.id
-// - query: "server actions file upload"
-// - scope: { path: "/app" }
-
-// Results include source URLs for citations`}
-        </pre>
-      </Card>
-    </div>
+        <ROIPanel
+          workflow={workflow}
+          calculator={{
+            timeSavingsDescription:
+              'Enter how long your engineers spend searching docs each week and how much you expect in-editor search to save.',
+          }}
+        />
+      </DemoBody>
+    </>
   );
 }

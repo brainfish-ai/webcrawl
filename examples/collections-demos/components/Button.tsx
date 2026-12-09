@@ -1,38 +1,32 @@
-import { ReactNode } from 'react';
+import type { ButtonHTMLAttributes, ReactNode } from 'react';
 
-interface ButtonProps {
+interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   children: ReactNode;
-  onClick?: () => void;
-  disabled?: boolean;
-  variant?: 'primary' | 'secondary' | 'ghost';
-  type?: 'button' | 'submit';
-  className?: string;
+  variant?: 'primary' | 'secondary' | 'ink';
+  size?: 'md' | 'sm';
+  loading?: boolean;
 }
 
 export function Button({
   children,
-  onClick,
-  disabled,
   variant = 'primary',
+  size = 'md',
+  loading = false,
+  disabled,
   type = 'button',
   className = '',
+  ...rest
 }: ButtonProps) {
-  const baseClasses =
-    'px-4 py-2 rounded-lg font-medium transition-all disabled:opacity-50 disabled:cursor-not-allowed';
-  
-  const variantClasses = {
-    primary: 'bg-lime text-bg hover:bg-lime-dark',
-    secondary: 'bg-surface border border-border hover:bg-surface/80',
-    ghost: 'hover:bg-surface/50',
-  };
-
+  const variantCls = variant === 'primary' ? 'btn-primary' : variant === 'ink' ? 'btn-ink' : '';
   return (
     <button
       type={type}
-      onClick={onClick}
-      disabled={disabled}
-      className={`${baseClasses} ${variantClasses[variant]} ${className}`}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
+      className={`btn ${variantCls} ${size === 'sm' ? 'btn-sm' : ''} ${className}`}
+      {...rest}
     >
+      {loading && <span className="spinner" aria-hidden="true" />}
       {children}
     </button>
   );
