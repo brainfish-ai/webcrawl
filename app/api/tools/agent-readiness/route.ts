@@ -4,7 +4,6 @@ import { toolsScanAgentReadiness } from "../../../../src/tools/agent-readiness";
 import { gateToolsRequest, json, parseUrlBody } from "../../../../src/tools/handler";
 import {
   extractTurnstileToken,
-  isBrowserOriginatedRequest,
   isTurnstileConfigured,
   verifyTurnstile,
 } from "../../../../src/auth/turnstile";
@@ -15,15 +14,10 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 /**
- * The free widget on webcrawl.app calls this from the browser (same-origin fetch
- * with the tools fingerprint header). Everything else (curl, scripts, agents)
- * must send a Webcrawl API key.
+ * Agent Readiness Checker: free widget usage or API key access.
+ * - Requests WITH a valid Webcrawl API key: full access, no Turnstile, no rate limit
+ * - Requests WITHOUT an API key: must pass Turnstile (when configured) + per-IP/fingerprint rate limits
  */
-function isFirstPartyBrowserCall(req: Request): boolean {
-  const site = req.headers.get("sec-fetch-site");
-  const fp = req.headers.get("x-webcrawl-fp");
-  return site === "same-origin" && !!fp;
-}
 
 async function hasValidApiKey(req: Request): Promise<boolean> {
   const auth = req.headers.get("authorization") || req.headers.get("x-api-key");
@@ -48,20 +42,8 @@ function extractDomain(urlString: string): string {
 /** Agent Readiness Checker proxy to isitagentready.com/api/scan. */
 export async function POST(req: Request): Promise<Response> {
   const keyed = await hasValidApiKey(req);
-  if (!keyed && !isFirstPartyBrowserCall(req)) {
-    return json(
-      {
-        success: false,
-        code: "unauthorized",
-        error:
-          "An API key is required. Send Authorization: Bearer <WEBCRAWL_API_KEY>. Get a free key at https://webcrawl.app/signup.",
-        signupUrl: "https://webcrawl.app/signup?utm_source=agent-readiness-api",
-      },
-      401,
-      { "www-authenticate": 'Bearer realm="webcrawl"' },
-    );
-  }
-
+  
+  // Apply rate limiting for all unkeyed requests (IP + fingerprint based)
   const gate = gateToolsRequest(req, "agent-readiness");
   if (!keyed && !gate.ok) return gate.response;
   const rate = gate.ok ? gate.rate : null;
@@ -72,13 +54,13 @@ export async function POST(req: Request): Promise<Response> {
   }
   if (!("url" in parsed)) return json(parsed, 400);
 
-  // Verify Turnstile for browser requests when configured
-  const headers: Record<string, string> = {};
-  req.headers.forEach((value, key) => {
-    headers[key] = value;
-  });
-  const isBrowser = isBrowserOriginatedRequest(headers);
-  if (!keyed && isBrowser && isTurnstileConfigured()) {
+  // Verify Turnstile for ALL unkeyed requests when configured
+  // Only requests with valid API keys bypass Turnstile
+  if (!keyed && isTurnstileConfigured()) {
+    const headers: Record<string, string> = {};
+    req.headers.forEach((value, key) => {
+      headers[key] = value;
+    });
     const body = typeof parsed === "object" && parsed !== null ? parsed : {};
     const token = extractTurnstileToken(body, headers);
     const verification = await verifyTurnstile({
@@ -90,7 +72,7 @@ export async function POST(req: Request): Promise<Response> {
         {
           success: false,
           code: "turnstile_failed",
-          error: "Bot verification failed. Please try again.",
+          error: "Bot verification failed. Please refresh the page and try again.",
         },
         403,
       );
