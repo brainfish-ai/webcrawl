@@ -318,6 +318,8 @@ Every community improvement to a target plugin (`src/targets/`), vertical extrac
 
 **[Collections Demos](./examples/collections-demos)** — Six business workflow demos showing how Webcrawl Collections + other APIs build competitive intelligence, compliance checks, vendor due diligence, sales research, support knowledge bases, and SEO analysis. Each demo includes ROI calculators and source citations.
 
+**[PQ Vendor Audit](./examples/pq-vendor-audit)** — Collect what vendors publicly say about post-quantum cryptography (quoted, linked, dated), probe their public hosts' TLS key exchange, and write a reviewed table. Uses map, search and scrape to find published PQC statements, with one TLS 1.3 handshake per host.
+
 ### Show your build
 
 Built something with webcrawl, like a price tracker, a docs corpus, a research agent, or a monitor that saved you a refresh? Open a [Show your build](https://github.com/brainfish-ai/webcrawl/discussions/categories/show-and-tell) discussion with the prompt you used and a screenshot. We feature the best ones here and in release notes.

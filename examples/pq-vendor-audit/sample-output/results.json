@@ -1,0 +1,3357 @@
+{
+  "generatedAt": "2026-12-10T06:39:51.215Z",
+  "node": "v24.22.1",
+  "status": "DRAFT: NEEDS HUMAN REVIEW. Do not publish before every vendor has a signed-off review (see README).",
+  "creditsCharged": 0,
+  "creditsFullRunEquivalent": 76,
+  "apiCalls": {
+    "search": 0,
+    "map": 0,
+    "scrape": 0
+  },
+  "cacheHits": 64,
+  "vendors": [
+    {
+      "vendor": "Stripe",
+      "category": "payments",
+      "domains": [
+        "stripe.com"
+      ],
+      "parentDomains": [],
+      "readOn": "2026-12-10",
+      "map": {
+        "ok": true,
+        "urls": 500,
+        "blocked": false
+      },
+      "search": {
+        "queries": [
+          "Stripe post-quantum cryptography",
+          "Stripe ML-KEM X25519MLKEM768 hybrid key exchange TLS",
+          "Stripe quantum security roadmap"
+        ],
+        "uniqueResults": 13
+      },
+      "claims": [
+        {
+          "id": "stripe-1",
+          "quote": "Experts have long expected quantum computers to eventually weaken some widely used cryptography, including the algorithms that protect most internet traffic. Yesterday, the National Security Agency (NSA) urged organizations to immediately accelerate their transition to post-quantum cryptography (PQC), which is designed to resist attacks by quantum computers.",
+          "heading": "Securing internet commerce with post-quantum cryptography (PQC)",
+          "url": "https://stripe.com/blog/pqc",
+          "pageTitle": "Securing internet commerce with post-quantum cryptography (PQC)",
+          "kind": "mention",
+          "protocol": "general",
+          "comparableTo443": false,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "Stripe",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "published": "2026-12-03T00:00-08:00",
+            "best": {
+              "value": "2026-12-03T00:00-08:00",
+              "kind": "published (page metadata)"
+            }
+          }
+        },
+        {
+          "id": "stripe-2",
+          "quote": "Many of Stripe’s internal systems already use PQC, and we are working to expand PQC adoption across our services and partners.",
+          "heading": "Securing internet commerce with post-quantum cryptography (PQC)",
+          "url": "https://stripe.com/blog/pqc",
+          "pageTitle": "Securing internet commerce with post-quantum cryptography (PQC)",
+          "kind": "supported",
+          "protocol": "general",
+          "comparableTo443": false,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "Stripe",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "published": "2026-12-03T00:00-08:00",
+            "best": {
+              "value": "2026-12-03T00:00-08:00",
+              "kind": "published (page metadata)"
+            }
+          }
+        },
+        {
+          "id": "stripe-3",
+          "quote": "To balance the urgency of PQC migration with the reliability Stripe users expect, we’re accelerating our rollout of PQC support over the coming weeks.",
+          "heading": "Securing internet commerce with post-quantum cryptography (PQC)",
+          "url": "https://stripe.com/blog/pqc",
+          "pageTitle": "Securing internet commerce with post-quantum cryptography (PQC)",
+          "kind": "planned",
+          "protocol": "general",
+          "comparableTo443": false,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "Stripe",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "published": "2026-12-03T00:00-08:00",
+            "best": {
+              "value": "2026-12-03T00:00-08:00",
+              "kind": "published (page metadata)"
+            }
+          }
+        },
+        {
+          "id": "stripe-4",
+          "quote": "Stripe expects to support post-quantum key exchange algorithms for compatible clients across our customer-facing dashboard and API by December 31, 2026.",
+          "heading": "Securing internet commerce with post-quantum cryptography (PQC)",
+          "url": "https://stripe.com/blog/pqc",
+          "pageTitle": "Securing internet commerce with post-quantum cryptography (PQC)",
+          "kind": "planned",
+          "protocol": "tls",
+          "comparableTo443": true,
+          "roadmapDate": "December 31, 2026",
+          "speaker": "vendor",
+          "speakerName": "Stripe",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "published": "2026-12-03T00:00-08:00",
+            "best": {
+              "value": "2026-12-03T00:00-08:00",
+              "kind": "published (page metadata)"
+            }
+          }
+        },
+        {
+          "id": "stripe-5",
+          "quote": "Most modern operating systems, browsers, and cryptographic libraries automatically use PQC, so these protections will apply for many users, with no changes to Stripe integrations. Integrations that rely on older or out-of-date software might need updates to support PQC.",
+          "heading": "Securing internet commerce with post-quantum cryptography (PQC)",
+          "url": "https://stripe.com/blog/pqc",
+          "pageTitle": "Securing internet commerce with post-quantum cryptography (PQC)",
+          "kind": "planned",
+          "protocol": "general",
+          "comparableTo443": false,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "Stripe",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "published": "2026-12-03T00:00-08:00",
+            "best": {
+              "value": "2026-12-03T00:00-08:00",
+              "kind": "published (page metadata)"
+            }
+          }
+        },
+        {
+          "id": "stripe-6",
+          "quote": "To improve PQC readiness for your business, you can start by following NIST’s framework.",
+          "heading": "What you can do today",
+          "url": "https://stripe.com/blog/pqc",
+          "pageTitle": "Securing internet commerce with post-quantum cryptography (PQC)",
+          "kind": "mention",
+          "protocol": "general",
+          "comparableTo443": false,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "Stripe",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "published": "2026-12-03T00:00-08:00",
+            "best": {
+              "value": "2026-12-03T00:00-08:00",
+              "kind": "published (page metadata)"
+            }
+          }
+        },
+        {
+          "id": "stripe-7",
+          "quote": "To balance the urgency of PQC migration with the reliability Stripe users expect, we’re accelerating our rollout of PQC support over the coming weeks. Stripe expects to support post-quantum key exchange algorithms for compatible clients across our customer-facing dashboard and API by December 31, 2026.",
+          "heading": "Securing internet commerce with post-quantum cryptography (PQC)",
+          "url": "https://stripe.com/blog",
+          "pageTitle": "Stripe Blog: Online Payment Solutions Blog",
+          "kind": "planned",
+          "protocol": "tls",
+          "comparableTo443": true,
+          "roadmapDate": "December 31, 2026",
+          "speaker": "vendor",
+          "speakerName": "Stripe",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "best": {
+              "value": "2026-12-10",
+              "kind": "read on (no publication date found)"
+            }
+          }
+        },
+        {
+          "id": "stripe-8",
+          "quote": "Read Stripe’s post on securing internet commerce with post-quantum cryptography (PQC) ->",
+          "heading": "",
+          "url": "https://stripe.com/bridge",
+          "pageTitle": "Bridge | Stablecoin Infrastructure and APIs for Developers",
+          "kind": "mention",
+          "protocol": "general",
+          "comparableTo443": false,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "Stripe",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "best": {
+              "value": "2026-12-10",
+              "kind": "read on (no publication date found)"
+            }
+          }
+        }
+      ],
+      "pages": [
+        {
+          "url": "https://stripe.com/blog/pqc",
+          "ok": true,
+          "title": "Securing internet commerce with post-quantum cryptography (PQC)",
+          "chars": 26718,
+          "claims": 6,
+          "readAt": "2026-12-10T06:22:43.431Z",
+          "date": {
+            "readOn": "2026-12-10",
+            "published": "2026-12-03T00:00-08:00",
+            "best": {
+              "value": "2026-12-03T00:00-08:00",
+              "kind": "published (page metadata)"
+            }
+          }
+        },
+        {
+          "url": "https://stripe.com/blog",
+          "ok": true,
+          "title": "Stripe Blog: Online Payment Solutions Blog",
+          "chars": 48780,
+          "claims": 1,
+          "readAt": "2026-12-10T06:22:47.602Z",
+          "date": {
+            "readOn": "2026-12-10",
+            "best": {
+              "value": "2026-12-10",
+              "kind": "read on (no publication date found)"
+            }
+          }
+        },
+        {
+          "url": "https://stripe.com/bridge",
+          "ok": true,
+          "title": "Bridge | Stablecoin Infrastructure and APIs for Developers",
+          "chars": 6677,
+          "claims": 1,
+          "readAt": "2026-12-10T06:22:52.169Z",
+          "date": {
+            "readOn": "2026-12-10",
+            "best": {
+              "value": "2026-12-10",
+              "kind": "read on (no publication date found)"
+            }
+          }
+        },
+        {
+          "url": "https://stripe.com/blog/industry",
+          "ok": true,
+          "title": "Stripe Blog: Industry",
+          "chars": 39078,
+          "claims": 1,
+          "readAt": "2026-12-10T06:22:57.035Z",
+          "date": {
+            "readOn": "2026-12-10",
+            "best": {
+              "value": "2026-12-10",
+              "kind": "read on (no publication date found)"
+            }
+          }
+        }
+      ],
+      "referencedDocs": [],
+      "hosts": [
+        {
+          "host": "stripe.com",
+          "source": "seed"
+        },
+        {
+          "host": "api.stripe.com",
+          "source": "seed"
+        },
+        {
+          "host": "docs.stripe.com",
+          "source": "scraped-links"
+        },
+        {
+          "host": "dashboard.stripe.com",
+          "source": "scraped-links"
+        },
+        {
+          "host": "status.stripe.com",
+          "source": "scraped-links"
+        },
+        {
+          "host": "support.stripe.com",
+          "source": "scraped-links"
+        }
+      ],
+      "probes": [
+        {
+          "host": "stripe.com",
+          "at": "2026-12-10T06:02:03.902Z",
+          "ip": "198.18.0.1",
+          "protocol": "TLSv1.3",
+          "group": "X25519",
+          "groupType": "ECDH",
+          "certSubjectCN": "stripe.com",
+          "certIssuerCN": "DigiCert G5 TLS ECC SHA384 2021 CA1",
+          "certKey": "prime256v1",
+          "hybrid": false,
+          "fromCache": true,
+          "source": "seed"
+        },
+        {
+          "host": "api.stripe.com",
+          "at": "2026-12-10T06:02:05.825Z",
+          "ip": "198.18.0.1",
+          "protocol": "TLSv1.3",
+          "group": "X25519",
+          "groupType": "ECDH",
+          "certSubjectCN": "api.stripe.com",
+          "certIssuerCN": "DigiCert Assured ID G2 TLS RSA4096 SHA256 2026 CA2",
+          "certKey": "2048-bit",
+          "hybrid": false,
+          "fromCache": true,
+          "source": "seed"
+        },
+        {
+          "host": "docs.stripe.com",
+          "at": "2026-12-10T06:02:07.735Z",
+          "ip": "198.18.0.1",
+          "protocol": "TLSv1.3",
+          "group": "X25519",
+          "groupType": "ECDH",
+          "certSubjectCN": "*.stripe.com",
+          "certIssuerCN": "DigiCert G5 TLS ECC SHA384 2021 CA1",
+          "certKey": "prime256v1",
+          "hybrid": false,
+          "fromCache": true,
+          "source": "scraped-links"
+        },
+        {
+          "host": "dashboard.stripe.com",
+          "at": "2026-12-10T06:02:09.605Z",
+          "ip": "198.18.0.1",
+          "protocol": "TLSv1.3",
+          "group": "X25519",
+          "groupType": "ECDH",
+          "certSubjectCN": "dashboard.stripe.com",
+          "certIssuerCN": "DigiCert G5 TLS ECC SHA384 2021 CA1",
+          "certKey": "prime256v1",
+          "hybrid": false,
+          "fromCache": true,
+          "source": "scraped-links"
+        },
+        {
+          "host": "status.stripe.com",
+          "at": "2026-12-10T06:02:11.436Z",
+          "ip": "198.18.0.1",
+          "protocol": "TLSv1.3",
+          "group": "X25519MLKEM768",
+          "groupType": "TLSGroup",
+          "certSubjectCN": "status.stripe.com",
+          "certIssuerCN": "Amazon RSA 2048 M01",
+          "certKey": "2048-bit",
+          "hybrid": true,
+          "fromCache": true,
+          "source": "scraped-links"
+        },
+        {
+          "host": "support.stripe.com",
+          "at": "2026-12-10T06:02:13.285Z",
+          "ip": "198.18.0.1",
+          "protocol": "TLSv1.3",
+          "group": "X25519",
+          "groupType": "ECDH",
+          "certSubjectCN": "*.stripe.com",
+          "certIssuerCN": "DigiCert G5 TLS ECC SHA384 2021 CA1",
+          "certKey": "prime256v1",
+          "hybrid": false,
+          "fromCache": true,
+          "source": "scraped-links"
+        }
+      ],
+      "verdict": "match",
+      "reason": "only plans published (dated, date still ahead); observation is not contradicted",
+      "review": {
+        "status": "NEEDS_HUMAN_REVIEW",
+        "reasons": [
+          "Every verdict is a draft until a person signs it off.",
+          "Some statements are about another protocol (SSH, Postgres, signatures) and are not comparable to a port 443 probe.",
+          "Confirm the quoted statement covers the hosts that were probed.",
+          "Check that the quotes are first-party statements and not customer-config docs, forum posts or index teasers."
+        ]
+      },
+      "credits": 10
+    },
+    {
+      "vendor": "GitHub",
+      "category": "code hosting",
+      "domains": [
+        "github.com",
+        "github.blog"
+      ],
+      "parentDomains": [],
+      "readOn": "2026-12-10",
+      "map": {
+        "ok": true,
+        "urls": 428,
+        "blocked": false
+      },
+      "search": {
+        "queries": [
+          "GitHub post-quantum cryptography",
+          "GitHub ML-KEM X25519MLKEM768 hybrid key exchange TLS",
+          "GitHub quantum security roadmap"
+        ],
+        "uniqueResults": 18
+      },
+      "claims": [
+        {
+          "id": "github-1",
+          "quote": "GitHub is introducing post-quantum secure key exchange methods for SSH access to better protect Git data in transit.",
+          "heading": "Post-quantum security for SSH access on GitHub",
+          "url": "https://blog.github.com/engineering/platform-security/post-quantum-security-for-ssh-access-on-github/",
+          "pageTitle": "Post-quantum security for SSH access on GitHub - The GitHub Blog",
+          "kind": "mention",
+          "protocol": "ssh",
+          "comparableTo443": false,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "GitHub",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "published": "2025-09-15T16:00:00.000Z",
+            "modified": "2025-09-15T16:00:00.000Z",
+            "best": {
+              "value": "2025-09-15T16:00:00.000Z",
+              "kind": "published (page metadata)"
+            }
+          }
+        },
+        {
+          "id": "github-2",
+          "quote": "We’re adding a new post-quantum secure SSH key exchange algorithm, known alternately as sntrup761x25519-sha512 and sntrup761x25519-sha512@openssh.com, to our SSH endpoints for accessing Git data.",
+          "heading": "What’s changing?",
+          "url": "https://blog.github.com/engineering/platform-security/post-quantum-security-for-ssh-access-on-github/",
+          "pageTitle": "Post-quantum security for SSH access on GitHub - The GitHub Blog",
+          "kind": "mention",
+          "protocol": "ssh",
+          "comparableTo443": false,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "GitHub",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "published": "2025-09-15T16:00:00.000Z",
+            "modified": "2025-09-15T16:00:00.000Z",
+            "best": {
+              "value": "2025-09-15T16:00:00.000Z",
+              "kind": "published (page metadata)"
+            }
+          }
+        },
+        {
+          "id": "github-3",
+          "quote": "These changes will keep your data secure both now and far into the future by ensuring they are protected against future decryption attacks carried out on quantum computers.",
+          "heading": "Why are we making these changes?",
+          "url": "https://blog.github.com/engineering/platform-security/post-quantum-security-for-ssh-access-on-github/",
+          "pageTitle": "Post-quantum security for SSH access on GitHub - The GitHub Blog",
+          "kind": "mixed",
+          "protocol": "general",
+          "comparableTo443": false,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "GitHub",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "published": "2025-09-15T16:00:00.000Z",
+            "modified": "2025-09-15T16:00:00.000Z",
+            "best": {
+              "value": "2025-09-15T16:00:00.000Z",
+              "kind": "published (page metadata)"
+            }
+          }
+        },
+        {
+          "id": "github-4",
+          "quote": "When you make an SSH connection, a key exchange algorithm is used for both sides to agree on a secret. The secret is then used to generate encryption and integrity keys. While today’s key exchange algorithms are secure, new ones are being introduced that are secure against cryptanalytic attacks carried out by quantum computers.",
+          "heading": "Why are we making these changes?",
+          "url": "https://blog.github.com/engineering/platform-security/post-quantum-security-for-ssh-access-on-github/",
+          "pageTitle": "Post-quantum security for SSH access on GitHub - The GitHub Blog",
+          "kind": "mention",
+          "protocol": "ssh",
+          "comparableTo443": false,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "GitHub",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "published": "2025-09-15T16:00:00.000Z",
+            "modified": "2025-09-15T16:00:00.000Z",
+            "best": {
+              "value": "2025-09-15T16:00:00.000Z",
+              "kind": "published (page metadata)"
+            }
+          }
+        },
+        {
+          "id": "github-5",
+          "quote": "We don’t know if it will ever be possible to produce a quantum computer powerful enough to break traditional key exchange algorithms. Nevertheless, an attacker could save encrypted sessions now and, if a suitable quantum computer is built in the future, decrypt them later. This is known as a “store now, decrypt later” attack.",
+          "heading": "Why are we making these changes?",
+          "url": "https://blog.github.com/engineering/platform-security/post-quantum-security-for-ssh-access-on-github/",
+          "pageTitle": "Post-quantum security for SSH access on GitHub - The GitHub Blog",
+          "kind": "planned",
+          "protocol": "ssh",
+          "comparableTo443": false,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "GitHub",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "published": "2025-09-15T16:00:00.000Z",
+            "modified": "2025-09-15T16:00:00.000Z",
+            "best": {
+              "value": "2025-09-15T16:00:00.000Z",
+              "kind": "published (page metadata)"
+            }
+          }
+        },
+        {
+          "id": "github-6",
+          "quote": "To protect your traffic to GitHub when using SSH, we’re rolling out a hybrid post-quantum key exchange algorithm: sntrup761x25519-sha512 (also known by the older name sntrup761x25519-sha512@openssh.com).",
+          "heading": "Why are we making these changes?",
+          "url": "https://blog.github.com/engineering/platform-security/post-quantum-security-for-ssh-access-on-github/",
+          "pageTitle": "Post-quantum security for SSH access on GitHub - The GitHub Blog",
+          "kind": "mention",
+          "protocol": "ssh",
+          "comparableTo443": false,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "GitHub",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "published": "2025-09-15T16:00:00.000Z",
+            "modified": "2025-09-15T16:00:00.000Z",
+            "best": {
+              "value": "2025-09-15T16:00:00.000Z",
+              "kind": "published (page metadata)"
+            }
+          }
+        },
+        {
+          "id": "github-7",
+          "quote": "This provides security against quantum computers by combining a new post-quantum-secure algorithm, Streamlined NTRU Prime, with the classical Elliptic Curve Diffie-Hellman algorithm using the X25519 curve.",
+          "heading": "Why are we making these changes?",
+          "url": "https://blog.github.com/engineering/platform-security/post-quantum-security-for-ssh-access-on-github/",
+          "pageTitle": "Post-quantum security for SSH access on GitHub - The GitHub Blog",
+          "kind": "mention",
+          "protocol": "ssh",
+          "comparableTo443": false,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "GitHub",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "published": "2025-09-15T16:00:00.000Z",
+            "modified": "2025-09-15T16:00:00.000Z",
+            "best": {
+              "value": "2025-09-15T16:00:00.000Z",
+              "kind": "published (page metadata)"
+            }
+          }
+        },
+        {
+          "id": "github-8",
+          "quote": "Even though these post-quantum algorithms are newer and thus have received less testing, combining them with the classical algorithm ensures that security won’t be weaker than what the classical algorithm provides.",
+          "heading": "Why are we making these changes?",
+          "url": "https://blog.github.com/engineering/platform-security/post-quantum-security-for-ssh-access-on-github/",
+          "pageTitle": "Post-quantum security for SSH access on GitHub - The GitHub Blog",
+          "kind": "mention",
+          "protocol": "general",
+          "comparableTo443": false,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "GitHub",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "published": "2025-09-15T16:00:00.000Z",
+            "modified": "2025-09-15T16:00:00.000Z",
+            "best": {
+              "value": "2025-09-15T16:00:00.000Z",
+              "kind": "published (page metadata)"
+            }
+          }
+        },
+        {
+          "id": "github-9",
+          "quote": "Articles tagged Post-quantum cryptography on The GitHub Blog",
+          "heading": "",
+          "url": "https://github.blog/tag/post-quantum-cryptography/",
+          "pageTitle": "Post-quantum cryptography - The GitHub Blog",
+          "kind": "mention",
+          "protocol": "general",
+          "comparableTo443": false,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "GitHub",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "best": {
+              "value": "2026-12-10",
+              "kind": "read on (no publication date found)"
+            }
+          }
+        },
+        {
+          "id": "github-10",
+          "quote": "Post-quantum cryptography",
+          "heading": "Categories",
+          "url": "https://github.blog/tag/post-quantum-cryptography/",
+          "pageTitle": "Post-quantum cryptography - The GitHub Blog",
+          "kind": "mention",
+          "protocol": "general",
+          "comparableTo443": false,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "GitHub",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "best": {
+              "value": "2026-12-10",
+              "kind": "read on (no publication date found)"
+            }
+          }
+        },
+        {
+          "id": "github-11",
+          "quote": "Vulnerability research ### Addressing post-quantum cryptography with CodeQL Learn how researchers and security experts at GitHub, Microsoft, and Santander came together to address the challenges presented by the post-quantum cryptography world. Walker Chabbott · December 5, 2023",
+          "heading": "Post-quantum cryptography",
+          "url": "https://github.blog/tag/post-quantum-cryptography/",
+          "pageTitle": "Post-quantum cryptography - The GitHub Blog",
+          "kind": "mention",
+          "protocol": "general",
+          "comparableTo443": false,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "GitHub",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "best": {
+              "value": "2026-12-10",
+              "kind": "read on (no publication date found)"
+            }
+          }
+        },
+        {
+          "id": "github-12",
+          "quote": "Learn how researchers and security experts at GitHub, Microsoft, and Santander came together to address the challenges presented by the post-quantum cryptography world.",
+          "heading": "Addressing post-quantum cryptography with CodeQL",
+          "url": "https://github.blog/2023-12-05-addressing-post-quantum-cryptography-with-codeql/",
+          "pageTitle": "Addressing post-quantum cryptography with CodeQL - The GitHub Blog",
+          "kind": "mention",
+          "protocol": "general",
+          "comparableTo443": false,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "GitHub",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "published": "2023-12-05T22:00:41.000Z",
+            "modified": "2023-12-05T22:33:50.000Z",
+            "best": {
+              "value": "2023-12-05T22:00:41.000Z",
+              "kind": "published (page metadata)"
+            }
+          }
+        },
+        {
+          "id": "github-13",
+          "quote": "What is post-quantum cryptography?",
+          "heading": "Addressing post-quantum cryptography with CodeQL",
+          "url": "https://github.blog/2023-12-05-addressing-post-quantum-cryptography-with-codeql/",
+          "pageTitle": "Addressing post-quantum cryptography with CodeQL - The GitHub Blog",
+          "kind": "mention",
+          "protocol": "general",
+          "comparableTo443": false,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "GitHub",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "published": "2023-12-05T22:00:41.000Z",
+            "modified": "2023-12-05T22:33:50.000Z",
+            "best": {
+              "value": "2023-12-05T22:00:41.000Z",
+              "kind": "published (page metadata)"
+            }
+          }
+        },
+        {
+          "id": "github-14",
+          "quote": "When you hear the words, “quantum computing,” it sounds like something out of a science fiction movie.",
+          "heading": "Addressing post-quantum cryptography with CodeQL",
+          "url": "https://github.blog/2023-12-05-addressing-post-quantum-cryptography-with-codeql/",
+          "pageTitle": "Addressing post-quantum cryptography with CodeQL - The GitHub Blog",
+          "kind": "mention",
+          "protocol": "general",
+          "comparableTo443": false,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "GitHub",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "published": "2023-12-05T22:00:41.000Z",
+            "modified": "2023-12-05T22:33:50.000Z",
+            "best": {
+              "value": "2023-12-05T22:00:41.000Z",
+              "kind": "published (page metadata)"
+            }
+          }
+        },
+        {
+          "id": "github-15",
+          "quote": "Yet in recent years, quantum computing has become a hot topic, especially in the world of cryptography.",
+          "heading": "Addressing post-quantum cryptography with CodeQL",
+          "url": "https://github.blog/2023-12-05-addressing-post-quantum-cryptography-with-codeql/",
+          "pageTitle": "Addressing post-quantum cryptography with CodeQL - The GitHub Blog",
+          "kind": "mention",
+          "protocol": "general",
+          "comparableTo443": false,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "GitHub",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "published": "2023-12-05T22:00:41.000Z",
+            "modified": "2023-12-05T22:33:50.000Z",
+            "best": {
+              "value": "2023-12-05T22:00:41.000Z",
+              "kind": "published (page metadata)"
+            }
+          }
+        },
+        {
+          "id": "github-16",
+          "quote": "Post-quantum cryptography raises many questions and challenges, and a group of researchers and security experts across GitHub, Santander, and Microsoft came together to start trying to tackle them.",
+          "heading": "Addressing post-quantum cryptography with CodeQL",
+          "url": "https://github.blog/2023-12-05-addressing-post-quantum-cryptography-with-codeql/",
+          "pageTitle": "Addressing post-quantum cryptography with CodeQL - The GitHub Blog",
+          "kind": "mention",
+          "protocol": "general",
+          "comparableTo443": false,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "GitHub",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "published": "2023-12-05T22:00:41.000Z",
+            "modified": "2023-12-05T22:33:50.000Z",
+            "best": {
+              "value": "2023-12-05T22:00:41.000Z",
+              "kind": "published (page metadata)"
+            }
+          }
+        },
+        {
+          "id": "github-17",
+          "quote": "Below, we’ll dive more into post-quantum cryptography, what organizations can do to prepare themselves, and how they can leverage CodeQL to help.",
+          "heading": "Addressing post-quantum cryptography with CodeQL",
+          "url": "https://github.blog/2023-12-05-addressing-post-quantum-cryptography-with-codeql/",
+          "pageTitle": "Addressing post-quantum cryptography with CodeQL - The GitHub Blog",
+          "kind": "planned",
+          "protocol": "general",
+          "comparableTo443": false,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "GitHub",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "published": "2023-12-05T22:00:41.000Z",
+            "modified": "2023-12-05T22:33:50.000Z",
+            "best": {
+              "value": "2023-12-05T22:00:41.000Z",
+              "kind": "published (page metadata)"
+            }
+          }
+        },
+        {
+          "id": "github-18",
+          "quote": "In its simplest form, quantum computing harnesses the principles of quantum mechanics to process information and perform computations–giving it the ability to solve complex problems beyond the capabilities of traditional computers. If a traditional computer solves problems by doing steps one after the other, quantum computers can solve problems by doing multiple steps at the same time.",
+          "heading": "What is post-quantum cryptography?",
+          "url": "https://github.blog/2023-12-05-addressing-post-quantum-cryptography-with-codeql/",
+          "pageTitle": "Addressing post-quantum cryptography with CodeQL - The GitHub Blog",
+          "kind": "mention",
+          "protocol": "general",
+          "comparableTo443": false,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "GitHub",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "published": "2023-12-05T22:00:41.000Z",
+            "modified": "2023-12-05T22:33:50.000Z",
+            "best": {
+              "value": "2023-12-05T22:00:41.000Z",
+              "kind": "published (page metadata)"
+            }
+          }
+        },
+        {
+          "id": "github-19",
+          "quote": "The urgent need for safeguarding our online privacy and data integrity has birthed the concept of post-quantum cryptography.",
+          "heading": "What is post-quantum cryptography?",
+          "url": "https://github.blog/2023-12-05-addressing-post-quantum-cryptography-with-codeql/",
+          "pageTitle": "Addressing post-quantum cryptography with CodeQL - The GitHub Blog",
+          "kind": "mention",
+          "protocol": "general",
+          "comparableTo443": false,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "GitHub",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "published": "2023-12-05T22:00:41.000Z",
+            "modified": "2023-12-05T22:33:50.000Z",
+            "best": {
+              "value": "2023-12-05T22:00:41.000Z",
+              "kind": "published (page metadata)"
+            }
+          }
+        }
+      ],
+      "pages": [
+        {
+          "url": "https://blog.github.com/engineering/platform-security/post-quantum-security-for-ssh-access-on-github/",
+          "ok": true,
+          "title": "Post-quantum security for SSH access on GitHub - The GitHub Blog",
+          "chars": 24277,
+          "claims": 8,
+          "readAt": "2026-12-10T06:23:08.931Z",
+          "date": {
+            "readOn": "2026-12-10",
+            "published": "2025-09-15T16:00:00.000Z",
+            "modified": "2025-09-15T16:00:00.000Z",
+            "best": {
+              "value": "2025-09-15T16:00:00.000Z",
+              "kind": "published (page metadata)"
+            }
+          }
+        },
+        {
+          "url": "https://github.blog/tag/post-quantum-cryptography/",
+          "ok": true,
+          "title": "Post-quantum cryptography - The GitHub Blog",
+          "chars": 16274,
+          "claims": 3,
+          "readAt": "2026-12-10T06:23:11.390Z",
+          "date": {
+            "readOn": "2026-12-10",
+            "best": {
+              "value": "2026-12-10",
+              "kind": "read on (no publication date found)"
+            }
+          }
+        },
+        {
+          "url": "https://github.blog/2023-12-05-addressing-post-quantum-cryptography-with-codeql/",
+          "ok": true,
+          "title": "Addressing post-quantum cryptography with CodeQL - The GitHub Blog",
+          "chars": 27905,
+          "claims": 8,
+          "readAt": "2026-12-10T06:23:27.610Z",
+          "date": {
+            "readOn": "2026-12-10",
+            "published": "2023-12-05T22:00:41.000Z",
+            "modified": "2023-12-05T22:33:50.000Z",
+            "best": {
+              "value": "2023-12-05T22:00:41.000Z",
+              "kind": "published (page metadata)"
+            }
+          }
+        }
+      ],
+      "referencedDocs": [],
+      "hosts": [
+        {
+          "host": "github.com",
+          "source": "seed"
+        },
+        {
+          "host": "api.github.com",
+          "source": "seed"
+        },
+        {
+          "host": "docs.github.com",
+          "source": "seed"
+        },
+        {
+          "host": "github.blog",
+          "source": "scraped-links"
+        },
+        {
+          "host": "developer.github.com",
+          "source": "scraped-links"
+        },
+        {
+          "host": "help.github.com",
+          "source": "map"
+        }
+      ],
+      "probes": [
+        {
+          "host": "github.com",
+          "at": "2026-12-10T06:02:29.270Z",
+          "ip": "198.18.0.1",
+          "protocol": "TLSv1.3",
+          "group": "X25519",
+          "groupType": "ECDH",
+          "certSubjectCN": "github.com",
+          "certIssuerCN": "Sectigo Public Server Authentication CA DV E36",
+          "certKey": "prime256v1",
+          "hybrid": false,
+          "fromCache": true,
+          "source": "seed"
+        },
+        {
+          "host": "api.github.com",
+          "at": "2026-12-10T06:02:31.012Z",
+          "ip": "198.18.0.1",
+          "protocol": "TLSv1.3",
+          "group": "X25519",
+          "groupType": "ECDH",
+          "certSubjectCN": "*.github.com",
+          "certIssuerCN": "Sectigo Public Server Authentication CA DV E36",
+          "certKey": "prime256v1",
+          "hybrid": false,
+          "fromCache": true,
+          "source": "seed"
+        },
+        {
+          "host": "docs.github.com",
+          "at": "2026-12-10T06:02:32.770Z",
+          "ip": "198.18.0.1",
+          "protocol": "TLSv1.3",
+          "group": "X25519MLKEM768",
+          "groupType": "TLSGroup",
+          "certSubjectCN": "*.github.io",
+          "certIssuerCN": "YR2",
+          "certKey": "2048-bit",
+          "hybrid": true,
+          "fromCache": true,
+          "source": "seed"
+        },
+        {
+          "host": "github.blog",
+          "at": "2026-12-10T06:02:34.301Z",
+          "ip": "198.18.0.1",
+          "protocol": "TLSv1.3",
+          "group": "X25519MLKEM768",
+          "groupType": "TLSGroup",
+          "certSubjectCN": "github.blog",
+          "certIssuerCN": "YR1",
+          "certKey": "2048-bit",
+          "hybrid": true,
+          "fromCache": true,
+          "source": "scraped-links"
+        },
+        {
+          "host": "developer.github.com",
+          "at": "2026-12-10T06:02:36.017Z",
+          "ip": "198.18.0.1",
+          "protocol": "TLSv1.3",
+          "group": "X25519MLKEM768",
+          "groupType": "TLSGroup",
+          "certSubjectCN": "*.github.io",
+          "certIssuerCN": "YR2",
+          "certKey": "2048-bit",
+          "hybrid": true,
+          "fromCache": true,
+          "source": "scraped-links"
+        },
+        {
+          "host": "help.github.com",
+          "at": "2026-12-10T06:02:37.551Z",
+          "ip": "198.18.0.1",
+          "protocol": "TLSv1.3",
+          "group": "X25519MLKEM768",
+          "groupType": "TLSGroup",
+          "certSubjectCN": "*.github.io",
+          "certIssuerCN": "YR2",
+          "certKey": "2048-bit",
+          "hybrid": true,
+          "fromCache": true,
+          "source": "map"
+        }
+      ],
+      "verdict": "unknown",
+      "reason": "published statements are general, so there is nothing specific to compare",
+      "review": {
+        "status": "NEEDS_HUMAN_REVIEW",
+        "reasons": [
+          "Every verdict is a draft until a person signs it off.",
+          "Some statements are about another protocol (SSH, Postgres, signatures) and are not comparable to a port 443 probe.",
+          "Check that the quotes are first-party statements and not customer-config docs, forum posts or index teasers."
+        ]
+      },
+      "credits": 7
+    },
+    {
+      "vendor": "Slack",
+      "category": "team chat",
+      "domains": [
+        "slack.com",
+        "slack.engineering"
+      ],
+      "parentDomains": [
+        "salesforce.com"
+      ],
+      "readOn": "2026-12-10",
+      "map": {
+        "ok": true,
+        "urls": 500,
+        "blocked": false
+      },
+      "search": {
+        "queries": [
+          "Slack post-quantum cryptography",
+          "Slack ML-KEM X25519MLKEM768 hybrid key exchange TLS",
+          "Slack quantum security roadmap"
+        ],
+        "uniqueResults": 15
+      },
+      "claims": [
+        {
+          "id": "slack-1",
+          "quote": "View details and download versions for the document: Salesforce Post-Quantum Cryptography.",
+          "heading": "",
+          "url": "https://compliance.salesforce.com/en/documents/a00Kd00000z7HMjIAM",
+          "pageTitle": "Salesforce Post-Quantum Cryptography - Salesforce Compliance Site",
+          "kind": "mention",
+          "protocol": "general",
+          "comparableTo443": false,
+          "roadmapDate": null,
+          "speaker": "parent",
+          "speakerName": "Salesforce",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "visible": "2026-03-18",
+            "best": {
+              "value": "2026-03-18",
+              "kind": "date shown on page"
+            }
+          }
+        },
+        {
+          "id": "slack-2",
+          "quote": "The document explains that while \"Q-Day\" (when quantum computers can break current encryption) is likely years away, Salesforce is acting now to prevent \"Harvest Now, Decrypt Later\" attacks and where bad actors steal encrypted data today to unlock it in the future.",
+          "heading": "Salesforce Post-Quantum Cryptography",
+          "url": "https://compliance.salesforce.com/en/documents/a00Kd00000z7HMjIAM",
+          "pageTitle": "Salesforce Post-Quantum Cryptography - Salesforce Compliance Site",
+          "kind": "mention",
+          "protocol": "general",
+          "comparableTo443": false,
+          "roadmapDate": null,
+          "speaker": "parent",
+          "speakerName": "Salesforce",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "visible": "2026-03-18",
+            "best": {
+              "value": "2026-03-18",
+              "kind": "date shown on page"
+            }
+          }
+        }
+      ],
+      "pages": [
+        {
+          "url": "https://compliance.salesforce.com/en/documents/a00Kd00000z7HMjIAM",
+          "ok": true,
+          "title": "Salesforce Post-Quantum Cryptography - Salesforce Compliance Site",
+          "chars": 3001,
+          "claims": 2,
+          "readAt": "2026-12-10T06:23:38.740Z",
+          "date": {
+            "readOn": "2026-12-10",
+            "visible": "2026-03-18",
+            "best": {
+              "value": "2026-03-18",
+              "kind": "date shown on page"
+            }
+          }
+        }
+      ],
+      "referencedDocs": [],
+      "hosts": [
+        {
+          "host": "slack.com",
+          "source": "seed"
+        },
+        {
+          "host": "api.slack.com",
+          "source": "seed"
+        }
+      ],
+      "probes": [
+        {
+          "host": "slack.com",
+          "at": "2026-12-10T06:02:52.919Z",
+          "ip": "198.18.0.1",
+          "protocol": "TLSv1.3",
+          "group": "X25519",
+          "groupType": "ECDH",
+          "certSubjectCN": "*.slack.com",
+          "certIssuerCN": "YR2",
+          "certKey": "2048-bit",
+          "hybrid": false,
+          "fromCache": true,
+          "source": "seed"
+        },
+        {
+          "host": "api.slack.com",
+          "at": "2026-12-10T06:02:54.679Z",
+          "ip": "198.18.0.1",
+          "protocol": "TLSv1.3",
+          "group": "X25519",
+          "groupType": "ECDH",
+          "certSubjectCN": "*.slack.com",
+          "certIssuerCN": "YR2",
+          "certKey": "2048-bit",
+          "hybrid": false,
+          "fromCache": true,
+          "source": "seed"
+        }
+      ],
+      "verdict": "unknown",
+      "reason": "published statements are general, so there is nothing specific to compare",
+      "review": {
+        "status": "NEEDS_HUMAN_REVIEW",
+        "reasons": [
+          "Every verdict is a draft until a person signs it off.",
+          "Some statements are about another protocol (SSH, Postgres, signatures) and are not comparable to a port 443 probe.",
+          "A statement comes from a parent company domain; confirm it covers this vendor.",
+          "Check that the quotes are first-party statements and not customer-config docs, forum posts or index teasers."
+        ]
+      },
+      "credits": 5
+    },
+    {
+      "vendor": "Okta",
+      "category": "identity",
+      "domains": [
+        "okta.com",
+        "auth0.com"
+      ],
+      "parentDomains": [],
+      "readOn": "2026-12-10",
+      "map": {
+        "ok": true,
+        "urls": 500,
+        "blocked": false
+      },
+      "search": {
+        "queries": [
+          "Okta post-quantum cryptography",
+          "Okta ML-KEM X25519MLKEM768 hybrid key exchange TLS",
+          "Okta quantum security roadmap"
+        ],
+        "uniqueResults": 13
+      },
+      "claims": [
+        {
+          "id": "okta-1",
+          "quote": "Okta is aware of the joint statement issued on 2 December 2026 by the Office of the National Cyber Director, the National Security Agency and the Cybersecurity and Infrastructure Security Agency, and of NSA’s accompanying guidance on the transition to post-quantum cryptography.",
+          "heading": "Okta’s Response to the 2 December Joint Statement on Post-Quantum Cryptography",
+          "url": "https://sec.okta.com/articles/2026/12/Oktas-response-to-the-2-December-joint-statement-on-post-quantum-cryptography/",
+          "pageTitle": "Okta’s Response to the 2 December Joint Statement on Post-Quantum Cryptography  | Okta Security",
+          "kind": "mention",
+          "protocol": "general",
+          "comparableTo443": false,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "Okta",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "visible": "December 3, 2026",
+            "best": {
+              "value": "December 3, 2026",
+              "kind": "date shown on page"
+            }
+          }
+        },
+        {
+          "id": "okta-2",
+          "quote": "While the agencies assess that recent advances do not present an immediate and widespread threat to cryptography currently in use, we are rapidly advancing our own roadmap to accelerate the transition to post-quantum cryptography.",
+          "heading": "Okta’s Response to the 2 December Joint Statement on Post-Quantum Cryptography",
+          "url": "https://sec.okta.com/articles/2026/12/Oktas-response-to-the-2-December-joint-statement-on-post-quantum-cryptography/",
+          "pageTitle": "Okta’s Response to the 2 December Joint Statement on Post-Quantum Cryptography  | Okta Security",
+          "kind": "mixed",
+          "protocol": "general",
+          "comparableTo443": false,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "Okta",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "visible": "December 3, 2026",
+            "best": {
+              "value": "December 3, 2026",
+              "kind": "date shown on page"
+            }
+          }
+        },
+        {
+          "id": "okta-3",
+          "quote": "Our Cryptography Taskforce is accelerating work already underway, building on our ongoing infrastructure hardening to speed our transition to post-quantum standards. This will ensure Okta can adapt to new advancements quickly and continue to help our customers evolve their environments to be secure.",
+          "heading": "Okta’s Response to the 2 December Joint Statement on Post-Quantum Cryptography",
+          "url": "https://sec.okta.com/articles/2026/12/Oktas-response-to-the-2-December-joint-statement-on-post-quantum-cryptography/",
+          "pageTitle": "Okta’s Response to the 2 December Joint Statement on Post-Quantum Cryptography  | Okta Security",
+          "kind": "planned",
+          "protocol": "general",
+          "comparableTo443": false,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "Okta",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "visible": "December 3, 2026",
+            "best": {
+              "value": "December 3, 2026",
+              "kind": "date shown on page"
+            }
+          }
+        },
+        {
+          "id": "okta-4",
+          "quote": "Quantum computing introduces immediate risks to non-human identity and long-term decryption threats. Learn how security leaders can prepare today with Okta.",
+          "heading": "",
+          "url": "https://www.okta.com/blog/product-innovation/quantum-computing-identity-security-risks/",
+          "pageTitle": "Guide to Post-Quantum Cryptography & Identity Security | Okta",
+          "kind": "planned",
+          "protocol": "general",
+          "comparableTo443": false,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "Okta",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "published": "2026-08-06T07:00:00Z",
+            "modified": "2026-11-10T16:13:41.751Z",
+            "best": {
+              "value": "2026-08-06T07:00:00Z",
+              "kind": "published (page metadata)"
+            }
+          }
+        },
+        {
+          "id": "okta-5",
+          "quote": "Managing current workloads and post-quantum threats",
+          "heading": "Quantum computing and identity security: Two problems, one imperative",
+          "url": "https://www.okta.com/blog/product-innovation/quantum-computing-identity-security-risks/",
+          "pageTitle": "Guide to Post-Quantum Cryptography & Identity Security | Okta",
+          "kind": "mention",
+          "protocol": "general",
+          "comparableTo443": false,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "Okta",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "published": "2026-08-06T07:00:00Z",
+            "modified": "2026-11-10T16:13:41.751Z",
+            "best": {
+              "value": "2026-08-06T07:00:00Z",
+              "kind": "published (page metadata)"
+            }
+          }
+        },
+        {
+          "id": "okta-6",
+          "quote": "David Skyberg Director, Product Management David Skyberg leads Okta Product Management for US Public Sector at Okta. He has decades of experience delivering world-class Security and IAM products. Prior to arriving at Okta, David worked for industry-leading companies such as Capital One, Ping Identity, Microsoft, and RSA Security.",
+          "heading": "Quantum computing and identity security: Two problems, one imperative",
+          "url": "https://www.okta.com/blog/product-innovation/quantum-computing-identity-security-risks/",
+          "pageTitle": "Guide to Post-Quantum Cryptography & Identity Security | Okta",
+          "kind": "mention",
+          "protocol": "tls",
+          "comparableTo443": true,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "Okta",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "published": "2026-08-06T07:00:00Z",
+            "modified": "2026-11-10T16:13:41.751Z",
+            "best": {
+              "value": "2026-08-06T07:00:00Z",
+              "kind": "published (page metadata)"
+            }
+          }
+        },
+        {
+          "id": "okta-7",
+          "quote": "Quantum computing creates two distinct identity security risks: One immediate and one long-term",
+          "heading": "Share",
+          "url": "https://www.okta.com/blog/product-innovation/quantum-computing-identity-security-risks/",
+          "pageTitle": "Guide to Post-Quantum Cryptography & Identity Security | Okta",
+          "kind": "mention",
+          "protocol": "general",
+          "comparableTo443": false,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "Okta",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "published": "2026-08-06T07:00:00Z",
+            "modified": "2026-11-10T16:13:41.751Z",
+            "best": {
+              "value": "2026-08-06T07:00:00Z",
+              "kind": "published (page metadata)"
+            }
+          }
+        },
+        {
+          "id": "okta-8",
+          "quote": "Long-term risk: Known as “Harvest Now, Decrypt Later,” adversaries are actively collecting encrypted data and planning to decrypt it within 10 years using quantum capabilities",
+          "heading": "Share",
+          "url": "https://www.okta.com/blog/product-innovation/quantum-computing-identity-security-risks/",
+          "pageTitle": "Guide to Post-Quantum Cryptography & Identity Security | Okta",
+          "kind": "planned",
+          "protocol": "general",
+          "comparableTo443": false,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "Okta",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "published": "2026-08-06T07:00:00Z",
+            "modified": "2026-11-10T16:13:41.751Z",
+            "best": {
+              "value": "2026-08-06T07:00:00Z",
+              "kind": "published (page metadata)"
+            }
+          }
+        },
+        {
+          "id": "okta-9",
+          "quote": "Quantum computing is probably already running in your enterprise. And the identities behind those workloads? They’re likely ungoverned. This is a security problem you need to address now.",
+          "heading": "Share",
+          "url": "https://www.okta.com/blog/product-innovation/quantum-computing-identity-security-risks/",
+          "pageTitle": "Guide to Post-Quantum Cryptography & Identity Security | Okta",
+          "kind": "mention",
+          "protocol": "general",
+          "comparableTo443": false,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "Okta",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "published": "2026-08-06T07:00:00Z",
+            "modified": "2026-11-10T16:13:41.751Z",
+            "best": {
+              "value": "2026-08-06T07:00:00Z",
+              "kind": "published (page metadata)"
+            }
+          }
+        },
+        {
+          "id": "okta-10",
+          "quote": "And it doesn’t stop there. You must also begin planning for post-quantum cryptographic (PQC) standards today to future-proof against tomorrow’s decryption threats. Read on to discover the two identity security concerns for quantum computing and why both deserve a seat at the CISO's table in 2026.",
+          "heading": "Share",
+          "url": "https://www.okta.com/blog/product-innovation/quantum-computing-identity-security-risks/",
+          "pageTitle": "Guide to Post-Quantum Cryptography & Identity Security | Okta",
+          "kind": "planned",
+          "protocol": "general",
+          "comparableTo443": false,
+          "roadmapDate": "2026",
+          "speaker": "vendor",
+          "speakerName": "Okta",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "published": "2026-08-06T07:00:00Z",
+            "modified": "2026-11-10T16:13:41.751Z",
+            "best": {
+              "value": "2026-08-06T07:00:00Z",
+              "kind": "published (page metadata)"
+            }
+          }
+        },
+        {
+          "id": "okta-11",
+          "quote": "Quantum computing is a new class of computing that harnesses quantum physics to solve problems classical computers cannot, making them exponentially more powerful for certain tasks. This includes breaking the encryption algorithms that protect enterprise identity systems today.",
+          "heading": "What is quantum computing—and how does it affect identity security?",
+          "url": "https://www.okta.com/blog/product-innovation/quantum-computing-identity-security-risks/",
+          "pageTitle": "Guide to Post-Quantum Cryptography & Identity Security | Okta",
+          "kind": "mention",
+          "protocol": "general",
+          "comparableTo443": false,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "Okta",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "published": "2026-08-06T07:00:00Z",
+            "modified": "2026-11-10T16:13:41.751Z",
+            "best": {
+              "value": "2026-08-06T07:00:00Z",
+              "kind": "published (page metadata)"
+            }
+          }
+        },
+        {
+          "id": "okta-12",
+          "quote": "Okta is aware of the joint statement issued on 2 December 2026 by the Office of the National Cyber Director, the National Security Agency and the Cybersecurity and Infrastructure Security Agency, and of NSA’s accompanying guidance on the transition to post-quantum cryptography. Read on for Okta's response.",
+          "heading": "Okta’s Response to the 2 December Joint Statement on Post-Quantum Cryptography",
+          "url": "https://sec.okta.com/articles/",
+          "pageTitle": "Articles (Page 1 of 10) | Okta Security",
+          "kind": "mention",
+          "protocol": "general",
+          "comparableTo443": false,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "Okta",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "visible": "December 9, 2026",
+            "best": {
+              "value": "December 9, 2026",
+              "kind": "date shown on page"
+            }
+          }
+        },
+        {
+          "id": "okta-13",
+          "quote": "Quantum computing poses a potential threat to traditional cryptographic methods. Post-quantum cryptography develops algorithms and protocols resistant to quantum attacks, ensuring long-term security for identity systems and sensitive data.",
+          "heading": "Post-quantum cryptography: \"Future-proofing Identity Security\"",
+          "url": "https://www.okta.com/blog/customers-and-partners/okta-ventures-request-for-builders-five-key-focus-areas-in-identity-and-security/",
+          "pageTitle": "Okta Ventures Request for Builders: Five Key Focus Areas in Identity and Security | Okta",
+          "kind": "mention",
+          "protocol": "general",
+          "comparableTo443": false,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "Okta",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "published": "2025-04-01T07:00:00Z",
+            "modified": "2026-10-29T18:29:58.925Z",
+            "best": {
+              "value": "2025-04-01T07:00:00Z",
+              "kind": "published (page metadata)"
+            }
+          }
+        },
+        {
+          "id": "okta-14",
+          "quote": "Future-proofing identity infrastructure can ensure it remains secure against emerging quantum threats. Okta Ventures is interested in speaking to companies with unique approaches to future risks of quantum computing breaking classic encryption schemes. Recent breakthroughs in the field from Google and other market leaders has indicated the post-quantum world may be closer than imagined even a year ago.",
+          "heading": "Post-quantum cryptography: \"Future-proofing Identity Security\"",
+          "url": "https://www.okta.com/blog/customers-and-partners/okta-ventures-request-for-builders-five-key-focus-areas-in-identity-and-security/",
+          "pageTitle": "Okta Ventures Request for Builders: Five Key Focus Areas in Identity and Security | Okta",
+          "kind": "mention",
+          "protocol": "general",
+          "comparableTo443": false,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "Okta",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "published": "2025-04-01T07:00:00Z",
+            "modified": "2026-10-29T18:29:58.925Z",
+            "best": {
+              "value": "2025-04-01T07:00:00Z",
+              "kind": "published (page metadata)"
+            }
+          }
+        }
+      ],
+      "pages": [
+        {
+          "url": "https://sec.okta.com/articles/2026/12/Oktas-response-to-the-2-December-joint-statement-on-post-quantum-cryptography/",
+          "ok": true,
+          "title": "Okta’s Response to the 2 December Joint Statement on Post-Quantum Cryptography  | Okta Security",
+          "chars": 1241,
+          "claims": 3,
+          "readAt": "2026-12-10T06:23:50.740Z",
+          "date": {
+            "readOn": "2026-12-10",
+            "visible": "December 3, 2026",
+            "best": {
+              "value": "December 3, 2026",
+              "kind": "date shown on page"
+            }
+          }
+        },
+        {
+          "url": "https://www.okta.com/blog/product-innovation/quantum-computing-identity-security-risks/",
+          "ok": true,
+          "title": "Guide to Post-Quantum Cryptography & Identity Security | Okta",
+          "chars": 42505,
+          "claims": 8,
+          "readAt": "2026-12-10T06:23:53.389Z",
+          "date": {
+            "readOn": "2026-12-10",
+            "published": "2026-08-06T07:00:00Z",
+            "modified": "2026-11-10T16:13:41.751Z",
+            "best": {
+              "value": "2026-08-06T07:00:00Z",
+              "kind": "published (page metadata)"
+            }
+          }
+        },
+        {
+          "url": "https://sec.okta.com/articles/",
+          "ok": true,
+          "title": "Articles (Page 1 of 10) | Okta Security",
+          "chars": 6310,
+          "claims": 1,
+          "readAt": "2026-12-10T06:23:55.456Z",
+          "date": {
+            "readOn": "2026-12-10",
+            "visible": "December 9, 2026",
+            "best": {
+              "value": "December 9, 2026",
+              "kind": "date shown on page"
+            }
+          }
+        },
+        {
+          "url": "https://www.okta.com/blog/customers-and-partners/okta-ventures-request-for-builders-five-key-focus-areas-in-identity-and-security/",
+          "ok": true,
+          "title": "Okta Ventures Request for Builders: Five Key Focus Areas in Identity and Security | Okta",
+          "chars": 33020,
+          "claims": 2,
+          "readAt": "2026-12-10T06:23:59.714Z",
+          "date": {
+            "readOn": "2026-12-10",
+            "published": "2025-04-01T07:00:00Z",
+            "modified": "2026-10-29T18:29:58.925Z",
+            "best": {
+              "value": "2025-04-01T07:00:00Z",
+              "kind": "published (page metadata)"
+            }
+          }
+        }
+      ],
+      "referencedDocs": [],
+      "hosts": [
+        {
+          "host": "www.okta.com",
+          "source": "seed"
+        },
+        {
+          "host": "developer.okta.com",
+          "source": "seed"
+        },
+        {
+          "host": "auth0.com",
+          "source": "seed"
+        },
+        {
+          "host": "okta.com",
+          "source": "scraped-links"
+        },
+        {
+          "host": "www.auth0.com",
+          "source": "scraped-links"
+        },
+        {
+          "host": "developer.auth0.com",
+          "source": "scraped-links"
+        }
+      ],
+      "probes": [
+        {
+          "host": "www.okta.com",
+          "at": "2026-12-10T06:03:11.452Z",
+          "ip": "198.18.0.1",
+          "protocol": "TLSv1.3",
+          "group": "X25519MLKEM768",
+          "groupType": "TLSGroup",
+          "certSubjectCN": "www.okta.com",
+          "certIssuerCN": "DigiCert Global G2 TLS RSA SHA256 2020 CA1",
+          "certKey": "2048-bit",
+          "hybrid": true,
+          "fromCache": true,
+          "source": "seed"
+        },
+        {
+          "host": "developer.okta.com",
+          "at": "2026-12-10T06:03:13.053Z",
+          "ip": "198.18.0.1",
+          "protocol": "TLSv1.3",
+          "group": "X25519MLKEM768",
+          "groupType": "TLSGroup",
+          "certSubjectCN": "developer.okta.com",
+          "certIssuerCN": "Amazon RSA 2048 M04",
+          "certKey": "2048-bit",
+          "hybrid": true,
+          "fromCache": true,
+          "source": "seed"
+        },
+        {
+          "host": "auth0.com",
+          "at": "2026-12-10T06:03:14.596Z",
+          "ip": "198.18.0.1",
+          "protocol": "TLSv1.3",
+          "group": "X25519MLKEM768",
+          "groupType": "TLSGroup",
+          "certSubjectCN": "auth0.com",
+          "certIssuerCN": "YE1",
+          "certKey": "prime256v1",
+          "hybrid": true,
+          "fromCache": true,
+          "source": "seed"
+        },
+        {
+          "host": "okta.com",
+          "at": "2026-12-10T06:03:16.128Z",
+          "ip": "198.18.0.1",
+          "protocol": "TLSv1.3",
+          "group": "X25519MLKEM768",
+          "groupType": "TLSGroup",
+          "certSubjectCN": "okta.com",
+          "certIssuerCN": "Amazon RSA 2048 M04",
+          "certKey": "2048-bit",
+          "hybrid": true,
+          "fromCache": true,
+          "source": "scraped-links"
+        },
+        {
+          "host": "www.auth0.com",
+          "at": "2026-12-10T06:03:17.937Z",
+          "ip": "198.18.0.1",
+          "protocol": "TLSv1.3",
+          "group": "X25519MLKEM768",
+          "groupType": "TLSGroup",
+          "certSubjectCN": "auth0.com",
+          "certIssuerCN": "YE1",
+          "certKey": "prime256v1",
+          "hybrid": true,
+          "fromCache": true,
+          "source": "scraped-links"
+        },
+        {
+          "host": "developer.auth0.com",
+          "at": "2026-12-10T06:03:19.472Z",
+          "ip": "198.18.0.1",
+          "protocol": "TLSv1.3",
+          "group": "X25519MLKEM768",
+          "groupType": "TLSGroup",
+          "certSubjectCN": "developer.auth0.com",
+          "certIssuerCN": "WE1",
+          "certKey": "prime256v1",
+          "hybrid": true,
+          "fromCache": true,
+          "source": "scraped-links"
+        }
+      ],
+      "verdict": "unknown",
+      "reason": "published statements are general, so there is nothing specific to compare",
+      "review": {
+        "status": "NEEDS_HUMAN_REVIEW",
+        "reasons": [
+          "Every verdict is a draft until a person signs it off.",
+          "Some statements are about another protocol (SSH, Postgres, signatures) and are not comparable to a port 443 probe.",
+          "Check that the quotes are first-party statements and not customer-config docs, forum posts or index teasers."
+        ]
+      },
+      "credits": 9
+    },
+    {
+      "vendor": "Twilio",
+      "category": "communications API",
+      "domains": [
+        "twilio.com"
+      ],
+      "parentDomains": [],
+      "readOn": "2026-12-10",
+      "map": {
+        "ok": true,
+        "urls": 500,
+        "blocked": false
+      },
+      "search": {
+        "queries": [
+          "Twilio post-quantum cryptography",
+          "Twilio ML-KEM X25519MLKEM768 hybrid key exchange TLS",
+          "Twilio quantum security roadmap"
+        ],
+        "uniqueResults": 10
+      },
+      "claims": [
+        {
+          "id": "twilio-1",
+          "quote": "Twilio & Post-Quantum Cryptography Whitepaper",
+          "heading": "Whitepapers & FAQ",
+          "url": "https://security.twilio.com/",
+          "pageTitle": "Twilio Trust Center",
+          "kind": "mention",
+          "protocol": "general",
+          "comparableTo443": false,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "Twilio",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "best": {
+              "value": "2026-12-10",
+              "kind": "read on (no publication date found)"
+            }
+          }
+        }
+      ],
+      "pages": [
+        {
+          "url": "https://security.twilio.com/",
+          "ok": true,
+          "title": "Twilio Trust Center",
+          "chars": 17859,
+          "claims": 1,
+          "readAt": "2026-12-10T06:24:12.406Z",
+          "date": {
+            "readOn": "2026-12-10",
+            "best": {
+              "value": "2026-12-10",
+              "kind": "read on (no publication date found)"
+            }
+          }
+        }
+      ],
+      "referencedDocs": [
+        {
+          "text": "WHITEPAPERS & FAQ Twilio Security Architecture Whitepaper",
+          "href": "https://security.twilio.com/?itemName=policies&itemUid=e420b146-ce82-4626-8079-cca6ac16b83f&source=click",
+          "foundOn": "https://security.twilio.com/"
+        },
+        {
+          "text": "Whitepapers & FAQ",
+          "href": "https://security.twilio.com/?itemName=risk_management&itemUid=0d619d3f-4c0c-4da1-b86a-0ae086e1d751&source=click",
+          "foundOn": "https://security.twilio.com/"
+        },
+        {
+          "text": "Twilio & Post-Quantum Cryptography Whitepaper",
+          "href": "https://security.twilio.com/?itemName=policies&itemUid=050bd5a5-89b7-4538-a8c8-01e3003e6dfc&source=click",
+          "foundOn": "https://security.twilio.com/"
+        }
+      ],
+      "hosts": [
+        {
+          "host": "www.twilio.com",
+          "source": "seed"
+        },
+        {
+          "host": "api.twilio.com",
+          "source": "seed"
+        },
+        {
+          "host": "twilio.com",
+          "source": "scraped-links"
+        },
+        {
+          "host": "help.twilio.com",
+          "source": "scraped-links"
+        }
+      ],
+      "probes": [
+        {
+          "host": "www.twilio.com",
+          "at": "2026-12-10T06:03:33.522Z",
+          "ip": "198.18.0.1",
+          "protocol": "TLSv1.3",
+          "group": "X25519MLKEM768",
+          "groupType": "TLSGroup",
+          "certSubjectCN": "*.twilio.com",
+          "certIssuerCN": "Amazon RSA 2048 M01",
+          "certKey": "2048-bit",
+          "hybrid": true,
+          "fromCache": true,
+          "source": "seed"
+        },
+        {
+          "host": "api.twilio.com",
+          "at": "2026-12-10T06:03:35.241Z",
+          "ip": "198.18.0.1",
+          "protocol": "TLSv1.3",
+          "group": "X25519MLKEM768",
+          "groupType": "TLSGroup",
+          "certSubjectCN": "*.twilio.com",
+          "certIssuerCN": "DigiCert Global G2 TLS RSA SHA256 2020 CA1",
+          "certKey": "2048-bit",
+          "hybrid": true,
+          "fromCache": true,
+          "source": "seed"
+        },
+        {
+          "host": "twilio.com",
+          "at": "2026-12-10T06:39:33.416Z",
+          "ip": "198.18.0.1",
+          "error": "ECONNRESET",
+          "source": "scraped-links"
+        },
+        {
+          "host": "help.twilio.com",
+          "at": "2026-12-10T06:03:38.804Z",
+          "ip": "198.18.0.1",
+          "protocol": "TLSv1.3",
+          "group": "X25519MLKEM768",
+          "groupType": "TLSGroup",
+          "certSubjectCN": "*.help.twilio.com",
+          "certIssuerCN": "Amazon RSA 2048 M04",
+          "certKey": "2048-bit",
+          "hybrid": true,
+          "fromCache": true,
+          "source": "scraped-links"
+        }
+      ],
+      "verdict": "unknown",
+      "reason": "published statements are general, so there is nothing specific to compare",
+      "review": {
+        "status": "NEEDS_HUMAN_REVIEW",
+        "reasons": [
+          "Every verdict is a draft until a person signs it off.",
+          "Some statements are about another protocol (SSH, Postgres, signatures) and are not comparable to a port 443 probe.",
+          "A referenced document was not read here; open it by hand before citing it.",
+          "No publication date found for any claim; the date shown is the day we read it.",
+          "A handshake failed for at least one host; do not retry in bulk, check by hand.",
+          "Check that the quotes are first-party statements and not customer-config docs, forum posts or index teasers."
+        ]
+      },
+      "credits": 7
+    },
+    {
+      "vendor": "Datadog",
+      "category": "observability",
+      "domains": [
+        "datadoghq.com"
+      ],
+      "parentDomains": [],
+      "readOn": "2026-12-10",
+      "map": {
+        "ok": true,
+        "urls": 500,
+        "blocked": false
+      },
+      "search": {
+        "queries": [
+          "Datadog post-quantum cryptography",
+          "Datadog ML-KEM X25519MLKEM768 hybrid key exchange TLS",
+          "Datadog quantum security roadmap"
+        ],
+        "uniqueResults": 15
+      },
+      "claims": [
+        {
+          "id": "datadog-1",
+          "quote": "Datadog's Approach to Post-Quantum Cryptography",
+          "heading": "",
+          "url": "https://trust.datadoghq.com/",
+          "pageTitle": "Datadog Trust Center | Powered by SafeBase",
+          "kind": "mention",
+          "protocol": "general",
+          "comparableTo443": false,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "Datadog",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "best": {
+              "value": "2026-12-10",
+              "kind": "read on (no publication date found)"
+            }
+          }
+        },
+        {
+          "id": "datadog-2",
+          "quote": "We're aware of the NSA's latest guidance on accelerating the transition to post-quantum cryptography (PQC), as well as recent public research on cryptanalysis. Protecting the security and confidentiality of customer data is a top priority, and we're treating both seriously.",
+          "heading": "Datadog's Approach to Post-Quantum Cryptography",
+          "url": "https://trust.datadoghq.com/",
+          "pageTitle": "Datadog Trust Center | Powered by SafeBase",
+          "kind": "mention",
+          "protocol": "general",
+          "comparableTo443": false,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "Datadog",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "best": {
+              "value": "2026-12-10",
+              "kind": "read on (no publication date found)"
+            }
+          }
+        },
+        {
+          "id": "datadog-3",
+          "quote": "...ent to date, we have not identified an immediate risk to the Datadog platform based on the research disclosed so far. Many of our customer-facing endpoints already use hybrid post-quantum key exchange when the connecting client supports it. Hybrid key exchange combines a post-quantum algorithm with a classical one, so traffic stays protected unless both are broken. Certificates that authenticate our endpoints still use classical algorithms today.",
+          "heading": "Datadog's Approach to Post-Quantum Cryptography",
+          "url": "https://trust.datadoghq.com/",
+          "pageTitle": "Datadog Trust Center | Powered by SafeBase",
+          "kind": "supported",
+          "protocol": "tls",
+          "comparableTo443": true,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "Datadog",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "best": {
+              "value": "2026-12-10",
+              "kind": "read on (no publication date found)"
+            }
+          }
+        },
+        {
+          "id": "datadog-4",
+          "quote": "We’re evaluating how we use cryptography across our products and infrastructure, and we’re monitoring best practices as they evolve, including the move to post-quantum cryptography and post-quantum certificates. We’re reviewing guidance from the NSA, NIST, and other standards bodies, including requirements specific to government environments.",
+          "heading": "Datadog's Approach to Post-Quantum Cryptography",
+          "url": "https://trust.datadoghq.com/",
+          "pageTitle": "Datadog Trust Center | Powered by SafeBase",
+          "kind": "planned",
+          "protocol": "signatures",
+          "comparableTo443": false,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "Datadog",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "best": {
+              "value": "2026-12-10",
+              "kind": "read on (no publication date found)"
+            }
+          }
+        },
+        {
+          "id": "datadog-5",
+          "quote": "Moving to post-quantum cryptography is an industry-wide effort that will happen in stages. We'll test changes carefully and check how existing Agents and integrations connect before making them, to minimize disruption to customer connections. We plan to update this post as we make changes that could affect customers.",
+          "heading": "Datadog's Approach to Post-Quantum Cryptography",
+          "url": "https://trust.datadoghq.com/",
+          "pageTitle": "Datadog Trust Center | Powered by SafeBase",
+          "kind": "planned",
+          "protocol": "general",
+          "comparableTo443": false,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "Datadog",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "best": {
+              "value": "2026-12-10",
+              "kind": "read on (no publication date found)"
+            }
+          }
+        }
+      ],
+      "pages": [
+        {
+          "url": "https://trust.datadoghq.com/",
+          "ok": true,
+          "title": "Datadog Trust Center | Powered by SafeBase",
+          "chars": 26540,
+          "claims": 5,
+          "readAt": "2026-12-10T06:24:27.511Z",
+          "date": {
+            "readOn": "2026-12-10",
+            "best": {
+              "value": "2026-12-10",
+              "kind": "read on (no publication date found)"
+            }
+          }
+        }
+      ],
+      "referencedDocs": [],
+      "hosts": [
+        {
+          "host": "www.datadoghq.com",
+          "source": "seed"
+        },
+        {
+          "host": "docs.datadoghq.com",
+          "source": "seed"
+        },
+        {
+          "host": "api.datadoghq.com",
+          "source": "seed"
+        },
+        {
+          "host": "datadoghq.com",
+          "source": "scraped-links"
+        },
+        {
+          "host": "trust.datadoghq.com",
+          "source": "scraped-links"
+        }
+      ],
+      "probes": [
+        {
+          "host": "www.datadoghq.com",
+          "at": "2026-12-10T06:04:00.984Z",
+          "ip": "198.18.0.1",
+          "protocol": "TLSv1.3",
+          "group": "X25519MLKEM768",
+          "groupType": "TLSGroup",
+          "certSubjectCN": "*.datadoghq.com",
+          "certIssuerCN": "DigiCert Global G2 TLS RSA SHA256 2020 CA1",
+          "certKey": "2048-bit",
+          "hybrid": true,
+          "fromCache": true,
+          "source": "seed"
+        },
+        {
+          "host": "docs.datadoghq.com",
+          "at": "2026-12-10T06:04:02.517Z",
+          "ip": "198.18.0.1",
+          "protocol": "TLSv1.3",
+          "group": "X25519MLKEM768",
+          "groupType": "TLSGroup",
+          "certSubjectCN": "docs.datadoghq.com",
+          "certIssuerCN": "DigiCert Global G2 TLS RSA SHA256 2020 CA1",
+          "certKey": "2048-bit",
+          "hybrid": true,
+          "fromCache": true,
+          "source": "seed"
+        },
+        {
+          "host": "api.datadoghq.com",
+          "at": "2026-12-10T06:04:04.057Z",
+          "ip": "198.18.0.1",
+          "protocol": "TLSv1.3",
+          "group": "X25519MLKEM768",
+          "groupType": "TLSGroup",
+          "certSubjectCN": "*.api.datadoghq.com",
+          "certIssuerCN": "DigiCert Global G2 TLS RSA SHA256 2020 CA1",
+          "certKey": "2048-bit",
+          "hybrid": true,
+          "fromCache": true,
+          "source": "seed"
+        },
+        {
+          "host": "datadoghq.com",
+          "at": "2026-12-10T06:04:05.587Z",
+          "ip": "198.18.0.1",
+          "protocol": "TLSv1.3",
+          "group": "X25519MLKEM768",
+          "groupType": "TLSGroup",
+          "certSubjectCN": "*.datadoghq.com",
+          "certIssuerCN": "DigiCert Global G2 TLS RSA SHA256 2020 CA1",
+          "certKey": "2048-bit",
+          "hybrid": true,
+          "fromCache": true,
+          "source": "scraped-links"
+        },
+        {
+          "host": "trust.datadoghq.com",
+          "at": "2026-12-10T06:04:09.037Z",
+          "ip": "198.18.0.1",
+          "protocol": "TLSv1.3",
+          "group": "X25519MLKEM768",
+          "groupType": "TLSGroup",
+          "certSubjectCN": "trust.datadoghq.com",
+          "certIssuerCN": "WE1",
+          "certKey": "prime256v1",
+          "hybrid": true,
+          "fromCache": true,
+          "source": "scraped-links"
+        }
+      ],
+      "verdict": "match",
+      "reason": "a published TLS statement exists and 5 of 5 probed hosts negotiated a hybrid group",
+      "review": {
+        "status": "NEEDS_HUMAN_REVIEW",
+        "reasons": [
+          "Every verdict is a draft until a person signs it off.",
+          "Some statements are about another protocol (SSH, Postgres, signatures) and are not comparable to a port 443 probe.",
+          "No publication date found for any claim; the date shown is the day we read it.",
+          "Confirm the quoted statement covers the hosts that were probed.",
+          "Check that the quotes are first-party statements and not customer-config docs, forum posts or index teasers."
+        ]
+      },
+      "credits": 8
+    },
+    {
+      "vendor": "Atlassian",
+      "category": "collaboration",
+      "domains": [
+        "atlassian.com"
+      ],
+      "parentDomains": [],
+      "readOn": "2026-12-10",
+      "map": {
+        "ok": true,
+        "urls": 500,
+        "blocked": false
+      },
+      "search": {
+        "queries": [
+          "Atlassian post-quantum cryptography",
+          "Atlassian ML-KEM X25519MLKEM768 hybrid key exchange TLS",
+          "Atlassian quantum security roadmap"
+        ],
+        "uniqueResults": 14
+      },
+      "claims": [
+        {
+          "id": "atlassian-1",
+          "quote": "Atlassian is aware of the recent U.S. government guidance urging organizations to accelerate their move to post-quantum cryptography.",
+          "heading": "Atlassian’s Statement on Post-Quantum Cryptography",
+          "url": "https://customertrust.atlassian.com/",
+          "pageTitle": "Atlassian Trust Center | Powered by Conveyor",
+          "kind": "mention",
+          "protocol": "general",
+          "comparableTo443": false,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "Atlassian",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "visible": "Dec 7, 2026",
+            "best": {
+              "value": "Dec 7, 2026",
+              "kind": "date shown on page"
+            }
+          }
+        },
+        {
+          "id": "atlassian-2",
+          "quote": "Customer data at rest is encrypted with AES-256, which quantum computing does not meaningfully weaken. Atlassian Commercial Cloud and Atlassian Government Cloud have preferred hybrid post-quantum key exchange for connections from current browsers and clients. That key exchange uses ML-KEM, the NIST FIPS 203 standard, and it protects data in transit against “harvest now, decrypt later” attacks.",
+          "heading": "Atlassian’s Statement on Post-Quantum Cryptography",
+          "url": "https://customertrust.atlassian.com/",
+          "pageTitle": "Atlassian Trust Center | Powered by Conveyor",
+          "kind": "supported",
+          "protocol": "tls",
+          "comparableTo443": true,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "Atlassian",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "visible": "Dec 7, 2026",
+            "best": {
+              "value": "Dec 7, 2026",
+              "kind": "date shown on page"
+            }
+          }
+        },
+        {
+          "id": "atlassian-3",
+          "quote": "Atlassian is considering how we will accelerate our plan and roadmap to extend post-quantum protection across the rest of our systems, including internal service traffic, signing keys and certificates. We will update this statement with our roadmap when we finalize further details. In the meantime, customers can contact their Atlassian account team with any questions.",
+          "heading": "Atlassian’s Statement on Post-Quantum Cryptography",
+          "url": "https://customertrust.atlassian.com/",
+          "pageTitle": "Atlassian Trust Center | Powered by Conveyor",
+          "kind": "planned",
+          "protocol": "signatures",
+          "comparableTo443": false,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "Atlassian",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "visible": "Dec 7, 2026",
+            "best": {
+              "value": "Dec 7, 2026",
+              "kind": "date shown on page"
+            }
+          }
+        },
+        {
+          "id": "atlassian-4",
+          "quote": "The first trend shaping the future of Product Design is what I think of as The Data Tsunami in the age of affordable quantum computing. This isn’t just a wave—it’s a tidal force, with data being generated at unprecedented levels from every interaction, both active and passive, across all aspects of life. As quantum computing becomes more accessible, the instrumentation of everything we touch becomes the norm, flooding us with deep, complex data.",
+          "heading": "Trend #1: The Data Tsunami in the Age of Affordable Quantum Computing",
+          "url": "https://www.atlassian.com/blog/how-we-build/navigating-the-next-decade-as-a-product-designer-in-tech",
+          "pageTitle": "The future roadmap - navigating the next decade as a product designer in tech - Inside Atlassian",
+          "kind": "mention",
+          "protocol": "general",
+          "comparableTo443": false,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "Atlassian",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "published": "2024-12-18T00:12:00+00:00",
+            "modified": "2025-01-15T00:39:00+00:00",
+            "best": {
+              "value": "2024-12-18T00:12:00+00:00",
+              "kind": "published (page metadata)"
+            }
+          }
+        }
+      ],
+      "pages": [
+        {
+          "url": "https://customertrust.atlassian.com/",
+          "ok": true,
+          "title": "Atlassian Trust Center | Powered by Conveyor",
+          "chars": 10887,
+          "claims": 3,
+          "readAt": "2026-12-10T06:24:43.054Z",
+          "date": {
+            "readOn": "2026-12-10",
+            "visible": "Dec 7, 2026",
+            "best": {
+              "value": "Dec 7, 2026",
+              "kind": "date shown on page"
+            }
+          }
+        },
+        {
+          "url": "https://www.atlassian.com/blog/how-we-build/navigating-the-next-decade-as-a-product-designer-in-tech",
+          "ok": true,
+          "title": "The future roadmap - navigating the next decade as a product designer in tech - Inside Atlassian",
+          "chars": 23816,
+          "claims": 1,
+          "readAt": "2026-12-10T06:24:47.234Z",
+          "date": {
+            "readOn": "2026-12-10",
+            "published": "2024-12-18T00:12:00+00:00",
+            "modified": "2025-01-15T00:39:00+00:00",
+            "best": {
+              "value": "2024-12-18T00:12:00+00:00",
+              "kind": "published (page metadata)"
+            }
+          }
+        }
+      ],
+      "referencedDocs": [],
+      "hosts": [
+        {
+          "host": "www.atlassian.com",
+          "source": "seed"
+        },
+        {
+          "host": "api.atlassian.com",
+          "source": "seed"
+        },
+        {
+          "host": "support.atlassian.com",
+          "source": "seed"
+        },
+        {
+          "host": "status.atlassian.com",
+          "source": "scraped-links"
+        }
+      ],
+      "probes": [
+        {
+          "host": "www.atlassian.com",
+          "at": "2026-12-10T06:04:33.254Z",
+          "ip": "198.18.0.1",
+          "protocol": "TLSv1.3",
+          "group": "X25519MLKEM768",
+          "groupType": "TLSGroup",
+          "certSubjectCN": "*.atlassian.net",
+          "certIssuerCN": "Amazon RSA 2048 M01",
+          "certKey": "2048-bit",
+          "hybrid": true,
+          "fromCache": true,
+          "source": "seed"
+        },
+        {
+          "host": "api.atlassian.com",
+          "at": "2026-12-10T06:04:34.909Z",
+          "ip": "198.18.0.1",
+          "protocol": "TLSv1.3",
+          "group": "X25519MLKEM768",
+          "groupType": "TLSGroup",
+          "certSubjectCN": "*.atlassian.net",
+          "certIssuerCN": "Amazon RSA 2048 M04",
+          "certKey": "2048-bit",
+          "hybrid": true,
+          "fromCache": true,
+          "source": "seed"
+        },
+        {
+          "host": "support.atlassian.com",
+          "at": "2026-12-10T06:04:36.620Z",
+          "ip": "198.18.0.1",
+          "protocol": "TLSv1.3",
+          "group": "X25519MLKEM768",
+          "groupType": "TLSGroup",
+          "certSubjectCN": "support.atlassian.com",
+          "certIssuerCN": "Amazon RSA 2048 M01",
+          "certKey": "2048-bit",
+          "hybrid": true,
+          "fromCache": true,
+          "source": "seed"
+        },
+        {
+          "host": "status.atlassian.com",
+          "at": "2026-12-10T06:04:38.382Z",
+          "ip": "198.18.0.1",
+          "protocol": "TLSv1.3",
+          "group": "X25519MLKEM768",
+          "groupType": "TLSGroup",
+          "certSubjectCN": "sses.status.ato.gov.au",
+          "certIssuerCN": "YR1",
+          "certKey": "2048-bit",
+          "hybrid": true,
+          "fromCache": true,
+          "source": "scraped-links"
+        }
+      ],
+      "verdict": "match",
+      "reason": "a published TLS statement exists and 4 of 4 probed hosts negotiated a hybrid group",
+      "review": {
+        "status": "NEEDS_HUMAN_REVIEW",
+        "reasons": [
+          "Every verdict is a draft until a person signs it off.",
+          "Some statements are about another protocol (SSH, Postgres, signatures) and are not comparable to a port 443 probe.",
+          "Confirm the quoted statement covers the hosts that were probed.",
+          "Check that the quotes are first-party statements and not customer-config docs, forum posts or index teasers."
+        ]
+      },
+      "credits": 8
+    },
+    {
+      "vendor": "HubSpot",
+      "category": "CRM",
+      "domains": [
+        "hubspot.com",
+        "hubapi.com"
+      ],
+      "parentDomains": [],
+      "readOn": "2026-12-10",
+      "map": {
+        "ok": true,
+        "urls": 500,
+        "blocked": false
+      },
+      "search": {
+        "queries": [
+          "HubSpot post-quantum cryptography",
+          "HubSpot ML-KEM X25519MLKEM768 hybrid key exchange TLS",
+          "HubSpot quantum security roadmap"
+        ],
+        "uniqueResults": 8
+      },
+      "claims": [],
+      "pages": [
+        {
+          "url": "https://www.hubspot.com/",
+          "ok": true,
+          "title": "HubSpot | Software & Tools for your Business - Homepage",
+          "chars": 27753,
+          "claims": 0,
+          "readAt": "2026-12-10T06:24:56.610Z"
+        },
+        {
+          "url": "https://knowledge.hubspot.com/",
+          "ok": true,
+          "title": "HubSpot Knowledge Base",
+          "chars": 7694,
+          "claims": 0,
+          "readAt": "2026-12-10T06:24:57.644Z"
+        }
+      ],
+      "referencedDocs": [],
+      "hosts": [
+        {
+          "host": "www.hubspot.com",
+          "source": "seed"
+        },
+        {
+          "host": "api.hubapi.com",
+          "source": "seed"
+        },
+        {
+          "host": "developers.hubspot.com",
+          "source": "seed"
+        },
+        {
+          "host": "app.hubspot.com",
+          "source": "scraped-links"
+        },
+        {
+          "host": "help.hubspot.com",
+          "source": "scraped-links"
+        }
+      ],
+      "probes": [
+        {
+          "host": "www.hubspot.com",
+          "at": "2026-12-10T06:05:00.579Z",
+          "ip": "198.18.0.1",
+          "protocol": "TLSv1.3",
+          "group": "X25519MLKEM768",
+          "groupType": "TLSGroup",
+          "certSubjectCN": "b115500f.sni.cloudflaressl.com",
+          "certIssuerCN": "WE1",
+          "certKey": "prime256v1",
+          "hybrid": true,
+          "fromCache": true,
+          "source": "seed"
+        },
+        {
+          "host": "api.hubapi.com",
+          "at": "2026-12-10T06:05:02.122Z",
+          "ip": "198.18.0.1",
+          "protocol": "TLSv1.3",
+          "group": "X25519MLKEM768",
+          "groupType": "TLSGroup",
+          "certSubjectCN": "hubapi.com",
+          "certIssuerCN": "WE1",
+          "certKey": "prime256v1",
+          "hybrid": true,
+          "fromCache": true,
+          "source": "seed"
+        },
+        {
+          "host": "developers.hubspot.com",
+          "at": "2026-12-10T06:05:03.653Z",
+          "ip": "198.18.0.1",
+          "protocol": "TLSv1.3",
+          "group": "X25519MLKEM768",
+          "groupType": "TLSGroup",
+          "certSubjectCN": "0ebaaf1d.sni.cloudflaressl.com",
+          "certIssuerCN": "WE1",
+          "certKey": "prime256v1",
+          "hybrid": true,
+          "fromCache": true,
+          "source": "seed"
+        },
+        {
+          "host": "app.hubspot.com",
+          "at": "2026-12-10T06:05:05.182Z",
+          "ip": "198.18.0.1",
+          "protocol": "TLSv1.3",
+          "group": "X25519MLKEM768",
+          "groupType": "TLSGroup",
+          "certSubjectCN": "hubspot.com",
+          "certIssuerCN": "WE1",
+          "certKey": "prime256v1",
+          "hybrid": true,
+          "fromCache": true,
+          "source": "scraped-links"
+        },
+        {
+          "host": "help.hubspot.com",
+          "at": "2026-12-10T06:05:06.713Z",
+          "ip": "198.18.0.1",
+          "protocol": "TLSv1.3",
+          "group": "X25519MLKEM768",
+          "groupType": "TLSGroup",
+          "certSubjectCN": "help.hubspot.com",
+          "certIssuerCN": "WE1",
+          "certKey": "prime256v1",
+          "hybrid": true,
+          "fromCache": true,
+          "source": "scraped-links"
+        }
+      ],
+      "verdict": "unknown",
+      "reason": "nothing published found; 5 of 5 hosts negotiated a hybrid group",
+      "review": {
+        "status": "NEEDS_HUMAN_REVIEW",
+        "reasons": [
+          "Every verdict is a draft until a person signs it off.",
+          "Nothing found does not mean nothing exists; check the vendor trust center by hand.",
+          "Check that the quotes are first-party statements and not customer-config docs, forum posts or index teasers."
+        ]
+      },
+      "credits": 6
+    },
+    {
+      "vendor": "Vercel",
+      "category": "hosting",
+      "domains": [
+        "vercel.com"
+      ],
+      "parentDomains": [],
+      "readOn": "2026-12-10",
+      "map": {
+        "ok": true,
+        "urls": 500,
+        "blocked": false
+      },
+      "search": {
+        "queries": [
+          "Vercel post-quantum cryptography",
+          "Vercel ML-KEM X25519MLKEM768 hybrid key exchange TLS",
+          "Vercel quantum security roadmap"
+        ],
+        "uniqueResults": 12
+      },
+      "claims": [
+        {
+          "id": "vercel-1",
+          "quote": "Connections to all Vercel deployments now support a new encryption algorithm during TLS handshakes, which protects against future quantum threats.",
+          "heading": "",
+          "url": "https://vercel.com/changelog/post-quantum-crypto",
+          "pageTitle": "Vercel now supports post-quantum cryptography",
+          "kind": "supported",
+          "protocol": "tls",
+          "comparableTo443": true,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "Vercel",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "published": "2025-11-07",
+            "modified": "2025-11-07T18:45:35.201Z",
+            "best": {
+              "value": "2025-11-07",
+              "kind": "published (page metadata)"
+            }
+          }
+        },
+        {
+          "id": "vercel-2",
+          "quote": "HTTPS connections to the Vercel network are now secured with post-quantum cryptography.",
+          "heading": "Vercel now supports post-quantum cryptography",
+          "url": "https://vercel.com/changelog/post-quantum-crypto",
+          "pageTitle": "Vercel now supports post-quantum cryptography",
+          "kind": "mention",
+          "protocol": "tls",
+          "comparableTo443": true,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "Vercel",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "published": "2025-11-07",
+            "modified": "2025-11-07T18:45:35.201Z",
+            "best": {
+              "value": "2025-11-07",
+              "kind": "published (page metadata)"
+            }
+          }
+        },
+        {
+          "id": "vercel-3",
+          "quote": "Most web encryption today could be broken by future quantum computers. While this threat isn’t immediate, attackers can capture encrypted traffic today and decrypt it later as quantum technology advances.",
+          "heading": "Vercel now supports post-quantum cryptography",
+          "url": "https://vercel.com/changelog/post-quantum-crypto",
+          "pageTitle": "Vercel now supports post-quantum cryptography",
+          "kind": "mention",
+          "protocol": "general",
+          "comparableTo443": false,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "Vercel",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "published": "2025-11-07",
+            "modified": "2025-11-07T18:45:35.201Z",
+            "best": {
+              "value": "2025-11-07",
+              "kind": "published (page metadata)"
+            }
+          }
+        },
+        {
+          "id": "vercel-4",
+          "quote": "Vercel now supports post-quantum encryption during TLS handshakes, protecting applications against these future risks. Modern browsers will automatically use it with no configuration or additional cost required.",
+          "heading": "Vercel now supports post-quantum cryptography",
+          "url": "https://vercel.com/changelog/post-quantum-crypto",
+          "pageTitle": "Vercel now supports post-quantum cryptography",
+          "kind": "mixed",
+          "protocol": "tls",
+          "comparableTo443": true,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "Vercel",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "published": "2025-11-07",
+            "modified": "2025-11-07T18:45:35.201Z",
+            "best": {
+              "value": "2025-11-07",
+              "kind": "published (page metadata)"
+            }
+          }
+        },
+        {
+          "id": "vercel-5",
+          "quote": "Workloads on Vercel are already protected following the NSA post-quantum guidance, with hybrid PQ TLS enabled by default and automatic upgrades ahead.",
+          "heading": "",
+          "url": "https://vercel.com/blog/vercels-response-to-the-nsa-guidance-on-post-quantum-cryptography",
+          "pageTitle": "Vercel’s response to the NSA guidance on post-quantum cryptography",
+          "kind": "supported",
+          "protocol": "tls",
+          "comparableTo443": true,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "Vercel",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "published": "2026-12-03T00:00-05:00",
+            "modified": "2026-12-08T17:09:17.164Z",
+            "best": {
+              "value": "2026-12-03T00:00-05:00",
+              "kind": "published (page metadata)"
+            }
+          }
+        },
+        {
+          "id": "vercel-6",
+          "quote": "On December 2, the NSA issued guidance to accelerate industry-wide movement to post-quantum cryptography.",
+          "heading": "Vercel’s response to the NSA guidance on post-quantum cryptography",
+          "url": "https://vercel.com/blog/vercels-response-to-the-nsa-guidance-on-post-quantum-cryptography",
+          "pageTitle": "Vercel’s response to the NSA guidance on post-quantum cryptography",
+          "kind": "mention",
+          "protocol": "general",
+          "comparableTo443": false,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "Vercel",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "published": "2026-12-03T00:00-05:00",
+            "modified": "2026-12-08T17:09:17.164Z",
+            "best": {
+              "value": "2026-12-03T00:00-05:00",
+              "kind": "published (page metadata)"
+            }
+          }
+        },
+        {
+          "id": "vercel-7",
+          "quote": "Domains hosted on Vercel already follow current TLS best practices using post-quantum cryptography by default",
+          "heading": "Vercel’s response to the NSA guidance on post-quantum cryptography",
+          "url": "https://vercel.com/blog/vercels-response-to-the-nsa-guidance-on-post-quantum-cryptography",
+          "pageTitle": "Vercel’s response to the NSA guidance on post-quantum cryptography",
+          "kind": "supported",
+          "protocol": "tls",
+          "comparableTo443": true,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "Vercel",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "published": "2026-12-03T00:00-05:00",
+            "modified": "2026-12-08T17:09:17.164Z",
+            "best": {
+              "value": "2026-12-03T00:00-05:00",
+              "kind": "published (page metadata)"
+            }
+          }
+        },
+        {
+          "id": "vercel-8",
+          "quote": "Current Vercel runtimes already support post-quantum TLS for outgoing connections",
+          "heading": "Vercel’s response to the NSA guidance on post-quantum cryptography",
+          "url": "https://vercel.com/blog/vercels-response-to-the-nsa-guidance-on-post-quantum-cryptography",
+          "pageTitle": "Vercel’s response to the NSA guidance on post-quantum cryptography",
+          "kind": "supported",
+          "protocol": "tls",
+          "comparableTo443": true,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "Vercel",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "published": "2026-12-03T00:00-05:00",
+            "modified": "2026-12-08T17:09:17.164Z",
+            "best": {
+              "value": "2026-12-03T00:00-05:00",
+              "kind": "published (page metadata)"
+            }
+          }
+        },
+        {
+          "id": "vercel-9",
+          "quote": "Still, preparation for a post-quantum future is a priority, and we are already taking steps to ensure our customers’ workloads stay safe. We are moving digitally signed OIDC tokens to post-quantum algorithms and are ready to roll out post-quantum TLS certificates automatically as certificate authorities adopt new standards and browsers implement them with no customer action required.",
+          "heading": "Vercel’s response to the NSA guidance on post-quantum cryptography",
+          "url": "https://vercel.com/blog/vercels-response-to-the-nsa-guidance-on-post-quantum-cryptography",
+          "pageTitle": "Vercel’s response to the NSA guidance on post-quantum cryptography",
+          "kind": "planned",
+          "protocol": "tls",
+          "comparableTo443": true,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "Vercel",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "published": "2026-12-03T00:00-05:00",
+            "modified": "2026-12-08T17:09:17.164Z",
+            "best": {
+              "value": "2026-12-03T00:00-05:00",
+              "kind": "published (page metadata)"
+            }
+          }
+        },
+        {
+          "id": "vercel-10",
+          "quote": "Vercel already prefers TLS 1.3 (the latest standard), requires TLS 1.2+, and has enabled X25519MLKEM768 by default since November 7, 2025.",
+          "heading": "Copy link to headingIncoming TLS connections",
+          "url": "https://vercel.com/blog/vercels-response-to-the-nsa-guidance-on-post-quantum-cryptography",
+          "pageTitle": "Vercel’s response to the NSA guidance on post-quantum cryptography",
+          "kind": "supported",
+          "protocol": "tls",
+          "comparableTo443": true,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "Vercel",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "published": "2026-12-03T00:00-05:00",
+            "modified": "2026-12-08T17:09:17.164Z",
+            "best": {
+              "value": "2026-12-03T00:00-05:00",
+              "kind": "published (page metadata)"
+            }
+          }
+        },
+        {
+          "id": "vercel-11",
+          "quote": "X25519MLKEM768 is a hybrid algorithm that pairs classical and post-quantum encryption, so an attacker would have to break both. Modern browsers including Chrome, Firefox, and Safari use it automatically today.",
+          "heading": "Copy link to headingIncoming TLS connections",
+          "url": "https://vercel.com/blog/vercels-response-to-the-nsa-guidance-on-post-quantum-cryptography",
+          "pageTitle": "Vercel’s response to the NSA guidance on post-quantum cryptography",
+          "kind": "mention",
+          "protocol": "tls",
+          "comparableTo443": true,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "Vercel",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "published": "2026-12-03T00:00-05:00",
+            "modified": "2026-12-08T17:09:17.164Z",
+            "best": {
+              "value": "2026-12-03T00:00-05:00",
+              "kind": "published (page metadata)"
+            }
+          }
+        },
+        {
+          "id": "vercel-12",
+          "quote": "P-384 is a stronger classical algorithm. No publicly trusted post-quantum certificates exist yet (broader availability is expected in 2027), and Vercel will roll them out automatically as certificate authorities and browsers adopt them with no customer action required.",
+          "heading": "Copy link to headingTLS certificates",
+          "url": "https://vercel.com/blog/vercels-response-to-the-nsa-guidance-on-post-quantum-cryptography",
+          "pageTitle": "Vercel’s response to the NSA guidance on post-quantum cryptography",
+          "kind": "planned",
+          "protocol": "signatures",
+          "comparableTo443": false,
+          "roadmapDate": "2027",
+          "speaker": "vendor",
+          "speakerName": "Vercel",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "published": "2026-12-03T00:00-05:00",
+            "modified": "2026-12-08T17:09:17.164Z",
+            "best": {
+              "value": "2026-12-03T00:00-05:00",
+              "kind": "published (page metadata)"
+            }
+          }
+        },
+        {
+          "id": "vercel-13",
+          "quote": "Vercel also supports post-quantum cryptography through the X25519MLKEM768 key exchange mechanism. This protects your deployments against future quantum computing attacks in Chrome 131+, Firefox 132+, and Safari 26+.",
+          "heading": "Encryption and TLS",
+          "url": "https://vercel.com/docs/cdn-security",
+          "pageTitle": "CDN security",
+          "kind": "supported",
+          "protocol": "tls",
+          "comparableTo443": true,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "Vercel",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "modified": "2026-08-13T17:37:04.000Z",
+            "sitemapLastmod": "2026-11-18T05:07:20.978Z",
+            "best": {
+              "value": "2026-08-13T17:37:04.000Z",
+              "kind": "modified (page metadata)"
+            }
+          }
+        },
+        {
+          "id": "vercel-14",
+          "quote": "3 December General Vercel’s response to the NSA guidance on post-quantum cryptography How Vercel protects your workloads today, and what’s next for TLS and OIDC on a post-quantum web. Malte Ubl CTO, Vercel",
+          "heading": "Featured articles",
+          "url": "https://vercel.com/blog",
+          "pageTitle": "Blog - Vercel",
+          "kind": "mention",
+          "protocol": "tls",
+          "comparableTo443": true,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "Vercel",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "sitemapLastmod": "2026-12-09T21:07:53.018Z",
+            "best": {
+              "value": "2026-12-09T21:07:53.018Z",
+              "kind": "sitemap lastmod"
+            }
+          }
+        },
+        {
+          "id": "vercel-15",
+          "quote": "Post-quantum cryptography",
+          "heading": "On this page",
+          "url": "https://vercel.com/docs/cdn-security/encryption",
+          "pageTitle": "Encryption and TLS",
+          "kind": "mention",
+          "protocol": "general",
+          "comparableTo443": false,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "Vercel",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "modified": "2026-09-15T13:23:11.000Z",
+            "sitemapLastmod": "2026-11-24T16:08:13.296Z",
+            "best": {
+              "value": "2026-09-15T13:23:11.000Z",
+              "kind": "modified (page metadata)"
+            }
+          }
+        },
+        {
+          "id": "vercel-16",
+          "quote": "Vercel offers the X25519MLKEM768 key exchange mechanism during TLS handshakes to protect your deployments against future quantum computing attacks. Your browser negotiates this mechanism automatically if you use:",
+          "heading": "Post-quantum cryptography",
+          "url": "https://vercel.com/docs/cdn-security/encryption",
+          "pageTitle": "Encryption and TLS",
+          "kind": "supported",
+          "protocol": "tls",
+          "comparableTo443": true,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "Vercel",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "modified": "2026-09-15T13:23:11.000Z",
+            "sitemapLastmod": "2026-11-24T16:08:13.296Z",
+            "best": {
+              "value": "2026-09-15T13:23:11.000Z",
+              "kind": "modified (page metadata)"
+            }
+          }
+        }
+      ],
+      "pages": [
+        {
+          "url": "https://vercel.com/changelog/post-quantum-crypto",
+          "ok": true,
+          "title": "Vercel now supports post-quantum cryptography",
+          "chars": 8854,
+          "claims": 4,
+          "readAt": "2026-12-10T06:25:09.645Z",
+          "date": {
+            "readOn": "2026-12-10",
+            "published": "2025-11-07",
+            "modified": "2025-11-07T18:45:35.201Z",
+            "best": {
+              "value": "2025-11-07",
+              "kind": "published (page metadata)"
+            }
+          }
+        },
+        {
+          "url": "https://vercel.com/blog/vercels-response-to-the-nsa-guidance-on-post-quantum-cryptography",
+          "ok": true,
+          "title": "Vercel’s response to the NSA guidance on post-quantum cryptography",
+          "chars": 14109,
+          "claims": 8,
+          "readAt": "2026-12-10T06:25:12.341Z",
+          "date": {
+            "readOn": "2026-12-10",
+            "published": "2026-12-03T00:00-05:00",
+            "modified": "2026-12-08T17:09:17.164Z",
+            "best": {
+              "value": "2026-12-03T00:00-05:00",
+              "kind": "published (page metadata)"
+            }
+          }
+        },
+        {
+          "url": "https://vercel.com/docs/cdn-security",
+          "ok": true,
+          "title": "CDN security",
+          "chars": 19122,
+          "claims": 1,
+          "readAt": "2026-12-10T06:25:15.127Z",
+          "date": {
+            "readOn": "2026-12-10",
+            "modified": "2026-08-13T17:37:04.000Z",
+            "sitemapLastmod": "2026-11-18T05:07:20.978Z",
+            "best": {
+              "value": "2026-08-13T17:37:04.000Z",
+              "kind": "modified (page metadata)"
+            }
+          }
+        },
+        {
+          "url": "https://vercel.com/blog",
+          "ok": true,
+          "title": "Blog - Vercel",
+          "chars": 11287,
+          "claims": 1,
+          "readAt": "2026-12-10T06:25:18.744Z",
+          "date": {
+            "readOn": "2026-12-10",
+            "sitemapLastmod": "2026-12-09T21:07:53.018Z",
+            "best": {
+              "value": "2026-12-09T21:07:53.018Z",
+              "kind": "sitemap lastmod"
+            }
+          }
+        },
+        {
+          "url": "https://vercel.com/docs/cdn-security/encryption",
+          "ok": true,
+          "title": "Encryption and TLS",
+          "chars": 20803,
+          "claims": 2,
+          "readAt": "2026-12-10T06:25:22.313Z",
+          "date": {
+            "readOn": "2026-12-10",
+            "modified": "2026-09-15T13:23:11.000Z",
+            "sitemapLastmod": "2026-11-24T16:08:13.296Z",
+            "best": {
+              "value": "2026-09-15T13:23:11.000Z",
+              "kind": "modified (page metadata)"
+            }
+          }
+        }
+      ],
+      "referencedDocs": [],
+      "hosts": [
+        {
+          "host": "vercel.com",
+          "source": "seed"
+        },
+        {
+          "host": "api.vercel.com",
+          "source": "seed"
+        }
+      ],
+      "probes": [
+        {
+          "host": "vercel.com",
+          "at": "2026-12-10T06:05:22.513Z",
+          "ip": "198.18.0.1",
+          "protocol": "TLSv1.3",
+          "group": "X25519MLKEM768",
+          "groupType": "TLSGroup",
+          "certSubjectCN": "*.vercel.com",
+          "certIssuerCN": "YR1",
+          "certKey": "2048-bit",
+          "hybrid": true,
+          "fromCache": true,
+          "source": "seed"
+        },
+        {
+          "host": "api.vercel.com",
+          "at": "2026-12-10T06:05:24.162Z",
+          "ip": "198.18.0.1",
+          "protocol": "TLSv1.3",
+          "group": "X25519MLKEM768",
+          "groupType": "TLSGroup",
+          "certSubjectCN": "*.vercel.com",
+          "certIssuerCN": "YR1",
+          "certKey": "2048-bit",
+          "hybrid": true,
+          "fromCache": true,
+          "source": "seed"
+        }
+      ],
+      "verdict": "match",
+      "reason": "a published TLS statement exists and 2 of 2 probed hosts negotiated a hybrid group",
+      "review": {
+        "status": "NEEDS_HUMAN_REVIEW",
+        "reasons": [
+          "Every verdict is a draft until a person signs it off.",
+          "Some statements are about another protocol (SSH, Postgres, signatures) and are not comparable to a port 443 probe.",
+          "Confirm the quoted statement covers the hosts that were probed.",
+          "Check that the quotes are first-party statements and not customer-config docs, forum posts or index teasers."
+        ]
+      },
+      "credits": 11
+    },
+    {
+      "vendor": "Supabase",
+      "category": "database / BaaS",
+      "domains": [
+        "supabase.com",
+        "supabase.co"
+      ],
+      "parentDomains": [],
+      "readOn": "2026-12-10",
+      "map": {
+        "ok": true,
+        "urls": 500,
+        "blocked": false
+      },
+      "search": {
+        "queries": [
+          "Supabase post-quantum cryptography",
+          "Supabase ML-KEM X25519MLKEM768 hybrid key exchange TLS",
+          "Supabase quantum security roadmap"
+        ],
+        "uniqueResults": 3
+      },
+      "claims": [
+        {
+          "id": "supabase-1",
+          "quote": "The December 2 joint statement on cryptography does not require immediate changes to your Supabase project. The agencies are urging a faster move to post-quantum cryptography. They say the discoveries behind it do not present an immediate and widespread threat, and nothing in the statement changes how your project works today.",
+          "heading": "Post-quantum cryptography and your Supabase project: what to do, and what not to do",
+          "url": "https://supabase.com/blog/post-quantum-cryptography-and-your-supabase-project",
+          "pageTitle": "Post-quantum cryptography and your Supabase project: what to do, and what not to do",
+          "kind": "mention",
+          "protocol": "general",
+          "comparableTo443": false,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "Supabase",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "published": "2026-12-04",
+            "modified": "2026-12-04",
+            "best": {
+              "value": "2026-12-04",
+              "kind": "published (page metadata)"
+            }
+          }
+        },
+        {
+          "id": "supabase-2",
+          "quote": "...ember 2, the Office of the National Cyber Director, NSA, and CISA issued a joint statement saying that recent discoveries by U.S. AI developers \"impact the security of some cryptography currently in use,\" and urging organizations to move faster to post-quantum algorithms. The statement doesn't name an algorithm. Eight large technology companies, including Amazon, Apple, Cloudflare, Google, and Microsoft, publicly backed the guidance the same day.",
+          "heading": "What happened",
+          "url": "https://supabase.com/blog/post-quantum-cryptography-and-your-supabase-project",
+          "pageTitle": "Post-quantum cryptography and your Supabase project: what to do, and what not to do",
+          "kind": "supported",
+          "protocol": "general",
+          "comparableTo443": false,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "Supabase",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "published": "2026-12-04",
+            "modified": "2026-12-04",
+            "best": {
+              "value": "2026-12-04",
+              "kind": "published (page metadata)"
+            }
+          }
+        },
+        {
+          "id": "supabase-3",
+          "quote": "The replacement algorithms already exist. In August 2024, NIST published standards for ML-KEM, which establishes encryption keys, and ML-DSA, which signs and verifies data. Browsers, runtimes, and CDNs have been adopting them since. In October 2026 NIST finalized its transition plan, which deprecates today's elliptic-curve and RSA algorithms (including P-256, which signs Supabase Auth tokens by default) after 2030.",
+          "heading": "What happened",
+          "url": "https://supabase.com/blog/post-quantum-cryptography-and-your-supabase-project",
+          "pageTitle": "Post-quantum cryptography and your Supabase project: what to do, and what not to do",
+          "kind": "supported",
+          "protocol": "tls",
+          "comparableTo443": true,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "Supabase",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "published": "2026-12-04",
+            "modified": "2026-12-04",
+            "best": {
+              "value": "2026-12-04",
+              "kind": "published (page metadata)"
+            }
+          }
+        },
+        {
+          "id": "supabase-4",
+          "quote": "Project APIs (Data API, Auth, Storage, Edge Functions, Realtime) | TLS 1.2 and 1.3. compatible clients negotiate a hybrid post-quantum key exchange (X25519MLKEM768) over TLS 1.3 by default; other clients fall back to classical key exchange. | Measure client compatibility before changing anything, and extend coverage to any endpoint not yet covered. | Keep browsers, runtimes, and client libraries current. |",
+          "heading": "What this means for your project",
+          "url": "https://supabase.com/blog/post-quantum-cryptography-and-your-supabase-project",
+          "pageTitle": "Post-quantum cryptography and your Supabase project: what to do, and what not to do",
+          "kind": "supported",
+          "protocol": "tls",
+          "comparableTo443": true,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "Supabase",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "published": "2026-12-04",
+            "modified": "2026-12-04",
+            "best": {
+              "value": "2026-12-04",
+              "kind": "published (page metadata)"
+            }
+          }
+        },
+        {
+          "id": "supabase-5",
+          "quote": "Direct Postgres connections | TLS available; optional unless you enforce it. | Evaluating hybrid key exchange for this path. | Test clients, then turn on SSL enforcement with sslmode=verify-full. |",
+          "heading": "What this means for your project",
+          "url": "https://supabase.com/blog/post-quantum-cryptography-and-your-supabase-project",
+          "pageTitle": "Post-quantum cryptography and your Supabase project: what to do, and what not to do",
+          "kind": "planned",
+          "protocol": "other-protocol",
+          "comparableTo443": false,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "Supabase",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "published": "2026-12-04",
+            "modified": "2026-12-04",
+            "best": {
+              "value": "2026-12-04",
+              "kind": "published (page metadata)"
+            }
+          }
+        },
+        {
+          "id": "supabase-6",
+          "quote": "Connection poolers (Supavisor, PgBouncer) | TLS available. Each pooler is a separate path. | Evaluating hybrid key exchange for each. | Same as direct Postgres. |",
+          "heading": "What this means for your project",
+          "url": "https://supabase.com/blog/post-quantum-cryptography-and-your-supabase-project",
+          "pageTitle": "Post-quantum cryptography and your Supabase project: what to do, and what not to do",
+          "kind": "planned",
+          "protocol": "other-protocol",
+          "comparableTo443": false,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "Supabase",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "published": "2026-12-04",
+            "modified": "2026-12-04",
+            "best": {
+              "value": "2026-12-04",
+              "kind": "published (page metadata)"
+            }
+          }
+        },
+        {
+          "id": "supabase-7",
+          "quote": "Auth tokens | ES256 is the default for new projects. | Evaluating ES384 and ES512 as interim options and ML-DSA as the post-quantum option. | Verify tokens with your project's published keys and practice a rotation. |",
+          "heading": "What this means for your project",
+          "url": "https://supabase.com/blog/post-quantum-cryptography-and-your-supabase-project",
+          "pageTitle": "Post-quantum cryptography and your Supabase project: what to do, and what not to do",
+          "kind": "planned",
+          "protocol": "signatures",
+          "comparableTo443": false,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "Supabase",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "published": "2026-12-04",
+            "modified": "2026-12-04",
+            "best": {
+              "value": "2026-12-04",
+              "kind": "published (page metadata)"
+            }
+          }
+        },
+        {
+          "id": "supabase-8",
+          "quote": "Supabase CLI | Login uses its own key exchange inside TLS. | Evaluating a hybrid key exchange for login. | Keep the CLI current. |",
+          "heading": "What this means for your project",
+          "url": "https://supabase.com/blog/post-quantum-cryptography-and-your-supabase-project",
+          "pageTitle": "Post-quantum cryptography and your Supabase project: what to do, and what not to do",
+          "kind": "planned",
+          "protocol": "tls",
+          "comparableTo443": true,
+          "roadmapDate": null,
+          "speaker": "vendor",
+          "speakerName": "Supabase",
+          "readOn": "2026-12-10",
+          "date": {
+            "readOn": "2026-12-10",
+            "published": "2026-12-04",
+            "modified": "2026-12-04",
+            "best": {
+              "value": "2026-12-04",
+              "kind": "published (page metadata)"
+            }
+          }
+        }
+      ],
+      "pages": [
+        {
+          "url": "https://supabase.com/blog/post-quantum-cryptography-and-your-supabase-project",
+          "ok": true,
+          "title": "Post-quantum cryptography and your Supabase project: what to do, and what not to do",
+          "chars": 19505,
+          "claims": 8,
+          "readAt": "2026-12-10T06:25:33.005Z",
+          "date": {
+            "readOn": "2026-12-10",
+            "published": "2026-12-04",
+            "modified": "2026-12-04",
+            "best": {
+              "value": "2026-12-04",
+              "kind": "published (page metadata)"
+            }
+          }
+        }
+      ],
+      "referencedDocs": [],
+      "hosts": [
+        {
+          "host": "supabase.com",
+          "source": "seed"
+        },
+        {
+          "host": "api.supabase.com",
+          "source": "seed"
+        },
+        {
+          "host": "<our-project-ref>.supabase.co",
+          "source": "extra"
+        },
+        {
+          "host": "status.supabase.com",
+          "source": "scraped-links"
+        }
+      ],
+      "probes": [
+        {
+          "host": "supabase.com",
+          "at": "2026-12-10T06:05:39.616Z",
+          "ip": "198.18.0.1",
+          "protocol": "TLSv1.3",
+          "group": "X25519MLKEM768",
+          "groupType": "TLSGroup",
+          "certSubjectCN": "supabase.com",
+          "certIssuerCN": "YR2",
+          "certKey": "2048-bit",
+          "hybrid": true,
+          "fromCache": true,
+          "source": "seed"
+        },
+        {
+          "host": "api.supabase.com",
+          "at": "2026-12-10T06:05:41.348Z",
+          "ip": "198.18.0.1",
+          "protocol": "TLSv1.3",
+          "group": "X25519MLKEM768",
+          "groupType": "TLSGroup",
+          "certSubjectCN": "supabase.com",
+          "certIssuerCN": "WE1",
+          "certKey": "prime256v1",
+          "hybrid": true,
+          "fromCache": true,
+          "source": "seed"
+        },
+        {
+          "host": "<our-project-ref>.supabase.co",
+          "at": "2026-12-10T06:09:53.015Z",
+          "ip": "198.18.0.1",
+          "protocol": "TLSv1.3",
+          "group": "X25519MLKEM768",
+          "groupType": "TLSGroup",
+          "certSubjectCN": "supabase.co",
+          "certIssuerCN": "WE1",
+          "certKey": "prime256v1",
+          "hybrid": true,
+          "fromCache": true,
+          "source": "extra"
+        },
+        {
+          "host": "status.supabase.com",
+          "at": "2026-12-10T06:05:42.873Z",
+          "ip": "198.18.0.1",
+          "protocol": "TLSv1.3",
+          "group": "X25519MLKEM768",
+          "groupType": "TLSGroup",
+          "certSubjectCN": "status.supabase.com",
+          "certIssuerCN": "YE1",
+          "certKey": "secp384r1",
+          "hybrid": true,
+          "fromCache": true,
+          "source": "scraped-links"
+        }
+      ],
+      "verdict": "match",
+      "reason": "a published TLS statement exists and 4 of 4 probed hosts negotiated a hybrid group",
+      "review": {
+        "status": "NEEDS_HUMAN_REVIEW",
+        "reasons": [
+          "Every verdict is a draft until a person signs it off.",
+          "Some statements are about another protocol (SSH, Postgres, signatures) and are not comparable to a port 443 probe.",
+          "Confirm the quoted statement covers the hosts that were probed.",
+          "Check that the quotes are first-party statements and not customer-config docs, forum posts or index teasers."
+        ]
+      },
+      "credits": 5
+    }
+  ]
+}

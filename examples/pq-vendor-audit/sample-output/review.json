@@ -1,0 +1,106 @@
+{
+  "note": "Reviewed by the Webcrawl team on 10 Dec 2026. Every cited quote was checked verbatim against the live page at 17:50 AEDT (06:50 UTC), and each date against the page's metadata or visible date. Handshake results are from 10 Dec 2026.",
+  "vendors": {
+    "Stripe": {
+      "verdict": "match",
+      "reviewedBy": "Webcrawl team",
+      "reviewedOn": "2026-12-10 17:50 AEDT (06:50 UTC)",
+      "humanSignoff": true,
+      "note": "Published: Stripe's post (metadata date 3 Dec 2026) says it expects to support post-quantum key exchange for its customer-facing dashboard and API by 31 Dec 2026. Observed: api.stripe.com, dashboard.stripe.com, docs.stripe.com, support.stripe.com and stripe.com negotiated X25519; status.stripe.com negotiated X25519MLKEM768. This is consistent with the dated plan, since the date has not passed. Worth re-checking after 31 Dec 2026.",
+      "keepQuotes": [
+        "Stripe expects to support post-quantum key exchange algorithms",
+        "internal systems already use PQC"
+      ]
+    },
+    "GitHub": {
+      "verdict": "unknown",
+      "reviewedBy": "Webcrawl team",
+      "reviewedOn": "2026-12-10 17:50 AEDT (06:50 UTC)",
+      "humanSignoff": true,
+      "note": "Published: a GitHub engineering post (metadata date 15 Sep 2025) about a hybrid post-quantum key exchange for SSH access (sntrup761x25519-sha512). SSH is not reachable by a port 443 handshake, so there is nothing to compare. No GitHub statement about HTTPS key exchange was found. Observed on 443: github.com and api.github.com negotiated X25519; docs.github.com, github.blog, developer.github.com and help.github.com negotiated X25519MLKEM768.",
+      "keepQuotes": [
+        "rolling out a hybrid post-quantum key exchange algorithm"
+      ]
+    },
+    "Slack": {
+      "verdict": "unknown",
+      "reviewedBy": "Webcrawl team",
+      "reviewedOn": "2026-12-10 17:50 AEDT (06:50 UTC)",
+      "humanSignoff": true,
+      "note": "Published: not found. Our search did not return a post-quantum statement on Slack's own domains. Salesforce, Slack's parent company, publishes a 'Salesforce Post-Quantum Cryptography' document, but its list of covered services does not include Slack, so we do not cite it for Slack. Observed: slack.com and api.slack.com negotiated X25519.",
+      "keepQuotes": []
+    },
+    "Okta": {
+      "verdict": "unknown",
+      "reviewedBy": "Webcrawl team",
+      "reviewedOn": "2026-12-10 17:50 AEDT (06:50 UTC)",
+      "humanSignoff": true,
+      "note": "Published: Okta's response to the 2 Dec joint statement (date shown 3 Dec 2026) describes an accelerated roadmap and a Cryptography Taskforce, with no dates and no statement about TLS key exchange. Observed: all 6 probed hosts (okta.com and auth0.com families) negotiated X25519MLKEM768.",
+      "keepQuotes": [
+        "rapidly advancing our own roadmap",
+        "Cryptography Taskforce is accelerating"
+      ]
+    },
+    "Twilio": {
+      "verdict": "unknown",
+      "reviewedBy": "Webcrawl team",
+      "reviewedOn": "2026-12-10 17:50 AEDT (06:50 UTC)",
+      "humanSignoff": true,
+      "note": "Published: the Twilio trust center lists a 'Twilio & Post-Quantum Cryptography Whitepaper'. We have not cited its contents. Observed: www.twilio.com, api.twilio.com and help.twilio.com negotiated X25519MLKEM768; the connection to twilio.com was reset on our one attempt.",
+      "keepQuotes": [
+        "Post-Quantum Cryptography Whitepaper"
+      ]
+    },
+    "Datadog": {
+      "verdict": "match",
+      "reviewedBy": "Webcrawl team",
+      "reviewedOn": "2026-12-10 17:50 AEDT (06:50 UTC)",
+      "humanSignoff": true,
+      "note": "Published: Datadog's trust page says many customer-facing endpoints already use hybrid post-quantum key exchange when the client supports it, and that certificates still use classical algorithms. The page shows no date; we read it on 10 Dec 2026. Observed: all 5 probed hosts negotiated X25519MLKEM768.",
+      "keepQuotes": [
+        "Many of our customer-facing endpoints already use hybrid post-quantum key exchange"
+      ]
+    },
+    "Atlassian": {
+      "verdict": "match",
+      "reviewedBy": "Webcrawl team",
+      "reviewedOn": "2026-12-10 17:50 AEDT (06:50 UTC)",
+      "humanSignoff": true,
+      "note": "Published: Atlassian's trust center (announcement dated Dec 7, 2026, 21:00 UTC) says Commercial Cloud and Government Cloud have preferred hybrid post-quantum key exchange for connections from current browsers and clients, and that a fuller roadmap will follow. Observed: all 4 probed hosts negotiated X25519MLKEM768.",
+      "keepQuotes": [
+        "preferred hybrid post-quantum key exchange",
+        "accelerate our plan and roadmap"
+      ]
+    },
+    "HubSpot": {
+      "verdict": "unknown",
+      "reviewedBy": "Webcrawl team",
+      "reviewedOn": "2026-12-10 17:50 AEDT (06:50 UTC)",
+      "humanSignoff": true,
+      "note": "Published: no post-quantum statement was found on hubspot.com or hubapi.com by our search, and a person should check HubSpot's trust and security pages by hand. Observed: all 5 probed hosts (including api.hubapi.com) negotiated X25519MLKEM768.",
+      "keepQuotes": []
+    },
+    "Vercel": {
+      "verdict": "match",
+      "reviewedBy": "Webcrawl team",
+      "reviewedOn": "2026-12-10 17:50 AEDT (06:50 UTC)",
+      "humanSignoff": true,
+      "note": "Published: a changelog entry (metadata date 7 Nov 2025) and a blog post (metadata date 3 Dec 2026) say hybrid post-quantum TLS is enabled by default, with X25519MLKEM768 named. Observed: vercel.com and api.vercel.com negotiated X25519MLKEM768.",
+      "keepQuotes": [
+        "has enabled X25519MLKEM768 by default since November 7, 2025",
+        "Connections to all Vercel deployments now support a new encryption algorithm"
+      ]
+    },
+    "Supabase": {
+      "verdict": "match",
+      "reviewedBy": "Webcrawl team",
+      "reviewedOn": "2026-12-10 17:50 AEDT (06:50 UTC)",
+      "humanSignoff": true,
+      "note": "Published: Supabase's blog post (metadata date 4 Dec 2026) says project APIs negotiate X25519MLKEM768 by default, and that direct Postgres, poolers, CLI login and auth tokens are being evaluated (no dates). Observed: supabase.com, api.supabase.com, status.supabase.com and one project API host negotiated X25519MLKEM768. Postgres on port 5432 is outside what we probe.",
+      "keepQuotes": [
+        "compatible clients negotiate a hybrid post-quantum key exchange",
+        "Evaluating hybrid key exchange for this path"
+      ]
+    }
+  }
+}

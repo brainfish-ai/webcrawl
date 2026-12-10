@@ -1,0 +1,189 @@
+[
+  {
+    "vendor": "Stripe",
+    "url": "https://stripe.com/blog/pqc",
+    "status": 200,
+    "err": null,
+    "via": "direct GET",
+    "checkedAt": "2026-12-10T06:50:34.577Z",
+    "phrases": [
+      {
+        "p": "Stripe expects to support post-quantum key exchange algorithms for com",
+        "found": true
+      },
+      {
+        "p": "Many of Stripe’s internal systems already use PQC, and we are working ",
+        "found": true
+      }
+    ],
+    "metaPublished": "2026-12-03T00:00-08:00",
+    "metaModified": null
+  },
+  {
+    "vendor": "GitHub",
+    "url": "https://blog.github.com/engineering/platform-security/post-quantum-security-for-ssh-access-on-github/",
+    "status": 200,
+    "err": null,
+    "via": "direct GET",
+    "checkedAt": "2026-12-10T06:50:34.882Z",
+    "phrases": [
+      {
+        "p": "To protect your traffic to GitHub when using SSH, we’re rolling out a ",
+        "found": true
+      }
+    ],
+    "metaPublished": "2025-09-15T16:00:00.000Z",
+    "metaModified": "2025-09-15T16:00:00.000Z"
+  },
+  {
+    "vendor": "Slack",
+    "url": "https://compliance.salesforce.com/en/documents/a00Kd00000z7HMjIAM",
+    "status": 200,
+    "err": null,
+    "via": "direct GET",
+    "checkedAt": "2026-12-10T06:50:35.473Z",
+    "phrases": [
+      {
+        "p": "Salesforce Post-Quantum Cryptography",
+        "found": true
+      },
+      {
+        "p": "Salesforce is acting now to prevent \"Harvest Now, Decrypt Later\" attac",
+        "found": true
+      }
+    ],
+    "metaPublished": null,
+    "metaModified": null,
+    "visibleDateFound": true
+  },
+  {
+    "vendor": "Okta",
+    "url": "https://sec.okta.com/articles/2026/12/Oktas-response-to-the-2-December-joint-statement-on-post-quantum-cryptography/",
+    "status": 200,
+    "err": null,
+    "via": "direct GET",
+    "checkedAt": "2026-12-10T06:50:35.743Z",
+    "phrases": [
+      {
+        "p": "we are rapidly advancing our own roadmap to accelerate the transition ",
+        "found": true
+      },
+      {
+        "p": "Our Cryptography Taskforce is accelerating work already underway",
+        "found": true
+      }
+    ],
+    "metaPublished": null,
+    "metaModified": null,
+    "visibleDateFound": false
+  },
+  {
+    "vendor": "Twilio",
+    "url": "https://security.twilio.com/",
+    "status": 200,
+    "err": null,
+    "via": "direct GET",
+    "checkedAt": "2026-12-10T06:50:35.813Z",
+    "phrases": [
+      {
+        "p": "Twilio & Post-Quantum Cryptography Whitepaper",
+        "found": true
+      }
+    ],
+    "metaPublished": null,
+    "metaModified": null
+  },
+  {
+    "vendor": "Datadog",
+    "url": "https://trust.datadoghq.com/",
+    "status": 200,
+    "err": null,
+    "via": "direct GET",
+    "checkedAt": "2026-12-10T06:50:35.883Z",
+    "phrases": [
+      {
+        "p": "Many of our customer-facing endpoints already use hybrid post-quantum ",
+        "found": true
+      },
+      {
+        "p": "Certificates that authenticate our endpoints still use classical algor",
+        "found": true
+      }
+    ],
+    "metaPublished": null,
+    "metaModified": null
+  },
+  {
+    "vendor": "Atlassian",
+    "url": "https://customertrust.atlassian.com/",
+    "status": 200,
+    "err": null,
+    "via": "direct GET",
+    "checkedAt": "2026-12-10T06:50:36.422Z",
+    "phrases": [
+      {
+        "p": "Atlassian Commercial Cloud and Atlassian Government Cloud have preferr",
+        "found": true
+      },
+      {
+        "p": "Atlassian is considering how we will accelerate our plan and roadmap t",
+        "found": true
+      }
+    ],
+    "metaPublished": null,
+    "metaModified": null,
+    "visibleDateFound": true
+  },
+  {
+    "vendor": "Vercel",
+    "url": "https://vercel.com/blog/vercels-response-to-the-nsa-guidance-on-post-quantum-cryptography",
+    "status": 200,
+    "err": null,
+    "via": "Webcrawl scrape, no cache (1 credit)",
+    "checkedAt": "2026-12-10T06:50:38.801Z",
+    "phrases": [
+      {
+        "p": "Vercel already prefers TLS 1.3 (the latest standard), requires TLS 1.2",
+        "found": true
+      }
+    ],
+    "metaPublished": "2026-12-03T00:00-05:00",
+    "metaModified": "2026-12-08T17:09:17.164Z"
+  },
+  {
+    "vendor": "Vercel",
+    "url": "https://vercel.com/changelog/post-quantum-crypto",
+    "status": 200,
+    "err": null,
+    "via": "direct GET",
+    "checkedAt": "2026-12-10T06:50:39.069Z",
+    "phrases": [
+      {
+        "p": "Connections to all Vercel deployments now support a new encryption alg",
+        "found": true
+      }
+    ],
+    "metaPublished": "2025-11-07",
+    "metaModified": "2025-11-07T18:45:35.201Z"
+  },
+  {
+    "vendor": "Supabase",
+    "url": "https://supabase.com/blog/post-quantum-cryptography-and-your-supabase-project",
+    "status": 200,
+    "err": null,
+    "via": "direct GET",
+    "checkedAt": "2026-12-10T06:50:39.477Z",
+    "phrases": [
+      {
+        "p": "compatible clients negotiate a hybrid post-quantum key exchange (X2551",
+        "found": true
+      },
+      {
+        "p": "Evaluating hybrid key exchange for this path.",
+        "found": true
+      }
+    ],
+    "metaPublished": "2026-12-04",
+    "metaModified": "2026-12-04"
+  }
+]
