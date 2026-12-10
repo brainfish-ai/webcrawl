@@ -1,0 +1,12 @@
+[
+  { "name": "Stripe",    "category": "payments",           "domains": ["stripe.com"],                         "seeds": ["stripe.com", "api.stripe.com"] },
+  { "name": "GitHub",    "category": "code hosting",       "domains": ["github.com", "github.blog"],          "seeds": ["github.com", "api.github.com", "docs.github.com"] },
+  { "name": "Slack",     "category": "team chat",          "domains": ["slack.com", "slack.engineering"],     "parentDomains": ["salesforce.com"], "parentName": "Salesforce", "seeds": ["slack.com", "api.slack.com"] },
+  { "name": "Okta",      "category": "identity",           "domains": ["okta.com", "auth0.com"],              "seeds": ["www.okta.com", "developer.okta.com", "auth0.com"] },
+  { "name": "Twilio",    "category": "communications API", "domains": ["twilio.com"],                         "seeds": ["www.twilio.com", "api.twilio.com"] },
+  { "name": "Datadog",   "category": "observability",      "domains": ["datadoghq.com"],                      "seeds": ["www.datadoghq.com", "docs.datadoghq.com", "api.datadoghq.com"] },
+  { "name": "Atlassian", "category": "collaboration",      "domains": ["atlassian.com"],                      "seeds": ["www.atlassian.com", "api.atlassian.com", "support.atlassian.com"] },
+  { "name": "HubSpot",   "category": "CRM",                "domains": ["hubspot.com", "hubapi.com"],          "seeds": ["www.hubspot.com", "api.hubapi.com", "developers.hubspot.com"] },
+  { "name": "Vercel",    "category": "hosting",            "domains": ["vercel.com"],                         "seeds": ["vercel.com", "api.vercel.com"] },
+  { "name": "Supabase",  "category": "database / BaaS",    "domains": ["supabase.com", "supabase.co"],        "seeds": ["supabase.com", "api.supabase.com"] }
+]

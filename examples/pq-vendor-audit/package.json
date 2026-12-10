@@ -1,0 +1,15 @@
+{
+  "name": "webcrawl-pq-vendor-audit",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Read what vendors publicly say about post-quantum cryptography with Webcrawl, check one TLS handshake per host, and produce a cited evidence pack for human review.",
+  "type": "module",
+  "engines": { "node": ">=22.20.0" },
+  "scripts": {
+    "audit": "node scripts/audit.mjs",
+    "report": "node scripts/report.mjs",
+    "report:strict": "node scripts/report.mjs --strict",
+    "check": "node --check scripts/audit.mjs && node --check scripts/report.mjs && node --check lib/webcrawl.mjs && node --check lib/probe.mjs && node --check lib/claims.mjs && node --check lib/dating.mjs && node --check lib/verdict.mjs"
+  },
+  "license": "MIT"
+}
