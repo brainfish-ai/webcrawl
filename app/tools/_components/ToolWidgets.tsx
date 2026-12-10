@@ -16,6 +16,8 @@ import {
 import type { AgentReadinessOk } from "../../../src/tools/agent-readiness";
 import { copyText } from "./clipboard";
 import { MonacoEditor } from "./MonacoEditor";
+import TurnstileField from "../../_auth/TurnstileField";
+import { captureClientEvent } from "./posthog-client";
 
 type ScrapeOk = {
   success: true;
@@ -101,15 +103,21 @@ function getClientFingerprint(): string {
   }
 }
 
-async function postJson<T>(path: string, url: string): Promise<T | Err> {
+async function postJson<T>(
+  path: string,
+  url: string,
+  turnstileToken?: string
+): Promise<T | Err> {
   try {
     const fp = getClientFingerprint();
     const headers: Record<string, string> = { "content-type": "application/json" };
     if (fp) headers["x-webcrawl-fp"] = fp;
+    const body: Record<string, string> = { url };
+    if (turnstileToken) body["cf-turnstile-response"] = turnstileToken;
     const res = await fetch(path, {
       method: "POST",
       headers,
-      body: JSON.stringify({ url }),
+      body: JSON.stringify(body),
     });
     const text = await res.text();
     try {
@@ -1969,8 +1977,10 @@ export function AgentReadinessCheckerWidget() {
   const [statusFilter, setStatusFilter] = useState<"all" | "fail" | "pass">("all");
   const [copiedJson, setCopiedJson] = useState(false);
   const [sharedUrl, setSharedUrl] = useState<string | null>(null);
+  const [turnstileToken, setTurnstileToken] = useState<string>("");
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const autoScanned = useRef(false);
+  const turnstileResetRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     return () => {
@@ -1978,18 +1988,62 @@ export function AgentReadinessCheckerWidget() {
     };
   }, []);
 
+  function extractDomain(urlString: string): string {
+    try {
+      const parsed = new URL(urlString);
+      return parsed.hostname;
+    } catch {
+      return "";
+    }
+  }
+
   const runScan = async (url: string) => {
     setBusy(true);
     setErr(null);
     setResult(null);
     setStatusFilter("all");
+    
+    const domain = extractDomain(url);
+    
+    // Capture submission event
+    captureClientEvent("agent_readiness_check_submitted", {
+      url,
+      domain,
+    });
+    
     try {
-      const data = await postJson<AgentReadinessApiOk>("/api/tools/agent-readiness", url);
+      const data = await postJson<AgentReadinessApiOk>(
+        "/api/tools/agent-readiness",
+        url,
+        turnstileToken
+      );
       if (!data.success) {
         setErr(data);
+        // Reset turnstile on error
+        if (turnstileResetRef.current) {
+          turnstileResetRef.current();
+        }
         return;
       }
       setResult(data);
+      
+      // Capture completion event with score and failed checks
+      const failedChecks = Object.entries(data.checks || {})
+        .flatMap(([category, checks]) =>
+          Object.entries(checks || {})
+            .filter(([, check]) => check?.status === "fail")
+            .map(([checkName]) => `${category}:${checkName}`)
+        );
+      
+      captureClientEvent("agent_readiness_check_completed", {
+        url,
+        domain,
+        score: data.score,
+        failed_checks_count: failedChecks.length,
+        level: data.level,
+        level_name: data.levelName,
+      });
+      
       // Make the address bar a shareable report link.
       try {
         const u = new URL(window.location.href);
@@ -1997,6 +2051,11 @@ export function AgentReadinessCheckerWidget() {
         window.history.replaceState(null, "", u.toString());
       } catch {
         /* ignore */
+      }
+      
+      // Reset turnstile after successful scan
+      if (turnstileResetRef.current) {
+        turnstileResetRef.current();
       }
     } finally {
       setBusy(false);
@@ -2049,6 +2108,11 @@ export function AgentReadinessCheckerWidget() {
         busy={busy}
         buttonLabel="Scan readiness"
         onSubmit={(url) => void runScan(url)}
+      />
+      <TurnstileField
+        action="signup"
+        onToken={setTurnstileToken}
+        resetRef={turnstileResetRef}
       />
       <p className="tool-note">
         Proxies the live Agent Readiness scan across robots.txt, Content Signals, Markdown negotiation, MCP, A2A, WebMCP, and DNS-AID.
