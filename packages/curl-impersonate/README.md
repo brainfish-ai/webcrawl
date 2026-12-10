@@ -2,11 +2,7 @@
 
 Zero-dependency curl-impersonate fetch for Node.js.
 
-One GET hop through a pinned [lexiforest/curl-impersonate](https://github.com/lexiforest/curl-impersonate) binary with a **real-Chrome TLS/HTTP2 fingerprint** — the layer anti-bot WAFs (AWS WAF, Cloudflare Bot Management) judge before any HTML is served. Verified live against AWS-WAF-protected sites where Chrome-136-era fingerprints (`impit`, plain Node `fetch`) get 403/429.
-
-## Why
-
-Anti-bot WAFs fingerprint the TLS ClientHello (JA3/JA4) and HTTP/2 SETTINGS frame — Node's TLS stack matches none of them. curl-impersonate patches BoringSSL (Chrome's TLS library) so the handshake is byte-for-byte a real Chrome. We validated this against live AWS WAF targets: `chrome150` passes where `chrome136` is blocked.
+One GET hop through a pinned [lexiforest/curl-impersonate](https://github.com/lexiforest/curl-impersonate) binary with a Chrome TLS/HTTP2 fingerprint. Node's standard TLS stack differs from browser implementations, and curl-impersonate patches BoringSSL (Chrome's TLS library) to match browser handshakes.
 
 ## Usage
 
