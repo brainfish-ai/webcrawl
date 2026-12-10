@@ -2,6 +2,13 @@ import type { IncomingMessage } from "node:http";
 import { resolveRequestAuth } from "../../../../src/auth/index";
 import { toolsScanAgentReadiness } from "../../../../src/tools/agent-readiness";
 import { gateToolsRequest, json, parseUrlBody } from "../../../../src/tools/handler";
+import {
+  extractTurnstileToken,
+  isBrowserOriginatedRequest,
+  isTurnstileConfigured,
+  verifyTurnstile,
+} from "../../../../src/auth/turnstile";
+import { captureProductEvent } from "../../../../src/posthog-analytics";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -27,6 +34,15 @@ async function hasValidApiKey(req: Request): Promise<boolean> {
   });
   const ctx = await resolveRequestAuth({ headers } as unknown as IncomingMessage);
   return ctx.authenticated;
+}
+
+function extractDomain(urlString: string): string {
+  try {
+    const parsed = new URL(urlString);
+    return parsed.hostname;
+  } catch {
+    return "";
+  }
 }
 
 /** Agent Readiness Checker proxy to isitagentready.com/api/scan. */
@@ -56,8 +72,70 @@ export async function POST(req: Request): Promise<Response> {
   }
   if (!("url" in parsed)) return json(parsed, 400);
 
-  const result = await toolsScanAgentReadiness(parsed.url, fetch, new URL(req.url).origin);
-  if (!result.success) return json(result, result.status);
+  // Verify Turnstile for browser requests when configured
+  const headers: Record<string, string> = {};
+  req.headers.forEach((value, key) => {
+    headers[key] = value;
+  });
+  const isBrowser = isBrowserOriginatedRequest(headers);
+  if (!keyed && isBrowser && isTurnstileConfigured()) {
+    const body = typeof parsed === "object" && parsed !== null ? parsed : {};
+    const token = extractTurnstileToken(body, headers);
+    const verification = await verifyTurnstile({
+      token,
+      expectedAction: "signup",
+    });
+    if (!verification.ok) {
+      return json(
+        {
+          success: false,
+          code: "turnstile_failed",
+          error: "Bot verification failed. Please try again.",
+        },
+        403,
+      );
+    }
+  }
+
+  const url = parsed.url;
+  const domain = extractDomain(url);
+  const distinctId = String((rate && "fp" in rate ? rate.fp : null) || "anonymous");
+
+  // Capture server-side submission event
+  captureProductEvent(distinctId, "agent_readiness_check_submitted_server", {
+    url,
+    domain,
+    source: keyed ? "api_key" : "browser",
+  });
+
+  const result = await toolsScanAgentReadiness(url, fetch, new URL(req.url).origin);
+  
+  if (!result.success) {
+    // Capture failure event
+    captureProductEvent(distinctId, "agent_readiness_check_failed_server", {
+      url,
+      domain,
+      error: result.error || "unknown",
+    });
+    return json(result, result.status);
+  }
+
+  // Capture server-side completion event with score and failed checks
+  const failedChecks = Object.entries(result.checks || {})
+    .flatMap(([category, checks]) =>
+      Object.entries(checks || {})
+        .filter(([, check]) => check?.status === "fail")
+        .map(([checkName]) => `${category}:${checkName}`)
+    );
+
+  captureProductEvent(distinctId, "agent_readiness_check_completed_server", {
+    url,
+    domain,
+    score: result.score,
+    failed_checks_count: failedChecks.length,
+    level: result.level,
+    level_name: result.levelName,
+  });
 
   return json({
     ...result,
