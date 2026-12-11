@@ -421,7 +421,10 @@ export async function searchWeb(req: SearchRequest): Promise<SearchResponse> {
       targetSites.length > 0 && targetSites.length <= 3
         ? `${localizedSearchQuery} ${targetSites.map((h) => `site:${h}`).join(" OR ")}`
         : localizedSearchQuery;
-    const jina = await fetchJinaSearch(jinaQuery, perEngineLimit, req);
+    const jina = await fetchJinaSearch(jinaQuery, perEngineLimit, {
+      country: userLocation.country || req.country,
+      lang: req.lang,
+    });
     const filteredJina = jina.filter(
       (c) =>
         (targetSites.length === 0 || hostMatchesAny(c.url, targetSites)) &&

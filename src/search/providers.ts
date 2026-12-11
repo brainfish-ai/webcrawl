@@ -79,7 +79,10 @@ export async function fetchHedgedNativeFederation(
         : localizedQuery;
     switch (req.provider) {
       case "jina":
-        return fetchJinaSearch(q, perEngineLimit, req);
+        return fetchJinaSearch(q, perEngineLimit, {
+          country: userLocation.country || req.country,
+          lang: req.lang,
+        });
       case "serper":
         return fetchSerperApi(q, perEngineLimit, req);
       case "brave":
@@ -179,10 +182,6 @@ export async function fetchHedgedNativeFederation(
     "hn-algolia": {
       primary: false,
       run: () => fetchHackerNewsAlgolia(localizedQuery, perEngineLimit),
-    },
-    "bing-rss": {
-      primary: false,
-      run: () => fetchBingWebRss(localizedQuery, perEngineLimit),
     },
     arxiv: {
       primary: category === "academic",
@@ -323,7 +322,10 @@ export async function fetchHedgedNativeFederation(
   const uniqueUrls = new Set(collected.map((c) => c.url).filter(Boolean));
   if (uniqueUrls.size < JINA_FALLBACK_MIN_URLS && process.env.JINA_API_KEY) {
     const t0 = performance.now();
-    const jina = await fetchJinaSearch(localizedQuery, perEngineLimit, req);
+    const jina = await fetchJinaSearch(localizedQuery, perEngineLimit, {
+      country: userLocation.country || req.country,
+      lang: req.lang,
+    });
     if (process.env.DEBUG_SEARCH_TIMING) {
       console.log(`[timing] engine=jina(fallback) ms=${Math.round(performance.now() - t0)} n=${jina.length}`);
     }
@@ -480,7 +482,7 @@ async function fetchBingWebRss(query: string, limit: number): Promise<RawCandida
 
 /**
  * Last-resort keyless engines used when DDG/Brave HTML SERPs come back empty
- * or thinner than `limit`. Wikipedia OpenSearch, HN Algolia, Bing RSS, and
+ * or thinner than `limit`. Wikipedia OpenSearch, HN Algolia, and
  * DuckDuckGo Instant Answer do not require a JS challenge or API key.
  */
 export async function fetchKeylessSearchFallbacks(
@@ -493,7 +495,6 @@ export async function fetchKeylessSearchFallbacks(
     Promise.all([
       withRetry(() => fetchHackerNewsAlgolia(query, per), { retries: 1, delayMs: 280, isEmpty: empty }),
       withRetry(() => fetchWikipediaOpenSearch(query, per), { retries: 1, delayMs: 280, isEmpty: empty }),
-      withRetry(() => fetchBingWebRss(query, per), { retries: 1, delayMs: 280, isEmpty: empty }),
       withRetry(() => fetchDuckDuckGoInstantAnswer(query, per), { retries: 1, delayMs: 280, isEmpty: empty }),
     ]);
   let groups = await run();

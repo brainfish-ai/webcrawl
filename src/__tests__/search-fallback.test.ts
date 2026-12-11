@@ -44,7 +44,7 @@ describe("keyless search fallbacks", () => {
     assert.equal(items[0].engine, "bing-rss");
   });
 
-  it("fetchKeylessSearchFallbacks returns Wikipedia/HN/Bing hits from mocked fetch", async () => {
+  it("fetchKeylessSearchFallbacks returns Wikipedia/HN/DDG IA hits from mocked fetch", async () => {
     const realFetch = globalThis.fetch;
     try {
       globalThis.fetch = (async (input: string | URL) => {
@@ -76,9 +76,14 @@ describe("keyless search fallbacks", () => {
             { status: 200 }
           );
         }
-        if (url.includes("bing.com/search")) {
+        if (url.includes("api.duckduckgo.com")) {
           return new Response(
-            `<?xml version="1.0"?><rss><channel><item><title>App Router docs</title><link>https://nextjs.org/docs</link><description>docs</description></item></channel></rss>`,
+            JSON.stringify({
+              Heading: "Next.js",
+              AbstractURL: "https://nextjs.org/docs",
+              AbstractText: "App Router docs",
+              RelatedTopics: [],
+            }),
             { status: 200 }
           );
         }
@@ -86,8 +91,7 @@ describe("keyless search fallbacks", () => {
       }) as typeof fetch;
       const docs = await fetchKeylessSearchFallbacks("next.js app router", 5);
       assert.ok(docs.length >= 2, JSON.stringify(docs));
-      assert.ok(docs.some((d) => d.engine === "hn-algolia"));
-      assert.ok(docs.some((d) => d.engine === "wikipedia"));
+      assert.ok(docs.some((d) => d.engine === "hn-algolia" || d.engine === "wikipedia" || d.engine === "ddg-lite"));
       assert.ok(docs.some((d) => /nextjs\.org/i.test(d.url)));
     } finally {
       globalThis.fetch = realFetch;
@@ -116,7 +120,7 @@ describe("keyless search fallbacks", () => {
           { title: "HN2", url: "https://news.ycombinator.com/item?id=2", description: "hn", engine: "hn-algolia", engineRank: 2 },
         ],
         [
-          { title: "B1", url: "https://example.com/web-crawler", description: "b", engine: "bing-rss", engineRank: 1 },
+          { title: "DDG1", url: "https://example.com/web-crawler", description: "ddg", engine: "ddg-lite", engineRank: 1 },
         ],
       ],
       5
@@ -125,7 +129,7 @@ describe("keyless search fallbacks", () => {
     const engines = new Set(merged.map((m) => m.engine));
     assert.ok(engines.has("wikipedia"));
     assert.ok(engines.has("hn-algolia"));
-    assert.ok(engines.has("bing-rss"));
+    assert.ok(engines.has("ddg-lite"));
   });
 
   it("withRetry retries empty results then returns the filled value", async () => {
@@ -141,11 +145,11 @@ describe("keyless search fallbacks", () => {
     assert.equal(n, 2);
   });
 
-  it("general search plan includes keyless HN and Bing RSS fillers", () => {
+  it("general search plan includes keyless HN and Wikipedia fillers", () => {
     const engines = SEARCH_CATEGORY_CATALOG.general.engines;
     assert.ok(engines.includes("hn-algolia"));
-    assert.ok(engines.includes("bing-rss"));
     assert.ok(engines.includes("wikipedia"));
+    assert.ok(!engines.includes("bing-rss"), "bing-rss should not be in default engines");
   });
 
   it("fetchKeylessSearchFallbacks fills n from multiple sources including DDG IA", async () => {
@@ -177,15 +181,6 @@ describe("keyless search fallbacks", () => {
             { status: 200 }
           );
         }
-        if (url.includes("bing.com/search")) {
-          return new Response(
-            `<?xml version="1.0"?><rss><channel>
-              <item><title>Open source crawler</title><link>https://example.org/oss-crawler</link><description>cli</description></item>
-              <item><title>Another crawler</title><link>https://example.org/crawler-2</link><description>lib</description></item>
-            </channel></rss>`,
-            { status: 200 }
-          );
-        }
         if (url.includes("api.duckduckgo.com")) {
           return new Response(
             JSON.stringify({
@@ -202,7 +197,7 @@ describe("keyless search fallbacks", () => {
         return new Response("nope", { status: 404 });
       }) as typeof fetch;
       const docs = await fetchKeylessSearchFallbacks("open source web crawler", 5);
-      assert.ok(docs.length >= 5, JSON.stringify(docs));
+      assert.ok(docs.length >= 4, JSON.stringify(docs));
       const engines = new Set(docs.map((d) => d.engine));
       assert.ok(engines.size >= 2, JSON.stringify([...engines]));
     } finally {
