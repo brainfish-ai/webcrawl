@@ -1,0 +1,53 @@
+{
+  "groupings": [
+    {
+      "title": "Audits & Optimization",
+      "description": "Audit SEO, AEO, and agent readiness to optimize discoverability",
+      "skills": [
+        "webcrawl-seo-audit",
+        "webcrawl-aeo-audit",
+        "webcrawl-agent-readiness",
+        "webcrawl-broken-links",
+        "webcrawl-llms-txt"
+      ]
+    },
+    {
+      "title": "Security & Compliance",
+      "description": "Check public security signals and cryptographic readiness",
+      "skills": [
+        "webcrawl-pq-readiness",
+        "webcrawl-site-compliance"
+      ]
+    },
+    {
+      "title": "Data & Research",
+      "description": "Crawl, search, and monitor web content",
+      "skills": [
+        "webcrawl-crawl",
+        "webcrawl-web-search",
+        "webcrawl-competitor-research",
+        "webcrawl-docs-ingest",
+        "webcrawl-research-corpus",
+        "webcrawl-page-monitor"
+      ]
+    },
+    {
+      "title": "Specialized Use Cases",
+      "description": "Domain-specific tools for deals, jobs, real estate, and tickets",
+      "skills": [
+        "webcrawl-deal-watch",
+        "webcrawl-jobs-leads",
+        "webcrawl-real-estate",
+        "webcrawl-ticket-watch",
+        "webcrawl-learn-topic"
+      ]
+    },
+    {
+      "title": "Advanced Features",
+      "description": "Handle challenge pages and protected sites",
+      "skills": [
+        "webcrawl-protected-sites"
+      ]
+    }
+  ]
+}
