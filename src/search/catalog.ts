@@ -170,7 +170,9 @@ export interface CategoryDefinition {
 export const SEARCH_CATEGORY_CATALOG: Record<string, CategoryDefinition> = {
   general: {
     description: "Broad web search across general-purpose engines.",
-    engines: ["brave-native", "ddg-lite", "wikipedia", "hn-algolia", "bing-rss"],
+    // bing-rss removed: Bing's format=rss endpoint is broken (Dec 2024).
+    // Multi-word queries only search the first word, returning irrelevant results.
+    engines: ["brave-native", "ddg-lite", "wikipedia", "hn-algolia"],
     localizeBy: "none",
     preferLocalDomains: false,
     subcategories: {

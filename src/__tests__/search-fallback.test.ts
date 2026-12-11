@@ -141,11 +141,13 @@ describe("keyless search fallbacks", () => {
     assert.equal(n, 2);
   });
 
-  it("general search plan includes keyless HN and Bing RSS fillers", () => {
+  it("general search plan includes keyless fillers but excludes broken bing-rss", () => {
     const engines = SEARCH_CATEGORY_CATALOG.general.engines;
-    assert.ok(engines.includes("hn-algolia"));
-    assert.ok(engines.includes("bing-rss"));
-    assert.ok(engines.includes("wikipedia"));
+    assert.ok(engines.includes("hn-algolia"), "Should include hn-algolia");
+    assert.ok(engines.includes("wikipedia"), "Should include wikipedia");
+    // bing-rss removed: Bing's format=rss endpoint is broken (Dec 2024).
+    // Multi-word queries only search the first word.
+    assert.ok(!engines.includes("bing-rss"), "Should NOT include broken bing-rss");
   });
 
   it("fetchKeylessSearchFallbacks fills n from multiple sources including DDG IA", async () => {
