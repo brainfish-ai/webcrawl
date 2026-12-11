@@ -1,6 +1,6 @@
 ---
 name: webcrawl-protected-sites
-description: Use when a website returns an access denied, challenge page, or CAPTCHA instead of real content. We help diagnose challenge responses, explain what they mean, and suggest legitimate alternatives like official APIs, sitemaps, RSS feeds, or contacting the site owner. This skill does NOT bypass bot protection - it respects robots.txt and site terms. Trigger when scrape returns "Access denied", "Checking your browser", "Just a moment", empty shell pages, or status 403/429. Skip when the page works normally or simply does not exist (404).
+description: Use when a website returns an access denied or challenge page instead of real content. We help diagnose non-content responses, explain what they mean, and suggest legitimate alternatives like official APIs, sitemaps, RSS feeds, or contacting the site owner. This skill does NOT bypass protection - it respects robots.txt and site terms. Trigger when scrape returns "Access denied", "Checking your browser", "Just a moment", empty pages, or status 403/429. Skip when the page works normally or simply does not exist (404).
 license: MIT
 metadata:
   version: "1.3.3"
@@ -10,7 +10,7 @@ metadata:
 
 # Webcrawl - Understanding Challenge Responses
 
-Some sites return challenge pages, CAPTCHAs, or access denied messages instead of content. This skill helps you recognize these responses, understand why they occur, and find legitimate alternatives to access the data.
+Some sites return challenge pages or access denied messages instead of content. This skill helps you recognize these responses, understand why they occur, and find legitimate alternatives to access the data.
 
 ## Quick start
 
@@ -23,35 +23,17 @@ npx webcrawl scrape https://www.example.com/
 # - Or is it a short message like "Access denied" or "Checking your browser"?
 ```
 
-## What challenge responses look like
+## Recognizing non-content responses
 
-### Common patterns
+When a scrape returns something other than the expected content, check these signals:
 
-**Cloudflare Challenge**
-- Status: 403 or 503
-- Content: "Checking your browser..." or "Just a moment..."
-- Length: Usually under 2KB
+1. **Status codes:** 403 (Forbidden), 429 (Too Many Requests), or 202 (Accepted but no content)
+2. **Content length:** Very short responses (under 2KB) when you expect a full page
+3. **Page title:** Says "Access Denied", "Error", or does not match the expected page
+4. **Text signals:** Messages like "access denied", "just a moment", "checking your browser", or "please verify"
+5. **Substantive content:** Real pages have paragraphs of text; challenge pages are mostly empty
 
-**DataDome**
-- Status: 200 (but fake content)
-- Content: Very short (40-100 chars) or a branded challenge page
-- May include "DataDome" in the HTML
-
-**AWS WAF**
-- Status: 202 or 403
-- Content: Empty or generic error message
-
-**CAPTCHA**
-- Status: 200
-- Content: Visible CAPTCHA widget in HTML
-- Requires human interaction
-
-### How to recognize them
-
-1. **Check content length** - Real pages are usually >5KB, challenges are <2KB
-2. **Check the title** - Does it match what you expected, or say "Access Denied"?
-3. **Check for keywords** - "challenge", "captcha", "blocked", "access denied", "checking your browser"
-4. **Check substantive text** - Real pages have paragraphs of content, challenges have minimal text
+If you see these signals, the site is declining automated access. Stop retrying and look for legitimate alternatives.
 
 ## Why sites block automated access
 
@@ -138,21 +120,15 @@ Look for the same data elsewhere:
 - News articles and press releases
 - Public SEC filings (for financial data)
 
-## What NOT to do
+## Best practices
 
-**Do not:**
-- Retry the same URL hundreds of times hoping to get through
-- Use residential proxies or VPNs to evade IP blocks
-- Use headless browsers with evasion scripts to defeat challenges
-- Pretend to be a human user when you are a bot
-- Ignore robots.txt or site terms of service
-- Scale up requests when you get blocked (this makes it worse)
-
-These approaches:
-- Violate site terms of service (legal risk)
-- May violate laws like CFAA (Computer Fraud and Abuse Act)
-- Are unethical and disrespectful to site owners
-- Often fail anyway as bot detection improves
+When a site declines automated access:
+- Stop retrying immediately (more requests make it worse)
+- Check robots.txt to verify you are allowed
+- Respect site terms of service
+- Look for official alternatives (APIs, feeds, data exports)
+- Contact the owner if you have a legitimate use case
+- Find the data from alternative sources if needed
 
 ## Workflow
 

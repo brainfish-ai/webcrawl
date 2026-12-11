@@ -2,7 +2,7 @@
 
 ## Query variation
 
-Run 2-3 searches per topic with different phrasings — coverage gaps are the #1 failure mode:
+Run 2-3 searches per topic with different phrasings - coverage gaps are the #1 failure mode:
 
 - Plain natural language: `"how does transformer attention work"`
 - Keyword form: `"transformer self-attention architecture explained"`
@@ -33,7 +33,7 @@ If a site blocks automated access, see the webcrawl-protected-sites skill for gu
 ## Reading-list format
 
 ```markdown
-- [Title](url) — why it matters (1 line) · date
+- [Title](url) - why it matters (1 line) · date
 ```
 
 Rank by signal-to-length, put the single best "start here" link first.

@@ -2,7 +2,7 @@
 
 ## llms.txt as canonical page list
 
-Many modern docs sites publish `/llms.txt` — a Markdown manifest of their crawlable pages. When present it beats sitemap guessing:
+Many modern docs sites publish `/llms.txt` - a Markdown manifest of their crawlable pages. When present it beats sitemap guessing:
 
 ```bash
 npx webcrawl scrape https://example.com/llms.txt
@@ -31,7 +31,7 @@ webcrawl Markdown preserves semantic heading structure. Recommended:
 
 - Split on `\n## ` (H2) boundaries; keep the H1 + intro with the first chunk.
 - Chunk target: 300-800 tokens; break long sections at paragraph boundaries.
-- Metadata per chunk: `{url, crawledAt, sha256, h2}` — enables citation-grounded retrieval ("answer + the doc page it came from").
+- Metadata per chunk: `{url, crawledAt, sha256, h2}` - enables citation-grounded retrieval ("answer + the doc page it came from").
 
 ## Hash-dedupe across runs
 

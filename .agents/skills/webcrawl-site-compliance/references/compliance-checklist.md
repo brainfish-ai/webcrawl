@@ -305,9 +305,9 @@ curl -s https://example.com | grep -i "cookie"
 
 **Signals:**
 - ✓ Cookie consent text present in HTML
-- ⚠️ No consent text found (might be JS-only, which we cannot verify)
+- ⚠️ No consent text found in page HTML
 
-**Note:** We cannot verify click-through cookie consent or actual cookie behavior without running JavaScript in a browser. This check only confirms server-rendered consent text.
+**Note:** This check looks for consent text and cookie policy links in the page HTML. It does not verify click-through consent flows or actual cookie behavior.
 
 ---
 

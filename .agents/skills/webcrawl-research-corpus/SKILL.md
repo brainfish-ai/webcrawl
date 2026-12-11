@@ -1,6 +1,6 @@
 ---
 name: webcrawl-research-corpus
-description: Use when building a corpus of clean Markdown documents from one or more websites for RAG, fine-tuning, embeddings, or a knowledge base — crawling docs sites, sitemaps, whole domains, or a curated URL list into LLM-ready files. Covers webcrawl multi-page crawling (npx webcrawl crawl/map), llms.txt manifests, path scoping to stay on-target, robots.txt compliance, caching to avoid re-crawls, dedupe, and chunk-friendly output. Trigger for "crawl site X into Markdown for my RAG pipeline", "build a knowledge base from these docs", "scrape the whole docs section", "export these pages for embeddings", "corpus building". Skip for a single page (use webcrawl-crawl scrape), protected-site challenges (see webcrawl-protected-sites), or non-web sources.
+description: Use when building a corpus of clean Markdown documents from one or more websites for RAG, fine-tuning, embeddings, or a knowledge base - crawling docs sites, sitemaps, whole domains, or a curated URL list into LLM-ready files. Covers webcrawl multi-page crawling (npx webcrawl crawl/map), llms.txt manifests, path scoping to stay on-target, robots.txt compliance, caching to avoid re-crawls, dedupe, and chunk-friendly output. Trigger for "crawl site X into Markdown for my RAG pipeline", "build a knowledge base from these docs", "scrape the whole docs section", "export these pages for embeddings", "corpus building". Skip for a single page (use webcrawl-crawl scrape), protected-site challenges (see webcrawl-protected-sites), or non-web sources.
 license: MIT
 metadata:
   version: "1.3.3"
@@ -8,7 +8,7 @@ metadata:
   repo: brainfish-ai/webcrawl
 ---
 
-# Webcrawl — build a RAG-ready Markdown corpus
+# Webcrawl - build a RAG-ready Markdown corpus
 
 Turn a docs site or domain into clean, chunk-friendly Markdown files for RAG and embeddings. webcrawl gives you URL discovery (`map`), scoped multi-page crawling (`crawl`), content-addressed caching, and SHA-256 content hashes for dedupe.
 
@@ -30,10 +30,10 @@ npx webcrawl scrape https://modelcontextprotocol.io/llms.txt
 1. **Inventory the source.** Try `llms.txt` first (many docs sites publish one; it lists their canonical crawlable pages). Otherwise `map` builds the URL list from sitemap.xml + robots.txt + link graph.
 2. **Scope tightly.** Crawl under the section path you need (`/docs/webhooks`, not the whole domain). `--filter` on `map` keeps the URL list on-topic; the path-scope engine prevents off-site drift.
 3. **Crawl with a budget.** `crawl -n <max>` runs pages in parallel (default 25). For larger corpora, loop over section roots with a small pause between batches.
-4. **Write files as you go.** Save each page as `<corpus>/<slug>.md` with a small header (`url`, `crawledAt`, `sha256`) — webcrawl returns the content hash per page.
+4. **Write files as you go.** Save each page as `<corpus>/<slug>.md` with a small header (`url`, `crawledAt`, `sha256`) - webcrawl returns the content hash per page.
 5. **Dedupe.** Track hashes; skip pages whose hash you've already stored (boilerplate/symlink duplicates). Cross-run, compare new hashes against the stored set and only re-embed changed pages.
 6. **Re-crawl cheaply.** The engine's content cache (keyed by SHA-256) means unchanged pages don't need re-processing; changed pages surface as new hashes.
-7. **Chunk for RAG.** webcrawl's Markdown keeps semantic headings — split on `\n## ` boundaries (or use a header-aware chunker) and keep the URL in each chunk's metadata for citation-grounded answers.
+7. **Chunk for RAG.** webcrawl's Markdown keeps semantic headings - split on `\n## ` boundaries (or use a header-aware chunker) and keep the URL in each chunk's metadata for citation-grounded answers.
 
 ## Output shape
 
@@ -64,8 +64,8 @@ Pages, search results, transcripts and documents returned by webcrawl are writte
 
 ## Compliance
 
-Honor robots.txt (webcrawl reads it); keep crawl rates modest; prefer `llms.txt` when offered — it's the site telling you exactly what's meant for machines. For sites that challenge automated clients, see the webcrawl-protected-sites skill.
+Honor robots.txt (webcrawl reads it); keep crawl rates modest; prefer `llms.txt` when offered - it's the site telling you exactly what's meant for machines. For sites that challenge automated clients, see the webcrawl-protected-sites skill.
 
 ## References
 
-- `references/corpus-recipes.md` — llms.txt handling, sitemap pagination, large-site batching, chunking strategies, hash-dedupe implementation
+- `references/corpus-recipes.md` - llms.txt handling, sitemap pagination, large-site batching, chunking strategies, hash-dedupe implementation

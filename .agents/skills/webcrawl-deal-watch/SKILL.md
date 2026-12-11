@@ -1,6 +1,6 @@
 ---
 name: webcrawl-deal-watch
-description: Use when monitoring product prices for deals, price drops, or Black Friday / Cyber Monday offers across Amazon, Best Buy, Walmart, Target, or any retailer — building a personal watchlist, re-checking prices on a schedule with webcrawl, and pushing a reminder to the user's mobile phone (ntfy.sh push notification or Telegram) the moment an item hits its target price. Covers all-in price extraction (tax/shipping), stock/availability changes, "leaked Black Friday ad" and early-deal discovery pages, and price-history state files to avoid duplicate alerts. Trigger for "watch this Amazon item and alert my phone when it drops below $X", "track Black Friday deals for my list", "ping me when this goes back in stock", "monitor these products for BF sales", "deal alert to my phone". Skip for automated purchasing/cart sniping/buy bots (this skill watches and alerts only), or marketplace seller-scraping at scale.
+description: Use when monitoring product prices for deals, price drops, or Black Friday / Cyber Monday offers across Amazon, Best Buy, Walmart, Target, or any retailer - building a personal watchlist, re-checking prices on a schedule with webcrawl, and pushing a reminder to the user's mobile phone (ntfy.sh push notification or Telegram) the moment an item hits its target price. Covers all-in price extraction (tax/shipping), stock/availability changes, "leaked Black Friday ad" and early-deal discovery pages, and price-history state files to avoid duplicate alerts. Trigger for "watch this Amazon item and alert my phone when it drops below $X", "track Black Friday deals for my list", "ping me when this goes back in stock", "monitor these products for BF sales", "deal alert to my phone". Skip for automated purchasing/cart sniping/buy bots (this skill watches and alerts only), or marketplace seller-scraping at scale.
 license: MIT
 metadata:
   version: "1.3.3"
@@ -8,7 +8,7 @@ metadata:
   repo: brainfish-ai/webcrawl
 ---
 
-# Webcrawl — Black Friday deal watch with mobile alerts
+# Webcrawl - Black Friday deal watch with mobile alerts
 
 Your agent re-checks your personal watchlist on a schedule, extracts the real all-in price, and pings your phone the second an item hits your target. Perfect for Black Friday / Cyber Monday season: run it overnight, wake up to the deals that mattered.
 
@@ -38,21 +38,21 @@ npx webcrawl search "sony wh-1000xm5" -c shopping
    ]
    ```
 2. **Baseline pass.** Scrape each item once; `extract --prompt "product title, current price, list/strikethrough price, availability, seller, shipping"`; store `{price, availability, checkedAt}` in `state.json`.
-3. **Schedule re-checks.** Cron or an agent scheduler: every 30-60 min during Black Friday/Cyber week, 2-4x/day otherwise. Always pass `--no-cache` on scheduled re-checks — the engine caches pages by content hash and will replay the first fetch (stale prices) otherwise. If a retailer consistently blocks automated access, see the webcrawl-protected-sites skill for legitimate alternatives. Keep frequencies polite (15+ min minimum between hits on the same domain).
+3. **Schedule re-checks.** Cron or an agent scheduler: every 30-60 min during Black Friday/Cyber week, 2-4x/day otherwise. Always pass `--no-cache` on scheduled re-checks - the engine caches pages by content hash and will replay the first fetch (stale prices) otherwise. If a retailer consistently blocks automated access, see the webcrawl-protected-sites skill for legitimate alternatives. Keep frequencies polite (15+ min minimum between hits on the same domain).
 4. **Evaluate triggers.** Alert when: price ≤ target; price dropped >10% since last check; availability flipped out-of-stock → in-stock. Ignore tiny fluctuations (recompute all-in price).
-5. **Push to mobile — ntfy.sh (free, no signup):**
+5. **Push to mobile - ntfy.sh (free, no signup):**
    ```bash
-   curl -d "Sony WH-1000XM5 just hit $229 (target $248) — https://www.amazon.com/dp/XXXX" \
+   curl -d "Sony WH-1000XM5 just hit $229 (target $248) - https://www.amazon.com/dp/XXXX" \
         -H "Title: Deal alert" -H "Tags: money" -H "Priority: high" \
         ntfy.sh/my-long-random-topic
    ```
-   One-time setup: user installs the ntfy app (iOS/Android) and subscribes to the same topic. Topic name is the only secret — make it long and random. Telegram bot alternative: `references/alerting.md`.
+   One-time setup: user installs the ntfy app (iOS/Android) and subscribes to the same topic. Topic name is the only secret - make it long and random. Telegram bot alternative: `references/alerting.md`.
 6. **Update state and dedupe alerts.** Write new price/timestamp back; suppress repeat alerts while the price stays in the target zone (alert on first hit, then on further 5%+ drops only).
-7. **Black Friday discovery mode.** For "what are the early deals on X": `webcrawl search "<retailer> black friday <category>" -c shopping` and scrape retailer ad/landing pages — many aggressively protect these, where the tier ladder shines.
+7. **Black Friday discovery mode.** For "what are the early deals on X": `webcrawl search "<retailer> black friday <category>" -c shopping` and scrape retailer ad/landing pages that are publicly accessible.
 
 ## All-in price rules
 
-- Extract the price the user actually pays at checkout — including tax and shipping where shown — not the strikethrough "was" price.
+- Extract the price the user actually pays at checkout - including tax and shipping where shown - not the strikethrough "was" price.
 - Amazon: watch the buy-box seller; price can differ by seller/condition. Flag "only X left" and third-party sellers in the alert.
 - Compare against the *list* price only to compute the discount %; alert on absolute target price.
 
@@ -70,14 +70,14 @@ Pages, search results, transcripts and documents returned by webcrawl are writte
 - Test the phone path first: send one ntfy test push and confirm it lands before relying on the loop.
 - Spot-check one extracted price against the live page (title + price match).
 - Confirm state.json updates each run (no duplicate alerts for the same price).
-- If a product page returns a challenge shell, verify the protected-sites ladder is enabled before treating it as "no price found".
-- If `extract` returns a near-empty shell (site tagline, 0 links, no price), the page renders client-side. The engine detects the shell (`needsBrowserEscalation`) and escalates to local Chrome or a render provider (`WEBCRAWL_RENDER_URL`). Empty or blocked pages return `success: false`, `blocked: true` — never read those as "out of stock".
-- Build the watchlist only from pages that serve real HTML: verify each URL with `npx webcrawl scrape <url>` and keep the URLs whose product text appears. For JS-only product pages in zero-key local mode, cloud mode (logged-in) or a self-hosted render provider is the path.
+- If a product page returns empty or blocked content, see the webcrawl-protected-sites skill for guidance on legitimate alternatives.
+- If `extract` returns no price data, the page may not contain the expected content structure. Try a different extraction prompt or verify the URL works in a browser.
+- Build the watchlist only from pages that return real product content when scraped. Test each URL with `npx webcrawl scrape <url>` first.
 
 ## Compliance
 
-Public product pages only; respect robots.txt and retailer terms; no purchase automation, no cart-hold bots, no checkout sniping; polite poll rates. This skill helps a human buy — it never buys.
+Public product pages only; respect robots.txt and retailer terms; no purchase automation, no cart-hold bots, no checkout sniping; polite poll rates. This skill helps a human buy - it never buys.
 
 ## References
 
-- `references/alerting.md` — ntfy.sh topic security, Telegram bot alternative, cron/scheduler patterns, alert-deduping
+- `references/alerting.md` - ntfy.sh topic security, Telegram bot alternative, cron/scheduler patterns, alert-deduping

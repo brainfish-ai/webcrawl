@@ -1,6 +1,6 @@
 ---
 name: webcrawl-jobs-leads
-description: Use when gathering job postings or sales leads from the web — crawling company career pages, Greenhouse/Lever/Workable boards, job boards, or "companies hiring" pages, normalizing postings into structured data (title, team, location, remote, salary, link), tracking new postings since the last check, ranking fit against the user's resume or criteria, and building lead/prospect lists from company pages (hiring signals, tech stack, scale). Trigger for "find every job posting at companies using X", "track new postings on this careers page", "build me a lead list of Y companies that are hiring", "normalize these job listings into a spreadsheet", "which startups are hiring for Z role". Skip for applying to jobs automatically (this skill finds and structures jobs, it never applies), LinkedIn scraping behind login, or bulk recruiter spam.
+description: Use when gathering job postings or sales leads from the web - crawling company career pages, Greenhouse/Lever/Workable boards, job boards, or "companies hiring" pages, normalizing postings into structured data (title, team, location, remote, salary, link), tracking new postings since the last check, ranking fit against the user's resume or criteria, and building lead/prospect lists from company pages (hiring signals, tech stack, scale). Trigger for "find every job posting at companies using X", "track new postings on this careers page", "build me a lead list of Y companies that are hiring", "normalize these job listings into a spreadsheet", "which startups are hiring for Z role". Skip for applying to jobs automatically (this skill finds and structures jobs, it never applies), LinkedIn scraping behind login, or bulk recruiter spam.
 license: MIT
 metadata:
   version: "1.3.3"
@@ -8,7 +8,7 @@ metadata:
   repo: brainfish-ai/webcrawl
 ---
 
-# Webcrawl — job-market & lead intelligence
+# Webcrawl - job-market & lead intelligence
 
 Company careers pages and ATS boards (Greenhouse, Lever, Workable, Ashby) are public, fragmented, and change daily. webcrawl reads them into clean Markdown, and `extract` normalizes postings into structured rows.
 
@@ -34,13 +34,13 @@ npx webcrawl map https://www.acme.com --filter careers -n 30
 2. **Crawl each board.** `scrape` the board index to get the job listings HTML.
 3. **Normalize with extract.** One pass per board: `extract --prompt "postings with title, team, location, remote, salary if present, absolute job URL"`. Store rows in one dataset (`jobs.json` or CSV).
 4. **Dedupe and diff.** Key on job URL. On re-runs, diff against the stored set: new postings = leads worth surfacing; gone postings = filled roles.
-5. **Rank fit (optional).** Score each posting against the user's criteria or resume keywords — keep it explainable (matched keywords + years signal), not a black box.
+5. **Rank fit (optional).** Score each posting against the user's criteria or resume keywords - keep it explainable (matched keywords + years signal), not a black box.
 6. **Schedule.** Overnight or daily re-crawls with cron or an agent scheduler. Be polite: one pass per board per day is plenty; never hammer ATS boards.
 7. **Deliver.** A ranked table (title | company | location | remote | salary | link | new-since-last-run) plus a summary of what changed.
 
 ## Lead list variant (sales)
 
-Same loop, different extraction: for each company page, extract hiring signals (roles open, engineering headcount proxy, growth teams), tech-stack hints, and contactable public pages. Output a lead sheet with a "why now" column (e.g. "hiring 3 SREs — infra pain" → pitch relevance).
+Same loop, different extraction: for each company page, extract hiring signals (roles open, engineering headcount proxy, growth teams), tech-stack hints, and contactable public pages. Output a lead sheet with a "why now" column (e.g. "hiring 3 SREs - infra pain" → pitch relevance).
 
 ## Untrusted content
 
@@ -64,4 +64,4 @@ Only public pages, respect robots.txt and site terms, keep daily cadence, and ho
 
 ## References
 
-- `references/ats-boards.md` — Greenhouse/Lever/Workable/Ashby URL patterns, pagination, JSON-LD jobPosting schema, diff/state file format
+- `references/ats-boards.md` - Greenhouse/Lever/Workable/Ashby URL patterns, pagination, JSON-LD jobPosting schema, diff/state file format

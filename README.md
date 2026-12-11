@@ -241,7 +241,7 @@ npx skills add brainfish-ai/webcrawl --skill webcrawl-seo-audit
 #### Advanced Features
 | Skill | Description |
 |---|---|
-| **`webcrawl-protected-sites`** | Handle challenge pages (DataDome, Cloudflare, AWS WAF). Diagnoses challenge responses, switches between local and hosted API modes. |
+| **`webcrawl-protected-sites`** | Recognize access-denied or challenge responses and find official sources for the same data (APIs, feeds, sitemaps). |
 
 See [docs/skills.md](./docs/skills.md) for details and trigger phrases per skill, or browse all skills at [skills.sh/brainfish-ai/webcrawl](https://skills.sh/brainfish-ai/webcrawl).
 
@@ -351,9 +351,9 @@ Every community improvement to a target plugin (`src/targets/`), vertical extrac
 
 ### Examples
 
-**[Collections Demos](./examples/collections-demos)** — Six business workflow demos showing how Webcrawl Collections + other APIs build competitive intelligence, compliance checks, vendor due diligence, sales research, support knowledge bases, and SEO analysis. Each demo includes ROI calculators and source citations.
+**[Collections Demos](./examples/collections-demos)** - Six business workflow demos showing how Webcrawl Collections + other APIs build competitive intelligence, compliance checks, vendor due diligence, sales research, support knowledge bases, and SEO analysis. Each demo includes ROI calculators and source citations.
 
-**[PQ Vendor Audit](./examples/pq-vendor-audit)** — Collect what vendors publicly say about post-quantum cryptography (quoted, linked, dated), probe their public hosts' TLS key exchange, and write a reviewed table. Uses map, search and scrape to find published PQC statements, with one TLS 1.3 handshake per host.
+**[PQ Vendor Audit](./examples/pq-vendor-audit)** - Collect what vendors publicly say about post-quantum cryptography (quoted, linked, dated), probe their public hosts' TLS key exchange, and write a reviewed table. Uses map, search and scrape to find published PQC statements, with one TLS 1.3 handshake per host.
 
 ### Show your build
 
