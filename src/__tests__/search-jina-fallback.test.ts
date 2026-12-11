@@ -46,10 +46,11 @@ describe("Jina fallback with regional parameters", () => {
       });
 
       assert.ok(capturedBody, "Request body should be captured");
-      assert.equal(capturedBody.q, "Do Australians need a visa for Japan");
-      assert.equal(capturedBody.num, 5);
-      assert.equal(capturedBody.gl, "AU");
-      assert.equal(capturedBody.hl, "en");
+      const body = capturedBody as { q: string; num: number; gl: string; hl: string };
+      assert.equal(body.q, "Do Australians need a visa for Japan");
+      assert.equal(body.num, 5);
+      assert.equal(body.gl, "AU");
+      assert.equal(body.hl, "en");
       assert.equal(results.length, 1);
       assert.equal(results[0].url, "https://example.com.au/visa");
     } finally {
