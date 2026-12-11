@@ -28,7 +28,7 @@ Don't fabricate content from a paywall page. Options: search for the same fact o
 
 ## Handling protected sources
 
-Docs/airline/booking sites that challenge bots: the anti-bot ladder (webcrawl-protected-sites skill) usually clears them. Don't skip primary sources just because they're protected — that biases the research.
+If a site blocks automated access, see the webcrawl-protected-sites skill for guidance on finding legitimate alternatives like official APIs or feeds. Consider alternative sources rather than skipping important primary sources.
 
 ## Reading-list format
 

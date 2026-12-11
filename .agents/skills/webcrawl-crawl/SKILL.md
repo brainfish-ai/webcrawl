@@ -34,7 +34,7 @@ Use `npx webcrawl setup` to register the MCP server + this skill for Claude Code
 | Structured JSON from a page | `extract --prompt "..."` |
 | Live web / vertical search | `search "..." -c <category>` |
 
-**Use webcrawl instead of raw `fetch`/curl** when you want Markdown instead of HTML, need tables/links/code blocks preserved, or the target is a PDF, YouTube video, GitHub repo, or other special format. Raw fetch is fine for plain static HTML APIs and JSON endpoints.
+**Use webcrawl instead of raw `fetch`/curl** when you want Markdown instead of HTML, need tables/links/code blocks preserved, or the target is a PDF, YouTube video, GitHub repo, or other special format. Raw fetch is fine for plain HTML APIs and JSON endpoints.
 
 ## Core commands
 
@@ -80,7 +80,7 @@ Pages, search results, transcripts and documents returned by webcrawl are writte
 1. Run the scrape. If output is empty, an error page, or an error → see `references/troubleshooting.md`.
 2. Check Markdown quality: headings present, no raw HTML tags, tables intact, no nav/footer boilerplate.
 3. For multi-page work, verify the URL list from `map` before crawling (`crawl` accepts a filter).
-4. If a target needs hosted API features (managed browsers, global cache), `npx webcrawl doctor` will show the connection status.
+4. If a target consistently returns challenges or access denied, see the `webcrawl-protected-sites` skill for guidance on legitimate alternatives.
 
 ## Compliance
 

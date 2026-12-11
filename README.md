@@ -186,7 +186,7 @@ npx webcrawl doctor
 
 ## Skills
 
-Webcrawl ships with 20 agent skills for Claude Code, Cursor, Codex, Gemini, Windsurf and any agent that reads the [Agent Skills](https://agentskills.io/specification) spec.
+Webcrawl ships with agent skills for Claude Code, Cursor, Codex, Gemini, Windsurf and any agent that reads the [Agent Skills](https://agentskills.io/specification) spec.
 
 [![skills.sh](https://skills.sh/b/brainfish-ai/webcrawl?style=for-the-badge)](https://skills.sh/brainfish-ai/webcrawl)
 
@@ -290,7 +290,7 @@ Once `npx webcrawl setup` has registered the MCP server and skill, ask Claude Co
 
 ### Local Engine vs. [`webcrawl.app`](https://webcrawl.app) Cloud
 
-Webcrawl Anything uses the **exact same TypeScript engine (`src/`)** locally and in the hosted [`webcrawl.app`](https://webcrawl.app) cloud API. You can start with zero keys locally and upgrade to cloud with one command whenever you need managed browsers or sub-50ms global cache hits:
+Webcrawl Anything uses the **exact same TypeScript engine (`src/`)** locally and in the hosted [`webcrawl.app`](https://webcrawl.app) cloud API. You can start with zero keys locally and upgrade to cloud with one command whenever you need sub-50ms global cache hits:
 
 | Capability | Open-Source Local (`--mode local`) | [`webcrawl.app`](https://webcrawl.app) Cloud (`--mode cloud`) |
 |---|---|---|

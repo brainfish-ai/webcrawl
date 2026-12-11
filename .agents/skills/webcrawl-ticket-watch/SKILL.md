@@ -17,7 +17,7 @@ Event pages (StubHub, Ticketmaster, SeatGeek, venue sites) commonly challenge au
 ## Quick start
 
 ```bash
-# Read a team/category page now (bot-check passes; listings are JS-rendered — see "If prices are missing")
+# Read a team/category page now
 npx webcrawl scrape https://www.stubhub.com/chicago-cubs-tickets/
 
 # Structured extraction of the listings you care about

@@ -26,8 +26,8 @@ Never coerce "Contact agent" to a number; keep `priceType` so filters don't sile
 ## Portal pagination patterns
 
 - **realestate.com.au**: list pages at `/buy|rent|sold/in-<suburb>+<state>-<postcode>/`; pagination via `?page=N` (cap ~list page 50). Map first to discover.
-- **Domain**: similar path scheme; `/<state>/<suburb>/` style URLs; JS-heavy — the stealth tier may be needed.
-- **Zillow (US)**: search pages are JS-rendered and bot-protected; use the anti-bot ladder and expect the proxy tier; prefer state JSON endpoints embedded in the page over DOM scraping.
+- **Domain**: similar path scheme; `/<state>/<suburb>/` style URLs.
+- **Zillow (US)**: search pages may require authentication or block automated access; check for JSON endpoints embedded in the page.
 
 ## State-file schema (suburb watch)
 

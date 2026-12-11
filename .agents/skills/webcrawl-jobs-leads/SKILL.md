@@ -10,7 +10,7 @@ metadata:
 
 # Webcrawl — job-market & lead intelligence
 
-Company careers pages and ATS boards (Greenhouse, Lever, Workable, Ashby) are public, fragmented, and change daily. webcrawl reads them all — JS-heavy SPAs included — into clean Markdown, and `extract` normalizes postings into structured rows.
+Company careers pages and ATS boards (Greenhouse, Lever, Workable, Ashby) are public, fragmented, and change daily. webcrawl reads them into clean Markdown, and `extract` normalizes postings into structured rows.
 
 **Finds and structures only.** It never auto-applies, never touches logged-in LinkedIn, and isn't for spamming recruiters.
 
@@ -31,7 +31,7 @@ npx webcrawl map https://www.acme.com --filter careers -n 30
 ## Workflow
 
 1. **Define the target list.** A list of company careers URLs or ATS boards (e.g. `boards.greenhouse.io/<company>`, `jobs.lever.co/<company>`), or a discovery query (`webcrawl search "companies hiring <role> in <city>"`).
-2. **Crawl each board.** `scrape` the board index; most ATS boards render server-side so the zero-key tiers read them directly. For SPA boards, the stealth tier handles rendering.
+2. **Crawl each board.** `scrape` the board index to get the job listings HTML.
 3. **Normalize with extract.** One pass per board: `extract --prompt "postings with title, team, location, remote, salary if present, absolute job URL"`. Store rows in one dataset (`jobs.json` or CSV).
 4. **Dedupe and diff.** Key on job URL. On re-runs, diff against the stored set: new postings = leads worth surfacing; gone postings = filled roles.
 5. **Rank fit (optional).** Score each posting against the user's criteria or resume keywords — keep it explainable (matched keywords + years signal), not a black box.

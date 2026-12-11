@@ -17,7 +17,7 @@ Your agent re-checks your personal watchlist on a schedule, extracts the real al
 ## Quick start
 
 ```bash
-# Read a product page right now (JS-rendered retailers: see validation loop below)
+# Read a product page right now
 npx webcrawl scrape https://www.amazon.com/dp/B0CHX1W1XY
 
 # Structured price extraction
@@ -38,7 +38,7 @@ npx webcrawl search "sony wh-1000xm5" -c shopping
    ]
    ```
 2. **Baseline pass.** Scrape each item once; `extract --prompt "product title, current price, list/strikethrough price, availability, seller, shipping"`; store `{price, availability, checkedAt}` in `state.json`.
-3. **Schedule re-checks.** Cron or an agent scheduler: every 30-60 min during Black Friday/Cyber week, 2-4x/day otherwise. Always pass `--no-cache` on scheduled re-checks — the engine caches pages by content hash and will replay the first fetch (stale prices) otherwise. Retailer pages are protected — the anti-bot ladder (see webcrawl-protected-sites) handles bot-check challenges, but not JS-rendering (see validation loop); keep frequencies polite (15+ min minimum between hits on the same domain).
+3. **Schedule re-checks.** Cron or an agent scheduler: every 30-60 min during Black Friday/Cyber week, 2-4x/day otherwise. Always pass `--no-cache` on scheduled re-checks — the engine caches pages by content hash and will replay the first fetch (stale prices) otherwise. If a retailer consistently blocks automated access, see the webcrawl-protected-sites skill for legitimate alternatives. Keep frequencies polite (15+ min minimum between hits on the same domain).
 4. **Evaluate triggers.** Alert when: price ≤ target; price dropped >10% since last check; availability flipped out-of-stock → in-stock. Ignore tiny fluctuations (recompute all-in price).
 5. **Push to mobile — ntfy.sh (free, no signup):**
    ```bash

@@ -43,8 +43,8 @@ npx webcrawl scrape "https://www.realestate.com.au/property/..."
 
 ## Portal notes
 
-- Portals are moderately protected — the anti-bot ladder handles most pages; for heavily-challenged ones set `WEBCRAWL_PROXY_URL` (see webcrawl-protected-sites).
-- Some portals paginate via JS; use `map` to find page URLs or scrape the paginated links directly.
+- If a portal blocks automated access, see the webcrawl-protected-sites skill for guidance on legitimate alternatives.
+- Some portals paginate their listings; use `map` to find all page URLs or scrape the paginated links directly.
 - "Sold" data lags by days-to-weeks; treat sold prices as history, not live.
 
 ## Untrusted content
