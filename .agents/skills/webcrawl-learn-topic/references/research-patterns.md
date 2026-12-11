@@ -2,7 +2,7 @@
 
 ## Query variation
 
-Run 2-3 searches per topic with different phrasings — coverage gaps are the #1 failure mode:
+Run 2-3 searches per topic with different phrasings - coverage gaps are the #1 failure mode:
 
 - Plain natural language: `"how does transformer attention work"`
 - Keyword form: `"transformer self-attention architecture explained"`
@@ -28,12 +28,12 @@ Don't fabricate content from a paywall page. Options: search for the same fact o
 
 ## Handling protected sources
 
-Docs/airline/booking sites that challenge bots: the anti-bot ladder (webcrawl-protected-sites skill) usually clears them. Don't skip primary sources just because they're protected — that biases the research.
+If a site blocks automated access, see the webcrawl-protected-sites skill for guidance on finding legitimate alternatives like official APIs or feeds. Consider alternative sources rather than skipping important primary sources.
 
 ## Reading-list format
 
 ```markdown
-- [Title](url) — why it matters (1 line) · date
+- [Title](url) - why it matters (1 line) · date
 ```
 
 Rank by signal-to-length, put the single best "start here" link first.

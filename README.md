@@ -184,31 +184,66 @@ npx webcrawl doctor
 
 ---
 
-### Agent Skills (any coding agent)
+## Skills
 
-Install webcrawl's skills into Claude Code, Cursor, Codex, or any agent that supports the [Agent Skills](https://agentskills.io/specification) spec:
+Webcrawl ships with agent skills for Claude Code, Cursor, Codex, Gemini, Windsurf and any agent that reads the [Agent Skills](https://agentskills.io/specification) spec.
+
+[![skills.sh](https://skills.sh/b/brainfish-ai/webcrawl?style=for-the-badge)](https://skills.sh/brainfish-ai/webcrawl)
+
+### Install all skills
 
 ```bash
 npx skills add brainfish-ai/webcrawl
 ```
 
-Or install a single skill, for example the Black Friday price-drop watcher:
+### Install a single skill
 
 ```bash
-npx skills add brainfish-ai/webcrawl --skill webcrawl-deal-watch
+npx skills add brainfish-ai/webcrawl --skill webcrawl-seo-audit
 ```
 
-| Skill | What it does |
-|---|---|
-| **`webcrawl-ticket-watch`** | Watch StubHub/Ticketmaster/SeatGeek event pages for price drops & seat availability — get a push alert on your phone the moment tickets hit your target. |
-| **`webcrawl-jobs-leads`** | Job-market intelligence: crawl company careers pages and Greenhouse/Lever boards, normalize postings, track new listings daily, rank fit. |
-| **`webcrawl-deal-watch`** | Black Friday / price-drop monitor for your personal watchlist — pings your phone (free ntfy.sh push) when an item hits target price. |
-| **`webcrawl-crawl`** | Any URL → clean Markdown: scrape, crawl, map, extract, categorized search. The core skill. |
-| **`webcrawl-learn-topic`** | Deep-research any topic: search → crawl authoritative sources → cited digest with a reading list. |
-| **`webcrawl-research-corpus`** | Build RAG-ready Markdown corpora from docs sites: llms.txt, sitemaps, path scoping, hash dedupe. |
-| **`webcrawl-real-estate`** | Search & monitor property listings with the built-in extractor — new-listing and price-reduction alerts. |
+### Skills by category
 
-See [docs/skills.md](./docs/skills.md) for details and trigger phrases per skill.
+#### Audits & Optimization
+| Skill | Description |
+|---|---|
+| **`webcrawl-seo-audit`** | Technical and on-page SEO audit with prioritized fix list. Maps site, checks titles, meta descriptions, headings, structured data, broken links, redirects, and indexability. |
+| **`webcrawl-aeo-audit`** | Answer Engine Optimization audit. Checks readability for AI crawlers, answer-first structure, schema.org markup, llms.txt, and robots.txt AI rules. |
+| **`webcrawl-agent-readiness`** | Score sites on Cloudflare's "Is It Agent Ready" rubric (Level 0-5). Checks robots.txt AI rules, Content Signals, llms.txt, and A2A protocol cards. |
+| **`webcrawl-broken-links`** | Find broken links (404s, 5xxs, timeouts) across a site. Checks status codes, identifies redirect chains, groups by source page. |
+| **`webcrawl-llms-txt`** | Generate or update an llms.txt documentation manifest. Maps docs, extracts URLs and descriptions, formats per llmstxt.org spec. |
+
+#### Security & Compliance
+| Skill | Description |
+|---|---|
+| **`webcrawl-pq-readiness`** | Check post-quantum key exchange (X25519MLKEM768) support. Probes TLS with OpenSSL 3.5+, searches PQC statements, grades on published rubric. |
+| **`webcrawl-site-compliance`** | Public-signal compliance checker. Examines HTTPS/TLS, security headers (OWASP/MDN), security.txt (RFC 9116), privacy/cookie/terms pages, PQ readiness. Returns cited checklist, not legal verdict. |
+
+#### Data & Research
+| Skill | Description |
+|---|---|
+| **`webcrawl-crawl`** | Convert any URL to clean Markdown. Handles websites, PDFs, Office docs, YouTube, GitHub repos, ArXiv papers, shopping/travel/real-estate, CVE advisories. The core skill. |
+| **`webcrawl-web-search`** | Live web search with page reading and cited sources. Searches multiple providers, ranks results, optionally scrapes top pages, returns Markdown with citations. |
+| **`webcrawl-competitor-research`** | Map competitor sites, pricing, features and positioning. Searches for company, extracts pricing/product details, analyzes messaging, compiles cited brief. |
+| **`webcrawl-docs-ingest`** | Turn docs sites into Markdown or searchable Collections for RAG. Crawls docs, converts to Markdown, optionally indexes with embeddings. |
+| **`webcrawl-research-corpus`** | Build RAG-ready Markdown corpora from docs sites. Uses llms.txt, sitemaps, path scoping, hash dedupe, and chunk-friendly output. |
+| **`webcrawl-page-monitor`** | Watch pages for changes (pricing, docs, changelogs, policies). Monitors by SHA-256 hash, detects changes, sends alerts via email or webhook. |
+
+#### Specialized Use Cases
+| Skill | Description |
+|---|---|
+| **`webcrawl-deal-watch`** | Black Friday / price-drop monitor for personal watchlists. Pings your phone (free ntfy.sh push) when items hit target price. |
+| **`webcrawl-jobs-leads`** | Job-market intelligence. Crawls company careers pages and Greenhouse/Lever boards, normalizes postings, tracks new listings, ranks fit. |
+| **`webcrawl-real-estate`** | Search and monitor property listings. Uses built-in extractor for new-listing and price-reduction alerts across major portals. |
+| **`webcrawl-ticket-watch`** | Watch StubHub/Ticketmaster/SeatGeek for price drops and seat availability. Push alerts when tickets hit your target. |
+| **`webcrawl-learn-topic`** | Deep-research any topic. Searches, crawls authoritative sources, creates cited digest with reading list. |
+
+#### Advanced Features
+| Skill | Description |
+|---|---|
+| **`webcrawl-protected-sites`** | Recognize access-denied or challenge responses and find official sources for the same data (APIs, feeds, sitemaps). |
+
+See [docs/skills.md](./docs/skills.md) for details and trigger phrases per skill, or browse all skills at [skills.sh/brainfish-ai/webcrawl](https://skills.sh/brainfish-ai/webcrawl).
 
 ---
 
@@ -255,7 +290,7 @@ Once `npx webcrawl setup` has registered the MCP server and skill, ask Claude Co
 
 ### Local Engine vs. [`webcrawl.app`](https://webcrawl.app) Cloud
 
-Webcrawl Anything uses the **exact same TypeScript engine (`src/`)** locally and in the hosted [`webcrawl.app`](https://webcrawl.app) cloud API. You can start with zero keys locally and upgrade to cloud with one command whenever you need managed browsers or sub-50ms global cache hits:
+Webcrawl Anything uses the **exact same TypeScript engine (`src/`)** locally and in the hosted [`webcrawl.app`](https://webcrawl.app) cloud API. You can start with zero keys locally and upgrade to cloud with one command whenever you need sub-50ms global cache hits:
 
 | Capability | Open-Source Local (`--mode local`) | [`webcrawl.app`](https://webcrawl.app) Cloud (`--mode cloud`) |
 |---|---|---|
@@ -316,9 +351,9 @@ Every community improvement to a target plugin (`src/targets/`), vertical extrac
 
 ### Examples
 
-**[Collections Demos](./examples/collections-demos)** — Six business workflow demos showing how Webcrawl Collections + other APIs build competitive intelligence, compliance checks, vendor due diligence, sales research, support knowledge bases, and SEO analysis. Each demo includes ROI calculators and source citations.
+**[Collections Demos](./examples/collections-demos)** - Six business workflow demos showing how Webcrawl Collections + other APIs build competitive intelligence, compliance checks, vendor due diligence, sales research, support knowledge bases, and SEO analysis. Each demo includes ROI calculators and source citations.
 
-**[PQ Vendor Audit](./examples/pq-vendor-audit)** — Collect what vendors publicly say about post-quantum cryptography (quoted, linked, dated), probe their public hosts' TLS key exchange, and write a reviewed table. Uses map, search and scrape to find published PQC statements, with one TLS 1.3 handshake per host.
+**[PQ Vendor Audit](./examples/pq-vendor-audit)** - Collect what vendors publicly say about post-quantum cryptography (quoted, linked, dated), probe their public hosts' TLS key exchange, and write a reviewed table. Uses map, search and scrape to find published PQC statements, with one TLS 1.3 handshake per host.
 
 ### Show your build
 

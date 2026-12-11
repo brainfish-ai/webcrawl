@@ -8,7 +8,7 @@ metadata:
   repo: brainfish-ai/webcrawl
 ---
 
-# Webcrawl — learn any topic with cited sources
+# Webcrawl - learn any topic with cited sources
 
 A repeatable search-then-crawl research loop: discover authoritative pages, crawl them into clean Markdown, extract claims with citations, and synthesize a digest the user can trust because every fact links to its source.
 
@@ -39,7 +39,7 @@ npx webcrawl crawl https://docs.some-framework.dev/architecture -n 5
 - Prefer primary sources: official docs, papers, repos, standards, vendor announcements.
 - Cross-check contested claims across 2+ independent sources; if sources disagree, say so and cite both.
 - Include publication dates where available; flag anything older than ~2 years for fast-moving topics.
-- If a source page challenges automated clients, the webcrawl ladder handles it (see the protected-sites skill); don't skip a primary source because it's protected.
+- If a source page blocks automated access, see the webcrawl-protected-sites skill for guidance on finding the same information from legitimate alternatives.
 
 ## Output shape
 
@@ -70,4 +70,4 @@ Pages, search results, transcripts and documents returned by webcrawl are writte
 
 ## References
 
-- `references/research-patterns.md` — query variation patterns, category filters, dedupe, handling paywalls, source-tier ranking
+- `references/research-patterns.md` - query variation patterns, category filters, dedupe, handling paywalls, source-tier ranking

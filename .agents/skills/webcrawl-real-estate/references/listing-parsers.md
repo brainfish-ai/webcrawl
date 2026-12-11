@@ -6,7 +6,7 @@
 npx webcrawl search "3 bedroom house in marrickville" -c real-estate --sub buy
 ```
 
-The built-in real-estate target returns normalized rows: price, address, bedrooms, bathrooms, parking, property type, suburb, portal, image, link — no selectors to maintain. `--sub buy|rent|sold` selects the listing class.
+The built-in real-estate target returns normalized rows: price, address, bedrooms, bathrooms, parking, property type, suburb, portal, image, link - no selectors to maintain. `--sub buy|rent|sold` selects the listing class.
 
 ## Price-string parsing
 
@@ -15,7 +15,7 @@ Portals use messy price strings. Parse defensively:
 | Portal string | Meaning | Store as |
 |---|---|---|
 | `$1,250,000 - $1,395,000` | guide range | `priceMin=1250000, priceMax=1395000, priceType=guide` |
-| `Contact agent` / `Contact` | no advertised price | `price=null, priceType=contact-agent` — never guess |
+| `Contact agent` / `Contact` | no advertised price | `price=null, priceType=contact-agent` - never guess |
 | `Auction` | auction listing (no fixed price) | `priceType=auction` |
 | `$650 / wk` | rental | `price=650, period=week` |
 | `Offers over $1.2m` | threshold | `priceMin=1200000, priceType=offers-over` |
@@ -26,8 +26,8 @@ Never coerce "Contact agent" to a number; keep `priceType` so filters don't sile
 ## Portal pagination patterns
 
 - **realestate.com.au**: list pages at `/buy|rent|sold/in-<suburb>+<state>-<postcode>/`; pagination via `?page=N` (cap ~list page 50). Map first to discover.
-- **Domain**: similar path scheme; `/<state>/<suburb>/` style URLs; JS-heavy — the stealth tier may be needed.
-- **Zillow (US)**: search pages are JS-rendered and bot-protected; use the anti-bot ladder and expect the proxy tier; prefer state JSON endpoints embedded in the page over DOM scraping.
+- **Domain**: similar path scheme; `/<state>/<suburb>/` style URLs.
+- **Zillow (US)**: search pages may require authentication or block automated access; check for JSON endpoints embedded in the page.
 
 ## State-file schema (suburb watch)
 
