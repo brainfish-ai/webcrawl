@@ -1,4 +1,4 @@
-import { followSafely, UnsafeUrlError } from "./safe-url.js";
+import { followSafely, pinnedFetch, UnsafeUrlError } from "./safe-url.js";
 import {
   isDomainProxyNeeded,
   markDomainProxyNeeded,
@@ -221,7 +221,8 @@ async function rawGet(
   url: string,
   reqHeaders: Record<string, string>,
   timeoutMs: number,
-  maxBytes?: number
+  maxBytes?: number,
+  addresses: string[] = []
 ): Promise<RawHop> {
   const read = async (
     status: number,
@@ -298,11 +299,17 @@ async function rawGet(
       lastTier = "impersonate";
       return impersonateHop;
     }
-    const res = await fetch(url, {
-      headers: reqHeaders,
-      redirect: "manual",
-      signal: AbortSignal.timeout(timeoutMs),
-    });
+    const res = addresses.length
+      ? await pinnedFetch(url, addresses, {
+          headers: reqHeaders,
+          redirect: "manual",
+          signal: AbortSignal.timeout(timeoutMs),
+        })
+      : await fetch(url, {
+          headers: reqHeaders,
+          redirect: "manual",
+          signal: AbortSignal.timeout(timeoutMs),
+        });
     lastTier = "fetch";
     return await read(res.status, headersToObject(res.headers), () => res.arrayBuffer());
   }
@@ -472,8 +479,8 @@ export async function fetchTlsResource(
       /* session module unavailable — plain fetch */
     }
   }
-  const { res, finalUrl } = await followSafely(url, (hop) =>
-    rawGet(hop, getBrowserHeaders(hop), timeoutMs)
+  const { res, finalUrl } = await followSafely(url, (hop, addresses) =>
+    rawGet(hop, getBrowserHeaders(hop), timeoutMs, undefined, addresses)
   );
   if (res.headers["set-cookie"]) {
     try {
@@ -539,8 +546,8 @@ export async function fetchResource(
 ): Promise<FetchedResource> {
   const timeoutMs = options.timeoutMs ?? 30_000;
   const maxBytes = options.maxBytes ?? MAX_RESOURCE_BYTES;
-  const { res, finalUrl } = await followSafely(url, (hop) =>
-    rawGet(hop, { ...getBrowserHeaders(hop), Accept: "*/*" }, timeoutMs, maxBytes)
+  const { res, finalUrl } = await followSafely(url, (hop, addresses) =>
+    rawGet(hop, { ...getBrowserHeaders(hop), Accept: "*/*" }, timeoutMs, maxBytes, addresses)
   );
   if (res.body.byteLength > maxBytes) throw new ResourceTooLargeError(res.body.byteLength, maxBytes);
   return {
