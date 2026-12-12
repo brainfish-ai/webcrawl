@@ -1,5 +1,5 @@
 import { buildPathScope } from "./path-scope.js";
-import { followSafely } from "./safe-url.js";
+import { followSafely, pinnedFetch } from "./safe-url.js";
 import { AdaptiveConcurrency, parseRobots, sleep, withRetries, type RobotsRules } from "./crawl-policy.js";
 import { escalateToSandboxOrBrowser } from "../sandbox.js";
 import {
@@ -602,8 +602,8 @@ export async function checkUrlsStatusBatch(
       try {
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), timeoutMs);
-        const hop = (method: "HEAD" | "GET") => (hopUrl: string) =>
-          fetch(hopUrl, {
+        const hop = (method: "HEAD" | "GET") => (hopUrl: string, addresses: string[]) =>
+          pinnedFetch(hopUrl, addresses, {
             method,
             headers: getBrowserHeaders(hopUrl),
             redirect: "manual",
@@ -691,8 +691,8 @@ export async function extractWebsiteData(
     markdown = existingPage.markdown;
     links = existingPage.links;
   } else {
-    const { res } = await followSafely(url, (hopUrl) =>
-      fetch(hopUrl, {
+    const { res } = await followSafely(url, (hopUrl, addresses) =>
+      pinnedFetch(hopUrl, addresses, {
         headers: getBrowserHeaders(hopUrl),
         redirect: "manual",
         signal: AbortSignal.timeout(8000),
