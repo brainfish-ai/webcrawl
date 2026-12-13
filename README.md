@@ -2,7 +2,7 @@
   <a href="https://webcrawl.app"><img src="./docs/assets/logo.svg" alt="Webcrawl logo" width="96" height="96"></a>
 </p>
 
-<h1 align="center">Webcrawl Anything</h1>
+<h1 align="center">Webcrawl</h1>
 
 <p align="center"><strong>Open-source web search, scrape, map and crawl for AI agents. One API or one MCP server.</strong></p>
 
