@@ -31,7 +31,14 @@ import {
   runSetup,
   type SupportedAgentId,
 } from "./setup.js";
-import { maybeShowStarPrompt } from "./star-prompt.js";
+import {
+  formatStarPromptLine,
+  isCiEnv,
+  isStarPromptOptedOut,
+  maybeShowStarPrompt,
+  starPromptStatePath,
+  writeStarPromptState,
+} from "./star-prompt.js";
 
 export interface Io {
   out: (s: string) => void;
@@ -774,6 +781,11 @@ export async function main(argv: string[], io: Io, deps: Deps = {}): Promise<num
           homeDir: deps.homeDir,
           cwd: deps.cwd,
         });
+        const stdoutIsTTY = deps.stdoutIsTTY ?? Boolean(process.stdout.isTTY);
+        const showSetupStar =
+          !v.json && stdoutIsTTY && !isCiEnv(env) && !isStarPromptOptedOut(env);
+        const useColor = !(env.NO_COLOR != null && env.NO_COLOR !== "");
+        const setupStarLine = formatStarPromptLine(useColor).replace(/\n$/, "");
         const prettyLines = [
           `Webcrawl Anything agent setup complete (MCP schema profile: ${setupRes.schemaProfile}):`,
           ...setupRes.configuredAgents.map(
@@ -782,8 +794,18 @@ export async function main(argv: string[], io: Io, deps: Deps = {}): Promise<num
           ),
           "",
           "Restart your agent to load the `webcrawl` MCP server and `webcrawl-anything` skill.",
+          ...(showSetupStar ? ["", setupStarLine] : []),
         ].join("\n");
         emit({ success: true, ...setupRes }, prettyLines);
+        // Persist so finish() does not print a second star nudge on this run.
+        if (showSetupStar) {
+          try {
+            const stateFile = deps.starPromptStateFile ?? starPromptStatePath(env);
+            writeStarPromptState(stateFile, { shownAt: deps.nowMs ?? Date.now() });
+          } catch {
+            // Ignore state write failures; the setup line already printed.
+          }
+        }
         return finish(0);
       }
       case "doctor": {
