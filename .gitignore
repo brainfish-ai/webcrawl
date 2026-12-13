@@ -20,3 +20,9 @@ __pycache__/
 venv/
 packages/python/dist/
 packages/python/build/
+
+# Rust
+target/
+packages/rust/target/
+**/*.rs.bk
+packages/rust/Cargo.lock
