@@ -87,6 +87,33 @@ Or browse the directory at [claude.ai/directory](https://claude.ai/directory).
 
 Both plugin installs connect to the hosted MCP server at `https://webcrawl.app/mcp`. Sign in with OAuth when prompted to create monitors and use authenticated features.
 
+## Python SDK quickstart
+
+Install the official Python client (`webcrawl-sdk` on PyPI; import as `webcrawl`):
+
+```bash
+pip install webcrawl-sdk
+```
+
+```python
+from webcrawl import Webcrawl
+
+client = Webcrawl()  # reads WEBCRAWL_API_KEY
+page = client.scrape("https://github.com/brainfish-ai/webcrawl", formats=["markdown"])
+print(page.get("markdown"))
+```
+
+Migrating from `firecrawl-py` is one import change:
+
+```python
+from webcrawl.compat import FirecrawlApp
+
+app = FirecrawlApp(api_key="wc_live_...")
+app.scrape_url("https://example.com", formats=["markdown"])
+```
+
+See [`packages/python/README.md`](./packages/python/README.md) for the full API and Firecrawl parameter mapping.
+
 ## MCP quickstart
 
 We recommend Node 24 LTS. Node 22.20+ also works.
@@ -340,7 +367,8 @@ webcrawl/
 ├── packages/
 │   ├── cli/            # `webcrawl` CLI (`npx webcrawl search|scrape|map|crawl|extract|rerank|targets|setup|doctor`)
 │   ├── mcp/            # `@webcrawl/mcp` stdio & Streamable HTTP MCP server
-│   └── client/         # `@webcrawl/client` zero-dependency TypeScript SDK
+│   ├── client/         # `@webcrawl/client` zero-dependency TypeScript SDK
+│   └── python/         # `webcrawl-sdk` official Python SDK (`import webcrawl`)
 └── api/
     └── index.ts        # Production `webcrawl.app` API powered by the exact same `src/` engine
 ```
