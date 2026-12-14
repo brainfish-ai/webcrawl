@@ -59,14 +59,14 @@ describe("star prompt gating", () => {
     assert.equal(shouldShowStarPrompt({ ...baseGate, alreadyShown: true }), false);
   });
 
-  it("formats a dim one-line lowercase message without em dashes", () => {
+  it("formats a dim one-line message without em dashes", () => {
     const colored = formatStarPromptLine(true);
     const plain = formatStarPromptLine(false);
     assert.match(colored, new RegExp(STAR_REPO_URL.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
     assert.equal(plain, `${STAR_PROMPT_MESSAGE}\n`);
     assert.ok(!plain.includes("—"));
     assert.ok(!plain.includes("--"));
-    assert.match(plain, /^if webcrawl helps, a star on github means a lot:/);
+    assert.match(plain, /^If Webcrawl is useful, a star on GitHub helps us a lot:/);
     assert.match(colored, /^\u001b\[2m/);
   });
 });
@@ -97,7 +97,7 @@ describe("star prompt state file", () => {
       nowMs: 100,
     });
     assert.equal(shown, true);
-    assert.match(written, /if webcrawl helps, a star on github means a lot:/);
+    assert.match(written, /If Webcrawl is useful, a star on GitHub helps us a lot:/);
 
     const again = maybeShowStarPrompt({
       isStdoutTTY: true,
@@ -168,7 +168,7 @@ describe("CLI star prompt integration", () => {
     assert.equal(out, "# Hi\n");
     assert.match(
       err,
-      /if webcrawl helps, a star on github means a lot: https:\/\/github\.com\/brainfish-ai\/webcrawl/
+      /If Webcrawl is useful, a star on GitHub helps us a lot: https:\/\/github\.com\/brainfish-ai\/webcrawl/
     );
     assert.equal(readStarPromptState(stateFile)?.shownAt, 1_000_000);
 

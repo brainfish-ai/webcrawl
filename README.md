@@ -21,6 +21,8 @@
   <a href="https://glama.ai/mcp/servers/brainfish-ai/webcrawl"><img src="https://glama.ai/mcp/servers/brainfish-ai/webcrawl/badges/score.svg" alt="brainfish-ai/webcrawl MCP server"></a>
 </p>
 
+<p align="center">If Webcrawl saves you time, a <a href="https://github.com/brainfish-ai/webcrawl/stargazers">GitHub star</a> helps other developers find it.</p>
+
 <p align="center">
   <img src="./docs/assets/demo.svg" alt="webcrawl CLI looking up a CVE, mapping the Stripe webhook docs and reading a GitHub repo" width="820">
 </p>
@@ -55,8 +57,6 @@ More prompts, each with the command it runs: **[docs/demos.md](./docs/demos.md)*
 Prefer the REST API or an SDK? Start at **[webcrawl.app](https://webcrawl.app)** and the **[docs](https://webcrawl.app/docs)**. Hosted MCP is `https://webcrawl.app/mcp`.
 
 No agent? Use the CLI: `npx webcrawl search "react 19 compiler"`.
-
-If webcrawl saves you time, a [star on GitHub](https://github.com/brainfish-ai/webcrawl) helps other developers find it.
 
 ## Plugin marketplaces
 

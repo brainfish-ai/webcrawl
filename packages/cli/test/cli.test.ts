@@ -170,15 +170,81 @@ describe("webcrawl CLI", () => {
     const code = await main(
       ["setup", "--agent", "claude", "--agent", "codex"],
       { out: (s) => (out += s), err: () => {}, readStdin: async () => "", isTTY: false },
-      { env: {}, homeDir, cwd, configFile: join(t.dir, "config.json") }
+      { env: {}, homeDir, cwd, configFile: join(t.dir, "config.json"), stdoutIsTTY: false }
     );
     assert.equal(code, 0);
     assert.match(out, /Claude Code/);
+    assert.doesNotMatch(out, /star on GitHub/);
     const claudeCfg = JSON.parse(readFileSync(join(homeDir, ".claude.json"), "utf8"));
     assert.equal(claudeCfg.mcpServers.webcrawl.command, "npx");
     assert.equal(claudeCfg.mcpServers.webcrawl.env.WEBCRAWL_MCP_SCHEMA_PROFILE, "compact");
     const codexSkill = readFileSync(join(cwd, ".agents", "skills", "webcrawl-anything", "SKILL.md"), "utf8");
     assert.match(codexSkill, /name: webcrawl-anything/);
+  });
+
+  it("setup appends a dim GitHub star ask on interactive success only", async () => {
+    const t = setup();
+    const homeDir = mkdtempSync(join(tmpdir(), "wc-home-star-"));
+    const cwd = mkdtempSync(join(tmpdir(), "wc-cwd-star-"));
+    const starState = join(t.dir, "star-prompt.json");
+
+    let out = "";
+    let err = "";
+    const code = await main(
+      ["setup", "--agent", "claude"],
+      {
+        out: (s) => {
+          out += s;
+        },
+        err: (s) => {
+          err += s;
+        },
+        readStdin: async () => "",
+        isTTY: true,
+      },
+      {
+        env: { NO_COLOR: "1" },
+        homeDir,
+        cwd,
+        configFile: join(t.dir, "config.json"),
+        stdoutIsTTY: true,
+        starPromptStateFile: starState,
+        nowMs: 9_000_001,
+      }
+    );
+    assert.equal(code, 0);
+    assert.match(
+      out,
+      /If Webcrawl is useful, a star on GitHub helps us a lot: https:\/\/github\.com\/brainfish-ai\/webcrawl/
+    );
+    assert.doesNotMatch(err, /star on GitHub/);
+
+    out = "";
+    err = "";
+    const jsonCode = await main(
+      ["setup", "--agent", "claude", "--json"],
+      {
+        out: (s) => {
+          out += s;
+        },
+        err: (s) => {
+          err += s;
+        },
+        readStdin: async () => "",
+        isTTY: true,
+      },
+      {
+        env: {},
+        homeDir: mkdtempSync(join(tmpdir(), "wc-home-star-json-")),
+        cwd: mkdtempSync(join(tmpdir(), "wc-cwd-star-json-")),
+        configFile: join(t.dir, "config-json.json"),
+        stdoutIsTTY: true,
+        starPromptStateFile: join(t.dir, "star-json.json"),
+      }
+    );
+    assert.equal(jsonCode, 0);
+    assert.doesNotMatch(out, /star on GitHub/);
+    assert.doesNotMatch(err, /star on GitHub/);
   });
 
   it("doctor reports local zero-key engine readiness", async () => {

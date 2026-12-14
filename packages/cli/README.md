@@ -8,6 +8,8 @@
 [![Cloud API](https://img.shields.io/badge/cloud-webcrawl.app-10b981)](https://webcrawl.app)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/brainfish-ai/webcrawl/blob/main/LICENSE)
 
+If Webcrawl saves you time, a [GitHub star](https://github.com/brainfish-ai/webcrawl/stargazers) helps other developers find it.
+
 ---
 
 ### What You Can Crawl & Search
@@ -37,10 +39,7 @@ One command registers the `@webcrawl/mcp` server and installs the `webcrawl-anyt
 npx webcrawl setup
 ```
 
-if webcrawl helps, a [star on github](https://github.com/brainfish-ai/webcrawl) means a lot.
-
 Or target specific coding agents:
-
 ```bash
 npx webcrawl setup --agent claude --agent cursor --agent codex --agent gemini --agent windsurf
 ```

@@ -5,9 +5,9 @@ import { dirname, join } from "node:path";
 /** Public repo URL used in the one-time CLI star nudge. */
 export const STAR_REPO_URL = "https://github.com/brainfish-ai/webcrawl";
 
-/** One-line message printed to stderr (dim when color is allowed). */
+/** One-line message printed after successful setup / interactive runs (dim when color is allowed). */
 export const STAR_PROMPT_MESSAGE =
-  `if webcrawl helps, a star on github means a lot: ${STAR_REPO_URL}`;
+  `If Webcrawl is useful, a star on GitHub helps us a lot: ${STAR_REPO_URL}`;
 
 export interface StarPromptState {
   /** Set once the nudge has been shown; never show again after this. */
