@@ -1,7 +1,7 @@
 {
   "name": "webcrawl",
   "version": "1.5.2",
-  "description": "Webcrawl Anything CLI & Core Engine — crawl, search, and extract structured evidence from any website, SPA, PDF, Office file, YouTube video, GitHub repo, ArXiv paper, or CVE",
+  "description": "Webcrawl CLI and core engine: search, scrape, map, crawl, and extract structured evidence from websites, PDFs, Office files, YouTube, GitHub, ArXiv, and CVEs",
   "type": "module",
   "license": "MIT",
   "author": "Brainfish AI <support@webcrawl.app> (https://webcrawl.app)",

@@ -35,7 +35,7 @@
 npx webcrawl setup
 ```
 
-That registers the `@webcrawl/mcp` server and installs the `webcrawl-anything` skill for Claude Code, Cursor and Codex. Restart your agent, then try:
+That registers the `@webcrawl/mcp` server and installs Webcrawl agent skills for Claude Code, Cursor and Codex. Restart your agent, then try:
 
 ```text
 Is CVE-2024-3094 in anything I depend on? Look it up, give me the CVSS score, CISA KEV

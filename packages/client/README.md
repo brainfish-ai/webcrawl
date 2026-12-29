@@ -1,6 +1,6 @@
 # @webcrawl/client
 
-Zero-dependency TypeScript & Node.js SDK for **[Webcrawl Anything](https://github.com/brainfish-ai/webcrawl)** and **[webcrawl.app](https://webcrawl.app)**.
+Zero-dependency TypeScript and Node.js SDK for **[Webcrawl](https://github.com/brainfish-ai/webcrawl)** and **[webcrawl.app](https://webcrawl.app)**.
 
 ## Install
 

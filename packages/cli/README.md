@@ -1,6 +1,6 @@
-# Webcrawl Anything
+# Webcrawl
 
-**Crawl, search, and extract structured evidence from any website, PDF, Office file, YouTube video, GitHub repo, ArXiv paper, shopping offer, travel fare, or CVE advisory — from a single CLI and MCP server.**
+**Open-source web search, scrape, map and crawl for AI agents. One API or one MCP server.**
 
 [![npm version](https://img.shields.io/npm/v/webcrawl?color=0a0a0a)](https://www.npmjs.com/package/webcrawl)
 [![GitHub stars](https://img.shields.io/github/stars/brainfish-ai/webcrawl?style=flat&color=f59e0b)](https://github.com/brainfish-ai/webcrawl/stargazers)
@@ -33,7 +33,7 @@ Run `npx webcrawl targets` at any time to inspect all registered targets from yo
 
 ### Quickstart
 
-One command registers the `@webcrawl/mcp` server and installs the `webcrawl-anything` Agent Skill (`SKILL.md`) for Claude Code, Cursor, and Codex:
+One command registers the `@webcrawl/mcp` server and installs Webcrawl agent skills for Claude Code, Cursor, and Codex:
 
 ```bash
 npx webcrawl setup
@@ -54,7 +54,7 @@ npx webcrawl doctor
 
 ### Zero-Key CLI Usage
 
-Webcrawl Anything runs **out-of-the-box locally with zero API keys** using the built-in `impit` TLS-impersonated fetcher, document/media parsers, BM25 + semantic ranker, and vertical extractors:
+Webcrawl runs **out-of-the-box locally with zero API keys** using the built-in `impit` TLS-impersonated fetcher, document/media parsers, BM25 + semantic ranker, and vertical extractors:
 
 ```bash
 # Scrape any website, GitHub repo, ArXiv paper, PDF, or YouTube video into clean Markdown
@@ -95,7 +95,7 @@ Once `npx webcrawl setup` has registered the MCP server and skill, ask Claude Co
 
 ### Local Engine vs. [`webcrawl.app`](https://webcrawl.app) Cloud
 
-Webcrawl Anything uses the **exact same TypeScript engine (`src/`)** locally and in the hosted [`webcrawl.app`](https://webcrawl.app) cloud API. You can start with zero keys locally and upgrade to cloud with one command whenever you need managed browsers or sub-50ms global cache hits:
+Webcrawl uses the **exact same TypeScript engine (`src/`)** locally and in the hosted [`webcrawl.app`](https://webcrawl.app) cloud API. You can start with zero keys locally and upgrade to cloud with one command whenever you need hosted scale or sub-50ms global cache hits:
 
 | Capability | Open-Source Local (`--mode local`) | [`webcrawl.app`](https://webcrawl.app) Cloud (`--mode cloud`) |
 |---|---|---|
