@@ -1,6 +1,6 @@
 {
   "name": "@webcrawl/client",
-  "version": "1.5.2",
+  "version": "1.5.3",
   "description": "Zero-dependency TypeScript and Node.js SDK for Webcrawl (search, scrape, parse, map, crawl, extract, rerank, targets)",
   "type": "module",
   "license": "MIT",
