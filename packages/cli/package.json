@@ -1,6 +1,6 @@
 {
   "name": "webcrawl",
-  "version": "1.5.2",
+  "version": "1.5.3",
   "description": "Webcrawl CLI and core engine: search, scrape, map, crawl, and extract structured evidence from websites, PDFs, Office files, YouTube, GitHub, ArXiv, and CVEs",
   "type": "module",
   "license": "MIT",
@@ -130,8 +130,8 @@
     "@ai-sdk/gateway": "^4.0.123",
     "@firecrawl/pdf-inspector": "^1.25.2",
     "@vercel/sandbox": "^1.0.0",
-    "@webcrawl/client": "^1.5.2",
-    "@webcrawl/curl-impersonate": "^1.5.2",
+    "@webcrawl/client": "^1.5.3",
+    "@webcrawl/curl-impersonate": "^1.5.3",
     "ai": "^7.0.150",
     "impit": "^0.14.7",
     "mammoth": "^1.13.0",
