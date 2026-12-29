@@ -2,7 +2,7 @@
   "name": "@webcrawl/mcp",
   "version": "1.5.2",
   "mcpName": "io.github.brainfish-ai/webcrawl",
-  "description": "MCP server for Webcrawl Anything: search, scrape, map, crawl, parse and monitor the web from your agent. Runs locally with no API key, or on webcrawl.app cloud.",
+  "description": "Open-source web search, scrape, map and crawl for AI agents. One API or one MCP server.",
   "type": "module",
   "license": "MIT",
   "author": "Brainfish AI <support@webcrawl.app> (https://webcrawl.app)",

@@ -2,7 +2,7 @@
   "name": "webcrawl-anything",
   "version": "1.5.2",
   "private": true,
-  "description": "Webcrawl Anything — Open-source search, universal document parser, and crawl engine for AI agents (CLI, SDK, and MCP server)",
+  "description": "Open-source web search, scrape, map and crawl for AI agents. One API or one MCP server.",
   "type": "module",
   "repository": {
     "type": "git",

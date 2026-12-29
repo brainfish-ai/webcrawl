@@ -34,9 +34,9 @@ export type WebcrawlLikeClient = Pick<
   deleteMonitor?: WebcrawlClient["deleteMonitor"];
 };
 
-const INSTRUCTIONS = `Webcrawl Anything gives you live web & target inspection access (zero-key local engine or webcrawl.app cloud).
+const INSTRUCTIONS = `Webcrawl gives you live web and target inspection access (zero-key local engine or webcrawl.app cloud).
 - web_search: find pages or structured results. Set category for flights, hotels, real-estate, shopping, news, local business, security (CVEs), academic or tech. Results are localised to the user.
-- web_read: read one URL as clean markdown with target evidence (websites, SPAs, GitHub, ArXiv, llms.txt).
+- web_read: read one URL as clean markdown with target evidence (websites, GitHub, ArXiv, llms.txt).
 - web_parse: read a PDF, Office file, YouTube video, image, or audio/video at a URL as markdown (OCR and transcripts included). For long files set background and poll web_parse_status.
 - web_map: list the URLs on a site before deciding what to scrape.
 - web_crawl: read several pages of one site (max 25).
